@@ -6,11 +6,14 @@ RUN pacman -Syu --needed --noconfirm \
     arm-none-eabi-gcc \
     arm-none-eabi-gdb \
     arm-none-eabi-newlib \
+    assimp \
     clang \
     cmake \
     gcc \
     gdb \
     git \
+    glm \
+    libepoxy \
     librsvg \
     mesa \
     ncurses \
