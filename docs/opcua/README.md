@@ -2,7 +2,7 @@
 
 The application exposes `opc.tcp://<GIGA-address>:4840` (Linux: `opc.tcp://127.0.0.1:4840`), namespace **`urn:protomate:control`**, model version 1. It uses anonymous access and SecurityPolicy None on the trusted LAN. Monitoring starts automatically; **remote command permission is OFF after boot**.
 
-**Qualification limit:** sustained Wi-Fi motion currently encounters source-expiry interruptions; see [the measured blocker](verification.md#remaining-blocker-and-bounded-stopping-point). Remote permission remains OFF in the restored normal image. Monitoring and short electrical workflows pass.
+**Qualification limit:** sustained Wi-Fi motion currently encounters source-expiry interruptions; see [the measured blocker](verification.md#remaining-blocker-and-bounded-stopping-point). Remote permission remains OFF in the restored normal image. Monitoring and short electrical workflows pass. The latest cold-start follow-up also found an endpoint-address/reachability issue: one controlled Wi-Fi reconnect restored access. See the report before treating remote startup as unattended.
 
 The GUI, CLI and OPC UA use one motion client, planner and execution-job history. The server neither implements a second motion engine nor executes CLI text. The standalone [sample](../../examples/opcua_sample/README.md) remains separate and buildable.
 

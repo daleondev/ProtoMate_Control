@@ -100,6 +100,22 @@ The next focused investigation should correlate timestamped client sends with se
 - [Recovery resource values](evidence/recovery.json)
 - [Source hashes relative to the recorded base commit](evidence/source-hashes.json)
 
-Earlier short captures used fixture pair `966a7d1d25890218…`; re-home and periodic screens used final fixture `8964f0ae29f0d86d…`. Unfiltered gzip analyzer streams, failed logs and client timing traces remain under `build/opcua-integration/`. No failed captures were discarded or relabelled as passing.
+Earlier short captures used fixture pair `966a7d1d25890218…`; re-home and periodic screens used final fixture `8964f0ae29f0d86d…`. Original unfiltered gzip analyzer streams and timing traces were recorded under `build/opcua-integration/`. Those ignored build artifacts are no longer present in the current checkout as of 2026-11-16. The committed hashes, summaries and selected logs above remain available. Failed runs remain explicitly classified as failures.
 
-Normal integrated Release pair `202796ba7d72282d…` is restored and verified: both cores Ready, ICC connected, saved Wi-Fi association restored, motors disabled, remote permission OFF, GUI/SDRAM checks healthy. Final cold-start confirmation is pending. Physical display/touch, real-driver behavior and powered mechanical commissioning remain separate qualifications.
+Normal integrated Release pair `202796ba7d72282d…` is restored and verified: both cores Ready, ICC connected, saved Wi-Fi association restored, motors disabled, remote permission OFF, GUI/SDRAM checks healthy. The cold-start follow-up below separates controller startup from remote endpoint reachability. Physical display/touch, real-driver behavior and powered mechanical commissioning remain separate qualifications.
+
+
+## Cold-start follow-up — 2026-11-16
+
+After the user-confirmed USB power cycle, without a debugger reset or reflash:
+
+- UI and IO reported Ready; ICC Connected. Motors were disabled with no owning jobs, and remote permission was OFF.
+- SDRAM verification and GUI startup passed. LTDC underruns, DMA errors, render failures and allocation failures were all zero.
+- Saved Wi-Fi associated automatically. The reported address was initially `192.168.2.140`; its OPC UA port refused TCP connections despite CLI `running=1`. One server restart did not change this.
+- One controlled Wi-Fi disconnect/connect changed the reported address to **`192.168.2.143`**. A direct OPC UA HEL/ACK exchange then succeeded with 8 KiB buffers, 16 KiB maximum messages and two chunks. Both cores and ICC stayed Ready, with motors disabled and remote permission OFF.
+
+**Controller cold startup passes; unattended remote reachability is not fully cleared.** The two addresses had different neighbor MAC mappings. The source currently copies `Network::Status::address` only after association, not subsequent DHCP address changes, which permits stale endpoint reporting. This is a concrete code limitation and a plausible explanation, **not a proven diagnosis of the refusal**. The configured `02:…` NVRAM MAC prefix alone is not reliable evidence of the radio's actual interface identity. No firmware change or additional endurance run was made during this follow-up.
+
+Evidence: [initial health](evidence/cold-start-health.log), [before/after server restart](evidence/cold-start-network.json), [controlled reconnect](evidence/cold-network-reconnect.log), [successful OPC UA handshake](evidence/cold-network-reconnect.json). These checks verify listener reachability, not a repeat of the complete browse/read/motion suite.
+
+The application implementation and earlier evidence are now committed at `7ec01ad` (current repository base `c079121`). The workspace's pneumo checkout has independently advanced from tested `f7afee9f…` to `5c6068be…`; it was left unchanged. This follow-up checked the previously installed Release image, **not a rebuild or qualification of that newer dependency**. No full cold-boot network pass or successful ten-minute remote-motion session is claimed.

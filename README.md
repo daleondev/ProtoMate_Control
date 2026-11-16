@@ -36,7 +36,9 @@ motor-disconnected electrical tests.
 **Remote-motion endurance is not yet qualified:** intermittent network/server latency
 can exceed the unchanged 500 ms control-source deadline. Read-only monitoring and
 short electrical workflows pass; normal firmware starts with remote permission OFF.
-See the measured blocker in the qualification report linked below.
+The latest cold-start follow-up also required a Wi-Fi reconnect to make the
+reported endpoint reachable. See both unresolved items in the qualification report
+linked below.
 
 The server uses the existing motion client, planner, source-aware execution jobs
 and M4 admission. Its explicit reflection catalog publishes 187 application nodes
