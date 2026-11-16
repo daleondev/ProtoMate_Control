@@ -312,7 +312,8 @@ namespace ui::gui
             }
             else {
                 engine.frontend.brightness(request.value);
-                std::scoped_lock lock{m_mutex}; m_status.brightness = request.value;
+                std::scoped_lock lock{ m_mutex };
+                m_status.brightness = request.value;
             }
         }
     }
@@ -348,12 +349,18 @@ namespace ui::gui
         }
         m_engine->port.frame();
         if (m_engine->frontend.brightnessChanged()) {
-            const auto value{static_cast<unsigned>(m_engine->frontend.model().values[BRIGHTNESS_FIELD])};
-            if (m_display->backlight(value)) {std::scoped_lock lock{m_mutex}; m_status.brightness = value;}
+            const auto value{ static_cast<unsigned>(m_engine->frontend.model().values[BRIGHTNESS_FIELD]) };
+            if (m_display->backlight(value)) {
+                std::scoped_lock lock{ m_mutex };
+                m_status.brightness = value;
+            }
         }
         state = m_display->state();
         if (!illuminated && state.presentations && !m_renderFailed) {
-            if (m_display->backlight(STARTUP_BRIGHTNESS)) {std::scoped_lock lock{m_mutex}; m_status.brightness = STARTUP_BRIGHTNESS;}
+            if (m_display->backlight(STARTUP_BRIGHTNESS)) {
+                std::scoped_lock lock{ m_mutex };
+                m_status.brightness = STARTUP_BRIGHTNESS;
+            }
             illuminated = true;
         }
         std::scoped_lock lock{ m_mutex };

@@ -655,7 +655,7 @@ ctest --test-dir build/release-linux -R '^simulation\.' --output-on-failure
 # Focus a native unit case without starting the controller:
 build/debug-linux/src/simulation/protomate_simulation_tests --gtest_filter='SimulationMachine.*'
 # Run an individual Python integration check directly:
-python3 -m pytest -q src/simulation/tests/test_lifecycle.py --simulator=build/debug-linux/Application
+python3 -m pytest -q scripts/tests/simulation/test_lifecycle.py --simulator=build/debug-linux/Application
 ```
 
 CTest's pytest runs write JUnit reports to `build/<preset>/test-results/`.
@@ -1829,7 +1829,7 @@ the executable Cartesian toolpath API.
 Run the complete simulator workflow with:
 
 ```sh
-python3 -m pytest src/simulation/tests/test_motion_api.py --simulator build/debug-linux/Application
+python3 -m pytest scripts/tests/simulation/test_motion_api.py --simulator build/debug-linux/Application
 ```
 
 The workflow checks independently observed simulated joint/TCP coordinates,

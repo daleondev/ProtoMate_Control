@@ -62,6 +62,7 @@ namespace icc::util
         void reset() noexcept { m_bytes.clear(); }
         OutgoingFrame copy() const noexcept;
         OutgoingFrame take() noexcept;
+
       private:
         std::vector<std::byte> m_bytes;
     };

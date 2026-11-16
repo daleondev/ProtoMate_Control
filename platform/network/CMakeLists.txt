@@ -12,16 +12,16 @@ set(pal ${sdk}/pal)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(sdio_source ${pal}/targets/TARGET_STM32/Src/stm32_cyhal_sdio.c)
 set(sdio_adapted ${CMAKE_CURRENT_BINARY_DIR}/stm32_cyhal_sdio.c)
-execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/prepare_sdio.py
+execute_process(COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/network/prepare_sdio.py
     ${sdio_source} ${sdio_adapted} COMMAND_ERROR_IS_FATAL ANY)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    ${sdio_source} ${CMAKE_CURRENT_SOURCE_DIR}/prepare_sdio.py)
+    ${sdio_source} ${PROJECT_SOURCE_DIR}/scripts/network/prepare_sdio.py)
 set(netx_source ${sdk}/netxduo-network-interface-integration/source/cy_netxduo.c)
 set(netx_adapted ${CMAKE_CURRENT_BINARY_DIR}/cy_netxduo.c)
-execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/prepare_netx.py
+execute_process(COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/network/prepare_netx.py
     ${netx_source} ${netx_adapted} COMMAND_ERROR_IS_FATAL ANY)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    ${netx_source} ${CMAKE_CURRENT_SOURCE_DIR}/prepare_netx.py)
+    ${netx_source} ${PROJECT_SOURCE_DIR}/scripts/network/prepare_netx.py)
 file(GLOB whd_sources CONFIGURE_DEPENDS ${whd}/src/*.c)
 add_library(platform_wifi_vendor STATIC
     ${whd_sources}

@@ -40,14 +40,19 @@ namespace ui::motion
         }
         return written;
     }
-    bool Client::requestAsync(const ::motion::MotorRequest& value, Completion completion, std::uint64_t source)
+    bool Client::requestAsync(const ::motion::MotorRequest& value,
+                              Completion completion,
+                              std::uint64_t source)
     {
         std::scoped_lock lock{ m_mutex };
         if (m_stopped || !m_connected || (source && !remoteAuthorizedLocked(source))) {
             return false;
         }
-        if (value.operation == ::motion::MotorOperation::Speed || value.operation == ::motion::MotorOperation::Defaults)
-            checkRawOwnerLocked(value.motor == ::motion::MotorId::All ? ALL_AXES : std::uint8_t(1U << unsigned(value.motor)), source);
+        if (value.operation == ::motion::MotorOperation::Speed ||
+            value.operation == ::motion::MotorOperation::Defaults)
+            checkRawOwnerLocked(
+              value.motor == ::motion::MotorId::All ? ALL_AXES : std::uint8_t(1U << unsigned(value.motor)),
+              source);
         if (value.operation == ::motion::MotorOperation::Disable) {
             if (m_disable) {
                 return false;
@@ -59,8 +64,11 @@ namespace ui::motion
                     call->handle.reset();
                 }
             }
-            m_disable.emplace(ControlCall{
-              .request = value, .completion = std::move(completion), .source = source, .handle = {}, .readiness = {} });
+            m_disable.emplace(ControlCall{ .request = value,
+                                           .completion = std::move(completion),
+                                           .source = source,
+                                           .handle = {},
+                                           .readiness = {} });
             m_notification->signal();
             return true;
         }
@@ -69,8 +77,11 @@ namespace ui::motion
         }
         for (auto& slot : m_calls) {
             if (!slot) {
-                slot.emplace(ControlCall{
-                  .request = value, .completion = std::move(completion), .source = source, .handle = {}, .readiness = {} });
+                slot.emplace(ControlCall{ .request = value,
+                                          .completion = std::move(completion),
+                                          .source = source,
+                                          .handle = {},
+                                          .readiness = {} });
                 m_notification->signal();
                 return true;
             }

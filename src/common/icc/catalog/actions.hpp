@@ -19,7 +19,8 @@ namespace icc
         [[= ActionProvider::IO]] pnm::msg::
           Action<motion::MotorGoal, motion::MotorProgress, motion::MotorResult>
             io_motor_motion;
-        [[= ActionProvider::IO]] pnm::msg::Action<motion::trajectory::Run,
-          motion::trajectory::Update, motion::trajectory::Update> io_motion;
+        [[= ActionProvider::IO]] pnm::msg::
+          Action<motion::trajectory::Run, motion::trajectory::Update, motion::trajectory::Update>
+            io_motion;
     };
 }

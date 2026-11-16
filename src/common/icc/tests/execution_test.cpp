@@ -20,7 +20,11 @@ namespace
     using Result = pnm::msg::ServiceResult<std::string>;
     using Reply = pnm::msg::Reply<std::string>;
 
-    enum class Provider { IO, UI };
+    enum class Provider
+    {
+        IO,
+        UI
+    };
     struct Services
     {
         [[= Provider::IO]] pnm::msg::Service<std::string, std::string> echo;
@@ -102,8 +106,10 @@ namespace
         auto request(std::string value)
         {
             return pnm::coro::asSender(
-              uiContext, [service = client.service<^^Services::echo>(), value = std::move(value)](
-                           std::stop_token stop) { return service.request(value, 1s, stop); });
+              uiContext,
+              [service = client.service<^^Services::echo>(), value = std::move(value)](std::stop_token stop) {
+                return service.request(value, 1s, stop);
+            });
         }
     };
 

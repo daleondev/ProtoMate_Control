@@ -1,8 +1,9 @@
+set(opcua_scripts ${PROJECT_SOURCE_DIR}/scripts/opcua)
 set(opcua_standard_metadata ${CMAKE_CURRENT_BINARY_DIR}/generated/StandardMetadata.inc)
 add_custom_command(OUTPUT ${opcua_standard_metadata} ${CMAKE_CURRENT_BINARY_DIR}/generated/StandardIds.hpp
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/util/generate_standard_metadata.py
+    COMMAND ${Python3_EXECUTABLE} ${opcua_scripts}/generate_standard_metadata.py
       ${PROJECT_SOURCE_DIR}/external/open62541/deps/ua-nodeset/Schema/Opc.Ua.NodeSet2.xml ${opcua_standard_metadata}
-    DEPENDS util/generate_standard_metadata.py ${PROJECT_SOURCE_DIR}/external/open62541/deps/ua-nodeset/Schema/Opc.Ua.NodeSet2.xml
+    DEPENDS ${opcua_scripts}/generate_standard_metadata.py ${PROJECT_SOURCE_DIR}/external/open62541/deps/ua-nodeset/Schema/Opc.Ua.NodeSet2.xml
     VERBATIM)
 add_library(proto_opcua_schema STATIC schema/Standard.cpp ${opcua_standard_metadata})
 target_include_directories(proto_opcua_schema PUBLIC ${PROJECT_SOURCE_DIR}/src ${CMAKE_CURRENT_BINARY_DIR}/generated)
@@ -84,9 +85,9 @@ if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT PROTOMATE_OPCUA_
     target_compile_definitions(opcua-model-manifest PRIVATE RUNTIME_APPLICATION_THREAD_STACK_SIZE=65536U)
     set(opcua_interface_dir ${CMAKE_CURRENT_BINARY_DIR}/interface)
     add_custom_command(OUTPUT ${opcua_interface_dir}/interface.json ${opcua_interface_dir}/nodes.md ${opcua_interface_dir}/ProtoMate.NodeSet2.xml
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/catalog/export.py
+        COMMAND ${Python3_EXECUTABLE} ${opcua_scripts}/export.py
             $<TARGET_FILE:opcua-model-manifest> ${opcua_interface_dir}
-        DEPENDS opcua-model-manifest catalog/export.py catalog/reference.py catalog/nodeset.py
+        DEPENDS opcua-model-manifest ${opcua_scripts}/export.py ${opcua_scripts}/reference.py ${opcua_scripts}/nodeset.py
         VERBATIM)
     add_custom_target(opcua-interface DEPENDS ${opcua_interface_dir}/interface.json
         ${opcua_interface_dir}/nodes.md ${opcua_interface_dir}/ProtoMate.NodeSet2.xml)

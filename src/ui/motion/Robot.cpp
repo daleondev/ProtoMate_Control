@@ -118,7 +118,8 @@ namespace ui::motion
     }
     std::expected<std::uint64_t, RobotError> Robot::preview(PreviewRequest r)
     {
-        if (r.source && (!m_client || !m_client->remoteAuthorized(r.source))) return std::unexpected(RobotError::Cancelled);
+        if (r.source && (!m_client || !m_client->remoteAuthorized(r.source)))
+            return std::unexpected(RobotError::Cancelled);
         std::scoped_lock lock{ m_mutex };
         if (!m_connected || m_stopped) {
             return std::unexpected(RobotError::Unknown);
@@ -167,16 +168,19 @@ namespace ui::motion
     }
     void Robot::expireRemotePreviews()
     {
-        if (!m_client) return;
+        if (!m_client)
+            return;
         std::array<std::pair<std::uint64_t, std::uint64_t>, tr::COMMANDS> active{};
         unsigned count{};
         {
-            std::scoped_lock lock{m_mutex};
+            std::scoped_lock lock{ m_mutex };
             for (const auto& slot : m_arena->slots)
-                if (slot.job.source && !terminal(slot.job.state)) active[count++] = {slot.job.id, slot.job.source};
+                if (slot.job.source && !terminal(slot.job.state))
+                    active[count++] = { slot.job.id, slot.job.source };
         }
         for (unsigned i{}; i < count; ++i)
-            if (!m_client->remoteAuthorized(active[i].second)) static_cast<void>(cancel(active[i].first));
+            if (!m_client->remoteAuthorized(active[i].second))
+                static_cast<void>(cancel(active[i].first));
     }
     std::optional<Robot::Job> Robot::job(std::uint64_t id) const
     {

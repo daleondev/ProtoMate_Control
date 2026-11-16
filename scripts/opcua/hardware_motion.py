@@ -21,11 +21,9 @@ import time
 
 import serial
 from asyncua import ua
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from src.ui.opcua.sdk_client import Client
+from sdk_client import Client
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'examples/giga_motion_api_test'))
 from capture import Waveform, RATE
 from console import Console

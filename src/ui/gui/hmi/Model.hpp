@@ -85,7 +85,8 @@ namespace ui::gui::hmi
             }
             format(notice, "{}", text);
             notice_severity = severity;
-            if (backend) backend->recordMessage(text, severity);
+            if (backend)
+                backend->recordMessage(text, severity);
             auto& slot{ messages[message_count++ % messages.size()] };
             format(slot.text, "{}", text);
             slot.severity = severity;

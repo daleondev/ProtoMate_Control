@@ -12,7 +12,8 @@ namespace ui
     void GuiBackend::connection(icc::ConnectionStatus state, const char* detail)
     {
         m_services.connection(state, detail);
-        if (state.state == icc::ConnectionState::Failed || state.reason == icc::ConnectionReason::PeerStopped) release();
+        if (state.state == icc::ConnectionState::Failed || state.reason == icc::ConnectionReason::PeerStopped)
+            release();
     }
     void GuiBackend::read(hmi::Snapshot& result)
     {
@@ -24,13 +25,19 @@ namespace ui
     }
     hmi::Outcome GuiBackend::submit(const hmi::Command& command)
     {
-        if (command.kind == hmi::Kind::Disable || command.kind == hmi::Kind::Stop || command.kind == hmi::Kind::Abort) release();
+        if (command.kind == hmi::Kind::Disable || command.kind == hmi::Kind::Stop ||
+            command.kind == hmi::Kind::Abort)
+            release();
         return m_services.submit(command);
     }
     unsigned GuiBackend::jobs(unsigned offset, std::span<hmi::Job> output, bool previews)
-    { return m_services.jobs(offset, output, previews); }
+    {
+        return m_services.jobs(offset, output, previews);
+    }
     void GuiBackend::diagnostics(unsigned offset, hmi::DiagnosticPage& result)
-    { m_services.diagnostics(offset, result); }
+    {
+        m_services.diagnostics(offset, result);
+    }
     hmi::Outcome GuiBackend::hold(const hmi::Command& c, hmi::layout::Bounds bounds)
     {
         const auto [x, y, w, h]{ bounds };
@@ -116,23 +123,35 @@ namespace ui
 {
     gui::hmi::NetworkStatus GuiBackend::networkStatus() const
     {
-        if (!m_network || !m_server) return {};
-        const auto network{m_network->status()};
-        const auto server{m_server->status()};
-        const auto scan{m_network->scanStatus()};
-        return {.wifi = opcua::Network::wifiSupported(),
-            .connected = network.state == opcua::Network::State::Connected, .busy = network.busy,
-            .saved = network.saved, .server = server.running, .remote = m_services.remotePermission(),
-            .scanning = scan.running, .clients = server.clients, .scan_count = scan.count, .scan_omitted = scan.omitted,
-            .error = network.result, .scan_error = scan.result, .address = network.address, .ssid = network.ssid};
+        if (!m_network || !m_server)
+            return {};
+        const auto network{ m_network->status() };
+        const auto server{ m_server->status() };
+        const auto scan{ m_network->scanStatus() };
+        return { .wifi = opcua::Network::wifiSupported(),
+                 .connected = network.state == opcua::Network::State::Connected,
+                 .busy = network.busy,
+                 .saved = network.saved,
+                 .server = server.running,
+                 .remote = m_services.remotePermission(),
+                 .scanning = scan.running,
+                 .clients = server.clients,
+                 .scan_count = scan.count,
+                 .scan_omitted = scan.omitted,
+                 .error = network.result,
+                 .scan_error = scan.result,
+                 .address = network.address,
+                 .ssid = network.ssid };
     }
     bool GuiBackend::networkEntry(unsigned offset, gui::hmi::NetworkEntry& out) const
     {
-        if (!m_network) return false;
-        const auto scan{m_network->scanStatus()};
-        if (offset >= scan.count) return false;
-        const auto& row{scan.entries[offset]};
-        out = {.ssid = row.ssid, .signal = row.signal, .channel = row.channel};
+        if (!m_network)
+            return false;
+        const auto scan{ m_network->scanStatus() };
+        if (offset >= scan.count)
+            return false;
+        const auto& row{ scan.entries[offset] };
+        out = { .ssid = row.ssid, .signal = row.signal, .channel = row.channel };
         return true;
     }
     bool GuiBackend::configureNetwork(std::string_view ssid, std::string_view password)
@@ -142,16 +161,29 @@ namespace ui
     bool GuiBackend::networkAction(gui::hmi::NetworkAction action)
     {
         using enum gui::hmi::NetworkAction;
-        if (!m_network || !m_server) return false;
+        if (!m_network || !m_server)
+            return false;
         switch (action) {
-            case Scan: return m_network->scan();
-            case Connect: return m_network->connect();
-            case Disconnect: return m_network->disconnect();
-            case Forget: return m_network->forget();
-            case StartServer: m_server->enabled(true); return true;
-            case StopServer: m_server->enabled(false); return true;
-            case AllowRemote: m_services.remotePermission(true); return m_services.remotePermission();
-            case RevokeRemote: m_services.remotePermission(false); return true;
+            case Scan:
+                return m_network->scan();
+            case Connect:
+                return m_network->connect();
+            case Disconnect:
+                return m_network->disconnect();
+            case Forget:
+                return m_network->forget();
+            case StartServer:
+                m_server->enabled(true);
+                return true;
+            case StopServer:
+                m_server->enabled(false);
+                return true;
+            case AllowRemote:
+                m_services.remotePermission(true);
+                return m_services.remotePermission();
+            case RevokeRemote:
+                m_services.remotePermission(false);
+                return true;
         }
         return false;
     }

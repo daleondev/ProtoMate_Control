@@ -13,13 +13,13 @@
 #include "ui/cli/filesystem.hpp"
 #include "ui/cli/motion.hpp"
 #include "ui/cli/motor.hpp"
+#include "ui/cli/network.hpp"
 #include "ui/cli/profiling.hpp"
 #include "ui/cli/robot.hpp"
 #include "ui/cli/state.hpp"
 #include "ui/cli/utilities.hpp"
-#include "ui/cli/network.hpp"
-#include "ui/opcua/util/Storage.hpp"
 #include "ui/logging/Sink.hpp"
+#include "ui/opcua/util/Storage.hpp"
 
 #include <cstdio>
 #include <stdexcept>
@@ -70,15 +70,22 @@ namespace ui
     {
         m_gui.backend(m_guiBackend);
         m_guiBackend.networking(m_network, m_opcua);
-        m_services.networkHook([this] {return m_network.diagnostics();});
+        m_services.networkHook([this] { return m_network.diagnostics(); });
         m_services.graphicsHooks([this] {
-            const auto gui{m_gui.status()}; const auto scene{m_gui.sceneStatus()};
-            return services::Graphics{.available = gui.state == gui::State::Running,
-                .brightness = gui.brightness, .frames = gui.frames, .presented = gui.presented,
-                .underruns = gui.underruns, .dma_errors = gui.dma_errors, .render_failures = gui.render_failures,
-                .queue_overflow = gui.queue_overflow, .maximum_render_us = gui.maximum_render_us,
-                .scene_presented = scene.presented, .scene_latency_us = scene.last_latency_us};
-        }, [this](unsigned percent) {return m_gui.backlight(percent);});
+            const auto gui{ m_gui.status() };
+            const auto scene{ m_gui.sceneStatus() };
+            return services::Graphics{ .available = gui.state == gui::State::Running,
+                                       .brightness = gui.brightness,
+                                       .frames = gui.frames,
+                                       .presented = gui.presented,
+                                       .underruns = gui.underruns,
+                                       .dma_errors = gui.dma_errors,
+                                       .render_failures = gui.render_failures,
+                                       .queue_overflow = gui.queue_overflow,
+                                       .maximum_render_us = gui.maximum_render_us,
+                                       .scene_presented = scene.presented,
+                                       .scene_latency_us = scene.last_latency_us };
+        }, [this](unsigned percent) { return m_gui.backlight(percent); });
         hal::console::initialize();
         m_bridge.registerTopics<icc::Topics>(icc::TopicPublisher::UI);
         m_bridge.registerServices<icc::Services>(icc::ServiceProvider::UI);
@@ -137,7 +144,8 @@ namespace ui
         }
         m_started = true;
         try {
-            if (!opcua::initialize_storage()) throw std::runtime_error("OPC UA SDRAM integrity/alignment test failed");
+            if (!opcua::initialize_storage())
+                throw std::runtime_error("OPC UA SDRAM integrity/alignment test failed");
             m_threads.start(*this, "ui");
             m_bridge.start();
             m_systemState.setLocal(app::State::Ready);
@@ -276,22 +284,32 @@ namespace ui
 
     void Application::opcuaThread()
     {
-        { std::scoped_lock lock{ m_mutex }; }
-        try { m_opcua.run(m_stopSource.get_token()); }
-        catch (...) {
+        {
+            std::scoped_lock lock{ m_mutex };
+        }
+        try {
+            m_opcua.run(m_stopSource.get_token());
+        } catch (...) {
             m_opcua.failed();
-            m_services.message("OPC UA worker failed; remote admission revoked; local controls remain available", services::Severity::Error);
+            m_services.message(
+              "OPC UA worker failed; remote admission revoked; local controls remain available",
+              services::Severity::Error);
             report_failure("OPC UA");
         }
     }
     void Application::networkThread()
     {
-        { std::scoped_lock lock{ m_mutex }; }
-        try { m_network.run(m_stopSource.get_token()); }
-        catch (...) {
+        {
+            std::scoped_lock lock{ m_mutex };
+        }
+        try {
+            m_network.run(m_stopSource.get_token());
+        } catch (...) {
             m_network.failed();
             m_services.remotePermission(false);
-            m_services.message("Network worker failed; remote admission revoked; local controls remain available", services::Severity::Error);
+            m_services.message(
+              "Network worker failed; remote admission revoked; local controls remain available",
+              services::Severity::Error);
             report_failure("network");
         }
     }

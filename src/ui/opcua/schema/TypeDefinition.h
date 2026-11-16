@@ -2,6 +2,7 @@
 #include <open62541/server.h>
 /* Only installed on ProtoMate v2 DataType nodes. Static lifetime; no owned UA
  * memory. The generated reader returns an owned variant to the SDK. */
-typedef struct {
+typedef struct
+{
     UA_StatusCode (*read)(UA_Server*, UA_UInt16, UA_Variant*);
 } ProtoMateTypeDefinition;

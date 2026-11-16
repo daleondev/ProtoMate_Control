@@ -9,11 +9,11 @@
 TEST(StoredActionFrame, CopiesOnlyEncodedBytesAndRetainsTerminalUntilAcknowledged)
 {
     using namespace icc::util;
-    auto frame = encode_frame(FrameKind::ActionResult, {}, 42, std::uint32_t{123});
-    StoredFrame saved{64};
+    auto frame = encode_frame(FrameKind::ActionResult, {}, 42, std::uint32_t{ 123 });
+    StoredFrame saved{ 64 };
     EXPECT_FALSE(saved);
     saved = frame;
-    frame.bytes.fill(std::byte{0}); // No alias to the producer's scratch frame.
+    frame.bytes.fill(std::byte{ 0 }); // No alias to the producer's scratch frame.
     const auto first = saved.copy();
     const auto second = saved.copy();
     EXPECT_TRUE(saved);
@@ -36,7 +36,7 @@ TEST(StoredActionFrame, FullFramesAndInvalidSizesDoNotEscapeTheBound)
     using namespace icc::util;
     OutgoingFrame frame{};
     frame.size = MAX_FRAME_BYTES;
-    frame.bytes.fill(std::byte{0x5a});
+    frame.bytes.fill(std::byte{ 0x5a });
     StoredFrame saved = frame;
     EXPECT_EQ(saved.copy().bytes, frame.bytes);
     frame.size = MAX_FRAME_BYTES + 1;
@@ -44,7 +44,7 @@ TEST(StoredActionFrame, FullFramesAndInvalidSizesDoNotEscapeTheBound)
     EXPECT_EQ(saved.copy().size, MAX_FRAME_BYTES); // Failed update preserves value.
     frame.size = 0;
     EXPECT_THROW(saved = frame, std::length_error);
-    EXPECT_THROW(StoredFrame{MAX_FRAME_BYTES + 1}, std::length_error);
+    EXPECT_THROW(StoredFrame{ MAX_FRAME_BYTES + 1 }, std::length_error);
 }
 
 namespace

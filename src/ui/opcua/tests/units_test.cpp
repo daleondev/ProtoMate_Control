@@ -93,11 +93,13 @@ TEST(OpcUaUnits, CodesComeFromPneumoAndUnmappedUnitsKeepProjectIds)
 TEST(OpcUaUnits, SymbolsMatchPneumoSuffixForEveryQuantity)
 {
     using namespace pnm::units;
-    template for (constexpr auto unit : pnm::meta::enumeration::enumerators<Units>()) {
+    template for (constexpr auto unit : pnm::meta::enumeration::enumerators<Units>())
+    {
         using Traits = UnitTraits<unit>;
         using Quantity = Traits::Quantity;
         SCOPED_TRACE(pnm::meta::enumeration::enumerator_name(unit));
-        EXPECT_EQ(text(c::engineering_unit(unit).displayName.text), Quantity::template suffix<typename Traits::Type>());
+        EXPECT_EQ(text(c::engineering_unit(unit).displayName.text),
+                  Quantity::template suffix<typename Traits::Type>());
     }
 }
 
@@ -117,7 +119,9 @@ TEST(OpcUaUnits, UnknownEnumValuesAreRejected)
 TEST(OpcUaUnits, DerivativesAndTransmissionLeadPreservePublicScale)
 {
     using namespace pnm::units;
-    EXPECT_DOUBLE_EQ(AngularAcceleration::create<AngularAccelerationUnits::rpm_s>(1).get<AngularAccelerationUnits::deg_s2>(), 6);
+    EXPECT_DOUBLE_EQ(
+      AngularAcceleration::create<AngularAccelerationUnits::rpm_s>(1).get<AngularAccelerationUnits::deg_s2>(),
+      6);
     EXPECT_DOUBLE_EQ(AngularJerk::create<AngularJerkUnits::rpm_s2>(1).get<AngularJerkUnits::deg_s3>(), 6);
     const auto lead = TransmissionLead::create<TransmissionLeadUnits::mm_rev>(1.25);
     EXPECT_NEAR((lead * Angle::create<AngleUnits::rev>(2)).get<DistanceUnits::mm>(), 2.5, 1e-12);

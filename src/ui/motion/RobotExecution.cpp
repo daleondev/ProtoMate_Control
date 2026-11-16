@@ -136,8 +136,10 @@ namespace ui::motion
         else if ((request.kind == ExecutionRequest::Kind::Jog ||
                   request.kind == ExecutionRequest::Kind::CartesianJog)) {
             description.space = Client::RequestSpace::Jog;
-            description.values = request.kind == ExecutionRequest::Kind::CartesianJog ? request.direction :
-                std::array<double,3>{request.speed, request.duration, request.continuous ? 1. : 0.};
+            description.values =
+              request.kind == ExecutionRequest::Kind::CartesianJog
+                ? request.direction
+                : std::array<double, 3>{ request.speed, request.duration, request.continuous ? 1. : 0. };
         }
         else if (request.family == ::motion::Family::Axis) {
             description.space =

@@ -12,11 +12,9 @@ import time
 
 import serial
 from asyncua import ua
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from src.ui.opcua.sdk_client import Client
+from sdk_client import Client
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4]/'examples/giga_motion_api_test'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'examples/giga_motion_api_test'))
 from console import Console
 
 

@@ -60,7 +60,8 @@ static unsigned lock(void)
     __disable_irq();
     return saved;
 #else
-    if (!initialized) return UINT_MAX; // Before the hosted ThreadX mutex exists.
+    if (!initialized)
+        return UINT_MAX; // Before the hosted ThreadX mutex exists.
     return tx_interrupt_control(TX_INT_DISABLE);
 #endif
 }
@@ -69,7 +70,8 @@ static void unlock(unsigned saved)
 #if defined(__arm__)
     __set_PRIMASK(saved);
 #else
-    if (saved != UINT_MAX) (void)tx_interrupt_control(saved);
+    if (saved != UINT_MAX)
+        (void)tx_interrupt_control(saved);
 #endif
 }
 uint32_t profile_time_us(void)
@@ -339,8 +341,8 @@ int profile_arm(uint32_t preset, uint32_t capture)
         // Keep scheduler, thread, and queue events, but avoid logging every
         // uncontended synchronization operation in long-running captures.
         (void)tx_trace_event_filter(TX_TRACE_MUTEX_EVENTS | TX_TRACE_SEMAPHORE_EVENTS |
-                                   TX_TRACE_EVENT_FLAGS_EVENTS | TX_TRACE_BYTE_POOL_EVENTS |
-                                   TX_TRACE_BLOCK_POOL_EVENTS);
+                                    TX_TRACE_EVENT_FLAGS_EVENTS | TX_TRACE_BYTE_POOL_EVENTS |
+                                    TX_TRACE_BLOCK_POOL_EVENTS);
     }
     if (++generation == 0)
         ++generation;

@@ -6,7 +6,7 @@ import re
 import time
 
 from asyncua import ua
-from src.ui.opcua.sdk_client import Client
+from scripts.opcua.sdk_client import Client
 import pytest
 from test_coexistence import application  # shared real-application fixture
 

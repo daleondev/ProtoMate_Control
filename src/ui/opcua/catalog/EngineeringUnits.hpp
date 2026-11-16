@@ -4,8 +4,8 @@
 #include <array>
 #include <open62541/types_generated.h>
 #include <optional>
-#include <span>
 #include <pneumo/units.hpp>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 
@@ -154,12 +154,18 @@ namespace ui::opcua::catalog
           "degree [unit of angle] per second squared"),
         util::unit<pnm::units::AngularJerk, pnm::units::Units::rad_s3>("radian per second cubed", 1008),
         util::unit<pnm::units::AngularJerk, pnm::units::Units::deg_s3>("degree per second cubed", 1009),
-        util::unit<pnm::units::AngularAcceleration, pnm::units::Units::rpm_s>("revolution per minute per second", 1011),
-        util::unit<pnm::units::AngularJerk, pnm::units::Units::rpm_s2>("revolution per minute per second squared", 1012),
+        util::unit<pnm::units::AngularAcceleration, pnm::units::Units::rpm_s>(
+          "revolution per minute per second",
+          1011),
+        util::unit<pnm::units::AngularJerk, pnm::units::Units::rpm_s2>(
+          "revolution per minute per second squared",
+          1012),
         util::unit<pnm::units::FrequencyRate, pnm::units::Units::Hz_s>("hertz per second", 1013),
-        util::unit<pnm::units::FrequencyAcceleration, pnm::units::Units::Hz_s2>("hertz per second squared", 1014),
+        util::unit<pnm::units::FrequencyAcceleration, pnm::units::Units::Hz_s2>("hertz per second squared",
+                                                                                1014),
         util::unit<pnm::units::TransmissionLead, pnm::units::Units::m_rad>("metre per radian", 1015),
-        util::unit<pnm::units::TransmissionLead, pnm::units::Units::mm_rev>("millimetre per revolution", 1016),
+        util::unit<pnm::units::TransmissionLead, pnm::units::Units::mm_rev>("millimetre per revolution",
+                                                                            1016),
     };
 
     static_assert([] consteval {
@@ -180,7 +186,9 @@ namespace ui::opcua::catalog
         return true;
     }(), "Every pneumo unit needs exactly one reviewed OPC UA engineering-unit mapping");
 
-    constexpr const EngineeringUnit& engineering_unit_definition(pnm::units::Units unit, std::span<const EngineeringUnit> definitions=ENGINEERING_UNITS)
+    constexpr const EngineeringUnit& engineering_unit_definition(
+      pnm::units::Units unit,
+      std::span<const EngineeringUnit> definitions = ENGINEERING_UNITS)
     {
         for (const auto& entry : definitions)
             if (entry.unit == unit)
@@ -196,9 +204,10 @@ namespace ui::opcua::catalog
 
     // Non-owning view of static strings. Pass to open62541's copying APIs;
     // never UA_EUInformation_clear/delete this borrowed value.
-    inline UA_EUInformation engineering_unit(pnm::units::Units unit, std::span<const EngineeringUnit> definitions=ENGINEERING_UNITS)
+    inline UA_EUInformation engineering_unit(pnm::units::Units unit,
+                                             std::span<const EngineeringUnit> definitions = ENGINEERING_UNITS)
     {
-        const auto& definition{ engineering_unit_definition(unit,definitions) };
+        const auto& definition{ engineering_unit_definition(unit, definitions) };
         const auto text = [](std::string_view value) -> UA_String {
             return { value.size(), reinterpret_cast<UA_Byte*>(const_cast<char*>(value.data())) };
         };

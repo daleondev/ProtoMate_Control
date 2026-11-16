@@ -1,7 +1,7 @@
 #pragma once
-#include <array>
-#include "util/WifiProfile.hpp"
 #include "ui/app/services/Types.hpp"
+#include "util/WifiProfile.hpp"
+#include <array>
 #include <condition_variable>
 #include <cstdint>
 #include <mutex>
@@ -13,7 +13,15 @@ namespace ui::opcua
     class Network final
     {
       public:
-        enum class State : unsigned { Starting, Unavailable, Idle, Connecting, Connected, Failed };
+        enum class State : unsigned
+        {
+            Starting,
+            Unavailable,
+            Idle,
+            Connecting,
+            Connected,
+            Failed
+        };
         static constexpr bool wifiSupported()
         {
 #if defined(CORE_CM7)
@@ -34,16 +42,35 @@ namespace ui::opcua
         bool connect();
         bool disconnect();
         bool forget();
-        struct AccessPoint { std::array<char,33> ssid{}; int signal{}; unsigned channel{}; };
-        struct Scan {std::array<AccessPoint,16> entries{}; unsigned count{}, omitted{}; bool running{}; int result{};};
+        struct AccessPoint
+        {
+            std::array<char, 33> ssid{};
+            int signal{};
+            unsigned channel{};
+        };
+        struct Scan
+        {
+            std::array<AccessPoint, 16> entries{};
+            unsigned count{}, omitted{};
+            bool running{};
+            int result{};
+        };
         bool scan();
         Scan scanStatus() const;
         Status status() const;
         services::NetworkDiagnostics diagnostics() const;
         void failed();
         void run(const std::stop_token& stop);
+
       private:
-        enum class Request { None, Connect, Disconnect, Forget, Scan };
+        enum class Request
+        {
+            None,
+            Connect,
+            Disconnect,
+            Forget,
+            Scan
+        };
         using Credentials = util::WifiCredentials;
         std::uint64_t m_profileGeneration{};
         bool request(Request value);

@@ -51,7 +51,7 @@ namespace ui::motion
             std::array<double, 3> values{};
             RequestSpace space{};
             bool relative{};
-            std::uint8_t axis{3}; // Joint index; independent of admitted motor-mask remapping.
+            std::uint8_t axis{ 3 }; // Joint index; independent of admitted motor-mask remapping.
         };
         struct JobInfo
         {
@@ -88,13 +88,17 @@ namespace ui::motion
         ::motion::MotorSnapshot state() const;
         ::motion::MotorResponse request(const ::motion::MotorRequest& value,
                                         const std::stop_token& stop = {});
-        std::uint64_t submit(::motion::MotorGoal goal, const std::stop_token& stop = {}, std::uint64_t source = 0);
+        std::uint64_t submit(::motion::MotorGoal goal,
+                             const std::stop_token& stop = {},
+                             std::uint64_t source = 0);
         std::vector<JobInfo> jobs() const;
         unsigned copyJobs(unsigned offset, std::span<JobInfo> output) const;
         using Completion =
           std::function<void(std::expected<::motion::MotorResponse, pnm::msg::ServiceError>)>;
         // Bounded normal requests; completion runs on run(), never the caller or ICC.
-        bool requestAsync(const ::motion::MotorRequest& /*value*/, Completion completion, std::uint64_t source = 0);
+        bool requestAsync(const ::motion::MotorRequest& /*value*/,
+                          Completion completion,
+                          std::uint64_t source = 0);
         void stopAsync(std::uint8_t axes = ALL_AXES, bool abort = false);
         void cancelAsync(std::uint64_t id);
         void superviseJog(std::uint64_t id);
@@ -110,7 +114,10 @@ namespace ui::motion
         void setObserver(std::function<void()> observer); // install before run(), cleared after join
         std::chrono::steady_clock::time_point receivedAt() const;
         LeaseStatus leaseStatus() const;
-        std::uint64_t create(::motion::Family family, std::uint8_t axes, std::uint64_t source = 0, bool held = false);
+        std::uint64_t create(::motion::Family family,
+                             std::uint8_t axes,
+                             std::uint64_t source = 0,
+                             bool held = false);
         std::stop_token cancellation(std::uint64_t id) const;
         void reject(std::uint64_t id, ::motion::trajectory::Error error, std::uint64_t busy_job = 0);
         ::motion::trajectory::Reply inspect(const std::stop_token& stop = {});
@@ -171,14 +178,15 @@ namespace ui::motion
         std::optional<pnm::msg::PendingCall<::motion::trajectory::Packet>> m_stopCall;
         pnm::msg::ReadinessRegistration m_stopReady;
         std::uint8_t m_stopAxes{}, m_abortAxes{};
-        struct Remote {
+        struct Remote
+        {
             std::uint64_t source{};
             std::chrono::steady_clock::time_point deadline{};
             bool active{};
         };
-        static constexpr auto REMOTE_TIMEOUT{ std::chrono::milliseconds{500} };
+        static constexpr auto REMOTE_TIMEOUT{ std::chrono::milliseconds{ 500 } };
         std::array<Remote, 2> m_remote;
-        std::uint64_t m_nextRemote{1};
+        std::uint64_t m_nextRemote{ 1 };
         bool m_remotePermission{};
         bool remoteAuthorizedLocked(std::uint64_t source) const;
         void expireInputs();

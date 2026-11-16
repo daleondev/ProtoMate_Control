@@ -85,7 +85,7 @@ if(BUILD_TESTING)
     endif()
     function(add_simulation_pytest name file)
         add_test(NAME simulation.${name} COMMAND ${Python3_EXECUTABLE} -m pytest -q -ra
-            ${CMAKE_CURRENT_SOURCE_DIR}/tests/${file}
+            ${PROJECT_SOURCE_DIR}/scripts/tests/simulation/${file}
             -o cache_dir=${PROJECT_BINARY_DIR}/pytest-cache/simulation
             --junitxml=${PROJECT_BINARY_DIR}/test-results/simulation-${name}.xml
             --simulator=$<TARGET_FILE:Application>

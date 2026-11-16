@@ -91,13 +91,20 @@ namespace ui
             alignas(8) std::array<std::byte, 8UZ * 1024UZ> network;
         };
         static NetworkStacks s_networkStacks;
-        static constexpr runtime::thread::Definition OPCUA_THREAD{ .priority = 12, .stack_size = sizeof(s_networkStacks.opcua),
-            .stack_storage = s_networkStacks.opcua.data() };
-        static constexpr runtime::thread::Definition NETWORK_THREAD{ .priority = 14, .stack_size = 8UZ * 1024UZ,
-            .stack_storage = s_networkStacks.network.data() };
+        static constexpr runtime::thread::Definition OPCUA_THREAD{ .priority = 12,
+                                                                   .stack_size =
+                                                                     sizeof(s_networkStacks.opcua),
+                                                                   .stack_storage =
+                                                                     s_networkStacks.opcua.data() };
+        static constexpr runtime::thread::Definition NETWORK_THREAD{ .priority = 14,
+                                                                     .stack_size = 8UZ * 1024UZ,
+                                                                     .stack_storage =
+                                                                       s_networkStacks.network.data() };
 #else
-        static constexpr runtime::thread::Definition OPCUA_THREAD{ .priority = 12, .stack_size = 32UZ * 1024UZ };
-        static constexpr runtime::thread::Definition NETWORK_THREAD{ .priority = 14, .stack_size = 8UZ * 1024UZ };
+        static constexpr runtime::thread::Definition OPCUA_THREAD{ .priority = 12,
+                                                                   .stack_size = 32UZ * 1024UZ };
+        static constexpr runtime::thread::Definition NETWORK_THREAD{ .priority = 14,
+                                                                     .stack_size = 8UZ * 1024UZ };
 #endif
         [[= OPCUA_THREAD]] void opcuaThread();
         [[= NETWORK_THREAD]] void networkThread();

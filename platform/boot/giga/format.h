@@ -1,7 +1,7 @@
 #pragma once
+#include "SdramLayout.h"
 #include <stddef.h>
 #include <stdint.h>
-#include "SdramLayout.h"
 
 #define GIGA_MANIFEST_ADDRESS 0x90E00000u
 #define GIGA_M4_IMAGE_ADDRESS 0x90100000u

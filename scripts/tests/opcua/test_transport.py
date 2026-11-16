@@ -8,7 +8,7 @@ import time
 from urllib.parse import urlsplit
 
 from asyncua import ua
-from src.ui.opcua.sdk_client import Client
+from scripts.opcua.sdk_client import Client
 import pytest
 
 pytestmark = pytest.mark.skipif(not os.environ.get('OPCUA_ENDPOINT'), reason='Set OPCUA_ENDPOINT')

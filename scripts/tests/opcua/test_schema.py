@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 
-ROOT=Path(__file__).resolve().parents[4]
+ROOT=Path(__file__).resolve().parents[3]
 
 def test_frozen_reflection_manifest():
     binary=Path(os.environ.get('PROTOMATE_OPCUA_MANIFEST', ROOT/'build/debug-linux/opcua/opcua-model-manifest'))

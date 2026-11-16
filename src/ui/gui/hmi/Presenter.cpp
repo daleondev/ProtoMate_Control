@@ -54,7 +54,8 @@ namespace ui::gui::hmi
             return;
         }
         m_model.backend->read(m_model.state);
-        const auto outcomeRevision{ m_model.state.outcome.sequence ? m_model.state.outcome.sequence : m_model.state.outcome.operation };
+        const auto outcomeRevision{ m_model.state.outcome.sequence ? m_model.state.outcome.sequence
+                                                                   : m_model.state.outcome.operation };
         if (outcomeRevision && outcomeRevision != m_model.last_operation) {
             m_model.last_operation = outcomeRevision;
             m_model.report(m_model.state.outcome.message.data(), m_model.state.outcome.severity);
@@ -76,16 +77,17 @@ namespace ui::gui::hmi
         if (m_model.page == Page::Jobs) {
             m_model.job_count = m_model.backend->jobs(m_model.job_offset, m_model.jobs, m_model.previews);
         }
-        const auto messagesRevision{m_model.backend->messageRevision()};
+        const auto messagesRevision{ m_model.backend->messageRevision() };
         if (messagesRevision != m_model.message_revision) {
             m_model.message_revision = messagesRevision;
             m_model.message_count = 0;
             services::Message item{};
             // The shared history is newest-first; the presentation ring is oldest-first.
-            for (unsigned offset{MESSAGE_HISTORY_CAPACITY}; offset > 0; --offset) {
+            for (unsigned offset{ MESSAGE_HISTORY_CAPACITY }; offset > 0; --offset) {
                 if (m_model.backend->message(offset - 1, item) && !item.acknowledged) {
-                    auto& row{m_model.messages[m_model.message_count++]};
-                    row.text = item.text; row.severity = item.severity;
+                    auto& row{ m_model.messages[m_model.message_count++] };
+                    row.text = item.text;
+                    row.severity = item.severity;
                 }
             }
         }
@@ -167,7 +169,10 @@ namespace ui::gui::hmi
     }
     void Presenter::key(char key)
     {
-        if (m_model.network.editing) { editText(key); return; }
+        if (m_model.network.editing) {
+            editText(key);
+            return;
+        }
         if (!m_model.keypad) {
             return;
         }
@@ -249,7 +254,8 @@ namespace ui::gui::hmi
             return;
         }
         ++m_model.interactions;
-        if (networkActions(a)) return;
+        if (networkActions(a))
+            return;
         if (a >= Field0 && a <= FieldLast) {
             if (m_model.backend) {
                 m_model.backend->release();
@@ -632,7 +638,8 @@ namespace ui::gui::hmi
                 m_pending.changed = true;
                 break;
             case Acknowledge:
-                if (m_model.backend) m_model.backend->acknowledgeMessages();
+                if (m_model.backend)
+                    m_model.backend->acknowledgeMessages();
                 m_model.message_count = 0;
                 m_model.notice.fill(0);
                 m_model.report("Messages acknowledged locally; active faults remain");

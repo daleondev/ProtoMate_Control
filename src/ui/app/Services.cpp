@@ -172,10 +172,7 @@ namespace ui
             return 1;
         }
     }
-    Services::Services(pnm::msg::Bus& bus,
-                           motion::Client& client,
-                           motion::Robot& robot,
-                           SystemState& system)
+    Services::Services(pnm::msg::Bus& bus, motion::Client& client, motion::Robot& robot, SystemState& system)
       : m_client{ client }
       , m_robot{ robot }
       , m_system{ system }
@@ -200,7 +197,8 @@ namespace ui
                 m_storage->state.failed = true;
                 m_storage->state.fresh = false;
                 for (auto& operation : m_storage->operations) {
-                    if (!operation.pending) continue;
+                    if (!operation.pending)
+                        continue;
                     operation.pending = false;
                     operation.value.phase = hmi::Outcome::Phase::Unknown;
                     operation.value.severity = hmi::Severity::Error;
@@ -219,8 +217,10 @@ namespace ui
                 text(failure, m_storage->state.condition.data());
             }
         }
-        if (failure[0]) message(failure.data(), services::Severity::Error);
-        else notifySubscribers();
+        if (failure[0])
+            message(failure.data(), services::Severity::Error);
+        else
+            notifySubscribers();
     }
     void Services::read(hmi::Snapshot& result)
     {
@@ -316,8 +316,8 @@ namespace ui
                 a.commanded = next.commanded[i] * unit;
                 a.feedback = next.feedback[i] * unit;
                 // RPM -> motor radians/s -> signed pulses/s -> joint units/s.
-                a.velocity = a.rpm * (2 * std::numbers::pi / 60) /
-                    model.hardware().step_radians[motor] / model.stepsPerJointUnit()[i] * unit;
+                a.velocity = a.rpm * (2 * std::numbers::pi / 60) / model.hardware().step_radians[motor] /
+                             model.stepsPerJointUnit()[i] * unit;
                 a.minimum = limits[i].minimum * unit;
                 a.maximum = limits[i].maximum * unit;
                 a.max_speed = limits[i].velocity * unit;
@@ -357,7 +357,8 @@ namespace ui
         {
             std::scoped_lock lock{ m_mutex };
             next = m_storage->state;
-            for (unsigned i{}; i < 3; ++i) previousFaults[i] = next.axes[i].fault ? next.axes[i].fault_code + 1U : 0U;
+            for (unsigned i{}; i < 3; ++i)
+                previousFaults[i] = next.axes[i].fault ? next.axes[i].fault_code + 1U : 0U;
         }
         const auto system{ m_system.snapshot() };
         next.ui_state = unsigned(system.ui);
@@ -411,7 +412,10 @@ namespace ui
         for (unsigned i{}; i < 3; ++i) {
             if (next.axes[i].fault && previousFaults[i] != next.axes[i].fault_code + 1U) {
                 services::Text<160> text{};
-                services::format(text, "Axis {} driver fault {}; recovery requires disabled-state initialization", i + 1, next.axes[i].fault_code);
+                services::format(text,
+                                 "Axis {} driver fault {}; recovery requires disabled-state initialization",
+                                 i + 1,
+                                 next.axes[i].fault_code);
                 message(text.data(), services::Severity::Error);
             }
         }
@@ -471,20 +475,27 @@ namespace ui
     }
     void Services::memoryPage(unsigned offset, services::MemoryPage& out)
     {
-        std::scoped_lock lock{m_mutex};
+        std::scoped_lock lock{ m_mutex };
         out = {};
-        out.busy = m_memoryBusy; out.available = m_memoryAvailable;
-        out.io = m_memoryIO; out.error = m_memoryError;
-        if (!out.available) return;
-        out.age_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now()-m_memoryTime).count();
+        out.busy = m_memoryBusy;
+        out.available = m_memoryAvailable;
+        out.io = m_memoryIO;
+        out.error = m_memoryError;
+        if (!out.available)
+            return;
+        out.age_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() -
+                                                                           m_memoryTime)
+                       .count();
         out.stacks = m_storage->memory.query == diagnostics::MemoryQuery::Stack;
         out.shared = m_storage->memory.shared_runtime;
-        if (!out.stacks) {out.heap = m_storage->memory.heap; return;}
+        if (!out.stacks) {
+            out.heap = m_storage->memory.heap;
+            return;
+        }
         const auto& stack = m_storage->memory.stack;
         out.total = std::min<unsigned>(stack.count, stack.threads.size());
-        out.omitted = stack.total > out.total ? stack.total-out.total : 0;
-        for (unsigned i=offset; i<out.total && out.count<out.threads.size(); ++i)
+        out.omitted = stack.total > out.total ? stack.total - out.total : 0;
+        for (unsigned i = offset; i < out.total && out.count < out.threads.size(); ++i)
             out.threads[out.count++] = stack.threads[i];
     }
     void Services::diagnostics(unsigned offset, hmi::DiagnosticPage& out)
@@ -539,7 +550,9 @@ namespace ui
             }
         }
     }
-    void Services::submitControl(std::uint64_t id, const ::motion::MotorRequest& request, std::uint64_t source)
+    void Services::submitControl(std::uint64_t id,
+                                 const ::motion::MotorRequest& request,
+                                 std::uint64_t source)
     {
         if (!m_client.requestAsync(request, [this, id](auto result) {
             if (!result) {
@@ -589,7 +602,9 @@ namespace ui
                                  .jerk = c.jerk,
                                  .timeout = c.timeout,
                                  .latch_velocity = c.latch,
-                                 .buffer = static_cast<::motion::MotorBuffer>(c.buffer) }, {}, source);
+                                 .buffer = static_cast<::motion::MotorBuffer>(c.buffer) },
+                               {},
+                               source);
     }
     std::uint64_t Services::submitAxis(const hmi::Command& c, std::uint64_t source)
     {
@@ -642,7 +657,9 @@ namespace ui
         r.timeout = c.timeout;
         return m_robot.submit(r);
     }
-    std::uint64_t Services::submitPreview(const hmi::Command& c, const hmi::Snapshot& state, std::uint64_t source)
+    std::uint64_t Services::submitPreview(const hmi::Command& c,
+                                          const hmi::Snapshot& state,
+                                          std::uint64_t source)
     {
         using enum hmi::Kind;
         motion::Robot::PreviewRequest r{};
@@ -680,8 +697,8 @@ namespace ui
         hmi::Outcome reply{};
         hmi::Snapshot state{};
         const bool urgent{ c.kind == hmi::Kind::Stop || c.kind == hmi::Kind::Abort ||
-            c.kind == hmi::Kind::Disable || c.kind == hmi::Kind::Cancel ||
-            c.kind == hmi::Kind::AxisStop || c.kind == hmi::Kind::MotorAbort };
+                           c.kind == hmi::Kind::Disable || c.kind == hmi::Kind::Cancel ||
+                           c.kind == hmi::Kind::AxisStop || c.kind == hmi::Kind::MotorAbort };
         reply.operation = reserveOperation(source, urgent);
         if (!reply.operation) {
             text(reply.message, "Frontend operation capacity exhausted; retry after completion");
@@ -690,12 +707,14 @@ namespace ui
         }
         read(state);
         try {
-            if (source && !m_client.remoteAuthorized(source)) throw std::runtime_error("Remote command permission revoked or control generation expired");
+            if (source && !m_client.remoteAuthorized(source))
+                throw std::runtime_error("Remote command permission revoked or control generation expired");
             validate_command(c, state);
             using enum hmi::Kind;
             switch (c.kind) {
                 case Brightness:
-                    if (c.position[0] < 0 || c.position[0] > 100 || std::floor(c.position[0]) != c.position[0])
+                    if (c.position[0] < 0 || c.position[0] > 100 ||
+                        std::floor(c.position[0]) != c.position[0])
                         throw std::invalid_argument("Brightness must be an integer from 0 to 100 percent");
                     if (!m_brightness || !m_brightness(static_cast<unsigned>(c.position[0])))
                         throw std::runtime_error("Display unavailable or request queue full");
@@ -705,14 +724,16 @@ namespace ui
                     reply.phase = hmi::Outcome::Phase::Completed;
                     break;
                 case Initialize:
-                    submitControl(reply.operation, { .operation = ::motion::MotorOperation::Initialize }, source);
+                    submitControl(
+                      reply.operation, { .operation = ::motion::MotorOperation::Initialize }, source);
                     break;
                 case Enable:
                     submitControl(reply.operation, { .operation = ::motion::MotorOperation::Enable }, source);
                     break;
                 case Disable:
                     m_client.stopAsync(ALL_AXES, true);
-                    submitControl(reply.operation, { .operation = ::motion::MotorOperation::Disable }, source);
+                    submitControl(
+                      reply.operation, { .operation = ::motion::MotorOperation::Disable }, source);
                     break;
                 case Stop:
                     m_client.stopAsync();
@@ -736,16 +757,16 @@ namespace ui
                 }
                 case MotorDefaults:
                 case MotorSpeed:
-                    submitControl(
-                      reply.operation,
-                      { .operation = c.kind == MotorDefaults ? ::motion::MotorOperation::Defaults
-                                                             : ::motion::MotorOperation::Speed,
-                        .motor = static_cast<::motion::MotorId>(c.axis),
-                        .velocity = c.speed,
-                        .acceleration = c.acceleration,
-                        .deceleration = c.deceleration,
-                        .jerk = c.jerk,
-                        .dynamics_fields = std::uint8_t(c.kind == MotorDefaults ? ALL_AXES : 0) }, source);
+                    submitControl(reply.operation,
+                                  { .operation = c.kind == MotorDefaults ? ::motion::MotorOperation::Defaults
+                                                                         : ::motion::MotorOperation::Speed,
+                                    .motor = static_cast<::motion::MotorId>(c.axis),
+                                    .velocity = c.speed,
+                                    .acceleration = c.acceleration,
+                                    .deceleration = c.deceleration,
+                                    .jerk = c.jerk,
+                                    .dynamics_fields = std::uint8_t(c.kind == MotorDefaults ? ALL_AXES : 0) },
+                                  source);
                     break;
                 case MotorRelative:
                 case MotorAbsolute:
@@ -801,11 +822,16 @@ namespace ui
         } catch (const std::exception& e) {
             text(reply.message, e.what());
         }
-        if (!reply.accepted) {reply.phase = hmi::Outcome::Phase::Rejected; reply.severity = hmi::Severity::Warning;}
-        const bool pending{ reply.accepted && (c.kind == hmi::Kind::Initialize || c.kind == hmi::Kind::Enable ||
-            c.kind == hmi::Kind::Disable || c.kind == hmi::Kind::MotorDefaults || c.kind == hmi::Kind::MotorSpeed ||
-            c.kind == hmi::Kind::MemoryUI || c.kind == hmi::Kind::MemoryIO ||
-            c.kind == hmi::Kind::MemoryUIStack || c.kind == hmi::Kind::MemoryIOStack) };
+        if (!reply.accepted) {
+            reply.phase = hmi::Outcome::Phase::Rejected;
+            reply.severity = hmi::Severity::Warning;
+        }
+        const bool pending{ reply.accepted &&
+                            (c.kind == hmi::Kind::Initialize || c.kind == hmi::Kind::Enable ||
+                             c.kind == hmi::Kind::Disable || c.kind == hmi::Kind::MotorDefaults ||
+                             c.kind == hmi::Kind::MotorSpeed || c.kind == hmi::Kind::MemoryUI ||
+                             c.kind == hmi::Kind::MemoryIO || c.kind == hmi::Kind::MemoryUIStack ||
+                             c.kind == hmi::Kind::MemoryIOStack) };
         publishOutcome(reply, pending);
         return reply;
     }
@@ -905,7 +931,8 @@ namespace ui
         void present_job(const motion::Client::JobInfo& j, hmi::Job& out)
         {
             out = {};
-            out.id = j.id; out.source = j.source;
+            out.id = j.id;
+            out.source = j.source;
             out.busy = j.busy_job;
             out.state = unsigned(j.state);
             out.severity = job_severity(j.state);
@@ -948,40 +975,60 @@ namespace ui
     services::Configuration Services::configuration() const
     {
         services::Configuration out{};
-        const auto model{m_robot.presentationModel()};
-        if (!model) return out;
-        const auto& c{model->configuration()};
-        const auto& hw{model->hardware()};
-        const auto limits{model->jointLimits()};
+        const auto model{ m_robot.presentationModel() };
+        if (!model)
+            return out;
+        const auto& c{ model->configuration() };
+        const auto& hw{ model->hardware() };
+        const auto limits{ model->jointLimits() };
         const auto mm = [](const motion::CartesianPosition& p) {
-            return std::array<double,3>{p.x.get()*1000, p.y.get()*1000, p.z.get()*1000};
+            return std::array<double, 3>{ p.x.get() * 1000, p.y.get() * 1000, p.z.get() * 1000 };
         };
-        out.available = true; out.calibrated = c.calibrated;
+        out.available = true;
+        out.calibrated = c.calibrated;
         out.simulation = c.purpose == motion::RobotConfiguration::Purpose::Simulation;
-        out.kinematics = model->hasKinematics(); out.identity = model->fingerprint(); out.hardware = hw.hardware_fingerprint;
+        out.kinematics = model->hasKinematics();
+        out.identity = model->fingerprint();
+        out.hardware = hw.hardware_fingerprint;
         for (unsigned i{}; i < 3; ++i) {
-            const double unit{i == 2 ? 1000. : 1/RAD};
+            const double unit{ i == 2 ? 1000. : 1 / RAD };
             out.motor_for_axis[i] = c.motor_for_joint[i] + 1;
             out.home_order[i] = c.homing_order[i] + 1;
-            out.reduction[i] = i == 2 ? c.linear.motor_revolutions_per_output_revolution : c.rotary[i].motor_revolutions_per_axis_revolution;
-            out.opposite[i] = (i == 2 ? c.linear.direction : c.rotary[i].direction) == motion::AxisDirection::OppositeToMotor;
-            out.reference[i] = (i == 2 ? c.linear.axis_reference.get() : c.rotary[i].axis_reference.get()) * unit;
-            out.minimum[i] = limits[i].minimum * unit; out.maximum[i] = limits[i].maximum * unit;
-            out.velocity[i] = limits[i].velocity * unit; out.acceleration[i] = limits[i].acceleration * unit;
-            out.deceleration[i] = limits[i].deceleration * unit; out.jerk[i] = limits[i].jerk * unit;
+            out.reduction[i] = i == 2 ? c.linear.motor_revolutions_per_output_revolution
+                                      : c.rotary[i].motor_revolutions_per_axis_revolution;
+            out.opposite[i] =
+              (i == 2 ? c.linear.direction : c.rotary[i].direction) == motion::AxisDirection::OppositeToMotor;
+            out.reference[i] =
+              (i == 2 ? c.linear.axis_reference.get() : c.rotary[i].axis_reference.get()) * unit;
+            out.minimum[i] = limits[i].minimum * unit;
+            out.maximum[i] = limits[i].maximum * unit;
+            out.velocity[i] = limits[i].velocity * unit;
+            out.acceleration[i] = limits[i].acceleration * unit;
+            out.deceleration[i] = limits[i].deceleration * unit;
+            out.jerk[i] = limits[i].jerk * unit;
             out.motor_step_degrees[i] = hw.step_radians[i] / RAD;
-            out.home_configured[i] = c.homing[i].configured; out.home_positive[i] = c.homing[i].positive;
-            out.home_seek_rpm[i] = c.homing[i].seek.get() * 60 / (2*std::numbers::pi);
-            out.home_latch_rpm[i] = c.homing[i].latch.get() * 60 / (2*std::numbers::pi);
+            out.home_configured[i] = c.homing[i].configured;
+            out.home_positive[i] = c.homing[i].positive;
+            out.home_seek_rpm[i] = c.homing[i].seek.get() * 60 / (2 * std::numbers::pi);
+            out.home_latch_rpm[i] = c.homing[i].latch.get() * 60 / (2 * std::numbers::pi);
             out.home_timeout_s[i] = c.homing[i].timeout.get();
-            if (c.neutral_position) {out.neutral_available = true; out.neutral[i] = motion::RobotModel::joints(*c.neutral_position)[i] * unit;}
+            if (c.neutral_position) {
+                out.neutral_available = true;
+                out.neutral[i] = motion::RobotModel::joints(*c.neutral_position)[i] * unit;
+            }
         }
-        out.links_mm = {c.geometry.first_arm_length.get()*1000, c.geometry.second_arm_length.get()*1000};
-        out.screw_lead_mm = c.linear.travel_per_output_revolution.get()*1000;
-        out.base_mm = mm(c.geometry.base_origin); out.tool_mm = mm(c.geometry.tool_offset); out.work_mm = mm(c.work.origin);
-        out.workspace_min_mm = mm(c.workspace_minimum); out.workspace_max_mm = mm(c.workspace_maximum);
-        out.base_yaw_deg = c.geometry.base_yaw.get()/RAD; out.tool_yaw_deg = c.geometry.tool_yaw.get()/RAD;
-        out.work_yaw_deg = c.work.yaw.get()/RAD; out.approximation_mm = c.path_tolerance.get()*1000;
+        out.links_mm = { c.geometry.first_arm_length.get() * 1000,
+                         c.geometry.second_arm_length.get() * 1000 };
+        out.screw_lead_mm = c.linear.travel_per_output_revolution.get() * 1000;
+        out.base_mm = mm(c.geometry.base_origin);
+        out.tool_mm = mm(c.geometry.tool_offset);
+        out.work_mm = mm(c.work.origin);
+        out.workspace_min_mm = mm(c.workspace_minimum);
+        out.workspace_max_mm = mm(c.workspace_maximum);
+        out.base_yaw_deg = c.geometry.base_yaw.get() / RAD;
+        out.tool_yaw_deg = c.geometry.tool_yaw.get() / RAD;
+        out.work_yaw_deg = c.work.yaw.get() / RAD;
+        out.approximation_mm = c.path_tolerance.get() * 1000;
         return out;
     }
 
@@ -989,41 +1036,78 @@ namespace ui
     {
         // A caller builds its bounded page one record at a time. This keeps
         // large job copies off the OPC UA worker's nested conversion stack.
-        const auto limit{std::min<unsigned>(output.size(), 1)};
+        const auto limit{ std::min<unsigned>(output.size(), 1) };
         if (previews) {
             std::array<services::Job, 1> rows{};
-            const auto count{previewJobs(offset, std::span(rows).first(limit))};
-            for (unsigned i{}; i < count; ++i) {output[i] = {}; static_cast<services::Job&>(output[i]) = rows[i];}
+            const auto count{ previewJobs(offset, std::span(rows).first(limit)) };
+            for (unsigned i{}; i < count; ++i) {
+                output[i] = {};
+                static_cast<services::Job&>(output[i]) = rows[i];
+            }
             return count;
         }
         std::array<motion::Client::JobInfo, 1> rows{};
-        const auto count{m_client.copyJobs(offset, std::span(rows).first(limit))};
+        const auto count{ m_client.copyJobs(offset, std::span(rows).first(limit)) };
         for (unsigned i{}; i < count; ++i) {
-            auto& out{output[i]}; out = {};
-            const auto& job{rows[i]};
+            auto& out{ output[i] };
+            out = {};
+            const auto& job{ rows[i] };
             present_job(job, out);
-            out.relative = job.requested.relative; out.requested = job.requested.values;
+            out.relative = job.requested.relative;
+            out.requested = job.requested.values;
             out.requested_axis = job.requested.axis;
             using enum motion::Client::RequestSpace;
             switch (job.requested.space) {
-                case Shaft: out.space = services::RequestSpace::Shaft; text(out.requested_space,"Shaft"); text(out.requested_units,"deg"); break;
-                case Rotary: out.space = services::RequestSpace::Rotary; text(out.requested_space,"Rotary"); text(out.requested_units,"deg"); out.requested[0] /= RAD; break;
-                case Linear: out.space = services::RequestSpace::Linear; text(out.requested_space,"Linear"); text(out.requested_units,"mm"); out.requested[0] *= 1000; break;
-                case Joints: out.space = services::RequestSpace::Joints;
-                    text(out.requested_space,"Joints"); text(out.requested_units,"deg,deg,mm");
-                    out.requested[0] /= RAD; out.requested[1] /= RAD; out.requested[2] *= 1000; break;
-                case Point: out.space = services::RequestSpace::Point;
-                    text(out.requested_space,"Point"); text(out.requested_units,"mm,mm,mm");
-                    for (auto& value : out.requested) value *= 1000;
+                case Shaft:
+                    out.space = services::RequestSpace::Shaft;
+                    text(out.requested_space, "Shaft");
+                    text(out.requested_units, "deg");
                     break;
-                case Home: out.space = services::RequestSpace::Home; text(out.requested_space,"Home"); break;
+                case Rotary:
+                    out.space = services::RequestSpace::Rotary;
+                    text(out.requested_space, "Rotary");
+                    text(out.requested_units, "deg");
+                    out.requested[0] /= RAD;
+                    break;
+                case Linear:
+                    out.space = services::RequestSpace::Linear;
+                    text(out.requested_space, "Linear");
+                    text(out.requested_units, "mm");
+                    out.requested[0] *= 1000;
+                    break;
+                case Joints:
+                    out.space = services::RequestSpace::Joints;
+                    text(out.requested_space, "Joints");
+                    text(out.requested_units, "deg,deg,mm");
+                    out.requested[0] /= RAD;
+                    out.requested[1] /= RAD;
+                    out.requested[2] *= 1000;
+                    break;
+                case Point:
+                    out.space = services::RequestSpace::Point;
+                    text(out.requested_space, "Point");
+                    text(out.requested_units, "mm,mm,mm");
+                    for (auto& value : out.requested)
+                        value *= 1000;
+                    break;
+                case Home:
+                    out.space = services::RequestSpace::Home;
+                    text(out.requested_space, "Home");
+                    break;
                 case Jog:
-                    out.space = job.family == ::motion::Family::Robot ? services::RequestSpace::CartesianJog : services::RequestSpace::AxisJog;
-                    text(out.requested_space, job.family == ::motion::Family::Robot ? "CartesianJog" : "AxisJog");
-                    text(out.requested_units, job.family == ::motion::Family::Robot ? "direction vector" : job.requested.axis == 2 ? "mm/s,s,held" : "deg/s,s,held");
-                    if (job.family == ::motion::Family::Axis) out.requested[0] *= job.requested.axis == 2 ? 1000. : 1/RAD;
+                    out.space = job.family == ::motion::Family::Robot ? services::RequestSpace::CartesianJog
+                                                                      : services::RequestSpace::AxisJog;
+                    text(out.requested_space,
+                         job.family == ::motion::Family::Robot ? "CartesianJog" : "AxisJog");
+                    text(out.requested_units,
+                         job.family == ::motion::Family::Robot ? "direction vector"
+                         : job.requested.axis == 2             ? "mm/s,s,held"
+                                                               : "deg/s,s,held");
+                    if (job.family == ::motion::Family::Axis)
+                        out.requested[0] *= job.requested.axis == 2 ? 1000. : 1 / RAD;
                     break;
-                case None: break;
+                case None:
+                    break;
             }
         }
         return count;
@@ -1032,16 +1116,21 @@ namespace ui
     services::PreviewResult Services::previewResult(std::uint64_t id) const
     {
         services::PreviewResult out{};
-        const auto job{m_robot.job(id)};
-        if (!job) return out;
-        out.available = true; out.id = id; out.source = job->source;
-        out.state = unsigned(job->state); out.error = unsigned(job->error); out.segments = job->plan.segments;
+        const auto job{ m_robot.job(id) };
+        if (!job)
+            return out;
+        out.available = true;
+        out.id = id;
+        out.source = job->source;
+        out.state = unsigned(job->state);
+        out.error = unsigned(job->error);
+        out.segments = job->plan.segments;
         out.duration = job->plan.duration;
         out.approximation_mm = job->plan.path_error_bound * 1000;
         out.quantization_mm = job->plan.quantization_bound * 1000;
-        const auto joints{motion::RobotModel::joints(job->endpoint)};
-        out.endpoint_joints = {joints[0] / RAD, joints[1] / RAD, joints[2] * 1000};
-        out.endpoint_tcp = {job->tcp.x.get() * 1000, job->tcp.y.get() * 1000, job->tcp.z.get() * 1000};
+        const auto joints{ motion::RobotModel::joints(job->endpoint) };
+        out.endpoint_joints = { joints[0] / RAD, joints[1] / RAD, joints[2] * 1000 };
+        out.endpoint_tcp = { job->tcp.x.get() * 1000, job->tcp.y.get() * 1000, job->tcp.z.get() * 1000 };
         // Planner extrema describe the motor polynomials in pulse units.
         out.peak_velocity = job->plan.peak_velocity;
         out.peak_acceleration = job->plan.peak_acceleration;

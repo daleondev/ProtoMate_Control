@@ -12,7 +12,8 @@
 namespace
 {
     constexpr unsigned LTDC_READ_QOS{ 15 }, LTDC_IRQ_PRIORITY{ 10 };
-    constexpr std::uintptr_t FRAMEBUFFER_BASE{ GIGA_FRAMEBUFFER_BASE }, FRAMEBUFFER_STRIDE{ GIGA_FRAMEBUFFER_BYTES };
+    constexpr std::uintptr_t FRAMEBUFFER_BASE{ GIGA_FRAMEBUFFER_BASE },
+      FRAMEBUFFER_STRIDE{ GIGA_FRAMEBUFFER_BYTES };
     constexpr auto PRESENT_TIMEOUT{ std::chrono::milliseconds{ 100 } };
     // LTDC IRQ dispatch pointer; installed/removed under the STM32 interrupt guard.
     // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)

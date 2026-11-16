@@ -1,6 +1,6 @@
 #include "InternalFlashLayout.h"
-#include "platform.h"
 #include "SdramLayout.h"
+#include "platform.h"
 
 static void region(uint32_t number,
                    uint32_t base,

@@ -71,7 +71,7 @@ if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_tests_properties(gui.integration PROPERTIES TIMEOUT 35 ENVIRONMENT "SDL_VIDEODRIVER=dummy")
     set_tests_properties(gui.integration gui.pages gui.messages gui.keyboard PROPERTIES FIXTURES_SETUP hmi_frames)
     add_test(NAME gui.screenshots COMMAND ${Python3_EXECUTABLE} -m pytest -q -ra
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_screenshots.py
+        ${PROJECT_SOURCE_DIR}/scripts/tests/gui/test_screenshots.py
         -o cache_dir=${PROJECT_BINARY_DIR}/pytest-cache/hmi)
     set_tests_properties(gui.screenshots PROPERTIES FIXTURES_REQUIRED hmi_frames TIMEOUT 20
         ENVIRONMENT "HMI_CAPTURE_DIR=${CMAKE_CURRENT_BINARY_DIR}")

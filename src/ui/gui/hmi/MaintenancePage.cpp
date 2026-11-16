@@ -129,19 +129,10 @@ namespace ui::gui::hmi
     }
     void View::settingsPage()
     {
-        control(SettingsGeneral,
-                "General",
-                {112, 84, 212, 56},
-                true,
-                m_model.settings_tab == 0);
-        control(
-          SettingsRobot, "Robot", {340, 84, 212, 56}, true, m_model.settings_tab == 1);
-        control(SettingsDiagnostics,
-                "Diagnostics",
-                {568, 84, 212, 56},
-                true,
-                m_model.settings_tab == 2);
-        control(SettingsNetwork, "Network", {796, 84, 212, 56}, true, m_model.settings_tab == 3);
+        control(SettingsGeneral, "General", { 112, 84, 212, 56 }, true, m_model.settings_tab == 0);
+        control(SettingsRobot, "Robot", { 340, 84, 212, 56 }, true, m_model.settings_tab == 1);
+        control(SettingsDiagnostics, "Diagnostics", { 568, 84, 212, 56 }, true, m_model.settings_tab == 2);
+        control(SettingsNetwork, "Network", { 796, 84, 212, 56 }, true, m_model.settings_tab == 3);
         card(0, layout::settings::CONTENTS_CARD);
         if (m_model.settings_tab == 0) {
             generalSettingsPage();
@@ -151,8 +142,10 @@ namespace ui::gui::hmi
             robotSettingsPage();
             return;
         }
-        if (m_model.settings_tab == 3) networkPage();
-        else diagnosticsPage();
+        if (m_model.settings_tab == 3)
+            networkPage();
+        else
+            diagnosticsPage();
     }
 
     void View::ioPage()

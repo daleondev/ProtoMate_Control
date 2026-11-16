@@ -50,7 +50,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(ua_node_source ${PROJECT_SOURCE_DIR}/external/open62541/src/server/ua_services_nodemanagement.c)
 set(ua_node_fixed ${PROJECT_BINARY_DIR}/open62541/ua_services_nodemanagement.c)
 execute_process(COMMAND ${Python3_EXECUTABLE}
-    ${PROJECT_SOURCE_DIR}/src/ui/opcua/util/prepare_nodemanagement.py
+    ${PROJECT_SOURCE_DIR}/scripts/opcua/prepare_nodemanagement.py
     ${ua_node_source} ${ua_node_fixed} COMMAND_ERROR_IS_FATAL ANY)
 get_target_property(ua_core_sources open62541-object SOURCES)
 list(REMOVE_ITEM ua_core_sources ${ua_node_source})
@@ -61,13 +61,13 @@ target_include_directories(open62541-object PRIVATE
     ${PROJECT_SOURCE_DIR}/external/open62541/src/server
     ${PROJECT_SOURCE_DIR}/external/open62541/src/pubsub)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    ${ua_node_source} ${PROJECT_SOURCE_DIR}/src/ui/opcua/util/prepare_nodemanagement.py)
+    ${ua_node_source} ${PROJECT_SOURCE_DIR}/scripts/opcua/prepare_nodemanagement.py)
 # Version-scoped metadata reader: preserve reflected dimensions, descriptions
 # and bounded string lengths that UA_DataType's ABI layout cannot represent.
 set(ua_attribute_source ${PROJECT_SOURCE_DIR}/external/open62541/src/server/ua_services_attribute.c)
 set(ua_attribute_fixed ${PROJECT_BINARY_DIR}/open62541/ua_services_attribute.c)
 execute_process(COMMAND ${Python3_EXECUTABLE}
-    ${PROJECT_SOURCE_DIR}/src/ui/opcua/util/prepare_attributes.py
+    ${PROJECT_SOURCE_DIR}/scripts/opcua/prepare_attributes.py
     ${ua_attribute_source} ${ua_attribute_fixed} COMMAND_ERROR_IS_FATAL ANY)
 get_target_property(ua_core_sources open62541-object SOURCES)
 list(REMOVE_ITEM ua_core_sources ${ua_attribute_source})
@@ -75,12 +75,12 @@ list(APPEND ua_core_sources ${ua_attribute_fixed})
 set_property(TARGET open62541-object PROPERTY SOURCES ${ua_core_sources})
 target_include_directories(open62541-object PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/opcua/schema)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    ${ua_attribute_source} ${PROJECT_SOURCE_DIR}/src/ui/opcua/util/prepare_attributes.py)
+    ${ua_attribute_source} ${PROJECT_SOURCE_DIR}/scripts/opcua/prepare_attributes.py)
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     set(netx_config ${PROJECT_BINARY_DIR}/open62541/ua_config_netx.c)
     execute_process(COMMAND ${Python3_EXECUTABLE}
-        ${PROJECT_SOURCE_DIR}/src/ui/opcua/util/prepare_netx.py
+        ${PROJECT_SOURCE_DIR}/scripts/opcua/prepare_netx.py
         ${PROJECT_SOURCE_DIR}/external/open62541
         ${PROJECT_BINARY_DIR}/open62541/src_generated ${netx_config}
         COMMAND_ERROR_IS_FATAL ANY)
@@ -105,6 +105,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
         target_compile_definitions(${ua_target} PRIVATE NETWORK_BYTE_ACCESS_OVERRIDE)
     endforeach()
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-        ${PROJECT_SOURCE_DIR}/src/ui/opcua/util/prepare_netx.py)
+        ${PROJECT_SOURCE_DIR}/scripts/opcua/prepare_netx.py)
 endif()
 add_subdirectory(${PROJECT_SOURCE_DIR}/src/ui/opcua ${PROJECT_BINARY_DIR}/opcua)

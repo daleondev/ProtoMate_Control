@@ -3,10 +3,10 @@ import asyncio
 import json
 from pathlib import Path
 from asyncua import ua
-from src.ui.opcua.sdk_client import Client
+from scripts.opcua.sdk_client import Client
 from test_coexistence import application  # noqa: F401
 
-ROOT=Path(__file__).resolve().parents[4]
+ROOT=Path(__file__).resolve().parents[3]
 
 def test_live_units_shapes_and_refinements(application):
     schema=json.loads((ROOT/'docs/opcua/interface.json').read_text())

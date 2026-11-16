@@ -18,9 +18,9 @@ namespace ui
         auto operator=(Services&&) -> Services& = delete;
 
         Services(pnm::msg::Bus& /*bus*/,
-                   motion::Client& /*client*/,
-                   motion::Robot& /*robot*/,
-                   SystemState& /*system*/);
+                 motion::Client& /*client*/,
+                 motion::Robot& /*robot*/,
+                 SystemState& /*system*/);
         ~Services();
         void connection(icc::ConnectionStatus /*state*/, const char* detail = nullptr);
         void read(services::Snapshot& /*result*/);
@@ -33,7 +33,10 @@ namespace ui
         void remotePermission(bool enabled) { m_client.remotePermission(enabled); }
         bool remotePermission() const { return m_client.remotePermission(); }
         std::uint64_t openRemote() { return m_client.openRemote(); }
-        bool renewRemote(std::uint64_t source, std::span<const std::uint64_t> held) { return m_client.renewRemote(source, held); }
+        bool renewRemote(std::uint64_t source, std::span<const std::uint64_t> held)
+        {
+            return m_client.renewRemote(source, held);
+        }
         void closeRemote(std::uint64_t source) { m_client.closeRemote(source); }
         bool remoteAuthorized(std::uint64_t source) const { return m_client.remoteAuthorized(source); }
         unsigned jobs(unsigned /*offset*/, std::span<services::Job> /*output*/, bool /*previews*/);
@@ -43,28 +46,38 @@ namespace ui
         void memoryPage(unsigned offset, services::MemoryPage& result);
         bool refreshDiagnostics(bool io, bool stacks);
         void message(const char* text, services::Severity severity, std::uint64_t operation = 0);
-        unsigned messages(unsigned offset, std::span<services::Message> output, std::uint64_t* revision = nullptr) const;
+        unsigned messages(unsigned offset,
+                          std::span<services::Message> output,
+                          std::uint64_t* revision = nullptr) const;
         std::uint64_t messageRevision() const;
         void acknowledgeMessages(std::uint64_t through);
         // Installed once by composition before workers start. The GUI remains
         // the only physical display owner; these hooks enqueue/read bounded data.
-        void graphicsHooks(std::function<services::Graphics()> read, std::function<bool(unsigned)> brightness);
+        void graphicsHooks(std::function<services::Graphics()> read,
+                           std::function<bool(unsigned)> brightness);
         services::Graphics graphics() const;
         services::QueueDiagnostics queues() const;
         services::Configuration configuration() const;
-        void networkHook(std::function<services::NetworkDiagnostics()> read) {m_network = std::move(read);}
-        services::NetworkDiagnostics network() const {return m_network ? m_network() : services::NetworkDiagnostics{};}
+        void networkHook(std::function<services::NetworkDiagnostics()> read) { m_network = std::move(read); }
+        services::NetworkDiagnostics network() const
+        {
+            return m_network ? m_network() : services::NetworkDiagnostics{};
+        }
 
       private:
         void update(); // existing client worker
         void updateMemory();
         unsigned previewJobs(unsigned offset, std::span<services::Job> output);
         void requestMemory(const services::Command& c, std::uint64_t operation);
-        std::uint64_t submitPreview(const services::Command& c, const services::Snapshot& state, std::uint64_t source);
+        std::uint64_t submitPreview(const services::Command& c,
+                                    const services::Snapshot& state,
+                                    std::uint64_t source);
         std::uint64_t submitCartesianJog(const services::Command& c, std::uint64_t source);
         std::uint64_t submitRobot(const services::Command& c, std::uint64_t source);
         std::uint64_t submitAxis(const services::Command& c, std::uint64_t source);
-        std::uint64_t submitRaw(const services::Command& c, const services::Snapshot& state, std::uint64_t source);
+        std::uint64_t submitRaw(const services::Command& c,
+                                const services::Snapshot& state,
+                                std::uint64_t source);
         void submitControl(std::uint64_t id, const ::motion::MotorRequest& request, std::uint64_t source);
         void outcome(std::uint64_t id, bool ok, const char* message, std::uint64_t job = 0);
         std::uint64_t reserveOperation(std::uint64_t source, bool urgent);
@@ -90,7 +103,10 @@ namespace ui
             std::array<services::Message, 8> messages;
         };
         static_assert(std::is_trivially_copyable_v<Storage>);
-        struct ReleaseStorage { void operator()(Storage* storage) const noexcept; };
+        struct ReleaseStorage
+        {
+            void operator()(Storage* storage) const noexcept;
+        };
         static std::unique_ptr<Storage, ReleaseStorage> reserveStorage();
         std::unique_ptr<Storage, ReleaseStorage> m_storage;
         std::array<std::weak_ptr<runtime::Notification>, 4> m_subscribers;

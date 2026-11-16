@@ -11,7 +11,7 @@ The GUI, CLI and OPC UA use one motion client, planner and execution-job history
 - [Generated NodeSet2](ProtoMate.NodeSet2.xml)
 - [Architecture, ownership and memory](architecture.md)
 - [Qualification results and limitations](verification.md)
-- [Python client](../../src/ui/opcua/client.py)
+- [Python client](../../scripts/opcua/client.py)
 
 ## Engineering units
 
@@ -84,12 +84,12 @@ Install the test/client dependencies into an isolated environment:
 ```sh
 python3 -m venv build/opcua-venv
 build/opcua-venv/bin/pip install -r examples/opcua_sample/requirements.txt
-build/opcua-venv/bin/python src/ui/opcua/client.py opc.tcp://192.168.2.106:4840
+build/opcua-venv/bin/python scripts/opcua/client.py opc.tcp://192.168.2.106:4840
 ```
 
 Use the address reported by your board. The example only reads by default. With calibrated/referenced hardware, locally granted permission and the usual commissioning precautions, `--axis 1 --distance 1` explicitly requests a one-degree relative move. It does not initialize, enable or reference implicitly.
 
-The project [asyncua adapter](../../src/ui/opcua/sdk_client.py) reads DataTypeDefinition attributes individually. Bulk SDK discovery exceeds the unchanged 16 KiB message limit; ordinary attribute reads are batched to the 32-node limit. This adapter does not retry commands.
+The project [asyncua adapter](../../scripts/opcua/sdk_client.py) reads DataTypeDefinition attributes individually. Bulk SDK discovery exceeds the unchanged 16 KiB message limit; ordinary attribute reads are batched to the 32-node limit. This adapter does not retry commands.
 
 1. Resolve the v2 namespace by URI, not a hardcoded namespace index. Stable NodeIds are strings, such as `ProtoMate/Axes/Axis1/MoveRelative`.
 2. Read readiness, configuration identity, quality and freshness. A successful variable read is not proof of valid physical feedback. Check its OPC UA quality and the accompanying validity/provenance fields.
@@ -117,7 +117,7 @@ Published annotation IDs are independent of C++ member spelling. Review generate
 ```sh
 cmake --build build/debug-linux --target opcua-interface
 cp build/debug-linux/opcua/interface/{interface.json,nodes.md,ProtoMate.NodeSet2.xml} docs/opcua/
-build/opcua-venv/bin/python -m pytest -q src/ui/opcua/tests/test_schema.py
+build/opcua-venv/bin/python -m pytest -q scripts/tests/opcua/test_schema.py
 ```
 
 Breaking identity/type changes require a model-version decision. Compile-time checks reject duplicate identities, unsupported types, missing descriptions/units/bounds and argument names colliding with generated nodes. Only explicitly annotated members become public nodes. The NodeSet2 is schema-validated and its field/argument metadata is compared with the running server.
@@ -128,11 +128,11 @@ The default v2 application currently fails its arena gate. The host-only diagnos
 
 ```sh
 ctest --test-dir build/debug-linux --output-on-failure
-build/opcua-venv/bin/python -m pytest -q src/ui/opcua/tests/test_schema.py \
-  src/ui/opcua/tests/test_coexistence.py src/ui/opcua/tests/test_motion.py
+build/opcua-venv/bin/python -m pytest -q scripts/tests/opcua/test_schema.py \
+  scripts/tests/opcua/test_coexistence.py scripts/tests/opcua/test_motion.py
 OPCUA_ENDPOINT=opc.tcp://192.168.2.106:4840 build/opcua-venv/bin/python -m pytest -q -s \
-  src/ui/opcua/tests/test_transport.py src/ui/opcua/tests/test_capacity.py \
-  src/ui/opcua/tests/test_monitoring.py
+  scripts/tests/opcua/test_transport.py scripts/tests/opcua/test_capacity.py \
+  scripts/tests/opcua/test_monitoring.py
 ```
 
 The motion workflow starts its own native simulator. Do not run another Linux server on port 4840 concurrently. Run GUI latency/screenshot tests without concurrent compiler load.
@@ -140,7 +140,7 @@ The motion workflow starts its own native simulator. Do not run another Linux se
 Electrical tests require the explicit fixture, motor power disconnected, analyzer D0→A7, D1→D3, D2→D2, D3→D15 and common GND:
 
 ```sh
-build/opcua-venv/bin/python src/ui/opcua/tests/hardware_motion.py \
+build/opcua-venv/bin/python scripts/opcua/hardware_motion.py \
   --endpoint opc.tcp://192.168.2.106:4840 --case coordinated --output build/my-opcua-capture
 ```
 

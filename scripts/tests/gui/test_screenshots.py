@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw
 import pytest
 
-BASELINE = Path(__file__).parent / "golden"
+BASELINE = Path(__file__).resolve().parents[3] / "src/ui/gui/tests/golden"
 SPEC = json.loads((BASELINE / "regions.json").read_text())
 
 

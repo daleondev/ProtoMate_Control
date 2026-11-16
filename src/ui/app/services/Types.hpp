@@ -16,7 +16,7 @@ namespace ui::services
     };
     struct QueueDiagnostics
     {
-        unsigned pending{}, urgent{}, capacity{16}, urgent_capacity{4}, peak{};
+        unsigned pending{}, urgent{}, capacity{ 16 }, urgent_capacity{ 4 }, peak{};
         std::uint64_t rejected{};
     };
     enum class Kind : std::uint8_t
@@ -75,7 +75,13 @@ namespace ui::services
         Text<text_capacity::MESSAGE> message{};
         Severity severity{ Severity::Info };
         std::uint64_t sequence{};
-        enum class Phase : std::uint8_t { Submitted, Completed, Rejected, Unknown };
+        enum class Phase : std::uint8_t
+        {
+            Submitted,
+            Completed,
+            Rejected,
+            Unknown
+        };
         Phase phase{ Phase::Submitted };
     };
     struct Axis
@@ -115,12 +121,23 @@ namespace ui::services
         Text<text_capacity::DETAIL> detail{};
         Severity severity{ Severity::Info };
     };
-    enum class RequestSpace { None, Shaft, Rotary, Linear, Joints, Point, Home, AxisJog, CartesianJog };
+    enum class RequestSpace
+    {
+        None,
+        Shaft,
+        Rotary,
+        Linear,
+        Joints,
+        Point,
+        Home,
+        AxisJog,
+        CartesianJog
+    };
     struct DetailedJob : Job
     {
         std::array<double, 3> requested{};
         RequestSpace space{};
-        unsigned requested_axis{3};
+        unsigned requested_axis{ 3 };
         Text<text_capacity::SHORT> requested_space{}, requested_units{};
         bool relative{};
     };
@@ -130,7 +147,8 @@ namespace ui::services
         unsigned state{}, error{}, segments{};
         std::uint64_t id{}, source{};
         double duration{}, approximation_mm{}, quantization_mm{};
-        std::array<double,3> endpoint_joints{}, endpoint_tcp{}, peak_velocity{}, peak_acceleration{}, peak_jerk{};
+        std::array<double, 3> endpoint_joints{}, endpoint_tcp{}, peak_velocity{}, peak_acceleration{},
+          peak_jerk{};
     };
     struct DiagnosticRow
     {
@@ -167,19 +185,19 @@ namespace ui::services
     {
         bool available{};
         unsigned brightness{};
-        std::uint64_t frames{}, presented{}, underruns{}, dma_errors{}, render_failures{},
-          queue_overflow{}, maximum_render_us{}, scene_presented{}, scene_latency_us{};
+        std::uint64_t frames{}, presented{}, underruns{}, dma_errors{}, render_failures{}, queue_overflow{},
+          maximum_render_us{}, scene_presented{}, scene_latency_us{};
     };
     struct Configuration
     {
         bool available{}, calibrated{}, simulation{}, kinematics{}, neutral_available{};
         std::uint64_t identity{}, hardware{};
-        std::array<std::uint32_t,3> motor_for_axis{}, home_order{};
-        std::array<bool,3> opposite{}, home_configured{}, home_positive{};
-        std::array<double,3> reduction{}, reference{}, minimum{}, maximum{}, velocity{}, acceleration{},
+        std::array<std::uint32_t, 3> motor_for_axis{}, home_order{};
+        std::array<bool, 3> opposite{}, home_configured{}, home_positive{};
+        std::array<double, 3> reduction{}, reference{}, minimum{}, maximum{}, velocity{}, acceleration{},
           deceleration{}, jerk{}, motor_step_degrees{}, neutral{}, base_mm{}, tool_mm{}, work_mm{},
           workspace_min_mm{}, workspace_max_mm{}, home_seek_rpm{}, home_latch_rpm{}, home_timeout_s{};
-        std::array<double,2> links_mm{};
+        std::array<double, 2> links_mm{};
         double screw_lead_mm{}, base_yaw_deg{}, tool_yaw_deg{}, work_yaw_deg{}, approximation_mm{};
     };
     struct NetworkDiagnostics

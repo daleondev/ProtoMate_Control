@@ -1,7 +1,7 @@
+#include "../../examples/giga_motion_api_test/FixturePosition.hpp"
 #include "hal/drivers/impl/StepGenerator.hpp"
 #include "hal/tests/fixtures/SimulatedStepHardware.hpp"
 #include "io/motion/ProfileSchedule.hpp"
-#include "../../examples/giga_motion_api_test/FixturePosition.hpp"
 #include <gtest/gtest.h>
 
 namespace
@@ -64,7 +64,7 @@ TEST(MotionFixture, CounterResetDoesNotMoveTheSyntheticReferenceSwitch)
     position.observe(400, false);
     EXPECT_EQ(position.physical, -368);
     position.observe(400, false); // A repeated status must not count twice.
-    position.observe(0, true); // next forward seek.
+    position.observe(0, true);    // next forward seek.
     EXPECT_EQ(position.physical, -368);
     position.observe(400, true);
     EXPECT_EQ(position.physical, 32);
@@ -98,8 +98,9 @@ TEST(ProfileBrake, ReplaysCapturedOneUlpAccelerationAtStoppingBoundary)
     // GIGA diagnostic: robot move joints -9 -9 -.3125 --speed 1,
     // renewal cut 1,420,551 on the 10 MHz timeline. The analytic phase state
     // is one representable double above its configured acceleration limit.
-    const motion::Profile::Limits captured{1.7777777777768662, 7.1111111111068084,
-                                         7.1111111111068084, 56.888888888849216};
+    const motion::Profile::Limits captured{
+        1.7777777777768662, 7.1111111111068084, 7.1111111111068084, 56.888888888849216
+    };
     constexpr double velocity = .56572515555517222;
     constexpr double acceleration = 7.1111111111068093;
     ASSERT_EQ(acceleration, std::nextafter(captured.acceleration, INFINITY));
@@ -113,16 +114,16 @@ TEST(ProfileBrake, ReplaysCapturedOneUlpAccelerationAtStoppingBoundary)
 }
 TEST(ProfileBrake, RoundoffAllowanceIsRelativeAndDoesNotPermitRealLimitViolations)
 {
-    for (double scale : {1e-12, 1., 400., 1e12}) {
-        const motion::Profile::Limits l{20*scale, 7*scale, 5*scale, 56*scale};
-        for (double sign : {-1., 1.}) {
+    for (double scale : { 1e-12, 1., 400., 1e12 }) {
+        const motion::Profile::Limits l{ 20 * scale, 7 * scale, 5 * scale, 56 * scale };
+        for (double sign : { -1., 1. }) {
             const double bound = sign > 0 ? l.acceleration : l.deceleration;
             const double adjacent = sign * std::nextafter(bound, INFINITY);
-            const auto brake = motion::Profile::brake(2*scale, adjacent, l);
+            const auto brake = motion::Profile::brake(2 * scale, adjacent, l);
             ASSERT_TRUE(brake) << scale << ", sign=" << sign;
             EXPECT_DOUBLE_EQ(brake->at(0).acceleration, adjacent);
-            EXPECT_FALSE(motion::Profile::brake(2*scale, sign*bound*(1+1e-12), l));
-            EXPECT_FALSE(motion::Profile::brake(2*scale, sign*bound*1.01, l));
+            EXPECT_FALSE(motion::Profile::brake(2 * scale, sign * bound * (1 + 1e-12), l));
+            EXPECT_FALSE(motion::Profile::brake(2 * scale, sign * bound * 1.01, l));
         }
     }
     EXPECT_FALSE(motion::Profile::brake(1, NAN, limits));
@@ -131,38 +132,42 @@ TEST(ProfileBrake, RoundoffAllowanceIsRelativeAndDoesNotPermitRealLimitViolation
 }
 TEST(ProfileSchedule, CapturedLimitsRemainValidAcrossPhaseJoinsAndAxisScaling)
 {
-    const motion::Profile::Limits l{1.7777777777768662, 7.1111111111068084,
-                                  7.1111111111068084, 56.888888888849216};
+    const motion::Profile::Limits l{
+        1.7777777777768662, 7.1111111111068084, 7.1111111111068084, 56.888888888849216
+    };
     const auto law = motion::Profile::create(1., l);
     ASSERT_TRUE(law);
-    std::vector<std::uint64_t> cuts{1'420'550, 1'420'551, 1'420'552};
+    std::vector<std::uint64_t> cuts{ 1'420'550, 1'420'551, 1'420'552 };
     double time{};
     const auto description = law->description();
     for (const auto& phase : std::span(description.phases).first(description.size)) {
         time += phase.duration;
-        const auto tick = std::uint64_t(std::llround(time*1e7));
-        for (int delta=-1; delta<=1; ++delta) {
-            const auto cut = tick+delta;
-            if (cut && cut < std::ceil(law->duration()*1e7)) cuts.push_back(cut);
+        const auto tick = std::uint64_t(std::llround(time * 1e7));
+        for (int delta = -1; delta <= 1; ++delta) {
+            const auto cut = tick + delta;
+            if (cut && cut < std::ceil(law->duration() * 1e7))
+                cuts.push_back(cut);
         }
     }
-    for (const double scale : {1., 400., 1600., 6250.}) {
+    for (const double scale : { 1., 400., 1600., 6250. }) {
         const auto scaled = law->scaled(scale);
         ASSERT_TRUE(scaled);
         const auto source = std::make_shared<Schedule::Nominal>(*scaled);
         ASSERT_TRUE(source->valid);
         for (const auto cut : cuts) {
-            const auto state = law->at(cut/1e7);
+            const auto state = law->at(cut / 1e7);
             const auto brake = motion::Profile::brake(state.velocity, state.acceleration, l);
-            const bool nominalTail = law->brakingToRest(cut/1e7);
+            const bool nominalTail = law->brakingToRest(cut / 1e7);
             ASSERT_TRUE(nominalTail || brake) << cut;
             const auto axisBrake = !nominalTail ? brake->scaled(scale) : std::nullopt;
             ASSERT_TRUE(nominalTail || axisBrake) << cut;
-            const Schedule schedule(source, cut,
-              {l.velocity*scale,l.acceleration*scale,l.deceleration*scale,l.jerk*scale},
+            const Schedule schedule(
+              source,
+              cut,
+              { l.velocity * scale, l.acceleration * scale, l.deceleration * scale, l.jerk * scale },
               axisBrake ? &*axisBrake : nullptr);
-            EXPECT_TRUE(schedule.valid()) << cut << ", scale=" << scale
-                                          << ", failure=" << unsigned(schedule.failure());
+            EXPECT_TRUE(schedule.valid())
+              << cut << ", scale=" << scale << ", failure=" << unsigned(schedule.failure());
         }
     }
 }
@@ -253,19 +258,20 @@ TEST_F(ExecutorTest, RetainedBankReportsStorageFailureInsteadOfMissedDeadline)
     ASSERT_TRUE(gen->start());
     std::shared_ptr<const hal::step::Sequence> retained;
     io::motion::Executor exec(gen, [&](unsigned i, bool, std::shared_ptr<const hal::step::Sequence> s) {
-        if (i==0) retained=s;
+        if (i == 0)
+            retained = s;
         return bool(out[i]->prepareSequence(std::move(s)));
     });
-    io::motion::Executor::Command command{.id=1};
-    command.axes[0].profile=nominal->profile().description();
-    command.axes[0].limits=limits;
+    io::motion::Executor::Command command{ .id = 1 };
+    command.axes[0].profile = nominal->profile().description();
+    command.axes[0].limits = limits;
     ASSERT_TRUE(exec.submit(command));
-    for (unsigned ms=0; ms<1000 && exec.active(); ++ms) {
+    for (unsigned ms = 0; ms < 1000 && exec.active(); ++ms) {
         hw->advance(10'000);
         exec.renew(command.id);
         exec.service();
     }
-    const auto status=exec.status();
+    const auto status = exec.status();
     EXPECT_EQ(status.state, io::motion::Executor::State::Stopped);
     EXPECT_EQ(status.reason, io::motion::Executor::Reason::ScheduleRejected);
     EXPECT_EQ(status.last_error, int(std::errc::device_or_resource_busy));
@@ -288,53 +294,62 @@ TEST_F(ExecutorTest, CapturedProgramCompletesAndStopsWithOneCommonTimeline)
         return bool(out[i]->prepareSequence(std::move(s)));
     });
     io::motion::Executor::Command command;
-    command.progress_limits = {1.7777777777768662, 7.1111111111068084,
-                               7.1111111111068084, 56.888888888849216};
+    command.progress_limits = {
+        1.7777777777768662, 7.1111111111068084, 7.1111111111068084, 56.888888888849216
+    };
     const auto law = motion::Profile::create(1., command.progress_limits);
     ASSERT_TRUE(law);
     command.progress = law->description();
     for (auto& axis : command.axes) {
         axis.profile = law->scaled(400)->description();
-        axis.limits = {400*command.progress_limits.velocity, 400*command.progress_limits.acceleration,
-                       400*command.progress_limits.deceleration, 400*command.progress_limits.jerk};
+        axis.limits = { 400 * command.progress_limits.velocity,
+                        400 * command.progress_limits.acceleration,
+                        400 * command.progress_limits.deceleration,
+                        400 * command.progress_limits.jerk };
     }
     // Exercise either side of renewal and initial stop boundaries as well as
     // acceleration, cruise and deceleration. Counts come from the independent
     // profile/brake evaluation below, not from the executor's reported count.
-    for (const unsigned stopAt : {0U, 39U, 40U, 41U, 79U, 80U, 81U, 160U, 450U, 750U}) {
+    for (const unsigned stopAt : { 0U, 39U, 40U, 41U, 79U, 80U, 81U, 160U, 450U, 750U }) {
         hw->edges.clear();
         ++command.id;
         ASSERT_TRUE(exec.submit(command));
         std::uint64_t frontier{};
-        for (unsigned ms=1; ms<1500 && exec.active(); ++ms) {
+        for (unsigned ms = 1; ms < 1500 && exec.active(); ++ms) {
             hw->advance(10'000);
-            if (ms==stopAt) {
-                frontier=exec.status().stopping_at;
+            if (ms == stopAt) {
+                frontier = exec.status().stopping_at;
                 ASSERT_TRUE(exec.stop(command.id));
-            } else if (!stopAt || ms<stopAt) {
+            }
+            else if (!stopAt || ms < stopAt) {
                 ASSERT_TRUE(exec.renew(command.id));
             }
             exec.service();
         }
-        const auto status=exec.status();
-        ASSERT_EQ(status.state, stopAt ? io::motion::Executor::State::Stopped : io::motion::Executor::State::Completed)
+        const auto status = exec.status();
+        ASSERT_EQ(status.state,
+                  stopAt ? io::motion::Executor::State::Stopped : io::motion::Executor::State::Completed)
           << stopAt << ": failure=" << unsigned(status.diagnostic.failure);
-        EXPECT_EQ(status.reason, stopAt ? io::motion::Executor::Reason::Cancelled : io::motion::Executor::Reason::None);
+        EXPECT_EQ(status.reason,
+                  stopAt ? io::motion::Executor::Reason::Cancelled : io::motion::Executor::Reason::None);
         EXPECT_EQ(status.diagnostic.failure, io::motion::ScheduleFailure::None);
-        unsigned count=400;
-        if (stopAt && !law->brakingToRest(frontier/1e7)) {
-            const auto state=law->at(frontier/1e7);
-            const auto brake=motion::Profile::brake(state.velocity,state.acceleration,command.progress_limits);
+        unsigned count = 400;
+        if (stopAt && !law->brakingToRest(frontier / 1e7)) {
+            const auto state = law->at(frontier / 1e7);
+            const auto brake =
+              motion::Profile::brake(state.velocity, state.acceleration, command.progress_limits);
             ASSERT_TRUE(brake);
-            count=unsigned(std::floor(400*(state.position+brake->distance())));
+            count = unsigned(std::floor(400 * (state.position + brake->distance())));
         }
         ASSERT_EQ(rises(0).size(), count);
         EXPECT_EQ(rises(0), rises(1));
         EXPECT_EQ(rises(0), rises(2));
-        std::array<std::uint64_t,3> previous{};
+        std::array<std::uint64_t, 3> previous{};
         for (const auto& edge : hw->edges) {
-            if (edge.high) previous[edge.axis]=edge.tick;
-            else EXPECT_EQ(edge.tick-previous[edge.axis], 50U);
+            if (edge.high)
+                previous[edge.axis] = edge.tick;
+            else
+                EXPECT_EQ(edge.tick - previous[edge.axis], 50U);
         }
     }
 }
@@ -622,7 +637,8 @@ TEST_F(ExecutorTest, StagingStorageHandlesDifferentPreparedWindowSizes)
         sized->advance = [] {};
         std::array<std::optional<std::chrono::nanoseconds>, 3> delays;
         for (unsigned i = 0; i < 3; ++i) {
-            ASSERT_TRUE(out[i]->prepareSequence(i ? std::shared_ptr<const hal::step::Sequence>(nominal) : sized));
+            ASSERT_TRUE(
+              out[i]->prepareSequence(i ? std::shared_ptr<const hal::step::Sequence>(nominal) : sized));
             delays[i] = 1ms + std::chrono::nanoseconds(nominal->firstTick() * 100ULL);
         }
         ASSERT_TRUE(gen->startPrepared(delays));
@@ -911,12 +927,12 @@ TEST_F(ExecutorTest, NewCommandCountsExcludePreviouslyUsedUnselectedAxes)
 
 TEST(ProfileSchedule, NearIntegerBrakeEndpointOccursAtRestWithoutAddingAPulse)
 {
-    const motion::Profile::Limits limits{25000, 250000, 250000, 2500000};
+    const motion::Profile::Limits limits{ 25000, 250000, 250000, 2500000 };
     const auto profile = *motion::Profile::create(10000, limits);
     const Schedule nominal(profile);
     // Reproduces the lost-keepalive hardware capture: this stop ends within
     // floating-point roundoff of 5000 microsteps, at zero velocity.
-    for (const auto cut : {1029251U, 1000000U, 1500000U}) {
+    for (const auto cut : { 1029251U, 1000000U, 1500000U }) {
         const auto state = profile.at(cut / 1e7);
         const auto brake = *motion::Profile::brake(state.velocity, state.acceleration, limits);
         const Schedule stopped(nominal, cut, limits);
@@ -940,7 +956,7 @@ TEST_F(ExecutorTest, MixedAxisRenewalStagesAllBuffersBeforeDmaTurnover)
     // Axes 0/1 initially qualify for pointer-only publication. While axis 2
     // evaluates, their DMA refill crosses the certificate boundary. All axes
     // must have a staged fallback instead of repeatedly rejecting the command.
-    const auto result = gen->splice({tail, tail, expensive}, 2'570'000);
+    const auto result = gen->splice({ tail, tail, expensive }, 2'570'000);
     ASSERT_TRUE(result) << result.error().message();
     hw->advance(7'000'000);
     for (unsigned axis = 0; axis < 3; ++axis) {
@@ -987,11 +1003,11 @@ TEST_F(ExecutorTest, AxisCompletingBeforeSpliceRequestsARefreshedSnapshot)
     hw->advance(2'600'000);
     ASSERT_EQ(gen->status().axes[2], hal::step::State::Completed);
     auto tail = std::make_shared<Schedule>(*nominal, 3'000'000, limits);
-    const auto stale = gen->splice({tail, tail, shortAxis}, 3'010'000);
+    const auto stale = gen->splice({ tail, tail, shortAxis }, 3'010'000);
     ASSERT_FALSE(stale);
     EXPECT_EQ(stale.error(), std::errc::resource_unavailable_try_again);
     ASSERT_TRUE(out[2]->clear());
-    ASSERT_TRUE(gen->splice({tail, tail, nullptr}, 3'010'000));
+    ASSERT_TRUE(gen->splice({ tail, tail, nullptr }, 3'010'000));
     hw->advance(7'000'000);
     EXPECT_EQ(rises(0).size(), tail->count());
     EXPECT_EQ(rises(1).size(), tail->count());
@@ -1043,8 +1059,8 @@ TEST_F(ExecutorTest, LocalProfileStorageSurvivesCompletionAndCancellationReuse)
                 exec.renew(n);
             exec.service();
         }
-        EXPECT_EQ(exec.status().state, n % 2 ? io::motion::Executor::State::Stopped
-                                             : io::motion::Executor::State::Completed);
+        EXPECT_EQ(exec.status().state,
+                  n % 2 ? io::motion::Executor::State::Stopped : io::motion::Executor::State::Completed);
     }
 }
 TEST_F(ExecutorTest, ExhaustedLocalStorageRollsBackBeforeMotionAndCanRetry)
@@ -1074,7 +1090,7 @@ TEST_F(ExecutorTest, ExhaustedLocalStorageRollsBackBeforeMotionAndCanRetry)
 
 TEST(ProfileSchedule, NearlyWholeStepOffsetRetainsTheActualSlowCrossing)
 {
-    const auto profile = motion::Profile::brake(0.000001, 0, {1., 0.0001, 0.0001, 0.0001});
+    const auto profile = motion::Profile::brake(0.000001, 0, { 1., 0.0001, 0.0001, 0.0001 });
     ASSERT_TRUE(profile);
     const double offset = 1. - 1e-10;
     io::motion::ProfileCrossing crossing(*profile, offset);
@@ -1091,19 +1107,29 @@ TEST_F(ExecutorTest, WorkerRefillsWithoutCallingTheSequenceFromInterrupts)
     gen->stop();
     bool interrupt{}, requested{};
     ASSERT_TRUE(gen->setRefillNotification([&] { requested = true; }));
-    hw->interrupt = [&] { interrupt = true; gen->service(); interrupt = false; };
+    hw->interrupt = [&] {
+        interrupt = true;
+        gen->service();
+        interrupt = false;
+    };
     ASSERT_TRUE(gen->start());
-    class Checked final : public hal::step::Sequence {
+    class Checked final : public hal::step::Sequence
+    {
       public:
         const bool& interrupt;
         mutable unsigned calls{};
-        explicit Checked(const bool& in) : interrupt(in) {}
+        explicit Checked(const bool& in)
+          : interrupt(in)
+        {
+        }
         hal::step::PulseCount count() const noexcept override { return 300; }
         std::uint32_t bufferPulses() const noexcept override { return 32; }
         std::chrono::nanoseconds maximumPeriod() const noexcept override { return 80us; }
-        hal::util::Result<hal::step::Timing> timing(hal::step::PulseCount) const noexcept override {
-            EXPECT_FALSE(interrupt); ++calls;
-            return hal::step::Timing{80us, 5us};
+        hal::util::Result<hal::step::Timing> timing(hal::step::PulseCount) const noexcept override
+        {
+            EXPECT_FALSE(interrupt);
+            ++calls;
+            return hal::step::Timing{ 80us, 5us };
         }
     };
     auto sequence = std::make_shared<Checked>(interrupt);
@@ -1111,15 +1137,20 @@ TEST_F(ExecutorTest, WorkerRefillsWithoutCallingTheSequenceFromInterrupts)
     ASSERT_TRUE(out[0]->start(5ms));
     for (unsigned t = 0; t < 400; ++t) {
         hw->advance(1000);
-        if (requested) { requested = false; gen->preparePending(); }
+        if (requested) {
+            requested = false;
+            gen->preparePending();
+        }
     }
     EXPECT_EQ(out[0]->status().state, hal::step::State::Completed);
     EXPECT_EQ(rises(0).size(), 300U);
     EXPECT_EQ(sequence->calls, 300U);
     std::uint64_t rise{};
     for (const auto& edge : hw->edges) {
-        if (edge.high) rise = edge.tick;
-        else EXPECT_EQ(edge.tick - rise, 50U);
+        if (edge.high)
+            rise = edge.tick;
+        else
+            EXPECT_EQ(edge.tick - rise, 50U);
     }
     gen->stop();
     ASSERT_TRUE(gen->setRefillNotification({}));
@@ -1150,22 +1181,25 @@ TEST_F(ExecutorTest, ProducerLossKeepsWorkerAliveToFinishTheInstalledBrake)
     io::motion::Executor exec(gen, [&](unsigned i, bool, std::shared_ptr<const hal::step::Sequence> s) {
         return bool(out[i]->prepareSequence(std::move(s)));
     });
-    io::motion::Executor::Command command{.id = 1};
+    io::motion::Executor::Command command{ .id = 1 };
     for (auto& axis : command.axes) {
-        axis.profile = nominal->profile().description(); axis.limits = limits;
+        axis.profile = nominal->profile().description();
+        axis.limits = limits;
     }
     ASSERT_TRUE(exec.submit(command));
     for (unsigned ms = 0; ms < 1000 && exec.active(); ++ms) {
         hw->advance(10'000);
-        if (ms < 250) { ASSERT_TRUE(exec.renew(command.id)); }
+        if (ms < 250) {
+            ASSERT_TRUE(exec.renew(command.id));
+        }
         exec.service();
     }
     ASSERT_EQ(exec.status().state, io::motion::Executor::State::Stopped);
     EXPECT_EQ(exec.status().reason, io::motion::Executor::Reason::LeaseExpired);
     // This tests the local executor keepalive, not the application's 250 ms UI
     // ownership lease. Expiry must select an already installed stop boundary.
-    EXPECT_LT(exec.status().stopping_at, 2'500'000U +
-              io::motion::Executor::LEASE + io::motion::Executor::HORIZON);
+    EXPECT_LT(exec.status().stopping_at,
+              2'500'000U + io::motion::Executor::LEASE + io::motion::Executor::HORIZON);
     const Schedule brake(*nominal, exec.status().stopping_at, limits);
     ASSERT_TRUE(brake.valid());
     for (unsigned axis = 0; axis < 3; ++axis) {
@@ -1184,20 +1218,22 @@ TEST_F(ExecutorTest, IndependentGroupsShareStorageAndAbortingOneLeavesOthersRunn
     io::motion::ProfileMemory memory;
     std::array<std::unique_ptr<io::motion::Executor>, 3> groups;
     for (unsigned i = 0; i < 3; ++i) {
-        groups[i] = std::make_unique<io::motion::Executor>(gen,
-          [&](unsigned n, bool, std::shared_ptr<const hal::step::Sequence> s) {
-              return bool(out[n]->prepareSequence(std::move(s)));
-          }, &memory);
-        io::motion::Executor::Command c{.id = i + 1};
-        c.axes[i].limits = {6250, 62500, 62500, 625000};
+        groups[i] = std::make_unique<io::motion::Executor>(
+          gen, [&](unsigned n, bool, std::shared_ptr<const hal::step::Sequence> s) {
+            return bool(out[n]->prepareSequence(std::move(s)));
+        }, &memory);
+        io::motion::Executor::Command c{ .id = i + 1 };
+        c.axes[i].limits = { 6250, 62500, 62500, 625000 };
         c.axes[i].profile = motion::Profile::create(2500, c.axes[i].limits)->description();
         ASSERT_TRUE(groups[i]->submit(c));
     }
     for (unsigned ms = 0; ms < 1000; ++ms) {
         hw->advance(10'000);
-        if (ms == 100) groups[0]->abort();
+        if (ms == 100)
+            groups[0]->abort();
         for (unsigned i = 0; i < 3; ++i) {
-            if (groups[i]->active()) groups[i]->renew(i + 1);
+            if (groups[i]->active())
+                groups[i]->renew(i + 1);
             groups[i]->service();
         }
     }
@@ -1215,19 +1251,18 @@ TEST_F(ExecutorTest, CoordinatedGroupUsesCommonProgressForNominalAndStopping)
     ASSERT_TRUE(gen->start());
     hw->edges.clear();
     io::motion::ProfileMemory memory;
-    io::motion::Executor exec(gen,
-      [&](unsigned i, bool, std::shared_ptr<const hal::step::Sequence> s) {
-          return bool(out[i]->prepareSequence(std::move(s)));
-      }, &memory);
-    io::motion::Executor::Command c{.id = 1};
-    c.progress_limits = {1., 10., 10., 100.};
+    io::motion::Executor exec(gen, [&](unsigned i, bool, std::shared_ptr<const hal::step::Sequence> s) {
+        return bool(out[i]->prepareSequence(std::move(s)));
+    }, &memory);
+    io::motion::Executor::Command c{ .id = 1 };
+    c.progress_limits = { 1., 10., 10., 100. };
     const auto law = motion::Profile::create(1., c.progress_limits);
     ASSERT_TRUE(law);
     c.progress = law->description();
-    const std::array<double, 3> distances{4000, 2000, 1000};
+    const std::array<double, 3> distances{ 4000, 2000, 1000 };
     for (unsigned i = 0; i < 3; ++i) {
         const auto d = distances[i];
-        c.axes[i].limits = {d, d*10, d*10, d*100};
+        c.axes[i].limits = { d, d * 10, d * 10, d * 100 };
         c.axes[i].profile = law->scaled(d)->description();
     }
     ASSERT_TRUE(exec.submit(c));
@@ -1237,7 +1272,10 @@ TEST_F(ExecutorTest, CoordinatedGroupUsesCommonProgressForNominalAndStopping)
         if (ms == 250) {
             frontier = exec.status().stopping_at;
             ASSERT_TRUE(exec.stop(c.id));
-        } else if (ms < 250) { ASSERT_TRUE(exec.renew(c.id)); }
+        }
+        else if (ms < 250) {
+            ASSERT_TRUE(exec.renew(c.id));
+        }
         exec.service();
     }
     ASSERT_EQ(exec.status().state, io::motion::Executor::State::Stopped);
@@ -1250,14 +1288,14 @@ TEST_F(ExecutorTest, CoordinatedGroupUsesCommonProgressForNominalAndStopping)
     // All axes use the same epoch: coincident integer crossings agree exactly.
     const auto a = rises(0), b = rises(1), d = rises(2);
     for (unsigned n = 0; n < d.size(); ++n) {
-        EXPECT_EQ(d[n], b[2*n+1]);
-        EXPECT_EQ(d[n], a[4*n+3]);
+        EXPECT_EQ(d[n], b[2 * n + 1]);
+        EXPECT_EQ(d[n], a[4 * n + 3]);
     }
 }
 
 TEST(ProfileSchedule, LongFiniteProgramRetainsReferenceCrossings)
 {
-    const motion::Profile::Limits slow{100, 1000, 1000, 10000};
+    const motion::Profile::Limits slow{ 100, 1000, 1000, 10000 };
     const auto p = motion::Profile::create(8800, slow);
     ASSERT_TRUE(p);
     ASSERT_GT(p->duration(), 88.);
@@ -1269,8 +1307,8 @@ TEST(ProfileSchedule, LongFiniteProgramRetainsReferenceCrossings)
         const auto offset = sequence.risingTick(n);
         ASSERT_TRUE(offset);
         const auto tick = sequence.firstTick() + *offset;
-        EXPECT_TRUE(reference.crossed(tick, n+1));
-        EXPECT_FALSE(reference.crossed(tick-1, n+1));
+        EXPECT_TRUE(reference.crossed(tick, n + 1));
+        EXPECT_FALSE(reference.crossed(tick - 1, n + 1));
     }
     const auto tooLong = motion::Profile::create(9000, slow);
     ASSERT_TRUE(tooLong);
@@ -1279,170 +1317,240 @@ TEST(ProfileSchedule, LongFiniteProgramRetainsReferenceCrossings)
 
 TEST_F(ExecutorTest, ShortAxisMoveRenewsThroughFinalDeceleration)
 {
-    gen->stop(); ASSERT_TRUE(gen->start()); hw->edges.clear();
-    io::motion::Executor exec(gen,[&](unsigned i,bool,std::shared_ptr<const hal::step::Sequence> s){
+    gen->stop();
+    ASSERT_TRUE(gen->start());
+    hw->edges.clear();
+    io::motion::Executor exec(gen, [&](unsigned i, bool, std::shared_ptr<const hal::step::Sequence> s) {
         return bool(out[i]->prepareSequence(std::move(s)));
     });
-    io::motion::Executor::Command c{.id=1};
-    constexpr double count=222;
-    c.axes[0].limits={888.8888888889,4444.4444444444,4444.4444444444,44444.4444444444};
-    c.progress_limits={c.axes[0].limits.velocity/count,c.axes[0].limits.acceleration/count,
-                      c.axes[0].limits.deceleration/count,c.axes[0].limits.jerk/count};
-    const auto law=motion::Profile::create(1,c.progress_limits);
-    ASSERT_TRUE(law);c.progress=law->description();c.axes[0].profile=law->scaled(count)->description();
+    io::motion::Executor::Command c{ .id = 1 };
+    constexpr double count = 222;
+    c.axes[0].limits = { 888.8888888889, 4444.4444444444, 4444.4444444444, 44444.4444444444 };
+    c.progress_limits = { c.axes[0].limits.velocity / count,
+                          c.axes[0].limits.acceleration / count,
+                          c.axes[0].limits.deceleration / count,
+                          c.axes[0].limits.jerk / count };
+    const auto law = motion::Profile::create(1, c.progress_limits);
+    ASSERT_TRUE(law);
+    c.progress = law->description();
+    c.axes[0].profile = law->scaled(count)->description();
     ASSERT_TRUE(exec.submit(c));
-    for(unsigned ms=0;ms<2000&&exec.active();++ms){
-        hw->advance(10000);exec.renew(1);exec.service();
+    for (unsigned ms = 0; ms < 2000 && exec.active(); ++ms) {
+        hw->advance(10000);
+        exec.renew(1);
+        exec.service();
     }
-    const auto s=exec.status();
-    EXPECT_EQ(s.state,io::motion::Executor::State::Completed)<<unsigned(s.reason)<<" "<<s.last_error<<" "<<s.stopping_at;
-    EXPECT_EQ(rises(0).size(),222U);
+    const auto s = exec.status();
+    EXPECT_EQ(s.state, io::motion::Executor::State::Completed)
+      << unsigned(s.reason) << " " << s.last_error << " " << s.stopping_at;
+    EXPECT_EQ(rises(0).size(), 222U);
 }
 
 TEST_F(ExecutorTest, ThreeAxisApplicationMoveReachesCommonTerminalEdge)
 {
-    gen->stop(); ASSERT_TRUE(gen->setRefillNotification([]{}));ASSERT_TRUE(gen->start());hw->edges.clear();
-    io::motion::Executor exec(gen,[&](unsigned i,bool,std::shared_ptr<const hal::step::Sequence> s){
+    gen->stop();
+    ASSERT_TRUE(gen->setRefillNotification([] {}));
+    ASSERT_TRUE(gen->start());
+    hw->edges.clear();
+    io::motion::Executor exec(gen, [&](unsigned i, bool, std::shared_ptr<const hal::step::Sequence> s) {
         return bool(out[i]->prepareSequence(std::move(s)));
     });
-    io::motion::Executor::Command c{.id=1};
-    const std::array<double,3> counts{3462,919,25380};
-    c.progress_limits={5120/25380./1.25,25600/25380./1.5625,25600/25380./1.5625,256000/25380./1.953125};
-    const auto law=motion::Profile::create(1,c.progress_limits);ASSERT_TRUE(law);
-    c.progress=law->description();
-    for(unsigned i=0;i<3;++i){c.axes[i].profile=law->scaled(counts[i])->description();
-        c.axes[i].limits={6250,25600,25600,256000};}
+    io::motion::Executor::Command c{ .id = 1 };
+    const std::array<double, 3> counts{ 3462, 919, 25380 };
+    c.progress_limits = {
+        5120 / 25380. / 1.25, 25600 / 25380. / 1.5625, 25600 / 25380. / 1.5625, 256000 / 25380. / 1.953125
+    };
+    const auto law = motion::Profile::create(1, c.progress_limits);
+    ASSERT_TRUE(law);
+    c.progress = law->description();
+    for (unsigned i = 0; i < 3; ++i) {
+        c.axes[i].profile = law->scaled(counts[i])->description();
+        c.axes[i].limits = { 6250, 25600, 25600, 256000 };
+    }
     ASSERT_TRUE(exec.submit(c));
-    for(unsigned ms=0;ms<10000&&exec.active();++ms){hw->advance(10000);exec.renew(1);exec.service();}
-    const auto s=exec.status();
-    EXPECT_EQ(s.state,io::motion::Executor::State::Completed)<<unsigned(s.reason)<<" "<<s.last_error<<" "<<s.stopping_at;
-    for(unsigned i=0;i<3;++i)EXPECT_EQ(rises(i).size(),unsigned(counts[i]));
-    gen->stop();ASSERT_TRUE(gen->setRefillNotification({}));
+    for (unsigned ms = 0; ms < 10000 && exec.active(); ++ms) {
+        hw->advance(10000);
+        exec.renew(1);
+        exec.service();
+    }
+    const auto s = exec.status();
+    EXPECT_EQ(s.state, io::motion::Executor::State::Completed)
+      << unsigned(s.reason) << " " << s.last_error << " " << s.stopping_at;
+    for (unsigned i = 0; i < 3; ++i)
+        EXPECT_EQ(rises(i).size(), unsigned(counts[i]));
+    gen->stop();
+    ASSERT_TRUE(gen->setRefillNotification({}));
 }
 
 TEST_F(ExecutorTest, RollingJogRebasesWithoutRestOrCountLossAcrossTimerWrap)
 {
-    gen->stop();ASSERT_TRUE(gen->setRefillNotification([]{}));ASSERT_TRUE(gen->start());hw->edges.clear();
+    gen->stop();
+    ASSERT_TRUE(gen->setRefillNotification([] {}));
+    ASSERT_TRUE(gen->start());
+    hw->edges.clear();
     io::motion::ProfileMemory memory;
-    io::motion::Executor exec(gen,[&](unsigned i,bool,std::shared_ptr<const hal::step::Sequence> s){
+    io::motion::Executor exec(gen, [&](unsigned i, bool, std::shared_ptr<const hal::step::Sequence> s) {
         return bool(out[i]->prepareSequence(std::move(s)));
-    },&memory);
-    io::motion::Executor::Command c{.id=1};c.rolling=true;
-    c.progress_limits={.002,.02,.02,.2};
-    const auto law=motion::Profile::create(1,c.progress_limits);ASSERT_TRUE(law);
-    c.progress=law->description();c.axes[0].profile=law->scaled(50000)->description();
-    c.axes[0].limits={100,1000,1000,10000};
+    }, &memory);
+    io::motion::Executor::Command c{ .id = 1 };
+    c.rolling = true;
+    c.progress_limits = { .002, .02, .02, .2 };
+    const auto law = motion::Profile::create(1, c.progress_limits);
+    ASSERT_TRUE(law);
+    c.progress = law->description();
+    c.axes[0].profile = law->scaled(50000)->description();
+    c.axes[0].limits = { 100, 1000, 1000, 10000 };
     ASSERT_TRUE(exec.submit(c));
     std::uint64_t frontier{};
-    for(unsigned ms=0;ms<455000&&exec.active();ms+=5){
+    for (unsigned ms = 0; ms < 455000 && exec.active(); ms += 5) {
         hw->advance(50000);
-        if(ms==450000){frontier=exec.status().stopping_at;ASSERT_TRUE(exec.stop(1));}
-        else if(ms<450000){ASSERT_TRUE(exec.renew(1))<<ms<<" "<<unsigned(exec.status().reason)<<" "<<exec.status().last_error;}
+        if (ms == 450000) {
+            frontier = exec.status().stopping_at;
+            ASSERT_TRUE(exec.stop(1));
+        }
+        else if (ms < 450000) {
+            ASSERT_TRUE(exec.renew(1))
+              << ms << " " << unsigned(exec.status().reason) << " " << exec.status().last_error;
+        }
         exec.service();
     }
-    const auto s=exec.status();
-    ASSERT_EQ(s.state,io::motion::Executor::State::Stopped)<<unsigned(s.reason)<<" "<<s.last_error;
-    ASSERT_GT(frontier,std::uint64_t(hal::util::STEP_PARK));
-    const auto state=law->at(frontier/1e7);
-    const auto brake=motion::Profile::brake(state.velocity,state.acceleration,c.progress_limits);ASSERT_TRUE(brake);
-    EXPECT_EQ(rises(0).size(),std::uint64_t(std::floor((state.position+brake->distance())*50000)));
-    const auto edges=rises(0);
-    for(unsigned n=20;n+20<edges.size();++n)EXPECT_EQ(edges[n]-edges[n-1],100000U)<<n;
-    gen->stop();ASSERT_TRUE(gen->setRefillNotification({}));
+    const auto s = exec.status();
+    ASSERT_EQ(s.state, io::motion::Executor::State::Stopped) << unsigned(s.reason) << " " << s.last_error;
+    ASSERT_GT(frontier, std::uint64_t(hal::util::STEP_PARK));
+    const auto state = law->at(frontier / 1e7);
+    const auto brake = motion::Profile::brake(state.velocity, state.acceleration, c.progress_limits);
+    ASSERT_TRUE(brake);
+    EXPECT_EQ(rises(0).size(), std::uint64_t(std::floor((state.position + brake->distance()) * 50000)));
+    const auto edges = rises(0);
+    for (unsigned n = 20; n + 20 < edges.size(); ++n)
+        EXPECT_EQ(edges[n] - edges[n - 1], 100000U) << n;
+    gen->stop();
+    ASSERT_TRUE(gen->setRefillNotification({}));
 }
 
 TEST(ProfileSchedule, ExtendedJogCrossingsAgreeWithReferenceIncludingFinalRamp)
 {
-    const auto profile=motion::Profile::create(50000,{100,1000,1000,10000});ASSERT_TRUE(profile);
-    io::motion::ProfileCrossing crossing(*profile,0,true);ASSERT_TRUE(crossing.valid());
+    const auto profile = motion::Profile::create(50000, { 100, 1000, 1000, 10000 });
+    ASSERT_TRUE(profile);
+    io::motion::ProfileCrossing crossing(*profile, 0, true);
+    ASSERT_TRUE(crossing.valid());
     io::motion::profile_util::Curve reference(*profile);
     io::motion::ProfileCrossing::Cursor cursor;
-    for(unsigned n=1;n<=50000;++n){
-        const auto tick=crossing.next(n,cursor);
-        EXPECT_TRUE(reference.crossed(tick,n))<<n;
-        EXPECT_FALSE(reference.crossed(tick-1,n))<<n;
+    for (unsigned n = 1; n <= 50000; ++n) {
+        const auto tick = crossing.next(n, cursor);
+        EXPECT_TRUE(reference.crossed(tick, n)) << n;
+        EXPECT_FALSE(reference.crossed(tick - 1, n)) << n;
     }
 }
 
 TEST_F(ExecutorTest, SlowLowCountAxisRetainsItsFinalPulseAndCompletion)
 {
-    gen->stop(); ASSERT_TRUE(gen->start()); hw->edges.clear();
-    io::motion::Executor exec(gen,[&](unsigned i,bool,std::shared_ptr<const hal::step::Sequence> s){
+    gen->stop();
+    ASSERT_TRUE(gen->start());
+    hw->edges.clear();
+    io::motion::Executor exec(gen, [&](unsigned i, bool, std::shared_ptr<const hal::step::Sequence> s) {
         return bool(out[i]->prepareSequence(std::move(s)));
     });
-    io::motion::Executor::Command c{.id=1};
-    constexpr double count=22;
-    c.axes[1].limits={22.2222222222222,4444.4444444444,4444.4444444444,44444.4444444444};
-    c.progress_limits={c.axes[1].limits.velocity/count,c.axes[1].limits.acceleration/count,
-                      c.axes[1].limits.deceleration/count,c.axes[1].limits.jerk/count};
-    const auto law=motion::Profile::create(1,c.progress_limits);
-    ASSERT_TRUE(law);c.progress=law->description();c.axes[1].profile=law->scaled(count)->description();
-    for(unsigned n=1;n<=10;++n){
-        c.id=n;ASSERT_TRUE(exec.submit(c));
-        for(unsigned ms=0;ms<2000&&exec.active();++ms){hw->advance(10000);exec.renew(n);exec.service();}
-        ASSERT_EQ(exec.status().state,io::motion::Executor::State::Completed)<<n<<" "<<unsigned(exec.status().reason);
-        EXPECT_EQ(exec.status().pulses[1],22U);
+    io::motion::Executor::Command c{ .id = 1 };
+    constexpr double count = 22;
+    c.axes[1].limits = { 22.2222222222222, 4444.4444444444, 4444.4444444444, 44444.4444444444 };
+    c.progress_limits = { c.axes[1].limits.velocity / count,
+                          c.axes[1].limits.acceleration / count,
+                          c.axes[1].limits.deceleration / count,
+                          c.axes[1].limits.jerk / count };
+    const auto law = motion::Profile::create(1, c.progress_limits);
+    ASSERT_TRUE(law);
+    c.progress = law->description();
+    c.axes[1].profile = law->scaled(count)->description();
+    for (unsigned n = 1; n <= 10; ++n) {
+        c.id = n;
+        ASSERT_TRUE(exec.submit(c));
+        for (unsigned ms = 0; ms < 2000 && exec.active(); ++ms) {
+            hw->advance(10000);
+            exec.renew(n);
+            exec.service();
+        }
+        ASSERT_EQ(exec.status().state, io::motion::Executor::State::Completed)
+          << n << " " << unsigned(exec.status().reason);
+        EXPECT_EQ(exec.status().pulses[1], 22U);
     }
 }
 
 TEST_F(ExecutorTest, CompletionNotificationDefersBusyCleanupWithoutFaulting)
 {
-    gen->stop(); ASSERT_TRUE(gen->start()); hw->edges.clear();
-    io::motion::Executor exec(gen,[&](unsigned i,bool,std::shared_ptr<const hal::step::Sequence> s){
+    gen->stop();
+    ASSERT_TRUE(gen->start());
+    hw->edges.clear();
+    io::motion::Executor exec(gen, [&](unsigned i, bool, std::shared_ptr<const hal::step::Sequence> s) {
         return bool(out[i]->prepareSequence(std::move(s)));
     });
-    io::motion::Executor::Command c{.id=1};
-    c.axes[0].limits={100,1000,1000,10000};
-    c.axes[0].profile=motion::Profile::create(10,c.axes[0].limits)->description();
+    io::motion::Executor::Command c{ .id = 1 };
+    c.axes[0].limits = { 100, 1000, 1000, 10000 };
+    c.axes[0].profile = motion::Profile::create(10, c.axes[0].limits)->description();
     bool attempted{};
-    progress=[&]{
-        if(out[0]->status().state==hal::step::State::Completed && exec.active()){
-            attempted=true;exec.service();
-            EXPECT_NE(exec.status().state,io::motion::Executor::State::Faulted);
+    progress = [&] {
+        if (out[0]->status().state == hal::step::State::Completed && exec.active()) {
+            attempted = true;
+            exec.service();
+            EXPECT_NE(exec.status().state, io::motion::Executor::State::Faulted);
         }
     };
     ASSERT_TRUE(exec.submit(c));
-    for(unsigned ms=0;ms<1000&&exec.active();++ms){hw->advance(10000);exec.renew(1);exec.service();}
-    progress={};
+    for (unsigned ms = 0; ms < 1000 && exec.active(); ++ms) {
+        hw->advance(10000);
+        exec.renew(1);
+        exec.service();
+    }
+    progress = {};
     EXPECT_TRUE(attempted);
-    EXPECT_EQ(exec.status().state,io::motion::Executor::State::Completed);
-    EXPECT_EQ(exec.status().pulses[0],10U);
+    EXPECT_EQ(exec.status().state, io::motion::Executor::State::Completed);
+    EXPECT_EQ(exec.status().pulses[0], 10U);
 }
 
 TEST_F(ExecutorTest, DetachedCompilationCannotArmOrClearAnotherOwnersOutput)
 {
-    gen->stop(); ASSERT_TRUE(gen->start()); hw->edges.clear();
+    gen->stop();
+    ASSERT_TRUE(gen->start());
+    hw->edges.clear();
     unsigned bound{};
-    auto exec=std::make_unique<io::motion::Executor>(gen,
-      [&](unsigned i,bool,std::shared_ptr<const hal::step::Sequence> s){
-          ++bound;return bool(out[i]->prepareSequence(std::move(s)));
-      });
-    io::motion::Executor::Command c{.id=1};
-    c.axes[0].limits={100,1000,1000,10000};
-    c.axes[0].profile=motion::Profile::create(10,c.axes[0].limits)->description();
-    ASSERT_TRUE(exec->prepare(c,false));
-    EXPECT_EQ(bound,0U);
+    auto exec = std::make_unique<io::motion::Executor>(
+      gen, [&](unsigned i, bool, std::shared_ptr<const hal::step::Sequence> s) {
+        ++bound;
+        return bool(out[i]->prepareSequence(std::move(s)));
+    });
+    io::motion::Executor::Command c{ .id = 1 };
+    c.axes[0].limits = { 100, 1000, 1000, 10000 };
+    c.axes[0].profile = motion::Profile::create(10, c.axes[0].limits)->description();
+    ASSERT_TRUE(exec->prepare(c, false));
+    EXPECT_EQ(bound, 0U);
     EXPECT_FALSE(exec->start(1));
     // Cancellation released the reservation; another owner can use the axis.
     ASSERT_TRUE(out[0]->prepareSequence(nominal));
     ASSERT_TRUE(out[0]->start());
     exec.reset();
-    EXPECT_EQ(out[0]->status().state,hal::step::State::Running);
+    EXPECT_EQ(out[0]->status().state, hal::step::State::Running);
     out[0]->stop();
 }
 TEST_F(ExecutorTest, DetachedCompilationBindsOnlyAfterFinalAdmission)
 {
-    gen->stop(); ASSERT_TRUE(gen->start());
-    io::motion::Executor exec(gen,[&](unsigned i,bool,std::shared_ptr<const hal::step::Sequence> s){
+    gen->stop();
+    ASSERT_TRUE(gen->start());
+    io::motion::Executor exec(gen, [&](unsigned i, bool, std::shared_ptr<const hal::step::Sequence> s) {
         return bool(out[i]->prepareSequence(std::move(s)));
     });
-    io::motion::Executor::Command c{.id=1};
-    c.axes[0].limits={100,1000,1000,10000};
-    c.axes[0].profile=motion::Profile::create(10,c.axes[0].limits)->description();
-    ASSERT_TRUE(exec.prepare(c,false));ASSERT_TRUE(exec.bind());ASSERT_TRUE(exec.start(1));
-    for(unsigned ms=0;ms<1000&&exec.active();++ms){hw->advance(10000);exec.renew(1);exec.service();}
-    EXPECT_EQ(exec.status().state,io::motion::Executor::State::Completed);
-    EXPECT_EQ(exec.status().pulses[0],10U);
+    io::motion::Executor::Command c{ .id = 1 };
+    c.axes[0].limits = { 100, 1000, 1000, 10000 };
+    c.axes[0].profile = motion::Profile::create(10, c.axes[0].limits)->description();
+    ASSERT_TRUE(exec.prepare(c, false));
+    ASSERT_TRUE(exec.bind());
+    ASSERT_TRUE(exec.start(1));
+    for (unsigned ms = 0; ms < 1000 && exec.active(); ++ms) {
+        hw->advance(10000);
+        exec.renew(1);
+        exec.service();
+    }
+    EXPECT_EQ(exec.status().state, io::motion::Executor::State::Completed);
+    EXPECT_EQ(exec.status().pulses[0], 10U);
 }
 
 TEST(ProgressPath, InvertsNonlinearPiecesAndRejectsReversalsAndBrokenJoins)

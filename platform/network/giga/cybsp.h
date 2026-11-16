@@ -1,7 +1,7 @@
 #ifndef PROTOMATE_WIFI_CYBSP_H
 #define PROTOMATE_WIFI_CYBSP_H
-#include "stm32h7xx_hal.h"
 #include "stm32_cyhal_gpio_pin.h"
+#include "stm32h7xx_hal.h"
 #define CYBSP_SDIO_INTERFACE 1
 #define CYBSP_SPI_INTERFACE 2
 #define CYBSP_USB_INTERFACE 3

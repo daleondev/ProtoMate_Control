@@ -17,7 +17,7 @@ class ScreenFixture final : public ui::gui::hmi::Backend
   public:
     ui::gui::hmi::NetworkStatus networkStatus() const override
     {
-        return {.wifi=true, .connected=true, .saved=true, .server=true, .address=0xC0000201};
+        return { .wifi = true, .connected = true, .saved = true, .server = true, .address = 0xC0000201 };
     }
     void read(ui::gui::hmi::Snapshot& s) override
     {

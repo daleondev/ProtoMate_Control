@@ -1,7 +1,7 @@
 #pragma once
 #include "Layout.hpp"
-#include "Text.hpp"
 #include "Network.hpp"
+#include "Text.hpp"
 #include "ui/app/services/Types.hpp"
 #include <array>
 #include <chrono>
@@ -10,19 +10,19 @@
 
 namespace ui::gui::hmi
 {
+    using services::Axis;
+    using services::Command;
+    using services::DEFAULT_LATCH_SPEED;
     using services::DIAGNOSTIC_ROWS;
+    using services::DiagnosticPage;
+    using services::DiagnosticRow;
     using services::GRAPHICS_METRICS;
     using services::INITIAL_GRAPHICS_VALUE;
-    using services::DEFAULT_LATCH_SPEED;
-    using services::Severity;
-    using services::Kind;
-    using services::Command;
-    using services::Outcome;
-    using services::Axis;
-    using services::Snapshot;
     using services::Job;
-    using services::DiagnosticRow;
-    using services::DiagnosticPage;
+    using services::Kind;
+    using services::Outcome;
+    using services::Severity;
+    using services::Snapshot;
     struct Input
     {
         bool down{}, valid{};
