@@ -1,7 +1,10 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <open62541/types_generated.h>
+#include <optional>
+#include <span>
 #include <pneumo/units.hpp>
 #include <stdexcept>
 #include <string_view>
@@ -24,139 +27,139 @@ namespace ui::opcua::catalog
 
     namespace util
     {
-        consteval EngineeringUnit un_unit(pnm::units::Units unit,
-                                          std::string_view code,
-                                          std::string_view symbol,
-                                          std::string_view description)
+        template<pnm::units::IsQuantity Quantity, pnm::units::Units Unit>
+        consteval EngineeringUnit unit(std::string_view description,
+                                       std::optional<UA_Int32> projectId = std::nullopt)
         {
-            if (code.empty() || code.size() > 3)
-                throw "Invalid UNECE common code";
+            constexpr auto index{ [] consteval {
+                constexpr auto names{ Quantity::UnitsMeta::NESTED_TYPE_NAMES };
+                const auto name{ pnm::meta::enumeration::enumerator_name(Unit) };
+                return static_cast<std::size_t>(std::ranges::find(names, name) - names.begin());
+            }() };
+            static_assert(index < Quantity::UnitsMeta::numNestedTypes(), "Unit does not belong to quantity");
+            using Type = pnm::meta::tuple::type_t<index, typename Quantity::UnitsMeta::NestedTypes>;
+            constexpr auto code{ pnm::units::commonCode(Unit) };
+            static_assert(Type::COMMON_CODE == code.value_or(""));
             UA_Int32 id{};
-            for (const unsigned char character : code)
-                id = id * 256 + character;
-            return { unit, UNECE_UNIT_NAMESPACE, id, symbol, description };
-        }
-        consteval EngineeringUnit project_unit(pnm::units::Units unit,
-                                               UA_Int32 id,
-                                               std::string_view symbol,
-                                               std::string_view description)
-        {
-            return { unit, PROJECT_UNIT_NAMESPACE, id, symbol, description };
+            if constexpr (code.has_value()) {
+                static_assert(!code->empty() && code->size() <= 3, "Invalid UNECE common code");
+                if (projectId)
+                    throw "A standard unit must not have a project ID";
+                for (const unsigned char character : *code)
+                    id = id * 256 + character;
+            }
+            else {
+                if (!projectId || *projectId < 1000)
+                    throw "Unmapped unit requires a permanent project ID";
+                id = *projectId;
+            }
+            // The compile-time string has static storage: no runtime string
+            // construction, allocation or dangling views in EUInformation.
+            const auto symbol{ std::define_static_string(Quantity::template suffix<Type>()) };
+            return { Unit, code ? UNECE_UNIT_NAMESPACE : PROJECT_UNIT_NAMESPACE, id, symbol, description };
         }
     }
 
-    // Standard entries transcribed from the pinned OPC Foundation table:
-    // external/open62541/deps/ua-nodeset/Schema/UNECE_to_OPCUA.csv.
-    // IDs are UNECE common codes, never enum ordinals. KB/MB/GB in pneumo
-    // are binary quantities and therefore map to KiB/MiB/GiB, not decimal units.
+    // Pneumo owns common codes and suffixes. Only descriptions and stable
+    // ProtoMate fallback IDs remain here. Never derive IDs from enum ordinals.
+    // Custom ID 1007 (deg_s2) is retired now that pneumo provides its UNECE code.
     inline constexpr auto ENGINEERING_UNITS = std::array{
-        // Dimensionless
-        util::un_unit(pnm::units::Units::unitless, "C62", "1", "one"),
-        util::un_unit(pnm::units::Units::fraction, "C62", "1", "one"),
-        util::un_unit(pnm::units::Units::percent, "P1", "% or pct", "percent"),
-        // Distance
-        util::un_unit(pnm::units::Units::nm, "C45", "nm", "nanometre"),
-        util::un_unit(pnm::units::Units::um, "4H", "µm", "micrometre (micron)"),
-        util::un_unit(pnm::units::Units::mm, "MMT", "mm", "millimetre"),
-        util::un_unit(pnm::units::Units::cm, "CMT", "cm", "centimetre"),
-        util::un_unit(pnm::units::Units::dm, "DMT", "dm", "decimetre"),
-        util::un_unit(pnm::units::Units::m, "MTR", "m", "metre"),
-        util::un_unit(pnm::units::Units::km, "KMT", "km", "kilometre"),
-        // Area
-        util::un_unit(pnm::units::Units::mm2, "MMK", "mm²", "square millimetre"),
-        util::un_unit(pnm::units::Units::cm2, "CMK", "cm²", "square centimetre"),
-        util::un_unit(pnm::units::Units::dm2, "DMK", "dm²", "square decimetre"),
-        util::un_unit(pnm::units::Units::m2, "MTK", "m²", "square metre"),
-        util::un_unit(pnm::units::Units::km2, "KMK", "km²", "square kilometre"),
-        // Time
-        util::un_unit(pnm::units::Units::ns, "C47", "ns", "nanosecond"),
-        util::un_unit(pnm::units::Units::us, "B98", "µs", "microsecond"),
-        util::un_unit(pnm::units::Units::ms, "C26", "ms", "millisecond"),
-        util::un_unit(pnm::units::Units::s, "SEC", "s", "second [unit of time]"),
-        util::un_unit(pnm::units::Units::min, "MIN", "min", "minute [unit of time]"),
-        util::un_unit(pnm::units::Units::h, "HUR", "h", "hour"),
-        // Binary storage
-        util::un_unit(pnm::units::Units::bytes, "AD", "byte", "byte"),
-        util::un_unit(pnm::units::Units::KB, "E64", "Kibyte", "kibibyte"),
-        util::un_unit(pnm::units::Units::MB, "E63", "Mibyte", "mebibyte"),
-        util::un_unit(pnm::units::Units::GB, "E62", "Gibyte", "gibibyte"),
-        // Mass
-        util::un_unit(pnm::units::Units::mg, "MGM", "mg", "milligram"),
-        util::un_unit(pnm::units::Units::g, "GRM", "g", "gram"),
-        util::un_unit(pnm::units::Units::kg, "KGM", "kg", "kilogram"),
-        util::un_unit(pnm::units::Units::t, "TNE", "t", "tonne (metric ton)"),
-        // Temperature
-        util::un_unit(pnm::units::Units::C, "CEL", "°C", "degree Celsius"),
-        util::un_unit(pnm::units::Units::K, "KEL", "K", "kelvin"),
-        util::un_unit(pnm::units::Units::F, "FAH", "°F", "degree Fahrenheit"),
-        // Current
-        util::un_unit(pnm::units::Units::uA, "B84", "µA", "microampere"),
-        util::un_unit(pnm::units::Units::mA, "4K", "mA", "milliampere"),
-        util::un_unit(pnm::units::Units::A, "AMP", "A", "ampere"),
-        util::un_unit(pnm::units::Units::kA, "B22", "kA", "kiloampere"),
-        // Voltage
-        util::un_unit(pnm::units::Units::mV, "2Z", "mV", "millivolt"),
-        util::un_unit(pnm::units::Units::V, "VLT", "V", "volt"),
-        util::un_unit(pnm::units::Units::kV, "KVT", "kV", "kilovolt"),
-        util::un_unit(pnm::units::Units::MV, "B78", "MV", "megavolt"),
-        // Force
-        util::un_unit(pnm::units::Units::mN, "C20", "mN", "millinewton"),
-        util::un_unit(pnm::units::Units::N, "NEW", "N", "newton"),
-        util::un_unit(pnm::units::Units::kN, "B47", "kN", "kilonewton"),
-        util::un_unit(pnm::units::Units::MN, "B73", "MN", "meganewton"),
-        // Energy
-        util::un_unit(pnm::units::Units::mJ, "C15", "mJ", "millijoule"),
-        util::un_unit(pnm::units::Units::J, "JOU", "J", "joule"),
-        util::un_unit(pnm::units::Units::kJ, "KJO", "kJ", "kilojoule"),
-        util::un_unit(pnm::units::Units::MJ, "3B", "MJ", "megajoule"),
-        util::un_unit(pnm::units::Units::Wh, "WHR", "W·h", "watt hour"),
-        util::un_unit(pnm::units::Units::kWh, "KWH", "kW·h", "kilowatt hour"),
-        // Power
-        util::un_unit(pnm::units::Units::mW, "C31", "mW", "milliwatt"),
-        util::un_unit(pnm::units::Units::W, "WTT", "W", "watt"),
-        util::un_unit(pnm::units::Units::kW, "KWT", "kW", "kilowatt"),
-        util::un_unit(pnm::units::Units::MW, "MAW", "MW", "megawatt"),
-        // Pressure
-        util::un_unit(pnm::units::Units::Pa, "PAL", "Pa", "pascal"),
-        util::un_unit(pnm::units::Units::hPa, "A97", "hPa", "hectopascal"),
-        util::un_unit(pnm::units::Units::mbar, "MBR", "mbar", "millibar"),
-        util::un_unit(pnm::units::Units::kPa, "KPA", "kPa", "kilopascal"),
-        util::un_unit(pnm::units::Units::bar, "BAR", "bar", "bar [unit of pressure]"),
-        util::un_unit(pnm::units::Units::atm, "ATM", "atm", "standard atmosphere"),
-        util::un_unit(pnm::units::Units::MPa, "MPA", "MPa", "megapascal"),
-        util::un_unit(pnm::units::Units::kbar, "KBA", "kbar", "kilobar"),
-        // Frequency
-        util::un_unit(pnm::units::Units::mHz, "MTZ", "mHz", "millihertz"),
-        util::un_unit(pnm::units::Units::Hz, "HTZ", "Hz", "hertz"),
-        util::un_unit(pnm::units::Units::kHz, "KHZ", "kHz", "kilohertz"),
-        util::un_unit(pnm::units::Units::MHz, "MHZ", "MHz", "megahertz"),
-        util::un_unit(pnm::units::Units::GHz, "A86", "GHz", "gigahertz"),
-        // Data rate
-        util::un_unit(pnm::units::Units::bytes_s, "P93", "byte/s", "byte per second"),
-        // Velocity and acceleration
-        util::un_unit(pnm::units::Units::mm_s, "C16", "mm/s", "millimetre per second"),
-        util::un_unit(pnm::units::Units::m_s, "MTS", "m/s", "metre per second"),
-        util::un_unit(pnm::units::Units::km_h, "KMH", "km/h", "kilometre per hour"),
-        util::un_unit(pnm::units::Units::mm_s2, "M41", "mm/s²", "millimetre per second squared"),
-        util::un_unit(pnm::units::Units::m_s2, "MSK", "m/s²", "metre per second squared"),
-        // Angle and angular dynamics
-        util::un_unit(pnm::units::Units::rad, "C81", "rad", "radian"),
-        util::un_unit(pnm::units::Units::deg, "DD", "°", "degree [unit of angle]"),
-        util::un_unit(pnm::units::Units::rev, "M44", "rev", "revolution"),
-        util::un_unit(pnm::units::Units::rad_s, "2A", "rad/s", "radian per second"),
-        util::un_unit(pnm::units::Units::rpm, "RPM", "r/min", "revolutions per minute"),
-        util::un_unit(pnm::units::Units::deg_s, "E96", "°/s", "degree per second"),
-        util::un_unit(pnm::units::Units::rad_s2, "2B", "rad/s²", "radian per second squared"),
-        // No matching UNECE entry: permanent project IDs (do not renumber/reuse).
-        util::project_unit(pnm::units::Units::KB_s, 1001, "KiB/s", "kibibyte per second"),
-        util::project_unit(pnm::units::Units::MB_s, 1002, "MiB/s", "mebibyte per second"),
-        util::project_unit(pnm::units::Units::GB_s, 1003, "GiB/s", "gibibyte per second"),
-        util::project_unit(pnm::units::Units::km_h2, 1004, "km/h²", "kilometre per hour squared"),
-        util::project_unit(pnm::units::Units::mm_s3, 1005, "mm/s³", "millimetre per second cubed"),
-        util::project_unit(pnm::units::Units::m_s3, 1006, "m/s³", "metre per second cubed"),
-        util::project_unit(pnm::units::Units::deg_s2, 1007, "°/s²", "degree per second squared"),
-        util::project_unit(pnm::units::Units::rad_s3, 1008, "rad/s³", "radian per second cubed"),
-        util::project_unit(pnm::units::Units::deg_s3, 1009, "°/s³", "degree per second cubed"),
+        util::unit<pnm::units::Unitless, pnm::units::Units::unitless>("one"),
+        util::unit<pnm::units::Ratio, pnm::units::Units::fraction>("one"),
+        util::unit<pnm::units::Ratio, pnm::units::Units::percent>("percent"),
+        util::unit<pnm::units::Distance, pnm::units::Units::nm>("nanometre"),
+        util::unit<pnm::units::Distance, pnm::units::Units::um>("micrometre (micron)"),
+        util::unit<pnm::units::Distance, pnm::units::Units::mm>("millimetre"),
+        util::unit<pnm::units::Distance, pnm::units::Units::cm>("centimetre"),
+        util::unit<pnm::units::Distance, pnm::units::Units::dm>("decimetre"),
+        util::unit<pnm::units::Distance, pnm::units::Units::m>("metre"),
+        util::unit<pnm::units::Distance, pnm::units::Units::km>("kilometre"),
+        util::unit<pnm::units::Area, pnm::units::Units::mm2>("square millimetre"),
+        util::unit<pnm::units::Area, pnm::units::Units::cm2>("square centimetre"),
+        util::unit<pnm::units::Area, pnm::units::Units::dm2>("square decimetre"),
+        util::unit<pnm::units::Area, pnm::units::Units::m2>("square metre"),
+        util::unit<pnm::units::Area, pnm::units::Units::km2>("square kilometre"),
+        util::unit<pnm::units::Time, pnm::units::Units::ns>("nanosecond"),
+        util::unit<pnm::units::Time, pnm::units::Units::us>("microsecond"),
+        util::unit<pnm::units::Time, pnm::units::Units::ms>("millisecond"),
+        util::unit<pnm::units::Time, pnm::units::Units::s>("second [unit of time]"),
+        util::unit<pnm::units::Time, pnm::units::Units::min>("minute [unit of time]"),
+        util::unit<pnm::units::Time, pnm::units::Units::h>("hour"),
+        util::unit<pnm::units::ByteSize, pnm::units::Units::bytes>("byte"),
+        util::unit<pnm::units::ByteSize, pnm::units::Units::KB>("kibibyte"),
+        util::unit<pnm::units::ByteSize, pnm::units::Units::MB>("mebibyte"),
+        util::unit<pnm::units::ByteSize, pnm::units::Units::GB>("gibibyte"),
+        util::unit<pnm::units::Mass, pnm::units::Units::mg>("milligram"),
+        util::unit<pnm::units::Mass, pnm::units::Units::g>("gram"),
+        util::unit<pnm::units::Mass, pnm::units::Units::kg>("kilogram"),
+        util::unit<pnm::units::Mass, pnm::units::Units::t>("tonne (metric ton)"),
+        util::unit<pnm::units::Temperature, pnm::units::Units::C>("degree Celsius"),
+        util::unit<pnm::units::Temperature, pnm::units::Units::K>("kelvin"),
+        util::unit<pnm::units::Temperature, pnm::units::Units::F>("degree Fahrenheit"),
+        util::unit<pnm::units::Current, pnm::units::Units::uA>("microampere"),
+        util::unit<pnm::units::Current, pnm::units::Units::mA>("milliampere"),
+        util::unit<pnm::units::Current, pnm::units::Units::A>("ampere"),
+        util::unit<pnm::units::Current, pnm::units::Units::kA>("kiloampere"),
+        util::unit<pnm::units::Voltage, pnm::units::Units::mV>("millivolt"),
+        util::unit<pnm::units::Voltage, pnm::units::Units::V>("volt"),
+        util::unit<pnm::units::Voltage, pnm::units::Units::kV>("kilovolt"),
+        util::unit<pnm::units::Voltage, pnm::units::Units::MV>("megavolt"),
+        util::unit<pnm::units::Force, pnm::units::Units::mN>("millinewton"),
+        util::unit<pnm::units::Force, pnm::units::Units::N>("newton"),
+        util::unit<pnm::units::Force, pnm::units::Units::kN>("kilonewton"),
+        util::unit<pnm::units::Force, pnm::units::Units::MN>("meganewton"),
+        util::unit<pnm::units::Energy, pnm::units::Units::mJ>("millijoule"),
+        util::unit<pnm::units::Energy, pnm::units::Units::J>("joule"),
+        util::unit<pnm::units::Energy, pnm::units::Units::kJ>("kilojoule"),
+        util::unit<pnm::units::Energy, pnm::units::Units::MJ>("megajoule"),
+        util::unit<pnm::units::Energy, pnm::units::Units::Wh>("watt hour"),
+        util::unit<pnm::units::Energy, pnm::units::Units::kWh>("kilowatt hour"),
+        util::unit<pnm::units::Power, pnm::units::Units::mW>("milliwatt"),
+        util::unit<pnm::units::Power, pnm::units::Units::W>("watt"),
+        util::unit<pnm::units::Power, pnm::units::Units::kW>("kilowatt"),
+        util::unit<pnm::units::Power, pnm::units::Units::MW>("megawatt"),
+        util::unit<pnm::units::Pressure, pnm::units::Units::Pa>("pascal"),
+        util::unit<pnm::units::Pressure, pnm::units::Units::hPa>("hectopascal"),
+        util::unit<pnm::units::Pressure, pnm::units::Units::mbar>("millibar"),
+        util::unit<pnm::units::Pressure, pnm::units::Units::kPa>("kilopascal"),
+        util::unit<pnm::units::Pressure, pnm::units::Units::bar>("bar [unit of pressure]"),
+        util::unit<pnm::units::Pressure, pnm::units::Units::atm>("standard atmosphere"),
+        util::unit<pnm::units::Pressure, pnm::units::Units::MPa>("megapascal"),
+        util::unit<pnm::units::Pressure, pnm::units::Units::kbar>("kilobar"),
+        util::unit<pnm::units::Frequency, pnm::units::Units::mHz>("millihertz", 1010),
+        util::unit<pnm::units::Frequency, pnm::units::Units::Hz>("hertz"),
+        util::unit<pnm::units::Frequency, pnm::units::Units::kHz>("kilohertz"),
+        util::unit<pnm::units::Frequency, pnm::units::Units::MHz>("megahertz"),
+        util::unit<pnm::units::Frequency, pnm::units::Units::GHz>("gigahertz"),
+        util::unit<pnm::units::DataRate, pnm::units::Units::bytes_s>("byte per second"),
+        util::unit<pnm::units::Velocity, pnm::units::Units::mm_s>("millimetre per second"),
+        util::unit<pnm::units::Velocity, pnm::units::Units::m_s>("metre per second"),
+        util::unit<pnm::units::Velocity, pnm::units::Units::km_h>("kilometre per hour"),
+        util::unit<pnm::units::Acceleration, pnm::units::Units::mm_s2>("millimetre per second squared"),
+        util::unit<pnm::units::Acceleration, pnm::units::Units::m_s2>("metre per second squared"),
+        util::unit<pnm::units::Angle, pnm::units::Units::rad>("radian"),
+        util::unit<pnm::units::Angle, pnm::units::Units::deg>("degree [unit of angle]"),
+        util::unit<pnm::units::Angle, pnm::units::Units::rev>("revolution"),
+        util::unit<pnm::units::AngularVelocity, pnm::units::Units::rad_s>("radian per second"),
+        util::unit<pnm::units::AngularVelocity, pnm::units::Units::rpm>("revolution per minute"),
+        util::unit<pnm::units::AngularVelocity, pnm::units::Units::deg_s>("degree per second"),
+        util::unit<pnm::units::AngularAcceleration, pnm::units::Units::rad_s2>("radian per second squared"),
+        util::unit<pnm::units::DataRate, pnm::units::Units::KB_s>("kibibyte per second", 1001),
+        util::unit<pnm::units::DataRate, pnm::units::Units::MB_s>("mebibyte per second", 1002),
+        util::unit<pnm::units::DataRate, pnm::units::Units::GB_s>("gibibyte per second", 1003),
+        util::unit<pnm::units::Acceleration, pnm::units::Units::km_h2>("kilometre per hour squared", 1004),
+        util::unit<pnm::units::Jerk, pnm::units::Units::mm_s3>("millimetre per second cubed", 1005),
+        util::unit<pnm::units::Jerk, pnm::units::Units::m_s3>("metre per second cubed", 1006),
+        util::unit<pnm::units::AngularAcceleration, pnm::units::Units::deg_s2>(
+          "degree [unit of angle] per second squared"),
+        util::unit<pnm::units::AngularJerk, pnm::units::Units::rad_s3>("radian per second cubed", 1008),
+        util::unit<pnm::units::AngularJerk, pnm::units::Units::deg_s3>("degree per second cubed", 1009),
+        util::unit<pnm::units::AngularAcceleration, pnm::units::Units::rpm_s>("revolution per minute per second", 1011),
+        util::unit<pnm::units::AngularJerk, pnm::units::Units::rpm_s2>("revolution per minute per second squared", 1012),
+        util::unit<pnm::units::FrequencyRate, pnm::units::Units::Hz_s>("hertz per second", 1013),
+        util::unit<pnm::units::FrequencyAcceleration, pnm::units::Units::Hz_s2>("hertz per second squared", 1014),
+        util::unit<pnm::units::TransmissionLead, pnm::units::Units::m_rad>("metre per radian", 1015),
+        util::unit<pnm::units::TransmissionLead, pnm::units::Units::mm_rev>("millimetre per revolution", 1016),
     };
 
     static_assert([] consteval {
@@ -168,7 +171,7 @@ namespace ui::opcua::catalog
             for (const auto& entry : ENGINEERING_UNITS) {
                 if (entry.unit == unit)
                     ++matches;
-                if (entry.id < 0 || entry.symbol.empty() || entry.description.empty())
+                if (entry.id < 0 || entry.description.empty())
                     return false;
             }
             if (matches != 1)
@@ -177,9 +180,9 @@ namespace ui::opcua::catalog
         return true;
     }(), "Every pneumo unit needs exactly one reviewed OPC UA engineering-unit mapping");
 
-    constexpr const EngineeringUnit& engineering_unit_definition(pnm::units::Units unit)
+    constexpr const EngineeringUnit& engineering_unit_definition(pnm::units::Units unit, std::span<const EngineeringUnit> definitions=ENGINEERING_UNITS)
     {
-        for (const auto& entry : ENGINEERING_UNITS)
+        for (const auto& entry : definitions)
             if (entry.unit == unit)
                 return entry;
         throw std::invalid_argument("Unknown pneumo engineering unit");
@@ -193,9 +196,9 @@ namespace ui::opcua::catalog
 
     // Non-owning view of static strings. Pass to open62541's copying APIs;
     // never UA_EUInformation_clear/delete this borrowed value.
-    inline UA_EUInformation engineering_unit(pnm::units::Units unit)
+    inline UA_EUInformation engineering_unit(pnm::units::Units unit, std::span<const EngineeringUnit> definitions=ENGINEERING_UNITS)
     {
-        const auto& definition{ engineering_unit_definition(unit) };
+        const auto& definition{ engineering_unit_definition(unit,definitions) };
         const auto text = [](std::string_view value) -> UA_String {
             return { value.size(), reinterpret_cast<UA_Byte*>(const_cast<char*>(value.data())) };
         };

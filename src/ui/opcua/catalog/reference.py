@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the reviewed reflection manifest; never infer nodes from C++ text."""
+"""Generate readable documentation from the canonical reflection manifest."""
 import argparse
 import json
 from pathlib import Path
@@ -7,60 +7,50 @@ from pathlib import Path
 
 def generate(source, destination):
     schema = json.loads(source.read_text())
-    lines = ['# ProtoMate OPC UA node reference', '',
-             f'Namespace: `{schema["namespace"]}` · model `{schema["version"]}`.', '',
-             'Generated from [interface.json](interface.json). NodeIds below are string identifiers in that namespace.', '',
-             'Monitoring is read-only. Commands require local permission, a control generation and increasing request IDs.',
-             'A receipt acknowledges submission; follow its operation and execution job for acceptance and completion.', '']
-    records = {}
     def describe(value):
         if 'array' in value:
-            return f'{describe(value["element"])}[{value["array"]}]'
+            size = value['array'] or '≤' + str(value['maximum'])
+            return f'{describe(value["element"])}[{size}]'
         name = value['type']
-        if 'fields' in value:
-            if name in records:
-                assert records[name] == value['fields'], f'Conflicting record {name}'
-            records[name] = value['fields']
-            return '`' + name + '`'
-        if 'capacity' in value: return f'{name} (≤{value["capacity"]} bytes)'
-        if 'values' in value: return name + ' {' + ', '.join(f'{v["name"]}={v["value"]}' for v in value['values']) + '}'
-        return name
+        return name + (f' (≤{value["capacity"]} UTF-8 bytes)' if 'capacity' in value else '')
+    def units(item):
+        text = item.get('unit') or item.get('role', '')
+        if 'minimum' in item: text += f' [{item["minimum"]}, {item["maximum"]}]'
+        return text
+    lines = ['# ProtoMate OPC UA node reference', '',
+             f'Namespace: `{schema["namespace"]}` · model `{schema["version"]}`.', '',
+             'Generated from [interface.json](interface.json); [NodeSet2](ProtoMate.NodeSet2.xml) describes the same model.', '',
+             'Commands require local permission, a supervised control generation and increasing request IDs. '
+             'Receipts acknowledge submission, not completed motion. All times without an explicit UTC label are monotonic.', '',
+             'EngineeringUnits use pneumo common codes and suffixes. Shared DataTypeRefinement objects describe record fields; '
+             'HasArgumentDescription variables apply them to method inputs/outputs. '
+             'AllowedRange is a hard input-validation range, not the OPC UA EURange used for percent deadband.', '']
     for node in schema['nodes']:
-        if node['kind'] == 'object':
-            lines += ['## ' + node['id'], '', node['description'], '']
-        else:
-            lines += ['### `' + node['id'] + '`', '', node['description'], '']
-            if node['kind'] == 'variable':
-                lines += [f'Read: {describe(node["value"])}' + (f'; unit `{node["unit"]}`.' if node['unit'] else '.'), '']
-            else:
-                lines += [f'Access: **{node["access"]}**.', '', '| Argument | Type |', '|---|---|']
-                lines += [f'| `{p["name"]}` | {describe(p["value"])} |' for p in node['inputs']]
-                lines += [f'| Return | {describe(node["output"])} |', '']
-    emitted = set()
-    while len(emitted) != len(records):
-        for name, fields in list(records.items()):
-            if name in emitted: continue
-            emitted.add(name)
-            lines += ['## `' + name + '`', '', '| Field | Type | Unit / bounds | Meaning |', '|---|---|---|---|']
-            for f in fields:
-                bounds = f.get('unit', '')
-                if 'minimum' in f: bounds += f' [{f["minimum"]}, {f["maximum"]}]'
-                lines += [f'| `{f["name"]}` | {describe(f["value"])} | {bounds} | {f["description"]} |']
+        lines += ['## `' + node['id'] + '`', '', node['description'], '']
+        if node['kind'] == 'variable':
+            lines += [f'Read: `{describe(node["value"])}` · {units(node)}.', '']
+        elif node['kind'] == 'method':
+            lines += [f'Access: **{node["access"]}**.', '', '| Argument | Type | Units / bounds | Description |', '|---|---|---|---|']
+            for p in node['inputs'] + [{**node['output_metadata'], 'value': node['output']}]:
+                lines += [f'| `{p["name"]}` | `{describe(p["value"])}` | {units(p)} | {p["description"]} |']
             lines += ['']
-    lines += ['## Engineering units', '',
-              'Generated for every `pnm::units::Units` value. UNECE IDs use '
-              '`http://www.opcfoundation.org/UA/units/un/cefact`; project IDs use '
-              '`urn:protomate:units`. IDs do not depend on C++ enum order.', '',
-              'The default `unitless` annotation omits the property; its explicit '
-              'conversion is still available as UNECE `one`.', '',
-              '| pneumo unit | Namespace | ID | Symbol | Description |',
-              '|---|---|---:|---|---|']
-    for unit in schema['engineering_units']:
-        namespace = 'UNECE' if unit['namespace'].endswith('/un/cefact') else 'Project'
-        lines += [f'| `{unit["unit"]}` | {namespace} | {unit["id"]} | '
-                  f'{unit["symbol"]} | {unit["description"]} |']
-    lines += ['']
-    destination.write_text('\n'.join(lines))
+    for typ in schema['types']:
+        lines += ['## `' + typ['id'] + '`', '']
+        if typ['kind'] == 'enum':
+            lines += ['| Enumerator | Value |', '|---|---:|']
+            lines += [f'| {x["name"]} | {x["value"]} |' for x in typ['values']]
+        else:
+            lines += ['| Field | Type | Units / bounds | Description |', '|---|---|---|---|']
+            for f in typ['fields']:
+                lines += [f'| `{f["name"]}` | `{describe(f["value"])}` | {units(f)} | {f["description"]} |']
+        lines += ['']
+    lines += ['## Reachable engineering units', '',
+              'Only units used by exported values, arguments or nested fields are included in the firmware table.', '',
+              '| pneumo unit | Namespace | ID | Symbol | Description |', '|---|---|---:|---|---|']
+    for u in schema['engineering_units']:
+        namespace = 'UNECE' if u['namespace'].endswith('/un/cefact') else 'Project'
+        lines += [f'| `{u["unit"]}` | {namespace} | {u["id"]} | {u["symbol"]} | {u["description"]} |']
+    destination.write_text('\n'.join(lines) + '\n')
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)

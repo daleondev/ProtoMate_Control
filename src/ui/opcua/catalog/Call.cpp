@@ -65,36 +65,76 @@ namespace ui::opcua::catalog
         if (offset > 32) check(UA_STATUSCODE_BADOUTOFRANGE);
         JobPage page{}; page.offset = offset;
         std::array<services::DetailedJob,1> rows{};
-        while (page.count < page.records.size()) {
-            const auto count{m_services.detailedJobs(offset + page.count, rows, previews)};
+        while (page.records.count < page.records.values.size()) {
+            const auto count{m_services.detailedJobs(offset + page.records.count, rows, previews)};
             for (unsigned i{}; i < count; ++i) {
-                auto& out{page.records[page.count++]}; const auto& in{rows[i]};
+                auto& out{page.records[page.records.count++]}; const auto& in{rows[i]};
                 out.id = in.id; out.source = in.source; out.state = in.state; out.family = in.family; out.axes = in.axes;
                 out.terminal = in.terminal; out.preview = in.preview; out.busy_owner = in.busy;
                 out.duration = in.seconds; out.endpoint_steps = in.endpoint; copy(out.detail, in.detail);
-                out.requested = in.requested; out.relative = in.relative;
-                out.requested_space = in.requested_space; out.requested_units = in.requested_units;
+                out.relative = in.relative;
+                using enum services::RequestSpace;
+                const unsigned motor = in.axes & 1 ? 0 : in.axes & 2 ? 1 : 2;
+                const unsigned axis = in.requested_axis;
+                auto joints = in.requested;
+                switch (in.space) {
+                    case Shaft: out.requested.kind=CoordinateKind::Motor; out.requested.motor[motor]=in.requested[0]; break;
+                    case Rotary: case Linear:
+                        if(axis>=3)break;
+                        joints={};joints[axis]=in.requested[0];
+                        [[fallthrough]];
+                    case Joints: out.requested.kind=CoordinateKind::Joints;out.requested.joints=joints;break;
+                    case Point: out.requested.kind=CoordinateKind::Cartesian;out.requested.cartesian=in.requested;break;
+                    case Home: out.requested.kind=CoordinateKind::Reference;break;
+                    case AxisJog:
+                        if(axis>=3)break;
+                        joints={};joints[axis]=in.requested[0];
+                        out.requested.kind=CoordinateKind::JointJog;out.requested.velocity=joints;
+                        out.requested.duration=in.requested[1];out.requested.held=in.requested[2]!=0;break;
+                    case CartesianJog: out.requested.kind=CoordinateKind::CartesianJog;out.requested.direction=in.requested;break;
+                    case None: break;
+                }
             }
             if (count < rows.size()) break;
         }
         return page;
     }
-    DiagnosticPage Call::diagnostics(std::uint32_t offset)
+    HeapSnapshot Call::heap()
     {
-        if (offset > 64) check(UA_STATUSCODE_BADOUTOFRANGE);
-        services::DiagnosticPage source{}; m_services.diagnostics(offset, source);
-        DiagnosticPage out{};
-        out.count = source.count; out.total = source.total; out.omitted = source.omitted; out.allocator = source.allocator;
-        out.available = source.available; out.busy = source.busy; out.io = source.io; out.stacks = source.stacks; out.shared = source.shared;
-        out.age = source.age_ms; out.capacity = source.capacity; out.used = source.used; copy(out.error, source.error);
-        for (unsigned i{}; i < out.count; ++i) {copy(out.rows[i].name, source.rows[i].name); out.rows[i].values = source.rows[i].values;}
+        services::MemoryPage source{};m_services.memoryPage(0,source);
+        HeapSnapshot out{};
+        out.available=source.available && !source.stacks;out.busy=source.busy;out.io=source.io;out.shared=source.shared;
+        out.age=source.age_ms;copy(out.error,source.error);
+        if (!out.available) return out;
+        const auto& h=source.heap;
+        out.allocator=unsigned(h.allocator);out.capacity=h.capacity;out.reserved=h.reserved;out.used=h.used;
+        out.available_bytes=h.available;out.releasable=h.releasable;out.mapped_bytes=h.mapped_bytes;
+        out.free_blocks=h.free_blocks;out.mapped_regions=h.mapped_regions;
+        const auto denominator=h.capacity ? h.capacity : h.reserved;
+        out.usage=denominator ? 100.*h.used/denominator : 0;
+        return out;
+    }
+    StackPage Call::stacks(std::uint32_t offset)
+    {
+        if(offset>64) check(UA_STATUSCODE_BADOUTOFRANGE);
+        services::MemoryPage source{};m_services.memoryPage(offset,source);
+        StackPage out{};
+        out.available=source.available && source.stacks;out.busy=source.busy;out.io=source.io;out.shared=source.shared;
+        out.age=source.age_ms;copy(out.error,source.error);
+        out.offset=offset;out.total=source.total;out.omitted=source.omitted;
+        if (!out.available) return out;
+        out.records.count=source.count;
+        for(unsigned i{};i<source.count;++i) {
+            const auto& t=source.threads[i];out.records[i]={t.name,t.prio,t.stack_size,t.current_stack_usage,t.peak_stack_usage};
+        }
         return out;
     }
     PreviewResult Call::preview(std::uint64_t job)
     {
         const auto value{m_services.previewResult(job)};
         return {value.available, value.state, value.error, value.segments, value.id, value.source,
-            value.duration, value.approximation_mm, value.quantization_mm, value.endpoint_joints,
+            value.duration, value.approximation_mm, value.quantization_mm,
+            {value.endpoint_joints[0],value.endpoint_joints[1],value.endpoint_joints[2]},
             value.endpoint_tcp, value.peak_velocity, value.peak_acceleration, value.peak_jerk};
     }
     bool Call::refreshDiagnostics(bool io, bool stacks) {return m_services.refreshDiagnostics(io, stacks);}
@@ -103,8 +143,8 @@ namespace ui::opcua::catalog
         if (offset > 8) check(UA_STATUSCODE_BADOUTOFRANGE);
         MessagePage out{};
         std::array<services::Message,8> rows{};
-        out.count = m_services.messages(offset, rows, &out.revision);
-        for (unsigned i{}; i < out.count; ++i) {
+        out.records.count = m_services.messages(offset, rows, &out.revision);
+        for (unsigned i{}; i < out.records.count; ++i) {
             const auto& row{rows[i]};
             out.records[i] = {row.sequence, row.time_ms, row.operation, row.severity, row.acknowledged, row.text};
         }
@@ -114,8 +154,8 @@ namespace ui::opcua::catalog
     {
         const auto value{m_services.graphics()};
         return {value.available, value.brightness, value.frames, value.presented, value.underruns,
-            value.dma_errors, value.render_failures, value.queue_overflow, value.maximum_render_us,
-            value.scene_presented, value.scene_latency_us};
+            value.dma_errors, value.render_failures, value.queue_overflow, value.scene_presented,
+            value.maximum_render_us, value.scene_latency_us};
     }
     FrontendQueues Call::queues()
     {

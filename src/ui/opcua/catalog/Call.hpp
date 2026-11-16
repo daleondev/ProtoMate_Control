@@ -22,7 +22,8 @@ namespace ui::opcua::catalog
         Receipt result(std::uint64_t operation);
         JobPage jobs(std::uint32_t offset, bool previews);
         PreviewResult preview(std::uint64_t job);
-        DiagnosticPage diagnostics(std::uint32_t offset);
+        HeapSnapshot heap();
+        StackPage stacks(std::uint32_t offset);
         bool refreshDiagnostics(bool io, bool stacks);
         MessagePage messages(std::uint32_t offset);
         Graphics graphics();

@@ -51,22 +51,26 @@ sequenceDiagram
 
 ## SDRAM reservations
 
-The active framebuffer bytes stay at their original addresses. Reserved tails, not active images, provide network/UA storage. These are **external AS4C4M16SA SDRAM**, not M4 internal SRAM or ICC SRAM4.
+Both RGB565 images are packed into one contiguous non-cacheable area. One contiguous cacheable UI area follows them. These are **external AS4C4M16SA SDRAM**, not M4 internal SRAM or ICC SRAM4.
 
 ```mermaid
 block-beta
   columns 1
-  A["0xC0000000–0xC012BFFF · RGB565 framebuffer 0 · 1,228,800 B"]
-  B["0xC0180000–0xC01FFFFF · OPC UA arena · 512 KiB"]
-  C["0xC0200000–0xC032BFFF · RGB565 framebuffer 1 · 1,228,800 B"]
-  D["0xC0380000–0xC03BFFFF · networking · 256 KiB"]
-  E["0xC03C0000–0xC03DFFFF · snapshots / USB byte rings · 128 KiB"]
-  F["0xC03E0000–0xC03FFFFF · unallocated · 128 KiB"]
-  G["0xC0400000–0xC05FFFFF · existing M4 RAM-debug reservation · 2 MiB"]
-  H["0xC0600000–0xC07FFFFF · existing 3D renderer buffers · 2 MiB"]
+  A["0xC0000000–0xC012BFFF · framebuffer 0 · 1,228,800 B"]
+  B["0xC012C000–0xC0257FFF · framebuffer 1 · 1,228,800 B"]
+  C["0xC0258000–0xC027FFFF · MPU alignment padding · 160 KiB"]
+  D["0xC0280000–0xC031FFFF · OPC UA arena · 640 KiB · capacity gate FAIL"]
+  E["0xC0320000–0xC035FFFF · networking · 256 KiB"]
+  F["0xC0360000–0xC037FFFF · snapshots / USB rings · 128 KiB"]
+  G["0xC0380000–0xC03FFFFF · unallocated · 512 KiB"]
+  H["0xC0400000–0xC047FFFF · profiling · 512 KiB"]
+  I["0xC0480000–0xC05FFFFF · M4 ordinary code · 1536 KiB"]
+  J["0xC0600000–0xC07FFFFF · renderer / planning storage · 2 MiB"]
 ```
 
-The small gaps before each reclaimed tail are not assigned. Linker assertions enforce placement and overlap limits. Active framebuffers remain non-cacheable. New arenas are normal, cacheable, execute-never memory; boot access tests and scoped byte-safe memory routines cover odd-address and cache-line-crossing accesses. `-mno-unaligned-access` is applied to affected code. This is a workaround for the FMC access restriction, not a claim that caching removes it.
+`platform/boot/giga/SdramLayout.h` is the shared source for boot code, linker reservations, image packing and framebuffer inspection. Boot format **2** rejects old-layout manifests. Both bootstraps and the paired applications must be updated together when changing this map.
+
+Linker assertions enforce size/overlap limits. The cacheable UI span uses aligned 512 KiB and 1 MiB MPU regions; both are normal, cacheable, execute-never. Framebuffers remain normal, non-cacheable, execute-never. Graphics cache maintenance now distinguishes the packed framebuffers from the adjacent networking arenas. Scoped byte-safe routines and `-mno-unaligned-access` remain necessary for FMC access; cacheability alone is insufficient. The full 8 MiB pattern check passed on GIGA.
 
 | Internal M7 storage retained | Reason |
 |---|---|
@@ -76,7 +80,7 @@ The small gaps before each reclaimed tail are not assigned. Linker assertions en
 | Network management stack, 8 KiB | Bounded application-owned network worker |
 | USB callback state, packet staging, worker | Interrupt-facing lifetime and DMA constraints |
 
-Only USB's 20 KiB byte rings moved out of DTCM. The M4 heap/data, SRAM4 ICC rings, profiling reservations and renderer buffers are unchanged. Internal DTCM is nearly full; new large state must not be added there casually. The UA arena is 512 KiB on GIGA and 1 MiB on 64-bit Linux. No UA/vendor allocation falls back to the general UI heap.
+Only USB's 20 KiB byte rings moved out of DTCM. The M4 heap/data, SRAM4 ICC rings, profiling reservations and renderer buffers are unchanged. Internal DTCM is nearly full; new large state must not be added there casually. The configured UA cap is 640 KiB on GIGA and 1280 KiB on 64-bit Linux. Neither fits the full v2 catalog. A 4 MiB host-only arena is used solely to inspect the complete model; it is not enabled by default or allowed on hardware. No UA/vendor allocation falls back to the general UI heap.
 
 Initial priorities: ICC/client/GUI keep their existing precedence; WHD 9, IP 10, DHCP 11, OPC UA 12, WCM 13, network management 14. The server bounds work per pass. The motion client checks 500 ms remote expiry independently of those workers, preserving GUI's 200 ms held-input supervision and M4's existing leases.
 
@@ -88,3 +92,19 @@ Initial priorities: ICC/client/GUI keep their existing precedence; WHD 9, IP 10,
 - TX and RX packet pools are separate and both are reported. RX starvation must not be inferred from a healthy TX pool.
 - The allocator uses bounded best-fit blocks with adjacent coalescing; server shutdown returns its arena to zero. No global heap fallback hides exhaustion.
 - Server/network failure revokes remote permission and cleans up owned work without shutting down unrelated GUI/CLI/local motion. ICC failure keeps the server available with stale quality and Unknown outcomes.
+
+## Canonical schema and compatibility adaptations
+
+```mermaid
+flowchart LR
+  A["Explicit catalog annotations + pneumo units"] --> G["Compile-time reachable type graph"]
+  G --> V["Recursive input validation / separate UA wire layouts"]
+  G --> T["DataType definitions / refinements / argument descriptions"]
+  G --> X["Manifest / reference / NodeSet2"]
+  V --> R["open62541 encoding and method dispatch"]
+  T --> R
+```
+
+Standard refinement nodes are generated from the pinned OPC Foundation NodeSet. The open62541 1.5.10 build-tree attribute adaptation preserves exact reflected field descriptions, fixed dimensions and string bounds in DataTypeDefinition reads. It is restricted to our v2 DataTypes with registered contexts; other nodes follow upstream behavior. An upstream version/anchor mismatch fails the adaptation instead of silently patching arbitrary sources. Upstream submodules remain unchanged.
+
+Runtime registration retains only used engineering units. Record refinements are shared across all uses, including array elements. A local type alias is resolved before inspecting record annotations. Metadata strings with borrowed UA lifetimes use static storage until the copying API completes. Tests browse actual fields and method arguments, rather than validating only generated JSON.

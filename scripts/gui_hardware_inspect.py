@@ -8,6 +8,7 @@ Atmel-ICE, and an already flashed normal GIGA application pair.
 import argparse
 from array import array
 from pathlib import Path
+from giga_images import LAYOUT as SDRAM
 import re
 import subprocess
 import sys
@@ -64,7 +65,7 @@ def main():
             status = command('display status')
             assert 'GUI running;' in status and 'graphics verified=1' in status, status
             commands = '; '.join(f'dump_image {{{output}/{name}-{slot}.rgb565}} '
-                                 f'{0xc0000000+slot*0x200000:#x} 1228800' for slot in range(2))
+                                 f'{SDRAM["GIGA_FRAMEBUFFER_BASE"]+slot*SDRAM["GIGA_FRAMEBUFFER_BYTES"]:#x} 1228800' for slot in range(2))
             debug(name, commands)
             for slot in range(2):
                 pixels = array('H', (output/f'{name}-{slot}.rgb565').read_bytes())

@@ -6,11 +6,17 @@
 
 namespace ui::opcua::catalog
 {
+    inline constexpr auto MODEL_ENGINEERING_UNITS=[] consteval {
+        constexpr auto used=used_units<Model>();
+        std::array<EngineeringUnit,used.size()> result{};
+        for(std::size_t i{};i<used.size();++i)result[i]=engineering_unit_definition(used[i]);
+        return result;
+    }();
     class Runtime final
     {
       public:
         Runtime(UA_Server* server, UA_UInt16 ns, Services& services)
-          : m_server{server}, m_namespace{ns}, m_types{server, ns}, m_services{services} {}
+          : m_server{server}, m_namespace{ns}, m_types{server, ns, MODEL_ENGINEERING_UNITS}, m_services{services} {}
         UA_StatusCode install();
         void update(const services::Snapshot& snapshot);
         void configureSessions();
@@ -25,7 +31,7 @@ namespace ui::opcua::catalog
         {
             Runtime* owner{};
             const void* value{};
-            UA_StatusCode (*encode)(const void*, UA_Variant*){};
+            UA_StatusCode (*encode)(Types&, const void*, UA_Variant*){};
             Quality quality{};
         };
         static UA_StatusCode read(UA_Server*, const UA_NodeId*, void*, const UA_NodeId*, void*, UA_Boolean, const UA_NumericRange*, UA_DataValue*);

@@ -1,6 +1,7 @@
 // CMSIS/HAL register macros use fixed MMIO addresses and C pointer casts.
 // NOLINTBEGIN(clang-analyzer-core.FixedAddressDereference,cppcoreguidelines-pro-type-cstyle-cast,cppcoreguidelines-pro-type-reinterpret-cast,performance-no-int-to-ptr)
 #include "RgbOutput.hpp"
+#include "boot/giga/SdramLayout.h"
 #include "hal/stm32/HalResult.hpp"
 #include "hal/stm32/InterruptGuard.hpp"
 #include "profiling/Trace.hpp"
@@ -11,7 +12,7 @@
 namespace
 {
     constexpr unsigned LTDC_READ_QOS{ 15 }, LTDC_IRQ_PRIORITY{ 10 };
-    constexpr std::uintptr_t FRAMEBUFFER_BASE{ 0xC0000000U }, FRAMEBUFFER_STRIDE{ 0x200000U };
+    constexpr std::uintptr_t FRAMEBUFFER_BASE{ GIGA_FRAMEBUFFER_BASE }, FRAMEBUFFER_STRIDE{ GIGA_FRAMEBUFFER_BYTES };
     constexpr auto PRESENT_TIMEOUT{ std::chrono::milliseconds{ 100 } };
     // LTDC IRQ dispatch pointer; installed/removed under the STM32 interrupt guard.
     // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)

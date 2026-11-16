@@ -23,7 +23,7 @@ def seal(words):
 
 def manifest():
     words = [0] * 156
-    words[:3] = [images.MAGIC, 1, 624]
+    words[:3] = [images.MAGIC, images.VERSION, 624]
     for core, start in [(4, 12), (7, 84)]:
         base, vector, stack = (0x90100000, 0x10000000, 0x30048000) if core == 4 else (0x90400000, 0x20000000, 0x20020000)
         words[start:start+8] = [base, 256, 0, base+65, vector, stack, 1, 0]
@@ -57,9 +57,25 @@ class ManifestTests(unittest.TestCase):
             corrupt[index] ^= 1
             self.assertFalse(self.valid(corrupt), index)
 
+    def test_rejects_old_layout_even_with_valid_crc(self):
+        words = manifest()
+        words[1] = 1
+        self.assertEqual(images.VERSION, 2)
+        self.assertFalse(self.valid(seal(words)))
+
+    def test_packed_sdram_regions_are_disjoint_and_contiguous(self):
+        layout = images.LAYOUT
+        end = layout['GIGA_FRAMEBUFFER_BASE'] + layout['GIGA_FRAMEBUFFER_BYTES'] * layout['GIGA_FRAMEBUFFER_COUNT']
+        self.assertEqual(end, 0xC0258000)
+        self.assertLessEqual(end, layout['GIGA_UI_CACHE_BASE'])
+        for current, following in [('OPCUA', 'NETWORK'), ('NETWORK', 'UI_BUFFERS'), ('UI_BUFFERS', 'UI_FREE')]:
+            self.assertEqual(layout[f'GIGA_{current}_BASE'] + layout[f'GIGA_{current}_BYTES'], layout[f'GIGA_{following}_BASE'])
+        self.assertEqual(layout['GIGA_UI_FREE_BASE'] + layout['GIGA_UI_FREE_BYTES'], layout['GIGA_UI_CACHE_END'])
+        self.assertEqual(layout['GIGA_UI_CACHE_END'], layout['GIGA_PROFILE_BASE'])
+
     def test_limits_and_ownership(self):
         # Fix CRC after each mutation so structural validation is exercised.
-        changes = [(0,0), (1,2), (2,625), (12,0x90000000), (13,0), (13,0x300001),
+        changes = [(0,0), (1,images.VERSION+1), (2,625), (12,0x90000000), (13,0), (13,0x300001),
                    (15,0x90100040), (16,0x10000400), (17,0x30020000), (18,0), (18,17),
                    (19,2), (20,0x90000000), (20,0xFFFFFFFF), (21,0x38000000),
                    (21,0x24040000), (21,0x30046000), (22,0xFFFFFFFF), (22,0), (23,0),
@@ -156,8 +172,8 @@ class ManifestTests(unittest.TestCase):
 
     def test_m7_initialized_ui_storage_ownership(self):
         for address, size, expected in [
-                (0xC03C0000, 64, True), (0xC03DFFC0, 64, True),
-                (0xC03DFFC0, 65, False), (0xC03E0000, 64, False),
+                (0xC0360000, 64, True), (0xC037FFC0, 64, True),
+                (0xC037FFC0, 65, False), (0xC0380000, 64, False),
                 (0xC0000000, 64, False), (0xC0200000, 64, False),
                 (0xC0180000, 64, False), (0xC0380000, 64, False)]:
             words = manifest()

@@ -40,6 +40,7 @@ namespace ui
         unsigned detailedJobs(unsigned offset, std::span<services::DetailedJob> output, bool previews);
         services::PreviewResult previewResult(std::uint64_t id) const;
         void diagnostics(unsigned /*unused*/, services::DiagnosticPage& /*result*/);
+        void memoryPage(unsigned offset, services::MemoryPage& result);
         bool refreshDiagnostics(bool io, bool stacks);
         void message(const char* text, services::Severity severity, std::uint64_t operation = 0);
         unsigned messages(unsigned offset, std::span<services::Message> output, std::uint64_t* revision = nullptr) const;

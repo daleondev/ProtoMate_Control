@@ -1,0 +1,204 @@
+E
+==================================== ERRORS ====================================
+_____ ERROR at setup of test_read_subscribe_and_reconnect_with_gui_and_icc _____
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7fc277e88050>, _basetemp=PosixPath('/tmp/pytest-of-david/pytest-3'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def application(tmp_path_factory):
+        directory = tmp_path_factory.mktemp("opcua-coexistence")
+        log_path = directory / "application.log"
+        binary = Path(os.environ.get("PROTOMATE_APPLICATION", "build/debug-linux/Application")).resolve()
+        with log_path.open("w") as log:
+            process = subprocess.Popen(
+                [str(binary), "--headless", "--media-dir", str(directory / "media")],
+                stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT,
+                env={**os.environ, "SDL_VIDEODRIVER": "dummy"})
+            try:
+                deadline = time.monotonic() + 15
+                while "opcua running=1" not in log_path.read_text():
+                    assert process.poll() is None, log_path.read_text()
+>                   assert time.monotonic() < deadline, log_path.read_text()
+E                   AssertionError: > opcua running=0 storage_verified=0 error=0 capacity=0 used=0 remote_permission=0 peak=0 failures=0 startup_ms=0 iterations=0
+E                     > opcua running=0 storage_verified=0 error=0 capacity=0 used=0 remote_permission=0 peak=0 failures=0 startup_ms=0 iterations=0
+E                     > opcua running=0 storage_verified=0 error=0 capacity=0 used=0 remote_permission=0 peak=0 failures=0 startup_ms=0 iterations=0
+E                     > opcua running=0 storage_verified=0 error=0 capacity=0 used=0 remote_permission=0 peak=0 failures=0 startup_ms=0 iterations=0
+E                     > opcua running=0 storage_verified=0 error=0 capacity=0 used=0 remote_permission=0 peak=0 failures=0 startup_ms=0 iterations=0
+E                     > opcua running=0 storage_verified=0 error=0 capacity=0 used=0 remote_permission=0 peak=0 failures=0 startup_ms=0 iterations=0
+E                     > opcua running=0 storage_verified=0 error=0 capacity=0 used=0 remote_permission=0 peak=0 failures=0 startup_ms=0 iterations=0
+E                     > [UI] [23:09:49.039936512] Info: UI-Controller started
+E                     [IO] [23:09:49.039936512] Info: IO-Controller started
+E                     [IO] [23:09:49.039936512] Debug: Motor initialized: 0.1125 degrees per microstep
+E                     [IO] [23:09:49.039936512] Debug: Motor initialized: 0.1125 degrees per microstep
+E                     [IO] [23:09:49.039936512] Debug: Motor initialized: 0.225 degrees per microstep
+E                     [UI] [23:09:49.050936512] Error: OPC UA catalog failed at objects and methods: BadOutOfMemory; arena 1305984/1310720 bytes, peak 1310416
+E                     opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=2
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=15
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=30
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=44
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=59
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=74
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=88
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=103
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=118
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=133
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=148
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=162
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=177
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=192
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=207
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=221
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=236
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=250
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=265
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=280
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=294
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=309
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=323
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=338
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=353
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=367
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=382
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=397
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=411
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=426
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=441
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=2 startup_ms=0 iterations=455
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > [UI] [23:09:54.055936512] Error: OPC UA catalog failed at objects and methods: BadOutOfMemory; arena 1305984/1310720 bytes, peak 1310416
+E                     opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=463
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=478
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=493
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=507
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=522
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=537
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=551
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=566
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=581
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=595
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=610
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=625
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=639
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=654
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=668
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=683
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=698
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=712
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=727
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=742
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > opcua running=0 storage_verified=1 error=2147680256 capacity=1310720 used=0 remote_permission=0 peak=1310416 failures=4 startup_ms=0 iterations=756
+E                     opcua allocation failure: requested=3072 largest_free=1632
+E                     opcua diagnostic #6: AccessControl: Unconfigured AccessControl. Users have all permissions.
+E                     > 
+E                   assert 48637.749880967 < 48637.739338864
+E                    +  where 48637.749880967 = <built-in function monotonic>()
+E                    +    where <built-in function monotonic> = time.monotonic
+
+src/ui/opcua/tests/test_coexistence.py:26: AssertionError
+=========================== short test summary info ============================
+ERROR src/ui/opcua/tests/test_coexistence.py::test_read_subscribe_and_reconnect_with_gui_and_icc
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 error in 15.21s

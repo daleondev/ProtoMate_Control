@@ -140,7 +140,7 @@ namespace ui::opcua
                 }
                 if (server) {
                     try {
-                    const auto ns{ UA_Server_addNamespace(server, "urn:protomate:control") };
+                    const auto ns{ UA_Server_addNamespace(server, "urn:protomate:control:v2") };
                     auto* storage{ opcua_memory_allocate(sizeof(catalog::Runtime)) };
                     if (!storage) error = UA_STATUSCODE_BADOUTOFMEMORY;
                     else {
@@ -154,6 +154,10 @@ namespace ui::opcua
                     if (error != UA_STATUSCODE_GOOD) close();
                 } else UA_ServerConfig_clear(&config);
                 { std::scoped_lock lock{ m_mutex }; m_status.error = error;
+                    // An undersized fixed arena cannot recover by rebuilding
+                    // the same catalog every five seconds. Keep local control
+                    // responsive and require an explicit start/restart.
+                    if (error == UA_STATUSCODE_BADOUTOFMEMORY) m_enabled = false;
                     m_status.startup_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - startupBegin).count(); }
                 nextAttempt = std::chrono::steady_clock::now() + std::chrono::seconds{ 5 };
             }

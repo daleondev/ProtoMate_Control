@@ -7,11 +7,12 @@ Never automatically retry a command with a new identity after an uncertain reply
 import argparse
 import asyncio
 import contextlib
-from asyncua import Client, ua
+from asyncua import ua
+from sdk_client import Client
 
 async def run(args):
     async with Client(args.endpoint, timeout=5) as client:
-        ns=await client.get_namespace_index('urn:protomate:control')
+        ns=await client.get_namespace_index('urn:protomate:control:v2')
         def node(path): return client.get_node(ua.NodeId('ProtoMate/'+path,ns))
         def u64(value): return ua.Variant(value,ua.VariantType.UInt64)
         def u32(value): return ua.Variant(value,ua.VariantType.UInt32)
@@ -50,10 +51,10 @@ async def run(args):
                 if heartbeat.done(): await heartbeat
                 for offset in range(0,32,8):
                     page=await node('Jobs').call_method(node('Jobs/ReadPage'),u32(offset))
-                    for job in page.records[:page.count]:
+                    for job in page.records:
                         if job.id==receipt.job and job.terminal:
                             print('Terminal job:',job); return
-                    if page.count<8: break
+                    if len(page.records)<8: break
                 await asyncio.sleep(.1)
         finally:
             heartbeat.cancel()

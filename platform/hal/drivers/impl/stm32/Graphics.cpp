@@ -1,6 +1,7 @@
 // CMSIS/HAL register macros use fixed MMIO addresses and C pointer casts.
 // NOLINTBEGIN(clang-analyzer-core.FixedAddressDereference,cppcoreguidelines-pro-type-cstyle-cast,cppcoreguidelines-pro-type-reinterpret-cast,performance-no-int-to-ptr,cppcoreguidelines-avoid-do-while)
 #include "Graphics.hpp"
+#include "boot/giga/SdramLayout.h"
 #include "hal/drivers/util/Graphics.hpp"
 #include "hal/stm32/InterruptGuard.hpp"
 #include "profiling/Trace.hpp"
@@ -24,7 +25,8 @@ namespace
                                       Region{ .begin = 0x38000000, .end = 0x38010000 },
                                       Region{ .begin = 0xc0000000, .end = 0xc0800000 } };
     constexpr Region QSPI{ .begin = 0x90000000, .end = 0x91000000 };
-    constexpr Region UNCACHED_SDRAM{ .begin = 0xc0000000, .end = 0xc0600000 };
+    constexpr Region FRAMEBUFFERS{ .begin = GIGA_FRAMEBUFFER_BASE, .end = GIGA_UI_CACHE_BASE };
+    constexpr Region IO_SDRAM{ .begin = GIGA_PROFILE_BASE, .end = GIGA_RENDERER_BASE };
     constexpr Region SHARED_RAM{ .begin = 0x38000000, .end = 0x38010000 };
     constexpr std::uintptr_t CACHE_LINE_BYTES{ 32 };
     constexpr auto CACHE_LINE_MASK{ CACHE_LINE_BYTES - 1 };
@@ -43,7 +45,8 @@ namespace
     }
     bool noncacheable(std::uintptr_t address, std::size_t size)
     {
-        return UNCACHED_SDRAM.contains(address, size) || SHARED_RAM.contains(address, size);
+        return FRAMEBUFFERS.contains(address, size) || IO_SDRAM.contains(address, size) ||
+               SHARED_RAM.contains(address, size);
     }
     void cache(std::span<const std::byte> bytes, bool invalidate)
     {

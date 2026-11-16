@@ -1,5 +1,7 @@
 #pragma once
-#include "Annotations.hpp"
+#include "Values.hpp"
+#include <tuple>
+#include <limits>
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -7,6 +9,17 @@
 
 namespace ui::opcua::catalog
 {
+    class Call;
+    template<class> struct Signature;
+    template<class R, class... A> struct Signature<R(*)(Call&, A...)> {
+        using Return = R; using Arguments = std::tuple<A...>;
+        static constexpr std::size_t count{sizeof...(A)};
+    };
+    template<class T> inline constexpr bool numeric =
+        (std::is_arithmetic_v<T> && !std::same_as<T,bool> && !std::same_as<T,char>) || IsMeasure<T>::value;
+    template<class T> consteval Field variable_field(Variable a) {
+        Field field{a.description};field.unit=a.unit;field.role=a.role;return field;
+    }
     using Path = std::array<char, 160>;
     inline Path path(std::string_view parent, std::string_view name)
     {
@@ -53,11 +66,99 @@ namespace ui::opcua::catalog
             }
         }
     }
+    // This is the canonical reachable-type graph. Registration, validation and
+    // artifact generation consume it; internal members never become exports.
+    struct TypeGraph
+    {
+        std::vector<std::meta::info> types;
+        std::vector<Units> units;
+    };
+    consteval void require_identity(std::string_view id) {
+        if(id.empty() || id.find('/')!=std::string_view::npos) throw "Invalid OPC UA type identity";
+    }
+    template<class T> consteval void collect_type(TypeGraph& graph, bool input);
+    template<class T> consteval void collect_value(TypeGraph& graph, Field field, std::optional<Bounds> bounds, bool input)
+    {
+        if(field.description.empty()) throw "Every exported field/argument requires a description";
+        if constexpr(Array<T>::value) {
+            static_assert(Array<T>::extent>0);
+            using E=typename Array<T>::Element;
+            if constexpr(!std::same_as<E,char>) collect_value<E>(graph,field,bounds,input);
+        } else if constexpr(numeric<T>) {
+            if(field.role==Role::Unspecified) throw "Numeric leaf requires quantity/identifier/count/index/flags semantics";
+            if(field.role==Role::Quantity) {
+                if constexpr(IsMeasure<T>::value) {
+                    if(field.unit!=T::UNIT) throw "Quantity type and engineering unit disagree";
+                }
+                if(std::ranges::find(graph.units,field.unit)==graph.units.end())graph.units.push_back(field.unit);
+            } else if constexpr(IsMeasure<T>::value) throw "Quantity cannot be exported as a nonphysical identifier";
+            if(input && (field.role==Role::Quantity || field.role==Role::Index) && !bounds)
+                throw "Numeric command input requires bounds";
+            if(bounds && (!(bounds->minimum<=bounds->maximum) ||
+                bounds->minimum < -std::numeric_limits<double>::max() || bounds->maximum > std::numeric_limits<double>::max()))
+                throw "Invalid finite numeric bounds";
+        } else if(field.role==Role::Quantity) throw "Units may only describe numeric leaves";
+        collect_type<T>(graph,input);
+    }
+    template<class T> consteval void collect_type(TypeGraph& graph, bool input)
+    {
+        if constexpr(Array<T>::value) {
+            if constexpr(!std::same_as<typename Array<T>::Element,char>) collect_type<typename Array<T>::Element>(graph,input);
+        } else if constexpr(annotation<Record>(^^T).has_value()) {
+            require_identity(annotation<Record>(^^T)->id);
+            // Always revisit validation: an output record may also appear as an
+            // input later. Input requirements propagate through all nesting.
+            template for(constexpr auto field:fields<T>()) {
+                constexpr auto a=annotation<Field>(field);
+                static_assert(a.has_value(),"Native record fields need explicit export annotations");
+                collect_value<typename[:std::meta::type_of(field):]>(graph,*a,annotation<Bounds>(field),input);
+            }
+            if(std::ranges::find(graph.types,^^T)!=graph.types.end())return;
+            for(auto existing:graph.types) {
+                const auto record=annotation<Record>(existing);
+                if(record && std::string_view(record->id)==std::string_view(annotation<Record>(^^T)->id))
+                    throw "Distinct C++ types share a public DataType identity";
+            }
+            graph.types.push_back(^^T);
+        } else if constexpr(std::is_enum_v<T>) {
+            constexpr auto values=pnm::meta::enumeration::underlying_enumerators<T>();
+            for(auto value:values) if(!std::in_range<std::int32_t>(value))throw "UA enum value exceeds Int32";
+            if(std::ranges::find(graph.types,^^T)==graph.types.end())graph.types.push_back(^^T);
+        } else static_assert(numeric<T> || std::same_as<T,bool>,"Unsupported OPC UA type");
+    }
+    template<class T> consteval void collect_model(TypeGraph& graph)
+    {
+        template for(constexpr auto member:fields<T>()) {
+            using V=typename[:std::meta::type_of(member):];
+            if constexpr(annotation<Object>(member))collect_model<V>(graph);
+            else if constexpr(constexpr auto a=annotation<Variable>(member);a)
+                collect_value<V>(graph,variable_field<V>(*a),annotation<Bounds>(member),false);
+        }
+        template for(constexpr auto method:methods<T>()) {
+            using S=Signature<decltype(&[:method:])>;
+            constexpr auto result=annotation<Result>(method);
+            collect_value<typename S::Return>(graph,result ? result->field : Field{"Operation result"},{},false);
+            constexpr auto parameters=std::define_static_array(std::meta::parameters_of(method));
+            template for(constexpr auto i:std::views::iota(1UZ,parameters.size())) {
+                constexpr auto a=annotation<Field>(parameters[i]);static_assert(a.has_value());
+                static_assert(std::meta::has_identifier(parameters[i]),"Exported method arguments require names");
+                constexpr auto name=std::meta::has_identifier(parameters[i]) ? std::meta::identifier_of(parameters[i]) : std::string_view{};
+                static_assert(name!="result" && name!="InputArguments" && name!="OutputArguments",
+                    "Method argument collides with generated metadata identity");
+                collect_value<typename[:std::meta::type_of(parameters[i]):]>(graph,*a,annotation<Bounds>(parameters[i]),true);
+            }
+        }
+    }
+    template<class T> consteval auto reachable_types() {
+        TypeGraph graph;collect_model<T>(graph);return std::define_static_array(graph.types);
+    }
+    template<class T> consteval auto used_units() {
+        TypeGraph graph;collect_model<T>(graph);return std::define_static_array(graph.units);
+    }
     template<class T> consteval bool valid_schema()
     {
-        std::vector<std::string> ids;
-        identities<T>("ProtoMate", ids);
-        return true;
+        std::vector<std::string> ids;identities<T>("ProtoMate",ids);
+        TypeGraph graph;collect_model<T>(graph);return true;
     }
     struct SchemaSize {std::size_t variables{}, methods{};};
     template<class T> consteval SchemaSize schema_size()

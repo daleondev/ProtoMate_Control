@@ -4,11 +4,6 @@
 
 namespace ui::opcua::catalog
 {
-    template<class> struct Signature;
-    template<class R, class... A> struct Signature<R(*)(Call&, A...)> {
-        using Return = R; using Arguments = std::tuple<A...>;
-        static constexpr std::size_t count{sizeof...(A)};
-    };
     template<class T> UA_Argument argument(Types& types, std::string_view title)
     {
         UA_Argument result{};
@@ -16,7 +11,7 @@ namespace ui::opcua::catalog
         result.valueRank = UA_VALUERANK_SCALAR;
         if constexpr (Array<T>::value) {
             if constexpr (!std::same_as<typename Array<T>::Element, char>) {
-                static constexpr UA_UInt32 extent{Array<T>::extent};
+                static constexpr UA_UInt32 extent{Array<T>::bounded ? 0 : Array<T>::extent};
                 result.valueRank = 1; result.arrayDimensionsSize = 1;
                 result.arrayDimensions = const_cast<UA_UInt32*>(&extent);
             }
@@ -35,15 +30,30 @@ namespace ui::opcua::catalog
         static_assert(parameters.size() == Shape::count + 1);
         std::array<UA_Argument, Shape::count> input{};
         [&]<std::size_t... I>(std::index_sequence<I...>) {
-            ((input[I] = argument<std::tuple_element_t<I,Arguments>>(m_types, std::meta::identifier_of(parameters[I+1]))), ...);
+            ([&] {
+                static constexpr auto field=catalog::annotation<Field>(parameters[I+1]);
+                static_assert(field.has_value(), "Method arguments require explicit descriptions");
+                input[I]=argument<std::tuple_element_t<I,Arguments>>(m_types,std::meta::identifier_of(parameters[I+1]));
+                input[I].description=ua_text(field->description);
+            }(),...);
         }(std::make_index_sequence<Shape::count>{});
-        const auto output{argument<Result>(m_types, "result")};
+        constexpr auto resultMetadata=catalog::annotation<catalog::Result>(Function);
+        auto output{argument<Result>(m_types, "result")};
+        static constexpr Field resultField=resultMetadata ? resultMetadata->field : Field{"Operation result"};
+        output.description=ua_text(resultField.description);
         MethodBinding binding{this, annotation.access, [](Runtime& self, Session& session, std::span<const UA_Variant> input, UA_Variant& output) -> UA_StatusCode {
-            if (input.size() != Shape::count) return UA_STATUSCODE_BADARGUMENTSMISSING;
+            if (input.size() != Shape::count) return input.size() < Shape::count ? UA_STATUSCODE_BADARGUMENTSMISSING : UA_STATUSCODE_BADTOOMANYARGUMENTS;
             Arguments arguments{};
             UA_StatusCode code{};
             [&]<std::size_t... I>(std::index_sequence<I...>) {
-                ((code = code ? code : self.m_types.extract(input[I], std::get<I>(arguments))), ...);
+                ([&] {
+                    if(code)return;
+                    code=self.m_types.extract(input[I],std::get<I>(arguments));
+                    if constexpr(constexpr auto bounds=catalog::annotation<Bounds>(parameters[I+1]);bounds) {
+                        if(!code && (std::get<I>(arguments)<bounds->minimum || std::get<I>(arguments)>bounds->maximum))
+                            code=UA_STATUSCODE_BADOUTOFRANGE;
+                    }
+                }(),...);
             }(std::make_index_sequence<Shape::count>{});
             if (code) return code;
             Call call{self.m_services, session};
@@ -51,5 +61,11 @@ namespace ui::opcua::catalog
             return self.m_types.variant(result, output);
         }};
         installMethod(binding, id, parent, name, annotation, input, output);
+        check(m_error);
+        [&]<std::size_t... I>(std::index_sequence<I...>) {
+            (m_types.argumentDescription<std::tuple_element_t<I,Arguments>>(id,std::meta::identifier_of(parameters[I+1]),
+              *catalog::annotation<Field>(parameters[I+1]),catalog::annotation<Bounds>(parameters[I+1])),...);
+        }(std::make_index_sequence<Shape::count>{});
+        m_types.argumentDescription<Result>(id,"result",resultField);
     }
 }

@@ -5,7 +5,8 @@ from pathlib import Path
 import subprocess
 import time
 
-from asyncua import Client, ua
+from asyncua import ua
+from src.ui.opcua.sdk_client import Client
 import pytest
 
 
@@ -44,7 +45,7 @@ def test_read_subscribe_and_reconnect_with_gui_and_icc(application):
     async def scenario():
         for _ in range(3):
             async with Client("opc.tcp://127.0.0.1:4840") as client:
-                ns = await client.get_namespace_index("urn:protomate:control")
+                ns = await client.get_namespace_index("urn:protomate:control:v2")
                 node = client.get_node(ua.NodeId("ProtoMate/System/Simulation", ns))
                 assert await node.read_value() is True
                 value = await node.read_data_value()
@@ -85,7 +86,7 @@ def test_read_subscribe_and_reconnect_with_gui_and_icc(application):
 def test_shared_diagnostics_are_read_only_and_async(application):
     async def scenario():
         async with Client("opc.tcp://127.0.0.1:4840") as client:
-            ns = await client.get_namespace_index("urn:protomate:control")
+            ns = await client.get_namespace_index("urn:protomate:control:v2")
             def node(path): return client.get_node(ua.NodeId("ProtoMate/" + path, ns))
             await client.load_data_type_definitions()
             assert not await node("System/RemotePermission").read_value()
@@ -95,14 +96,14 @@ def test_shared_diagnostics_are_read_only_and_async(application):
                     assert accepted
                     deadline = time.monotonic() + 5
                     while True:
-                        page = await node("Diagnostics").call_method(node("Diagnostics/ReadPage"), ua.Variant(0, ua.VariantType.UInt32))
+                        page = await node("Diagnostics").call_method(node("Diagnostics/ReadStacks"), ua.Variant(0, ua.VariantType.UInt32)) if stacks else await node("Diagnostics").call_method(node("Diagnostics/ReadHeap"))
                         if not page.busy:
-                            assert page.available and page.io == io and page.stacks == stacks, page
-                            assert page.count
+                            assert page.available and page.io == io, page
                             if stacks:
-                                assert all(row.values[1] > 0 for row in page.rows[:page.count])
+                                assert page.records and all(row.capacity > 0 for row in page.records)
                             else:
-                                assert page.capacity > 0
+                                assert page.reserved > 0
+                                assert page.capacity > 0 or page.shared
                             break
                         assert time.monotonic() < deadline
                         await asyncio.sleep(.05)
@@ -111,7 +112,7 @@ def test_shared_diagnostics_are_read_only_and_async(application):
             assert graphics.dma_errors == 0 and graphics.underruns == 0
             configuration = await node("Settings").call_method(node("Settings/ReadConfiguration"))
             assert configuration.available and configuration.simulation and configuration.kinematics
-            assert configuration.neutral_available and configuration.neutral == pytest.approx([0, -60, 15])
+            assert configuration.neutral_available and [configuration.neutral.axis1,configuration.neutral.axis2,configuration.neutral.axis3] == pytest.approx([0, -60, 15])
             assert configuration.motor_for_axis == [1, 2, 3]
             assert all(length > 0 for length in configuration.links_mm)
             assert configuration.motor_step_degrees == pytest.approx([.1125, .1125, .225])
@@ -119,7 +120,7 @@ def test_shared_diagnostics_are_read_only_and_async(application):
                 defaults = await node("Motors/" + motor).call_method(node("Motors/" + motor + "/ReadDefaults"))
                 assert defaults.available and defaults.acceleration >= 0 and defaults.jerk >= 0
             messages = await node("Messages").call_method(node("Messages/ReadPage"), ua.Variant(0, ua.VariantType.UInt32))
-            assert len(messages.records) == 8 and messages.count <= 8
+            assert len(messages.records) <= 8
             assert not await node("System/RemotePermission").read_value()
     asyncio.run(scenario())
 
@@ -129,7 +130,7 @@ def test_typed_methods_permission_and_duplicate_requests(application):
 
     async def scenario():
         async with Client("opc.tcp://127.0.0.1:4840") as client:
-            ns = await client.get_namespace_index("urn:protomate:control")
+            ns = await client.get_namespace_index("urn:protomate:control:v2")
             def node(path): return client.get_node(ua.NodeId("ProtoMate/" + path, ns))
             system = node("System")
             with pytest.raises(ua.UaStatusCodeError):
@@ -164,7 +165,7 @@ def test_typed_methods_permission_and_duplicate_requests(application):
                     assert asyncio.get_running_loop().time() < deadline
                     await asyncio.sleep(.05)
                 page = await node("Jobs").call_method(node("Jobs/ReadPage"), ua.Variant(0, ua.VariantType.UInt32))
-                assert len(page.records) == 8
+                assert len(page.records) <= 8
                 assert not await node("System/Enabled").read_value(), "Initialization must not enable"
                 receipt = await node("Settings").call_method(node("Settings/SetBrightness"), u64(generation), u64(2), ua.Variant(23, ua.VariantType.UInt32))
                 assert receipt.submitted
@@ -172,15 +173,15 @@ def test_typed_methods_permission_and_duplicate_requests(application):
                 while await node("Settings/Brightness").read_value() != 23:
                     assert time.monotonic() < deadline
                     await asyncio.sleep(.05)
-                invalid = await node("Settings").call_method(node("Settings/SetBrightness"), u64(generation), u64(3), ua.Variant(101, ua.VariantType.UInt32))
-                assert not invalid.submitted and "Brightness" in invalid.reason
+                with pytest.raises(ua.UaStatusCodeError) as invalid:
+                    await node("Settings").call_method(node("Settings/SetBrightness"), u64(generation), u64(3), ua.Variant(101, ua.VariantType.UInt32))
+                assert invalid.value.code == ua.StatusCodes.BadOutOfRange
                 messages = await node("Messages").call_method(node("Messages/ReadPage"), ua.Variant(0, ua.VariantType.UInt32))
-                assert any("Brightness" in message.text and message.severity == 1 for message in messages.records[:messages.count])
                 latest = max(row.sequence for row in messages.records)
                 acknowledgement = await node("Messages").call_method(node("Messages/Acknowledge"), u64(generation), u64(4), u64(latest))
                 assert acknowledgement.submitted
                 messages = await node("Messages").call_method(node("Messages/ReadPage"), ua.Variant(0, ua.VariantType.UInt32))
-                assert all(row.acknowledged for row in messages.records[:messages.count] if row.sequence <= latest)
+                assert all(row.acknowledged for row in messages.records if row.sequence <= latest)
             finally:
                 stopped.set(); await renew
                 process.stdin.write(b"opcua remote off\n"); process.stdin.flush()

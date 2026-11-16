@@ -9,11 +9,15 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import struct
 import zlib
 
 MAGIC = 0x41474947
-VERSION = 1
+LAYOUT = {name: int(value, 0) for name, value in re.findall(
+    r"^#define (GIGA_\w+) (0x[0-9A-Fa-f]+|[0-9]+)u$",
+    (Path(__file__).resolve().parents[1] / 'platform/boot/giga/SdramLayout.h').read_text(), re.M)}
+VERSION = LAYOUT['GIGA_LAYOUT_VERSION']
 MAX_SEGMENTS = 16
 MANIFEST_SIZE = 624
 # Storage bounds include the matching-pair footer. M7 code and GUI assets share
@@ -56,7 +60,7 @@ def destination(core, address, length, m4_sdram_code):
     regions = ([(0x10000000, 194 << 10), (0x30030800, 86 << 10), (0x24040000, 256 << 10)] +
                ([(0xC0480000, 1536 << 10)] if m4_sdram_code else [])) if core == 4 else [
                    (0, 64 << 10), (0x20000000, 112 << 10), (0x24000000, 256 << 10),
-                   (0xC03C0000, 128 << 10)]
+                   (LAYOUT['GIGA_UI_BUFFERS_BASE'], LAYOUT['GIGA_UI_BUFFERS_BYTES'])]
     return any(start <= address and address + length <= start + size for start, size in regions)
 
 

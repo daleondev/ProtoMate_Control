@@ -1,5 +1,6 @@
 #pragma once
 #include "Text.hpp"
+#include "common/diagnostics/Memory.hpp"
 #include <array>
 #include <cstdint>
 
@@ -114,9 +115,12 @@ namespace ui::services
         Text<text_capacity::DETAIL> detail{};
         Severity severity{ Severity::Info };
     };
+    enum class RequestSpace { None, Shaft, Rotary, Linear, Joints, Point, Home, AxisJog, CartesianJog };
     struct DetailedJob : Job
     {
         std::array<double, 3> requested{};
+        RequestSpace space{};
+        unsigned requested_axis{3};
         Text<text_capacity::SHORT> requested_space{}, requested_units{};
         bool relative{};
     };
@@ -139,6 +143,17 @@ namespace ui::services
         unsigned count{}, total{}, omitted{}, allocator{};
         bool available{}, busy{}, io{}, stacks{}, shared{};
         std::uint64_t age_ms{}, capacity{}, used{};
+        Text<text_capacity::LABEL> error{};
+    };
+    // Typed, paginated view of the existing cached snapshot. No IO request or
+    // formatted GUI text is involved; the GUI retains its own presentation.
+    struct MemoryPage
+    {
+        diagnostics::HeapInfo heap{};
+        std::array<diagnostics::ThreadInfo, DIAGNOSTIC_ROWS> threads{};
+        unsigned count{}, total{}, omitted{};
+        bool available{}, busy{}, io{}, stacks{}, shared{};
+        std::uint64_t age_ms{};
         Text<text_capacity::LABEL> error{};
     };
     struct Message

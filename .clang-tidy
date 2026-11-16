@@ -9,6 +9,7 @@ Checks: >
   performance-*,
   clang-analyzer-*,
   cppcoreguidelines-*,
+  readability-braces-around-statements,
   protomate-brace-initialization,
   -readability-identifier-length,
   -readability-implicit-bool-conversion,

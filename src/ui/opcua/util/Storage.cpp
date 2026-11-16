@@ -17,9 +17,13 @@ namespace ui::opcua
         // Host metadata carries 64-bit pointers/size_t and larger allocator
         // headers. Keep the same bounded node/session capacities without
         // pretending its byte footprint equals the 32-bit target's.
-        std::array<std::byte, 512U * 1024U * (sizeof(void*) / 4)> arena;
+        #if defined(PROTOMATE_OPCUA_HOST_MEASURE_BYTES)
+        std::array<std::byte, PROTOMATE_OPCUA_HOST_MEASURE_BYTES> arena;
+#else
+        std::array<std::byte, 640U * 1024U * (sizeof(void*) / 4)> arena;
+#endif
 #if defined(CORE_CM7)
-        static_assert(sizeof(arena) == 512U * 1024U);
+        static_assert(sizeof(arena) == 640U * 1024U);
 #endif
     }
     std::span<std::byte> server_storage() noexcept { return arena; }

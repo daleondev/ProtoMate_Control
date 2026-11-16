@@ -42,8 +42,8 @@ linked below.
 
 The server uses the existing motion client, planner, source-aware execution jobs
 and M4 admission. Its explicit reflection catalog publishes 187 application nodes
-(68 methods), with stable string NodeIds and bounded typed records. The namespace
-is `urn:protomate:control`; default subscriptions publish at 100 ms (50 ms minimum).
+(69 methods), with stable string NodeIds and bounded typed records. The namespace
+is `urn:protomate:control:v2`; default subscriptions publish at 100 ms (50 ms minimum).
 No network read requests fresh IO work.
 
 - `src/ui/opcua` (`proto::ui::opcua`) owns the catalog, server, NetX/POSIX ports and
@@ -59,9 +59,12 @@ No network read requests fresh IO work.
   profile is saved on internal flash; passwords are not exposed remotely or logged.
   Linux uses OS networking. `opcua status|start|stop|restart` and
   `opcua remote on|off` expose local management.
-- Dedicated SDRAM reservations provide 512 KiB for OPC UA, 256 KiB for networking
-  and 128 KiB for presentation snapshots/USB byte rings, preserving active
-  framebuffers, M4 memory and ICC SRAM4. Another 128 KiB remains unassigned.
+- Packed SDRAM framebuffers free one contiguous cacheable UI area: 640 KiB for
+  OPC UA, 256 KiB for networking, 128 KiB for snapshots/USB rings and 512 KiB
+  unassigned. M4, profiling and ICC SRAM4 reservations remain unchanged.
+  **The full v2 metadata exceeds the 640 KiB cap and cannot start on GIGA.**
+  See the [measured v2 memory gate](docs/opcua/v2-verification.md); hardware
+  qualification stopped there, without reducing metadata or expanding the cap.
   The server's internal stack is 14 KiB, based on measured complete-catalog use.
 
 See the [integration guide](docs/opcua/README.md),
@@ -742,7 +745,7 @@ priority. Widgets are accessed only by the GUI worker. CLI commands submit to an
 thread-safe snapshot. There are no application-owned allocations during the
 frontend's steady-state rendering or page transitions.
 
-GIGA framebuffers are non-cacheable SDRAM at `0xC0000000` and `0xC0200000`,
+GIGA framebuffers are non-cacheable SDRAM at `0xC0000000` and `0xC012C000`,
 1,228,800 bytes each. LTDC reload completion transfers ownership at vertical
 blank; a timeout never makes a pending buffer reusable. The port records dirty
 regions, combines overlapping/contained damage, and copies them from the completed
@@ -2012,7 +2015,11 @@ compatibility. No application filesystem writes to XIP flash.
 | 0x20000000 | M7 vectors (2 KiB), `.dtcm`/`.dtcm_bss` working data (110 KiB) |
 | 0x2001C000 / 0x2001E000 | 8 KiB bootstrap scratch; 8 KiB M7 MSP |
 | 0x38000000 / 0x3800F000 | 60 KiB ICC reservation; 4 KiB boot handoff |
-| 0xC0000000 / 0xC0200000 | Two 2 MiB framebuffer slots; each uses 1,228,800 bytes |
+| 0xC0000000 / 0xC012C000 | Packed RGB565 framebuffers; 1,228,800 bytes each |
+| 0xC0258000 | 160 KiB MPU alignment padding |
+| 0xC0280000 | 640 KiB OPC UA arena; v2 model currently exceeds this cap |
+| 0xC0320000 / 0xC0360000 | 256 KiB networking; 128 KiB snapshots / USB rings |
+| 0xC0380000 | 512 KiB unassigned UI integration headroom |
 | 0xC0400000 | 512 KiB reserved for M4/M7 profiling; non-cacheable, execute-never |
 | 0xC0480000 | 1536 KiB M4 ordinary instructions, loaded from QSPI at boot |
 | 0xC0600000 | 2 MiB 3D colour/depth buffers and bounded planning storage |

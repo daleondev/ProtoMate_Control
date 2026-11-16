@@ -1,3 +1,15 @@
+# Read literal constants from the same layout header as the bootstrap/HAL.
+set(giga_layout_header ${PROJECT_SOURCE_DIR}/platform/boot/giga/SdramLayout.h)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${giga_layout_header})
+file(STRINGS ${giga_layout_header} giga_layout_constants REGEX "^#define GIGA_")
+foreach(constant IN LISTS giga_layout_constants)
+    if(constant MATCHES "^#define ([A-Z0-9_]+) (0x[0-9A-Fa-f]+|[0-9]+)u$")
+        set(${CMAKE_MATCH_1} ${CMAKE_MATCH_2})
+    else()
+        message(FATAL_ERROR "SDRAM layout constants must be integer literals: ${constant}")
+    endif()
+endforeach()
+
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Generic" OR NOT STM32_CORE MATCHES "^CM[47]$")
     message(FATAL_ERROR "Use an GIGA application preset")
 endif()
@@ -79,9 +91,9 @@ else()
     endif()
     set(GIGA_GUI_MEMORY "GUI (rw) : ORIGIN = 0xC0600000, LENGTH = 2M")
     string(APPEND GIGA_GUI_MEMORY "
-    OPCUA (rw) : ORIGIN = 0xC0180000, LENGTH = 512K
-    NETWORK (rw) : ORIGIN = 0xC0380000, LENGTH = 256K
-    UI_BUFFERS (rw) : ORIGIN = 0xC03C0000, LENGTH = 128K")
+    OPCUA (rw) : ORIGIN = ${GIGA_OPCUA_BASE}, LENGTH = ${GIGA_OPCUA_BYTES}
+    NETWORK (rw) : ORIGIN = ${GIGA_NETWORK_BASE}, LENGTH = ${GIGA_NETWORK_BYTES}
+    UI_BUFFERS (rw) : ORIGIN = ${GIGA_UI_BUFFERS_BASE}, LENGTH = ${GIGA_UI_BUFFERS_BYTES}")
     if(GIGA_MOTION_BENCH)
         # This explicit benchmark variant already reserves all ITCM for code.
         set(giga_gui_metadata_region RAM)
@@ -129,9 +141,10 @@ else()
       __ui_buffers_start = .; *(.ui_buffers .ui_buffers.*) . = ALIGN(32);
       __ui_buffers_end = .;
     } >UI_BUFFERS AT>UI_BUFFERS
-    ASSERT(0xC0000000 + 1228800 <= ORIGIN(OPCUA), \"OPC UA overlaps framebuffer 0\")
-    ASSERT(0xC0200000 + 1228800 <= ORIGIN(NETWORK), \"Network overlaps framebuffer 1\")
-    ASSERT(ORIGIN(UI_BUFFERS) + LENGTH(UI_BUFFERS) <= 0xC03E0000, \"Integration headroom consumed\")")
+    ASSERT(${GIGA_FRAMEBUFFER_BASE} + ${GIGA_FRAMEBUFFER_COUNT} * ${GIGA_FRAMEBUFFER_BYTES} <= ORIGIN(OPCUA), \"OPC UA overlaps packed framebuffers\")
+    ASSERT(ORIGIN(OPCUA) + LENGTH(OPCUA) <= ORIGIN(NETWORK), \"Network overlaps OPC UA\")
+    ASSERT(ORIGIN(NETWORK) + LENGTH(NETWORK) <= ORIGIN(UI_BUFFERS), \"Network overlaps UI buffers\")
+    ASSERT(ORIGIN(UI_BUFFERS) + LENGTH(UI_BUFFERS) <= ${GIGA_UI_FREE_BASE}, \"Integration headroom consumed\")")
     # CPU-only metadata, console rings and runtime stacks use private DTCM.
     # USB FS uses FIFO copies (no DMA); its Cube buffers remain in AXI SRAM.
     # Keep the general heap in AXI, so arbitrary application buffers remain

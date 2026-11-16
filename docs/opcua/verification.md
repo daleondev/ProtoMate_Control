@@ -1,4 +1,6 @@
-# Integration qualification — remote-motion endurance blocked
+# Historical v1 integration qualification — remote-motion endurance blocked
+
+**Superseded for the current source/firmware by [v2 verification](v2-verification.md).** The results below describe the earlier v1 images, not the enlarged v2 catalog or packed framebuffer layout.
 
 Recorded 2026-11-11/12. **The interface is implemented, but sustained GIGA Wi-Fi motion control is not release-qualified.** Short electrical workflows, monitoring, capacity and recovery pass. The ten-minute combined-motion acceptance gate did not pass because the remote control generation expired during network/server latency spikes. The 500 ms deadline has not been relaxed.
 

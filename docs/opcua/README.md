@@ -1,42 +1,35 @@
 # Integrated OPC UA frontend
 
-The application exposes `opc.tcp://<GIGA-address>:4840` (Linux: `opc.tcp://127.0.0.1:4840`), namespace **`urn:protomate:control`**, model version 1.1.0. It uses anonymous access and SecurityPolicy None on the trusted LAN. Monitoring starts automatically; **remote command permission is OFF after boot**.
+The v2 catalog uses **`urn:protomate:control:v2`**, model version **2.0.0**. It retains anonymous access and SecurityPolicy None on the trusted LAN, with remote command permission OFF after boot.
 
-**Qualification limit:** sustained Wi-Fi motion currently encounters source-expiry interruptions; see [the measured blocker](verification.md#remaining-blocker-and-bounded-stopping-point). Remote permission remains OFF in the restored normal image. Monitoring and short electrical workflows pass. The latest cold-start follow-up also found an endpoint-address/reachability issue: one controlled Wi-Fi reconnect restored access. See the report before treating remote startup as unattended.
+**Current status: hardware integration is blocked by the agreed memory gate.** The full generated model exhausts the GIGA's 640 KiB OPC UA arena during registration. The packed SDRAM and GUI/ICC checks passed, but the v2 server cannot start within this budget. Host schema/workflow verification uses an explicitly larger diagnostic arena; it is not evidence that the embedded budget passes. See [v2 measurements and remaining work](v2-verification.md). The earlier sustained Wi-Fi heartbeat and endpoint-address issues remain separate, documented in [the v1 report](verification.md).
 
 The GUI, CLI and OPC UA use one motion client, planner and execution-job history. The server neither implements a second motion engine nor executes CLI text. The standalone [sample](../../examples/opcua_sample/README.md) remains separate and buildable.
 
 - [Generated node and record reference](nodes.md)
 - [Frozen machine-readable interface](interface.json)
+- [Generated NodeSet2](ProtoMate.NodeSet2.xml)
 - [Architecture, ownership and memory](architecture.md)
 - [Qualification results and limitations](verification.md)
 - [Python client](../../src/ui/opcua/client.py)
 
 ## Engineering units
 
-Catalog `Variable` and `Field` annotations use `pnm::units::Units` directly. The
-[engineering-unit mapping](../../src/ui/opcua/catalog/EngineeringUnits.hpp) covers
-all 89 current values, including `deg_s`, with a compile-time completeness check.
-Adding a pneumo unit requires a reviewed mapping rather than an unnamed fallback.
+One canonical reflected type graph drives codecs, recursive validation, runtime node metadata, the manifest, reference and NodeSet2. Catalog `Variable`, `Field` and `Result` annotations use `pnm::units::Units` directly. Every exported numeric leaf declares quantity, identifier, count, index or flags semantics. Input quantities require finite bounds, including nested fields. `Measure<Unit>` couples the native pneumo quantity with its public wire unit; the UA representation remains a Double.
 
-80 values use the [OPC Foundation's UNECE mapping](https://reference.opcfoundation.org/specs/OPC-10000-8/5.6.4.4),
-verified against the pinned `external/open62541/deps/ua-nodeset/Schema/UNECE_to_OPCUA.csv`.
-The remaining nine compounds have explicit, permanent IDs starting at 1001 in
-`urn:protomate:units`. No published ID depends on an enum ordinal. Pneumo's binary
-`KB`/`MB`/`GB` map to kibibytes/mebibytes/gibibytes; binary data rates retain that
-meaning too. Temperature and dynamics mappings describe the supplied value's
-unit without converting the value.
+The compile-time [mapping](../../src/ui/opcua/catalog/EngineeringUnits.hpp) covers all 95 pneumo units. **Only the 21 units reached by the current catalog are retained in the application mapping/export.** Codes come from pneumo's `commonCode()`, symbols from its quantity suffixes. Standard units use UNECE identifiers; units without a common code use permanent IDs in `urn:protomate:units`. These IDs are never enum ordinals. Former custom ID 1007 is retired. Byte-unit suffixes retain pneumo's binary scaling.
 
-`engineering_unit()` returns a non-owning `UA_EUInformation` with static strings;
-pass it to copying APIs and do not clear/delete that borrowed object. The default
-`unitless` annotation continues to omit `EngineeringUnits` on states, booleans and
-mixed-unit records; explicit conversion of `Units::unitless` is available as `one`.
+Nested record types have one shared `DataTypeRefinement` with `HasFieldDescription` variables. Method input/output descriptions and record-valued variables use `UsesDataTypeRefinement`; arrays link to their element refinement. Numeric quantities expose readonly `EngineeringUnits`; hard input limits use `AllowedRange`, not the percent-deadband semantics of `EURange`. String/array capacities and exact fixed dimensions are published. Descriptions carry metadata, not live field values.
 
-Model 1.1.0 replaces the old seven custom unit IDs with these definitions. NodeIds,
-numeric values and motion units are unchanged. Clients should refresh cached unit
-metadata, including standardized symbols such as `°`, `r/min` and `byte`. The
-generated manifest and reference include the complete unit table. This metadata
-update does not change the hardware qualification limits documented above.
+The v2 migration is intentionally breaking:
+
+- Joint coordinates are named `axis1`/`axis2` in degrees and `axis3` in millimetres; Cartesian records name `x/y/z`, all millimetres.
+- Separate `MotorMove`, `MotorHome`, `MotorSpeed` and `MotorDynamics` records avoid fields whose meaning changes by operation. Motor acceleration/jerk use rpm/s and rpm/s².
+- Requested job targets declare their coordinate kind and typed branches. Heap and stack diagnostics use named byte/count/percentage fields.
+- History pages return only populated records in bounded sequences; use `len(page.records)`, not a separate count or padded entries.
+- Diagnostics expose `ReadHeap` and `ReadStacks` instead of the former formatted page.
+
+`engineering_unit()` returns borrowed static strings; pass it to copying UA APIs and do not free the borrowed value. No native C++ object layout is sent over the network.
 
 ## Build and run
 
@@ -90,13 +83,15 @@ Install the test/client dependencies into an isolated environment:
 
 ```sh
 python3 -m venv build/opcua-venv
-build/opcua-venv/bin/pip install asyncua pytest pyserial
+build/opcua-venv/bin/pip install -r examples/opcua_sample/requirements.txt
 build/opcua-venv/bin/python src/ui/opcua/client.py opc.tcp://192.168.2.106:4840
 ```
 
 Use the address reported by your board. The example only reads by default. With calibrated/referenced hardware, locally granted permission and the usual commissioning precautions, `--axis 1 --distance 1` explicitly requests a one-degree relative move. It does not initialize, enable or reference implicitly.
 
-1. Resolve the namespace by URI, not a hardcoded namespace index. Stable NodeIds are strings, such as `ProtoMate/Axes/Axis1/MoveRelative`.
+The project [asyncua adapter](../../src/ui/opcua/sdk_client.py) reads DataTypeDefinition attributes individually. Bulk SDK discovery exceeds the unchanged 16 KiB message limit; ordinary attribute reads are batched to the 32-node limit. This adapter does not retry commands.
+
+1. Resolve the v2 namespace by URI, not a hardcoded namespace index. Stable NodeIds are strings, such as `ProtoMate/Axes/Axis1/MoveRelative`.
 2. Read readiness, configuration identity, quality and freshness. A successful variable read is not proof of valid physical feedback. Check its OPC UA quality and the accompanying validity/provenance fields.
 3. Obtain local permission, then call `System/BeginControl` to get a control generation.
 4. Send `System/Heartbeat(generation, held_jobs)` every 100 ms. Send periodically without waiting indefinitely for each reply; the example bounds outstanding replies to eight and fails closed if they stall. This does not overcome a real network outage. The eight-entry array contains supervised held-jog job IDs and zero padding. Expiry is 500 ms, checked by the motion-client worker independently of the server and GUI.
@@ -117,17 +112,19 @@ Edit explicit annotations in `src/ui/opcua/catalog/Model.hpp`, bounded input rec
 
 `std::meta` discovers annotated members, while `pnm::meta` handles structural/signature/enum metadata. `Schema` checks published identities and supported/bounded types. `Wire` generates separate UA structures, type descriptors, argument metadata and conversions. open62541 encodes the wire; native C++ layouts are never sent.
 
-Published annotation IDs are independent of C++ member spelling. After a deliberate compatible change, regenerate and review both artifacts:
+Published annotation IDs are independent of C++ member spelling. Review generated identities and all three artifacts after a change:
 
 ```sh
-build/debug-linux/opcua/opcua-model-manifest > docs/opcua/interface.json
-python3 src/ui/opcua/catalog/reference.py docs/opcua/interface.json docs/opcua/nodes.md
+cmake --build build/debug-linux --target opcua-interface
+cp build/debug-linux/opcua/interface/{interface.json,nodes.md,ProtoMate.NodeSet2.xml} docs/opcua/
 build/opcua-venv/bin/python -m pytest -q src/ui/opcua/tests/test_schema.py
 ```
 
-Breaking identity/type changes require a model-version decision, not merely refreshing the golden manifest. No ordinary unannotated member is exported.
+Breaking identity/type changes require a model-version decision. Compile-time checks reject duplicate identities, unsupported types, missing descriptions/units/bounds and argument names colliding with generated nodes. Only explicitly annotated members become public nodes. The NodeSet2 is schema-validated and its field/argument metadata is compared with the running server.
 
 ## Reproducing verification
+
+The default v2 application currently fails its arena gate. The host-only diagnostic override and its limits are documented in [the v2 report](v2-verification.md). The following network workflows require a running server; they are not a claim of current GIGA acceptance.
 
 ```sh
 ctest --test-dir build/debug-linux --output-on-failure

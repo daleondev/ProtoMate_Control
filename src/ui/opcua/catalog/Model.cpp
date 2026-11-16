@@ -33,7 +33,7 @@ namespace ui::opcua::catalog
         io.enabled = state.enabled;
         robot.valid = state.feedback_valid; robot.configured = state.robot_configured;
         if (state.feedback_valid) {
-            robot.joints = { state.feedback[0] * 180 / std::numbers::pi, state.feedback[1] * 180 / std::numbers::pi, state.feedback[2] * 1000 };
+            robot.joints = std::array{ state.feedback[0] * 180 / std::numbers::pi, state.feedback[1] * 180 / std::numbers::pi, state.feedback[2] * 1000 };
             robot.tcp = state.feedback_tcp; robot.yaw = state.feedback_yaw;
         }
     }

@@ -51,6 +51,7 @@ namespace ui::motion
             std::array<double, 3> values{};
             RequestSpace space{};
             bool relative{};
+            std::uint8_t axis{3}; // Joint index; independent of admitted motor-mask remapping.
         };
         struct JobInfo
         {

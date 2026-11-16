@@ -1,0 +1,91 @@
+[0/2] Re-checking globbed directories...
+[1/91] Building C object external/threadx/CMakeFiles/threadx.dir/threadx_port/generated_src/tx_thread_stack_build.c.o
+[2/91] Building C object external/threadx/CMakeFiles/threadx.dir/threadx_port/generated_src/tx_thread_schedule.c.o
+[3/91] Building C object external/threadx/CMakeFiles/threadx.dir/threadx_port/generated_src/tx_initialize_low_level.c.o
+[4/91] Building C object external/threadx/CMakeFiles/threadx.dir/threadx_port/generated_src/tx_thread_system_return.c.o
+[5/91] Building C object external/filex/CMakeFiles/filex.dir/__/__/filex-patched/fx_directory_delete.c.o
+[6/91] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_extended_cache_enable.c.o
+[7/91] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_logical_sector_find.c.o
+[8/91] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_open_extended.c.o
+[9/91] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_sector_read.c.o
+[10/91] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_sector_release.c.o
+[11/91] Linking CXX static library external/threadx/libthreadx.a
+[12/91] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_sector_write.c.o
+[13/91] Linking CXX static library external/filex/libfilex.a
+[14/91] Linking CXX static library external/levelx/liblevelx.a
+[15/91] Building CXX object platform/hal/devices/CMakeFiles/hal_devices.dir/impl/QuadratureEncoderFeedback.cpp.o
+[16/91] Building CXX object platform/hal/devices/CMakeFiles/hal_devices.dir/impl/IndexFeedback.cpp.o
+[17/91] Linking CXX static library platform/hal/devices/libhal_devices.a
+[18/91] Building CXX object platform/hal/board/CMakeFiles/hal_board.dir/linux/board.cpp.o
+[19/91] Linking CXX static library platform/hal/board/libhal_board.a
+[20/91] Building CXX object platform/hal/core/CMakeFiles/hal_core.dir/core.cpp.o
+[21/91] Linking CXX static library platform/hal/core/libhal_core.a
+[22/91] Building CXX object platform/runtime/libstdcxx/CMakeFiles/runtime_libstdcxx.dir/backend.cpp.o
+[23/91] Building CXX object platform/runtime/libstdcxx/CMakeFiles/runtime_libstdcxx.dir/random.cpp.o
+[24/91] Linking CXX static library platform/runtime/libstdcxx/libruntime_libstdcxx.a
+[25/91] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/util/Storage.cpp.o
+[26/91] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/util/WifiProfile.cpp.o
+[27/91] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/Network.cpp.o
+[28/91] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Model.cpp.o
+[29/91] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/Server.cpp.o
+[30/91] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Call.cpp.o
+[31/91] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Runtime.cpp.o
+[32/91] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/scene3d/RenderService.cpp.o
+[33/91] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Methods.cpp.o
+[34/91] Building CXX object src/simulation/CMakeFiles/protomate_simulation_kinematics.dir/Profile.cpp.o
+[35/91] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/Controller.cpp.o
+[36/91] Building CXX object src/simulation/CMakeFiles/protomate_simulation_kinematics.dir/Kinematics.cpp.o
+[37/91] Building CXX object src/simulation/CMakeFiles/protomate_simulation_kinematics.dir/__/ui/motion/AxisConversion.cpp.o
+[38/91] Building CXX object src/io/CMakeFiles/proto_io.dir/motion/ControllerSetup.cpp.o
+[39/91] Building CXX object src/io/CMakeFiles/proto_io.dir/motion/Controller.cpp.o
+[40/91] Building CXX object src/io/CMakeFiles/proto_io.dir/motion/ControllerAdmission.cpp.o
+[41/91] Building CXX object src/io/CMakeFiles/proto_io.dir/motion/ControllerHoming.cpp.o
+[42/91] Building CXX object src/io/CMakeFiles/proto_io.dir/motion/ServerPrograms.cpp.o
+[43/91] Building CXX object src/io/CMakeFiles/proto_io.dir/app/Application.cpp.o
+[44/91] Building CXX object src/io/CMakeFiles/proto_io.dir/motion/StepperMotorSetup.cpp.o
+[45/91] Building CXX object src/io/CMakeFiles/proto_io.dir/motion/Server.cpp.o
+[46/91] Building CXX object src/io/CMakeFiles/proto_io.dir/motion/StepperMotor.cpp.o
+[47/91] Building CXX object src/io/CMakeFiles/proto_io.dir/motion/StepperMotorCommands.cpp.o
+[48/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/__/simulation/ControllerLink.cpp.o
+[49/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/app/Services.cpp.o
+[50/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/app/Operations.cpp.o
+[51/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/app/Application.cpp.o
+[52/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/app/GuiBackend.cpp.o
+[53/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/cli/motion.cpp.o
+[54/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/cli/network.cpp.o
+[55/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/cli/robot.cpp.o
+[56/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/AxisConversion.cpp.o
+[57/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/ScaraKinematics.cpp.o
+[58/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/RobotConfiguration.cpp.o
+[59/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/Planner.cpp.o
+[60/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/PlannerJog.cpp.o
+[61/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/RobotPresentation.cpp.o
+[62/91] Linking CXX static library opcua/libproto_ui_opcua_runtime.a
+[63/91] Linking CXX static library src/ui/gui/libproto_ui_gui.a
+[64/91] Linking CXX static library src/simulation/libprotomate_simulation_kinematics.a
+[65/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/RobotExecution.cpp.o
+[66/91] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/Robot.cpp.o
+[67/91] Building CXX object src/simulation/CMakeFiles/protomate_simulation_contacts.dir/ContactSensors.cpp.o
+[68/91] Linking CXX static library src/io/libproto_io.a
+[69/91] Linking CXX static library src/simulation/libprotomate_simulation_contacts.a
+[70/91] Linking CXX static library src/ui/libproto_ui.a
+[71/91] Building CXX object src/simulation/CMakeFiles/protomate_simulation_models.dir/viewer/ModelAsset.cpp.o
+[72/91] Building CXX object src/simulation/CMakeFiles/protomate_simulation_machine.dir/Machine.cpp.o
+[73/91] Linking CXX static library src/simulation/libprotomate_simulation_models.a
+[74/91] Building CXX object CMakeFiles/protomate_controller.dir/src/main.cpp.o
+[75/91] Linking CXX executable CMakeFiles/controller/controller.elf
+[76/91] Linking CXX static library src/simulation/libprotomate_simulation_machine.a
+[77/91] Building CXX object src/simulation/CMakeFiles/protomate_simulation_model_renderer.dir/viewer/ModelRenderer.cpp.o
+[78/91] Building CXX object opcua/CMakeFiles/opcua-model-manifest.dir/catalog/Manifest.cpp.o
+[79/91] Linking CXX executable opcua/opcua-model-manifest
+[80/91] Building CXX object opcua/CMakeFiles/opcua_catalog_tests.dir/tests/wire_test.cpp.o
+[81/91] Linking CXX static library src/simulation/libprotomate_simulation_model_renderer.a
+[82/91] Building CXX object src/simulation/CMakeFiles/Application.dir/main.cpp.o
+[83/91] Building CXX object src/simulation/CMakeFiles/protomate_simulation_session.dir/Session.cpp.o
+[84/91] Linking CXX static library src/simulation/libprotomate_simulation_session.a
+[85/91] Building CXX object opcua/CMakeFiles/opcua_catalog_tests.dir/tests/units_test.cpp.o
+[86/91] Linking CXX executable opcua/opcua_catalog_tests
+[87/91] Generating interface/interface.json, interface/nodes.md, interface/ProtoMate.NodeSet2.xml
+[88/91] Building CXX object src/simulation/CMakeFiles/Application.dir/ControllerImage.cpp.o
+[89/91] Building CXX object src/simulation/CMakeFiles/Application.dir/viewer/Viewer.cpp.o
+[90/91] Linking CXX executable Application

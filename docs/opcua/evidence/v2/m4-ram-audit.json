@@ -1,0 +1,175 @@
+{
+  "elf": "/home/david/Dokumente/ProtoMate_Control/build/giga-io-debug/io-controller.elf",
+  "roots": [
+    "BusFault_Handler",
+    "DMA1_Stream0_IRQHandler",
+    "DMA1_Stream1_IRQHandler",
+    "DMA1_Stream2_IRQHandler",
+    "DMA1_Stream3_IRQHandler",
+    "EXTI0_IRQHandler",
+    "EXTI15_10_IRQHandler",
+    "EXTI1_IRQHandler",
+    "EXTI2_IRQHandler",
+    "EXTI3_IRQHandler",
+    "EXTI4_IRQHandler",
+    "EXTI9_5_IRQHandler",
+    "HardFault_Handler",
+    "MemManage_Handler",
+    "PendSV_Handler",
+    "SysTick_Handler",
+    "TIM3_IRQHandler",
+    "TIM5_IRQHandler",
+    "TIM6_DAC_IRQHandler",
+    "TIM7_IRQHandler",
+    "UsageFault_Handler",
+    "(anonymous namespace)::thread_stack_error_handler(TX_THREAD_STRUCT*)",
+    "io::motion::StepperMotor::accountFeedback(hal::device::IMotorFeedback::Sample const&)",
+    "io::motion::StepperMotor::accountProgress(hal::step::AxisStatus const&)",
+    "hal::GpioOutput::write(hal::gpio::Level)",
+    "hal::(anonymous namespace)::now()",
+    "hal::stm32::StepHardware::finishAxis(unsigned int)",
+    "hal::stm32::StepHardware::acknowledge(unsigned int)",
+    "hal::stm32::StepHardware::completionWatch(bool)",
+    "hal::stm32::StepHardware::stop()",
+    "hal::stm32::StepHardware::guard(unsigned long)",
+    "hal::stm32::StepHardware::sample()",
+    "hal::stm32::StepHardware::buffers()",
+    "hal::stm32::StepHardware::publish()",
+    "hal::stm32::StepHardware::stopAxis(unsigned int)",
+    "hal::device::IndexFeedback::invalidate()",
+    "hal::device::IndexFeedback::motion(bool, bool, std::chrono::duration<long long, std::ratio<1ll, 1000000000ll> >)",
+    "hal::device::QuadratureEncoderFeedback::invalidate()",
+    "hal::device::QuadratureEncoderFeedback::motion(bool, bool, std::chrono::duration<long long, std::ratio<1ll, 1000000000ll> >)",
+    "io::motion::ProfileSchedule::maximumPeriod() const",
+    "io::motion::ProfileSchedule::count() const",
+    "io::motion::ProfileSchedule::timing(unsigned long long) const",
+    "io::motion::ProfileSchedule::generate(unsigned long long, std::span<hal::step::Timing, 4294967295u>) const",
+    "io::motion::Sequence::maximumPeriod() const",
+    "io::motion::Sequence::count() const",
+    "io::motion::Sequence::timing(unsigned long long) const",
+    "io::motion::Sequence::generate(unsigned long long, std::span<hal::step::Timing, 4294967295u>) const",
+    "hal::step::Sequence::generate(unsigned long long, std::span<hal::step::Timing, 4294967295u>) const",
+    "hal::GpioInput::read() const",
+    "void std::__polyfunc::_Base_invoker<true, void>::_S_call_storage<io::motion::Controller::Controller(std::array<io::motion::Controller::MotorConfiguration, 3u> const&, std::function<std::array<std::shared_ptr<hal::device::IStepperDriver>, 3u> (std::array<unsigned int, 3u> const&, std::shared_ptr<hal::IDigitalOutput> const&)> const&, std::shared_ptr<pnm::log::ISink> const&, std::pmr::memory_resource*, io::motion::Controller::Hardware const*)::{lambda()#1}&>(std::__polyfunc::_Storage const&)",
+    "void std::__polyfunc::_Base_invoker<true, void>::_S_call_storage<io::motion::StepperMotor::installCallbacks()::{lambda()#1}&>(std::__polyfunc::_Storage const&)",
+    "void std::__polyfunc::_Base_invoker<true, void, hal::gpio::Level>::_S_call_storage<io::motion::StepperMotor::installCallbacks()::{lambda(hal::gpio::Level)#1}&>(std::__polyfunc::_Storage const&, hal::gpio::Level)",
+    "void std::__polyfunc::_Base_invoker<true, void, hal::gpio::Level>::_S_call_storage<hal::device::IndexFeedback::IndexFeedback(std::shared_ptr<hal::IDigitalInput>, pnm::units::Angle, unsigned int, std::chrono::time_point<std::chrono::_V2::steady_clock, std::chrono::duration<long long, std::ratio<1ll, 1000000000ll> > > (*)() noexcept)::{lambda(hal::gpio::Level)#1}&>(std::__polyfunc::_Storage const&, hal::gpio::Level)",
+    "void std::__polyfunc::_Base_invoker<true, void, hal::gpio::Level>::_S_call_storage<hal::device::util::DriverFaultMonitor::DriverFaultMonitor(std::shared_ptr<hal::IDigitalInput>)::{lambda(hal::gpio::Level)#1}&>(std::__polyfunc::_Storage const&, hal::gpio::Level)",
+    "void std::__polyfunc::_Base_invoker<true, void, hal::IQuadratureEncoder::Sample const&>::_S_call_storage<hal::device::QuadratureEncoderFeedback::subscribe()::{lambda(hal::IQuadratureEncoder::Sample const&)#1}&>(std::__polyfunc::_Storage const&, hal::IQuadratureEncoder::Sample const&)",
+    "void std::__polyfunc::_Base_invoker<true, void, hal::step::AxisStatus const&>::_S_call_storage<io::motion::StepperMotor::installCallbacks()::{lambda(hal::step::AxisStatus const&)#1}&>(std::__polyfunc::_Storage const&, hal::step::AxisStatus const&)",
+    "void std::__polyfunc::_Base_invoker<true, void, hal::device::IMotorFeedback::Sample const&>::_S_call_storage<io::motion::StepperMotor::installCallbacks()::{lambda(hal::device::IMotorFeedback::Sample const&)#1}&>(std::__polyfunc::_Storage const&, hal::device::IMotorFeedback::Sample const&)",
+    "std::chrono::_V2::steady_clock::now()",
+    "_tx_execution_isr_enter",
+    "_tx_execution_isr_exit",
+    "_tx_execution_thread_enter",
+    "_tx_execution_thread_exit"
+  ],
+  "functions": 187,
+  "outside_ram": [],
+  "vtables": {
+    "hal::stm32::StepHardware": "0x10008ea0",
+    "hal::GpioInput": "0x10009e9c",
+    "hal::GpioOutput": "0x10009eb4",
+    "hal::device::IndexFeedback": "0x1000b674",
+    "hal::device::QuadratureEncoderFeedback": "0x1000be54",
+    "io::motion::Sequence": "0x10013e54",
+    "io::motion::ProfileSchedule": "0x100167cc"
+  },
+  "icc_hot": {
+    "icc::Bridge::sendLoop(icc::Bridge::_ZN3icc6Bridge8sendLoopEN3hal9intercore4LaneESt10stop_token.Frame*) [clone .actor]": "0x1001e0cc",
+    "icc::Bridge::sendLoop(hal::intercore::Lane, std::stop_token)": "0x1001e4e0",
+    "icc::Bridge::sendLoop(icc::Bridge::_ZN3icc6Bridge8sendLoopEN3hal9intercore4LaneESt10stop_token.Frame*) [clone .destroy]": "0x1001e5b8",
+    "icc::Bridge::receiveLoop(icc::Bridge::_ZN3icc6Bridge11receiveLoopEN3hal9intercore4LaneESt10stop_token.Frame*) [clone .actor]": "0x1001d500",
+    "icc::Bridge::receiveLoop(hal::intercore::Lane, std::stop_token)": "0x1001d97c",
+    "icc::Bridge::receiveLoop(icc::Bridge::_ZN3icc6Bridge11receiveLoopEN3hal9intercore4LaneESt10stop_token.Frame*) [clone .destroy]": "0x1001da54",
+    "icc::Bridge::healthLoop(icc::Bridge::_ZN3icc6Bridge10healthLoopESt10stop_token.Frame*) [clone .actor]": "0x1001dcb4",
+    "icc::Bridge::healthLoop(std::stop_token)": "0x1001dff0",
+    "icc::Bridge::healthLoop(icc::Bridge::_ZN3icc6Bridge10healthLoopESt10stop_token.Frame*) [clone .destroy]": "0x1001e0bc",
+    "icc::Bridge::nextOutgoingFrame(hal::intercore::Lane, icc::util::OutgoingFrame&)": "0x1001d01a",
+    "icc::Bridge::dispatchIncomingFrame(std::span<std::byte const, 4294967295u>, hal::intercore::Lane)": "0x1001d0e8",
+    "icc::InterCoreTransport::send(icc::InterCoreTransport::_ZN3icc18InterCoreTransport4sendESt4spanIKSt4byteLj4294967295EEN3hal9intercore4LaneESt10stop_token.Frame*) [clone .actor]": "0x10024790",
+    "icc::InterCoreTransport::send(std::span<std::byte const, 4294967295u>, hal::intercore::Lane, std::stop_token)": "0x10024a58",
+    "icc::InterCoreTransport::send(icc::InterCoreTransport::_ZN3icc18InterCoreTransport4sendESt4spanIKSt4byteLj4294967295EEN3hal9intercore4LaneESt10stop_token.Frame*) [clone .destroy]": "0x10024b4c",
+    "icc::InterCoreTransport::receive(icc::InterCoreTransport::_ZN3icc18InterCoreTransport7receiveESt4spanISt4byteLj4294967295EEN3hal9intercore4LaneESt10stop_token.Frame*) [clone .actor]": "0x10024e00",
+    "icc::InterCoreTransport::receive(std::span<std::byte, 4294967295u>, hal::intercore::Lane, std::stop_token)": "0x100250f8",
+    "icc::InterCoreTransport::receive(icc::InterCoreTransport::_ZN3icc18InterCoreTransport7receiveESt4spanISt4byteLj4294967295EEN3hal9intercore4LaneESt10stop_token.Frame*) [clone .destroy]": "0x100251ec",
+    "icc::InterCoreTransport::wakeWaiters()": "0x1002451c"
+  },
+  "indirect_calls": {
+    "io::motion::StepperMotor::accountProgress(hal::step::AxisStatus const&)": [
+      "1000db2c:\t4798      \tblx\tr3",
+      "1000dc14:\t4798      \tblx\tr3"
+    ],
+    "hal::util::StepGenerator::completeAxisIfDue(unsigned int, hal::util::StepSample const&, hal::util::StepGenerator::Observed const&)": [
+      "10002f3a:\t4798      \tblx\tr3",
+      "10002f4a:\t4798      \tblx\tr3"
+    ],
+    "hal::util::StepGenerator::fill(unsigned int, unsigned int)": [
+      "10001ad2:\t4798      \tblx\tr3",
+      "10001ae4:\t4798      \tblx\tr3",
+      "10001b92:\t47b8      \tblx\tr7",
+      "10001bb6:\t47b0      \tblx\tr6"
+    ],
+    "hal::util::StepGenerator::guard(unsigned long)": [
+      "10002876:\t47a8      \tblx\tr5",
+      "10002890:\t4718      \tbx\tr3"
+    ],
+    "hal::util::StepGenerator::finish(hal::step::State, bool, unsigned int)": [
+      "10002d20:\t4798      \tblx\tr3"
+    ],
+    "hal::util::StepGenerator::notify()": [
+      "10002ba8:\t4798      \tblx\tr3",
+      "10002c3e:\t4798      \tblx\tr3",
+      "10002c56:\t4798      \tblx\tr3"
+    ],
+    "hal::util::StepGenerator::service()": [
+      "10002fa8:\t4798      \tblx\tr3",
+      "1000306a:\t4798      \tblx\tr3",
+      "10003098:\t4798      \tblx\tr3",
+      "100030b2:\t4798      \tblx\tr3",
+      "100030bc:\t4798      \tblx\tr3"
+    ],
+    "hal::util::EncoderSampler::publish(hal::IQuadratureEncoder::Sample const&)": [
+      "10008fca:\t4718      \tbx\tr3"
+    ],
+    "hal::Timer::dispatchInterrupt(TIM_TypeDef*)": [
+      "1000a496:\t4718      \tbx\tr3"
+    ],
+    "hal::device::IndexFeedback::invalidate()": [
+      "1000b4e2:\t4798      \tblx\tr3"
+    ],
+    "hal::device::IndexFeedback::State::edge(hal::gpio::Level)": [
+      "1000b170:\t4798      \tblx\tr3"
+    ],
+    "hal::device::IndexFeedback::State::publish(std::chrono::time_point<std::chrono::_V2::steady_clock, std::chrono::duration<long long, std::ratio<1ll, 1000000000ll> > >)": [
+      "1000ad78:\t47c0      \tblx\tr8"
+    ],
+    "hal::device::IndexFeedback::motion(bool, bool, std::chrono::duration<long long, std::ratio<1ll, 1000000000ll> >)": [
+      "1000b35a:\t4798      \tblx\tr3"
+    ],
+    "hal::device::QuadratureEncoderFeedback::State::sample(hal::IQuadratureEncoder::Sample const&)": [
+      "1000b920:\t4798      \tblx\tr3"
+    ],
+    "hal::device::util::DriverFaultMonitor::State::fail(hal::device::IStepperDriver::Fault, std::error_code) [clone .isra.0]": [
+      "1000c8cc:\t4798      \tblx\tr3"
+    ],
+    "hal::GpioInput::dispatchEdge(unsigned short)": [
+      "10009c86:\t4798      \tblx\tr3"
+    ],
+    "void std::__polyfunc::_Base_invoker<true, void>::_S_call_storage<io::motion::Controller::Controller(std::array<io::motion::Controller::MotorConfiguration, 3u> const&, std::function<std::array<std::shared_ptr<hal::device::IStepperDriver>, 3u> (std::array<unsigned int, 3u> const&, std::shared_ptr<hal::IDigitalOutput> const&)> const&, std::shared_ptr<pnm::log::ISink> const&, std::pmr::memory_resource*, io::motion::Controller::Hardware const*)::{lambda()#1}&>(std::__polyfunc::_Storage const&)": [
+      "100116ac:\t4798      \tblx\tr3"
+    ],
+    "void std::__polyfunc::_Base_invoker<true, void>::_S_call_storage<io::motion::StepperMotor::installCallbacks()::{lambda()#1}&>(std::__polyfunc::_Storage const&)": [
+      "1000cd40:\t4798      \tblx\tr3"
+    ],
+    "void std::__polyfunc::_Base_invoker<true, void, hal::gpio::Level>::_S_call_storage<io::motion::StepperMotor::installCallbacks()::{lambda(hal::gpio::Level)#1}&>(std::__polyfunc::_Storage const&, hal::gpio::Level)": [
+      "1000cfae:\t4798      \tblx\tr3"
+    ],
+    "_tx_event_flags_set": [
+      "1002b204:\t4798      \tblx\tr3"
+    ],
+    "_tx_thread_stack_error_handler": [
+      "1002be96:\t4798      \tblx\tr3"
+    ]
+  }
+}

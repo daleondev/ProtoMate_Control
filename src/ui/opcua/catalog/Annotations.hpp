@@ -29,6 +29,7 @@ namespace ui::opcua::catalog
         Motor1Feedback, Motor2Feedback, Motor3Feedback };
     enum class Access { ReadOnly, Command, Cleanup };
     struct Object { Identity id; Description description{}; };
+    enum class Role { Unspecified, Quantity, Identifier, Count, Index, Flags };
     struct Variable
     {
         Identity id;
@@ -36,15 +37,34 @@ namespace ui::opcua::catalog
         Units unit{Units::unitless};
         Quality quality{ Quality::Telemetry };
         Access access{ Access::ReadOnly };
+        Role role{Role::Unspecified};
+        constexpr Variable(Identity name, Description text={}, Units units=Units::unitless,
+                           Quality q=Quality::Telemetry, Access a=Access::ReadOnly)
+            : id{name},description{text},unit{units},quality{q},access{a},
+              role{units==Units::unitless ? Role::Unspecified : Role::Quantity} {}
+        constexpr Variable(Identity name, Description text, Role r, Quality q=Quality::Telemetry)
+            : id{name},description{text},quality{q},role{r} {}
     };
     struct Method { Identity id; Description description; Access access{ Access::Command }; };
     struct Record { Identity id; bool input{}; };
-    struct Field { Description description{}; Units unit{Units::unitless}; };
+    struct Field {
+        Description description{};
+        Units unit{Units::unitless};
+        Role role{Role::Unspecified};
+        constexpr Field() = default;
+        constexpr Field(Description text) : description{text} {}
+        constexpr Field(Description text, Units value) : description{text}, unit{value}, role{Role::Quantity} {}
+        constexpr Field(Description text, Role value) : description{text}, role{value} {}
+    };
+    struct Result { Field field; };
     struct Bounds { double minimum{}, maximum{}; };
 
     template<class A>
     consteval std::optional<A> annotation(std::meta::info member)
     {
+        // Local using declarations (including array element aliases) have no
+        // record annotations of their own. Inspect the underlying declaration.
+        member = std::meta::dealias(member);
         std::optional<A> found;
         for (auto value : std::meta::annotations_of(member)) {
             if (std::meta::is_same_type(std::meta::remove_const(std::meta::type_of(value)), ^^A)) {

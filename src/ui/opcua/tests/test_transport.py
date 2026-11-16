@@ -7,7 +7,8 @@ import struct
 import time
 from urllib.parse import urlsplit
 
-from asyncua import Client, ua
+from asyncua import ua
+from src.ui.opcua.sdk_client import Client
 import pytest
 
 pytestmark = pytest.mark.skipif(not os.environ.get('OPCUA_ENDPOINT'), reason='Set OPCUA_ENDPOINT')
@@ -41,7 +42,7 @@ def test_abandoned_handshakes_and_fragmented_hello():
 
     async def healthy():
         async with Client(endpoint, timeout=10) as client:
-            ns = await client.get_namespace_index('urn:protomate:control')
+            ns = await client.get_namespace_index('urn:protomate:control:v2')
             assert await client.get_node(ua.NodeId('ProtoMate/System/Connected', ns)).read_value()
     asyncio.run(healthy())
 
@@ -79,7 +80,7 @@ def test_application_reads_through_fragmenting_proxy():
         async with await asyncio.start_server(proxy, '127.0.0.1', 0) as server:
             port = server.sockets[0].getsockname()[1]
             async with Client(f'opc.tcp://127.0.0.1:{port}', timeout=10) as client:
-                ns = await client.get_namespace_index('urn:protomate:control')
+                ns = await client.get_namespace_index('urn:protomate:control:v2')
                 node = client.get_node(ua.NodeId('ProtoMate/System/Connected', ns))
                 for _ in range(10): assert await node.read_value()
                 await client.load_data_type_definitions()

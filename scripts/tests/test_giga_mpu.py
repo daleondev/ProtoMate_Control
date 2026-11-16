@@ -21,7 +21,7 @@ class MpuTests(unittest.TestCase):
                        MPU_ACCESS_SHAREABLE=1,MPU_ACCESS_CACHEABLE=1,MPU_ACCESS_NOT_CACHEABLE=0,
                        MPU_ACCESS_BUFFERABLE=1,MPU_ACCESS_NOT_BUFFERABLE=0,
                        MPU_REGION_NO_ACCESS=0,MPU_REGION_SIZE_4GB=31,MPU_REGION_FULL_ACCESS=3,MPU_REGION_PRIV_RO_URO=6,MPU_PRIVILEGED_DEFAULT=4,MPU_HFNMI_PRIVDEF=6)
-        for name,size in [('32KB',32768),('64KB',65536),('128KB',131072),('256KB',262144),('512KB',524288),('2MB',2097152),('8MB',8388608),('16MB',16777216)]:
+        for name,size in [('32KB',32768),('64KB',65536),('128KB',131072),('256KB',262144),('512KB',524288),('1MB',1048576),('2MB',2097152),('8MB',8388608),('16MB',16777216)]:
             constants['MPU_REGION_SIZE_'+name]=size
         header='#include <stdint.h>\ntypedef struct {'+''.join('uint32_t '+n+';' for n in FIELDS)+'} MPU_Region_InitTypeDef;\n'
         header+='\n'.join(f'#define {name} {value}u' for name,value in constants.items())
@@ -91,10 +91,10 @@ class MpuTests(unittest.TestCase):
             self.regions(variant)
             self.assertEqual(ctypes.c_uint32.in_dll(self.libraries[variant],'control').value,6)
     def test_network_regions_are_private_cacheable_xn_and_clear_of_pixels(self):
-        for index,base,framebuffer in [(10,0xC0180000,0xC0000000),(11,0xC0380000,0xC0200000)]:
+        for index,base,size in [(10,0xC0280000,512*1024),(11,0xC0300000,1024*1024)]:
             r=self.regions('m7')[index]
             self.assertEqual((r.BaseAddress,r.Size,r.TypeExtField,r.IsCacheable,r.IsShareable,r.DisableExec),
-                             (base,512*1024,1,1,0,1))
-            self.assertLessEqual(framebuffer+1024*600*2,base)
+                             (base,size,1,1,0,1))
+            self.assertLessEqual(0xC0000000+2*1024*600*2,base)
             self.assertEqual(self.regions('m4')[index].Enable,0)
 if __name__=='__main__':unittest.main()

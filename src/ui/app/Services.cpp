@@ -469,6 +469,24 @@ namespace ui
             m_memoryBusy = false;
         }
     }
+    void Services::memoryPage(unsigned offset, services::MemoryPage& out)
+    {
+        std::scoped_lock lock{m_mutex};
+        out = {};
+        out.busy = m_memoryBusy; out.available = m_memoryAvailable;
+        out.io = m_memoryIO; out.error = m_memoryError;
+        if (!out.available) return;
+        out.age_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now()-m_memoryTime).count();
+        out.stacks = m_storage->memory.query == diagnostics::MemoryQuery::Stack;
+        out.shared = m_storage->memory.shared_runtime;
+        if (!out.stacks) {out.heap = m_storage->memory.heap; return;}
+        const auto& stack = m_storage->memory.stack;
+        out.total = std::min<unsigned>(stack.count, stack.threads.size());
+        out.omitted = stack.total > out.total ? stack.total-out.total : 0;
+        for (unsigned i=offset; i<out.total && out.count<out.threads.size(); ++i)
+            out.threads[out.count++] = stack.threads[i];
+    }
     void Services::diagnostics(unsigned offset, hmi::DiagnosticPage& out)
     {
         std::scoped_lock lock{ m_mutex };
@@ -985,23 +1003,25 @@ namespace ui
             const auto& job{rows[i]};
             present_job(job, out);
             out.relative = job.requested.relative; out.requested = job.requested.values;
+            out.requested_axis = job.requested.axis;
             using enum motion::Client::RequestSpace;
             switch (job.requested.space) {
-                case Shaft: text(out.requested_space,"Shaft"); text(out.requested_units,"deg"); break;
-                case Rotary: text(out.requested_space,"Rotary"); text(out.requested_units,"deg"); out.requested[0] /= RAD; break;
-                case Linear: text(out.requested_space,"Linear"); text(out.requested_units,"mm"); out.requested[0] *= 1000; break;
-                case Joints:
+                case Shaft: out.space = services::RequestSpace::Shaft; text(out.requested_space,"Shaft"); text(out.requested_units,"deg"); break;
+                case Rotary: out.space = services::RequestSpace::Rotary; text(out.requested_space,"Rotary"); text(out.requested_units,"deg"); out.requested[0] /= RAD; break;
+                case Linear: out.space = services::RequestSpace::Linear; text(out.requested_space,"Linear"); text(out.requested_units,"mm"); out.requested[0] *= 1000; break;
+                case Joints: out.space = services::RequestSpace::Joints;
                     text(out.requested_space,"Joints"); text(out.requested_units,"deg,deg,mm");
                     out.requested[0] /= RAD; out.requested[1] /= RAD; out.requested[2] *= 1000; break;
-                case Point:
+                case Point: out.space = services::RequestSpace::Point;
                     text(out.requested_space,"Point"); text(out.requested_units,"mm,mm,mm");
                     for (auto& value : out.requested) value *= 1000;
                     break;
-                case Home: text(out.requested_space,"Home"); break;
+                case Home: out.space = services::RequestSpace::Home; text(out.requested_space,"Home"); break;
                 case Jog:
+                    out.space = job.family == ::motion::Family::Robot ? services::RequestSpace::CartesianJog : services::RequestSpace::AxisJog;
                     text(out.requested_space, job.family == ::motion::Family::Robot ? "CartesianJog" : "AxisJog");
-                    text(out.requested_units, job.family == ::motion::Family::Robot ? "direction vector" : job.axes == 4 ? "mm/s,s,held" : "deg/s,s,held");
-                    if (job.family == ::motion::Family::Axis) out.requested[0] *= job.axes == 4 ? 1000. : 1/RAD;
+                    text(out.requested_units, job.family == ::motion::Family::Robot ? "direction vector" : job.requested.axis == 2 ? "mm/s,s,held" : "deg/s,s,held");
+                    if (job.family == ::motion::Family::Axis) out.requested[0] *= job.requested.axis == 2 ? 1000. : 1/RAD;
                     break;
                 case None: break;
             }

@@ -11,7 +11,10 @@ import sys
 import time
 
 import serial
-from asyncua import Client, ua
+from asyncua import ua
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+from src.ui.opcua.sdk_client import Client
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]/'examples/giga_motion_api_test'))
 from console import Console
@@ -26,7 +29,7 @@ async def run(endpoint, cli):
             assert time.monotonic()<deadline, status
             await asyncio.sleep(.5)
         async with Client(endpoint,timeout=10) as client:
-            ns=await client.get_namespace_index('urn:protomate:control')
+            ns=await client.get_namespace_index('urn:protomate:control:v2')
             def node(path):return client.get_node(ua.NodeId('ProtoMate/'+path,ns))
             assert await node('System/Connected').read_value()
             assert not await node('System/RemotePermission').read_value()
@@ -44,7 +47,7 @@ async def run(endpoint, cli):
     requests=[]
     try:
         await client.connect()
-        ns=await client.get_namespace_index('urn:protomate:control')
+        ns=await client.get_namespace_index('urn:protomate:control:v2')
         node=client.get_node(ua.NodeId('ProtoMate/System/SnapshotRevision',ns))
         client.uaclient.protocol.transport.pause_reading()
         for _ in range(64):

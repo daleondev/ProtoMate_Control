@@ -20,7 +20,10 @@ import threading
 import time
 
 import serial
-from asyncua import Client, ua
+from asyncua import ua
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+from src.ui.opcua.sdk_client import Client
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / 'examples/giga_motion_api_test'))
@@ -30,7 +33,7 @@ from console import Console
 
 async def qualify(args, cli):
     async with Client(args.endpoint, timeout=10) as client:
-        ns = await client.get_namespace_index('urn:protomate:control')
+        ns = await client.get_namespace_index('urn:protomate:control:v2')
         def node(path): return client.get_node(ua.NodeId('ProtoMate/' + path, ns))
         def u64(value): return ua.Variant(value, ua.VariantType.UInt64)
         def u32(value): return ua.Variant(value, ua.VariantType.UInt32)
@@ -38,7 +41,12 @@ async def qualify(args, cli):
             driver = await node(f'Motors/M{axis}/Driver').read_value()
             assert 'ELECTRICAL FIXTURE' in driver, f'Refusing non-fixture firmware: {driver}'
         await client.load_data_type_definitions()
-        def record(name, **fields): return ua.get_type(ua.NodeId('Types/' + name, ns))(**fields)
+        def record(name, **fields):
+            if name in ('JointMove', 'CartesianMove'):
+                coordinates = 'JointPosition' if name == 'JointMove' else 'CartesianPosition'
+                names = ('axis1','axis2','axis3') if name == 'JointMove' else ('x','y','z')
+                fields['position'] = ua.get_type(ua.NodeId('Types/'+coordinates,ns))(**dict(zip(names,fields['position'])))
+            return ua.get_type(ua.NodeId('Types/' + name, ns))(**fields)
         cli.command('opcua remote on')
         generation = await node('System').call_method(node('System/BeginControl'))
         held = set()
@@ -95,7 +103,7 @@ async def qualify(args, cli):
             while time.monotonic() < deadline:
                 if args.case != 'loss' and renewal.done(): await renewal
                 page = await node('Jobs').call_method(node('Jobs/ReadPage'), u32(0))
-                for row in page.records[:page.count]:
+                for row in page.records:
                     if row.id != identity: continue
                     latest = row
                     if running and row.state == 4: return row
@@ -154,7 +162,7 @@ async def qualify(args, cli):
                     while time.monotonic() < end:
                         start_angles = await shafts()
                         sign = -1 if index % 2 == 0 else 0
-                        receipt, latency = await command('Robot/MoveJointsAbsolute', record('RobotMove',
+                        receipt, latency = await command('Robot/MoveJointsAbsolute', record('JointMove',
                             position=[origin[0]+sign*9.,origin[1]+sign*9.,origin[2]+sign*.3125], speed=1., acceleration=1., deceleration=1., jerk=1.))
                         latencies.append(latency*1000)
                         if index % 8 == 3:
@@ -190,13 +198,13 @@ async def qualify(args, cli):
                     if len(samples)>16:
                         assert max(row['used'] for row in samples[-8:])-max(row['used'] for row in samples[8:16]) < 8192, 'Persistent arena growth'
                 elif args.case == 'coordinated':
-                    receipt, latency = await command('Robot/MoveJointsRelative', record('RobotMove',
+                    receipt, latency = await command('Robot/MoveJointsRelative', record('JointMove',
                         position=[-9., -9., -.3125], speed=1., acceleration=1., deceleration=1., jerk=1.))
                     terminal = await job(receipt.job)
                     expected = [400, 400, 400]
                 elif args.case == 'raw':
                     submitted = [await command(f'Motors/M{i}/MoveRelative', record('MotorMove',
-                        position=-2., speed=10., latch=.5)) for i in (1, 2, 3)]
+                        position=-2., speed=10.)) for i in (1, 2, 3)]
                     for receipt, _ in submitted: terminal = await job(receipt.job)
                     latency = max(t for _, t in submitted)
                     expected = [18, 18, 9]

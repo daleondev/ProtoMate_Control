@@ -1,0 +1,204 @@
+[0/2] Re-checking globbed directories...
+[1/2] Re-running CMake...
+-- THREADX_ARCH: cortex_m7
+-- THREADX_TOOLCHAIN: gnu
+-- Using custom tx_user.h file from /home/david/Dokumente/ProtoMate_Control/platform/runtime/tx_user.h
+-- Using custom fx_user.h file from /home/david/Dokumente/ProtoMate_Control/platform/runtime/fx_user.h
+-- LX_ENABLE_FILE_SERVERS - defined
+-- Using custom lx_user.h file from /home/david/Dokumente/ProtoMate_Control/platform/runtime/lx_user.h
+-- Using custom nx_user.h file from /home/david/Dokumente/ProtoMate_Control/platform/network/nx_user.h
+-- open62541 Version: v1.5.10
+-- The selected architecture is: none
+-- Test CC flag -std=c99
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -pipe
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wall
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wextra
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wpedantic
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wno-unused-parameter
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wno-cast-function-type
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wno-overlength-strings
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wc++-compat
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wno-jump-misses-init
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wformat
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wformat-security
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wformat-nonliteral
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wmissing-prototypes
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wstrict-prototypes
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wredundant-decls
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wuninitialized
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Winit-self
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wcast-qual
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wstrict-overflow
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wnested-externs
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wmultichar
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -Wundef
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -fno-strict-aliasing
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+-- Test CC flag -fexceptions
+-- Performing Test flag_supported
+-- Performing Test flag_supported - Success
+CMake Warning at external/open62541/CMakeLists.txt:1001 (message):
+  UA_ENABLE_XML_ENCODING is not enabled.  Value attributes will not be
+  extracted from XML.
+
+
+-- Could NOT find LATEX (missing: LATEX_COMPILER) 
+-- Configuring done (2.2s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/david/Dokumente/ProtoMate_Control/build/giga-ui-debug
+[0/4] Re-checking globbed directories...
+[1/76] Building CXX object platform/hal/board/CMakeFiles/hal_board.dir/arduino_giga/display.cpp.obj
+[2/76] Building CXX object platform/hal/devices/CMakeFiles/hal_devices.dir/impl/QuadratureEncoderFeedback.cpp.obj
+[3/76] Building CXX object platform/hal/devices/CMakeFiles/hal_devices.dir/impl/IndexFeedback.cpp.obj
+[4/76] Linking CXX static library platform/hal/devices/libhal_devices.a
+[5/76] Building CXX object platform/hal/board/CMakeFiles/hal_board.dir/arduino_giga/ethercat.cpp.obj
+[6/76] Building C object external/filex/CMakeFiles/filex.dir/__/__/filex-patched/fx_directory_delete.c.obj
+[7/76] Building CXX object platform/hal/board/CMakeFiles/hal_board.dir/arduino_giga/board.cpp.obj
+[8/76] Linking C static library external/filex/libfilex.a
+[9/76] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_extended_cache_enable.c.obj
+[10/76] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_logical_sector_find.c.obj
+[11/76] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_open_extended.c.obj
+[12/76] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_sector_read.c.obj
+[13/76] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_sector_release.c.obj
+[14/76] Building CXX object platform/hal/board/CMakeFiles/hal_board.dir/arduino_giga/steppers.cpp.obj
+[15/76] Building C object external/levelx/CMakeFiles/levelx.dir/__/__/levelx-patched/lx_nor_flash_sector_write.c.obj
+[16/76] Linking C static library external/levelx/liblevelx.a
+[17/76] Linking CXX static library platform/hal/board/libhal_board.a
+[18/76] Building CXX object platform/hal/core/CMakeFiles/hal_core.dir/core.cpp.obj
+[19/76] Linking CXX static library platform/hal/core/libhal_core.a
+[20/76] Building CXX object platform/runtime/libstdcxx/CMakeFiles/runtime_libstdcxx.dir/backend.cpp.obj
+[21/76] Building CXX object platform/runtime/libc/CMakeFiles/runtime_libc.dir/entropy.cpp.obj
+[22/76] Linking CXX static library platform/runtime/libc/libruntime_libc.a
+[23/76] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/Network.cpp.obj
+[24/76] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/util/Storage.cpp.obj
+[25/76] Building CXX object platform/runtime/libstdcxx/CMakeFiles/runtime_libstdcxx.dir/random.cpp.obj
+[26/76] Linking CXX static library platform/runtime/libstdcxx/libruntime_libstdcxx.a
+[27/76] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Model.cpp.obj
+[28/76] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/Server.cpp.obj
+[29/76] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Call.cpp.obj
+[30/76] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Runtime.cpp.obj
+[31/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/hmi/Presenter.cpp.obj
+[32/76] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Methods.cpp.obj
+[33/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/Controller.cpp.obj
+[34/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/hmi/NumericField.cpp.obj
+[35/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/hmi/NetworkPage.cpp.obj
+[36/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/hmi/Table.cpp.obj
+[37/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/hmi/NetworkPresenter.cpp.obj
+[38/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/hmi/HomePage.cpp.obj
+[39/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/hmi/MovePage.cpp.obj
+[40/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/hmi/MaintenancePage.cpp.obj
+[41/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/hmi/Widgets.cpp.obj
+[42/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/hmi/View.cpp.obj
+[43/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/frontend/Frontend.cpp.obj
+[44/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/hmi/Viewport.cpp.obj
+[45/76] Building CXX object src/ui/gui/CMakeFiles/proto_ui_gui.dir/scene3d/RenderService.cpp.obj
+[46/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/app/Operations.cpp.obj
+[47/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/app/Services.cpp.obj
+[48/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/cli/display.cpp.obj
+[49/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/app/GuiBackend.cpp.obj
+[50/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/cli/network.cpp.obj
+[51/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/cli/motor.cpp.obj
+[52/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/app/Application.cpp.obj
+[53/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/cli/motion.cpp.obj
+[54/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/cli/robot.cpp.obj
+[55/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/ClientHistory.cpp.obj
+[56/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/ClientControls.cpp.obj
+[57/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/Client.cpp.obj
+[58/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/ClientPrograms.cpp.obj
+[59/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/AxisConversion.cpp.obj
+[60/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/ClientSupervision.cpp.obj
+[61/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/ScaraKinematics.cpp.obj
+[62/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/RobotConfiguration.cpp.obj
+[63/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/Planner.cpp.obj
+[64/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/PlannerJog.cpp.obj
+[65/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/RobotPresentation.cpp.obj
+[66/76] Linking CXX static library opcua/libproto_ui_opcua_runtime.a
+[67/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/RobotExecution.cpp.obj
+[68/76] Linking CXX static library src/ui/gui/libproto_ui_gui.a
+[69/76] Building CXX object src/ui/CMakeFiles/proto_ui.dir/motion/Robot.cpp.obj
+[70/76] Linking CXX static library src/ui/libproto_ui.a
+[71/76] Building CXX object CMakeFiles/Application.dir/src/ui/main.cpp.obj
+[72/76] Linking CXX executable ui-controller.elf
+Memory region         Used Size  Region Size  %age Used
+           FLASH:     5272852 B        10 MB     50.29%
+            FAST:       16088 B        32 KB     49.10%
+         VECTORS:         664 B         2 KB     32.42%
+             TCM:      112440 B       110 KB     99.82%
+             RAM:       44992 B       256 KB     17.16%
+            HEAP:           0 B       256 KB      0.00%
+          SHARED:       49312 B        60 KB     80.26%
+         HANDOFF:          4 KB         4 KB    100.00%
+           STACK:          8 KB         8 KB    100.00%
+             GUI:       1756 KB         2 MB     85.74%
+           OPCUA:        640 KB       640 KB    100.00%
+         NETWORK:      186880 B       256 KB     71.29%
+      UI_BUFFERS:       86336 B       128 KB     65.87%
+    GUI_INTERNAL:       24000 B        32 KB     73.24%
+arm-none-eabi-objcopy: /home/david/Dokumente/ProtoMate_Control/build/giga-ui-debug/ui-controller.debug: section .StepDmaSection lma 0x90907514 adjusted to 0x9090d4c4
+arm-none-eabi-objcopy: /home/david/Dokumente/ProtoMate_Control/build/giga-ui-debug/ui-controller.debug: section ._user_heap lma 0x90907514 adjusted to 0x9090d4d4
+   text	   data	    bss	    dec	    hex	filename
+5206425	  66416	2903288	8176129	 7cc201	/home/david/Dokumente/ProtoMate_Control/build/giga-ui-debug/ui-controller.elf
+[72/76] Memory usage
+ui-controller.elf — linked memory usage
+  Memory region   Used bytes   Region bytes     % used
+          FLASH      5272852       10485760     50.29%
+           FAST        16088          32768     49.10%
+        VECTORS          664           2048     32.42%
+            TCM       112440         112640     99.82%
+            RAM        44992         262144     17.16%
+           HEAP            0         262144      0.00%
+         SHARED        49312          61440     80.26%
+        HANDOFF         4096           4096    100.00%
+          STACK         8192           8192    100.00%
+            GUI      1798144        2097152     85.74%
+          OPCUA       655360         655360    100.00%
+        NETWORK       186880         262144     71.29%
+     UI_BUFFERS        86336         131072     65.87%
+   GUI_INTERNAL        24000          32768     73.24%

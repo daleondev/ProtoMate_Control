@@ -77,5 +77,6 @@ namespace ui::opcua::catalog
             pnm::log::error("OPC UA method failed: {}", error.what());
             return UA_STATUSCODE_BADINTERNALERROR;
         }
+        catch(...) {return UA_STATUSCODE_BADINTERNALERROR;}
     }
 }

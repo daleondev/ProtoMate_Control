@@ -7,7 +7,8 @@ import asyncio
 import contextlib
 import os
 
-from asyncua import Client, ua
+from asyncua import ua
+from src.ui.opcua.sdk_client import Client
 import pytest
 
 
@@ -17,7 +18,7 @@ def test_two_sessions_four_subscriptions_sixty_four_items():
         endpoint = os.environ["OPCUA_ENDPOINT"]
         async with contextlib.AsyncExitStack() as stack:
             clients = [await stack.enter_async_context(Client(endpoint, timeout=10)) for _ in range(2)]
-            ns = await clients[0].get_namespace_index("urn:protomate:control")
+            ns = await clients[0].get_namespace_index("urn:protomate:control:v2")
 
             def node(client, path):
                 return client.get_node(ua.NodeId("ProtoMate/" + path, ns))
@@ -62,7 +63,7 @@ def test_two_sessions_four_subscriptions_sixty_four_items():
                 assert rejected.value.code == ua.StatusCodes.BadTooManyMonitoredItems
                 # Capacity includes useful monitoring while subscriptions are
                 # active, not just their initial registration and notification.
-                for parent, method in (("Jobs", "ReadPage"), ("Messages", "ReadPage"), ("Diagnostics", "ReadPage")):
+                for parent, method in (("Jobs", "ReadPage"), ("Messages", "ReadPage"), ("Diagnostics", "ReadStacks")):
                     await node(clients[0], parent).call_method(node(clients[0], parent + "/" + method),
                         ua.Variant(0, ua.VariantType.UInt32))
                 for parent, method in (("Settings", "ReadConfiguration"), ("Diagnostics", "ReadNetwork"),

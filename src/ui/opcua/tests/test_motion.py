@@ -5,7 +5,8 @@ import math
 import re
 import time
 
-from asyncua import Client, ua
+from asyncua import ua
+from src.ui.opcua.sdk_client import Client
 import pytest
 from test_coexistence import application  # shared real-application fixture
 
@@ -27,12 +28,17 @@ def test_remote_axis_robot_and_session_loss(application):
 
     async def scenario():
         async with Client('opc.tcp://127.0.0.1:4840', timeout=5) as client:
-            ns = await client.get_namespace_index('urn:protomate:control')
+            ns = await client.get_namespace_index('urn:protomate:control:v2')
             def node(path): return client.get_node(ua.NodeId('ProtoMate/' + path, ns))
             def u64(value): return ua.Variant(value, ua.VariantType.UInt64)
             def u32(value): return ua.Variant(value, ua.VariantType.UInt32)
             await client.load_data_type_definitions()
-            def record(name, **fields): return ua.get_type(ua.NodeId('Types/' + name, ns))(**fields)
+            def record(name, **fields):
+                if name in ('JointMove', 'CartesianMove'):
+                    coordinates = 'JointPosition' if name == 'JointMove' else 'CartesianPosition'
+                    names = ('axis1','axis2','axis3') if name == 'JointMove' else ('x','y','z')
+                    fields['position'] = ua.get_type(ua.NodeId('Types/'+coordinates,ns))(**dict(zip(names,fields['position'])))
+                return ua.get_type(ua.NodeId('Types/' + name, ns))(**fields)
             await local('opcua remote on')
             generation = await node('System').call_method(node('System/BeginControl'))
             request = 0
@@ -67,14 +73,14 @@ def test_remote_axis_robot_and_session_loss(application):
                 while time.monotonic() < deadline:
                     for offset in range(0, 32, 8):
                         page = await node('Jobs').call_method(node('Jobs/ReadPage'), u32(offset))
-                        for row in page.records[:page.count]:
+                        for row in page.records:
                             if row.id != identity: continue
                             latest = row
                             if state is not None and row.state == state: return row
                             if row.terminal:
                                 if state is not None: pytest.fail(f'Job ended before expected state {state}: {row}')
                                 return row
-                        if page.count < 8: break
+                        if len(page.records) < 8: break
                     await asyncio.sleep(.05)
                 pytest.fail(f'Job {identity} timed out: {latest}')
             async def actual():
@@ -97,10 +103,10 @@ def test_remote_axis_robot_and_session_loss(application):
                 move = await command('Axes/Axis1/MoveRelative', record('RotaryMove', position=2, speed=5))
                 result = await job(move.job)
                 assert result.state == 6 and result.source == generation, result
-                assert result.requested_space == 'Rotary' and result.requested[0] == pytest.approx(2)
+                assert result.requested.kind == 2 and result.requested.joints.axis1 == pytest.approx(2)
                 moved = await actual()
                 assert math.degrees(moved[0][1] - homed[0][1]) == pytest.approx(2, abs=.03)
-                target = record('RobotMove', position=[10., -50., 10.], speed=.5, acceleration=1., deceleration=1., jerk=1.)
+                target = record('JointMove', position=[10., -50., 10.], speed=.5, acceleration=1., deceleration=1., jerk=1.)
                 coordinated = await command('Robot/MoveJointsAbsolute', target)
                 assert (await job(coordinated.job)).state == 6
                 final = await actual()
@@ -111,7 +117,7 @@ def test_remote_axis_robot_and_session_loss(application):
                            ('PreviewPoint', [final[i][2] + (1 if i == 2 else 0) for i in range(3)]),
                            ('PreviewLine', [final[i][2] + (1 if i == 2 else 0) for i in range(3)])]
                 for kind, position in targets:
-                    preview = await command('Planning/' + kind, record('RobotMove', position=position, speed=.25,
+                    preview = await command('Planning/' + kind, record('JointMove' if kind=='PreviewJoints' else 'CartesianMove', position=position, speed=.25,
                                             acceleration=1., deceleration=1., jerk=1.))
                     deadline = time.monotonic() + 20
                     while True:
@@ -129,7 +135,7 @@ def test_remote_axis_robot_and_session_loss(application):
                     assert result.segments > 0 and result.duration > 0, result
                     assert result.approximation_mm >= 0 and result.quantization_mm >= 0
                 assert await actual() == before_preview
-                point = await command('Robot/MovePointRelative', record('RobotMove', position=[0.,0.,1.], speed=.25,
+                point = await command('Robot/MovePointRelative', record('CartesianMove', position=[0.,0.,1.], speed=.25,
                                       acceleration=1., deceleration=1., jerk=1.))
                 assert (await job(point.job)).state == 6
                 after_point = await actual()
@@ -141,7 +147,7 @@ def test_remote_axis_robot_and_session_loss(application):
                 continuous = await command('Axes/Axis1/Jog', record('RotaryJog', speed=1., duration=0., held=True))
                 held.add(continuous.job)
                 await job(continuous.job, state=4)
-                blocked = await command('Motors/M2/MoveRelative', record('MotorMove', position=1., speed=5., latch=.5))
+                blocked = await command('Motors/M2/MoveRelative', record('MotorMove', position=1., speed=5.))
                 assert (await job(blocked.job)).state == 9
                 independent = await command('Axes/Axis2/MoveRelative', record('RotaryMove', position=.5, speed=2.))
                 assert (await job(independent.job)).state == 6

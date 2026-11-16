@@ -1,0 +1,21 @@
+#pragma once
+
+/* Canonical SDRAM layout. Literal constants are also consumed by CMake and
+ * the image packer. Changing a boot destination requires a format version bump. */
+#define GIGA_LAYOUT_VERSION 2u
+#define GIGA_FRAMEBUFFER_BASE 0xC0000000u
+#define GIGA_FRAMEBUFFER_BYTES 0x0012C000u
+#define GIGA_FRAMEBUFFER_COUNT 2u
+#define GIGA_UI_CACHE_BASE 0xC0280000u
+#define GIGA_UI_CACHE_SPLIT 0xC0300000u
+#define GIGA_UI_CACHE_END 0xC0400000u
+#define GIGA_OPCUA_BASE 0xC0280000u
+#define GIGA_OPCUA_BYTES 0x000A0000u
+#define GIGA_NETWORK_BASE 0xC0320000u
+#define GIGA_NETWORK_BYTES 0x00040000u
+#define GIGA_UI_BUFFERS_BASE 0xC0360000u
+#define GIGA_UI_BUFFERS_BYTES 0x00020000u
+#define GIGA_UI_FREE_BASE 0xC0380000u
+#define GIGA_UI_FREE_BYTES 0x00080000u
+#define GIGA_PROFILE_BASE 0xC0400000u
+#define GIGA_RENDERER_BASE 0xC0600000u
