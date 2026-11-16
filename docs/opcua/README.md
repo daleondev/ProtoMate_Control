@@ -1,6 +1,6 @@
 # Integrated OPC UA frontend
 
-The application exposes `opc.tcp://<GIGA-address>:4840` (Linux: `opc.tcp://127.0.0.1:4840`), namespace **`urn:protomate:control`**, model version 1. It uses anonymous access and SecurityPolicy None on the trusted LAN. Monitoring starts automatically; **remote command permission is OFF after boot**.
+The application exposes `opc.tcp://<GIGA-address>:4840` (Linux: `opc.tcp://127.0.0.1:4840`), namespace **`urn:protomate:control`**, model version 1.1.0. It uses anonymous access and SecurityPolicy None on the trusted LAN. Monitoring starts automatically; **remote command permission is OFF after boot**.
 
 **Qualification limit:** sustained Wi-Fi motion currently encounters source-expiry interruptions; see [the measured blocker](verification.md#remaining-blocker-and-bounded-stopping-point). Remote permission remains OFF in the restored normal image. Monitoring and short electrical workflows pass. The latest cold-start follow-up also found an endpoint-address/reachability issue: one controlled Wi-Fi reconnect restored access. See the report before treating remote startup as unattended.
 
@@ -11,6 +11,32 @@ The GUI, CLI and OPC UA use one motion client, planner and execution-job history
 - [Architecture, ownership and memory](architecture.md)
 - [Qualification results and limitations](verification.md)
 - [Python client](../../src/ui/opcua/client.py)
+
+## Engineering units
+
+Catalog `Variable` and `Field` annotations use `pnm::units::Units` directly. The
+[engineering-unit mapping](../../src/ui/opcua/catalog/EngineeringUnits.hpp) covers
+all 89 current values, including `deg_s`, with a compile-time completeness check.
+Adding a pneumo unit requires a reviewed mapping rather than an unnamed fallback.
+
+80 values use the [OPC Foundation's UNECE mapping](https://reference.opcfoundation.org/specs/OPC-10000-8/5.6.4.4),
+verified against the pinned `external/open62541/deps/ua-nodeset/Schema/UNECE_to_OPCUA.csv`.
+The remaining nine compounds have explicit, permanent IDs starting at 1001 in
+`urn:protomate:units`. No published ID depends on an enum ordinal. Pneumo's binary
+`KB`/`MB`/`GB` map to kibibytes/mebibytes/gibibytes; binary data rates retain that
+meaning too. Temperature and dynamics mappings describe the supplied value's
+unit without converting the value.
+
+`engineering_unit()` returns a non-owning `UA_EUInformation` with static strings;
+pass it to copying APIs and do not clear/delete that borrowed object. The default
+`unitless` annotation continues to omit `EngineeringUnits` on states, booleans and
+mixed-unit records; explicit conversion of `Units::unitless` is available as `one`.
+
+Model 1.1.0 replaces the old seven custom unit IDs with these definitions. NodeIds,
+numeric values and motion units are unchanged. Clients should refresh cached unit
+metadata, including standardized symbols such as `°`, `r/min` and `byte`. The
+generated manifest and reference include the complete unit table. This metadata
+update does not change the hardware qualification limits documented above.
 
 ## Build and run
 

@@ -1,6 +1,6 @@
 # ProtoMate OPC UA node reference
 
-Namespace: `urn:protomate:control` · model `1.0.0`.
+Namespace: `urn:protomate:control` · model `1.1.0`.
 
 Generated from [interface.json](interface.json). NodeIds below are string identifiers in that namespace.
 
@@ -200,37 +200,37 @@ First rotary axis
 
 Commanded joint position
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Axes/Axis1/FeedbackPosition`
 
 Estimated feedback; see provenance and validity
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Axes/Axis1/Velocity`
 
 Reported velocity
 
-Read: Double; unit `deg/s`.
+Read: Double; unit `°/s`.
 
 ### `ProtoMate/Axes/Axis1/Minimum`
 
 Configured lower soft limit
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Axes/Axis1/Maximum`
 
 Configured upper soft limit
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Axes/Axis1/MaximumSpeed`
 
 Configured velocity limit
 
-Read: Double; unit `deg/s`.
+Read: Double; unit `°/s`.
 
 ### `ProtoMate/Axes/Axis1/Referenced`
 
@@ -327,37 +327,37 @@ Second rotary axis
 
 Commanded joint position
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Axes/Axis2/FeedbackPosition`
 
 Estimated feedback; see provenance and validity
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Axes/Axis2/Velocity`
 
 Reported velocity
 
-Read: Double; unit `deg/s`.
+Read: Double; unit `°/s`.
 
 ### `ProtoMate/Axes/Axis2/Minimum`
 
 Configured lower soft limit
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Axes/Axis2/Maximum`
 
 Configured upper soft limit
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Axes/Axis2/MaximumSpeed`
 
 Configured velocity limit
 
-Read: Double; unit `deg/s`.
+Read: Double; unit `°/s`.
 
 ### `ProtoMate/Axes/Axis2/Referenced`
 
@@ -593,7 +593,7 @@ Read: Double[3]; unit `mm`.
 
 Derived yaw, not an independent axis
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Robot/FeedbackValid`
 
@@ -708,19 +708,19 @@ Access: **command**.
 
 Shaft degrees
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Motors/M1/FeedbackPosition`
 
 Shaft feedback degrees; validity published separately
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Motors/M1/Velocity`
 
 Shaft speed
 
-Read: Double; unit `rpm`.
+Read: Double; unit `r/min`.
 
 ### `ProtoMate/Motors/M1/Driver`
 
@@ -871,19 +871,19 @@ Access: **command**.
 
 Shaft degrees
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Motors/M2/FeedbackPosition`
 
 Shaft feedback degrees; validity published separately
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Motors/M2/Velocity`
 
 Shaft speed
 
-Read: Double; unit `rpm`.
+Read: Double; unit `r/min`.
 
 ### `ProtoMate/Motors/M2/Driver`
 
@@ -1034,19 +1034,19 @@ Access: **command**.
 
 Shaft degrees
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Motors/M3/FeedbackPosition`
 
 Shaft feedback degrees; validity published separately
 
-Read: Double; unit `deg`.
+Read: Double; unit `°`.
 
 ### `ProtoMate/Motors/M3/Velocity`
 
 Shaft speed
 
-Read: Double; unit `rpm`.
+Read: Double; unit `r/min`.
 
 ### `ProtoMate/Motors/M3/Driver`
 
@@ -1404,19 +1404,19 @@ Access: **command**.
 
 Reserved OPC UA arena capacity
 
-Read: UInt64; unit `B`.
+Read: UInt64; unit `byte`.
 
 ### `ProtoMate/Diagnostics/OpcUaUsed`
 
 Current arena allocation including allocator overhead
 
-Read: UInt64; unit `B`.
+Read: UInt64; unit `byte`.
 
 ### `ProtoMate/Diagnostics/OpcUaPeak`
 
 Peak arena allocation
 
-Read: UInt64; unit `B`.
+Read: UInt64; unit `byte`.
 
 ### `ProtoMate/Diagnostics/OpcUaAllocationFailures`
 
@@ -1531,8 +1531,8 @@ Read: UInt32[10].
 
 | Field | Type | Unit / bounds | Meaning |
 |---|---|---|---|
-| `position` | Double | deg [-1000000.0, 1000000.0] | Target or displacement |
-| `speed` | Double | deg/s [0, 1000000.0] | Zero selects configured default |
+| `position` | Double | ° [-1000000.0, 1000000.0] | Target or displacement |
+| `speed` | Double | °/s [0, 1000000.0] | Zero selects configured default |
 | `acceleration` | Double |  [0, 1000000000000.0] | Joint units / s^2; zero selects configured default |
 | `deceleration` | Double |  [0, 1000000000000.0] | Joint units / s^2; zero selects configured default |
 | `jerk` | Double |  [0, 1000000000000000.0] | Joint units / s^3; zero selects configured default |
@@ -1542,7 +1542,7 @@ Read: UInt32[10].
 
 | Field | Type | Unit / bounds | Meaning |
 |---|---|---|---|
-| `speed` | Double | deg/s [-1000000.0, 1000000.0] | Signed joint velocity |
+| `speed` | Double | °/s [-1000000.0, 1000000.0] | Signed joint velocity |
 | `duration` | Double |  [0, 3600] | Seconds before deceleration is requested |
 | `held` | Boolean |  | Requires explicit held-job heartbeat supervision |
 | `acceleration` | Double |  [0, 1000000000000.0] | Joint units / s^2; zero selects default |
@@ -1610,13 +1610,13 @@ Read: UInt32[10].
 
 | Field | Type | Unit / bounds | Meaning |
 |---|---|---|---|
-| `position` | Double | deg [-1000000000.0, 1000000000.0] | Shaft target or displacement |
-| `speed` | Double | rpm [-1000000.0, 1000000.0] | Shaft velocity |
+| `position` | Double | ° [-1000000000.0, 1000000000.0] | Shaft target or displacement |
+| `speed` | Double | r/min [-1000000.0, 1000000.0] | Shaft velocity |
 | `acceleration` | Double |  [0, 1000000000000.0] | Shaft rpm/s; zero selects default |
 | `deceleration` | Double |  [0, 1000000000000.0] | Shaft rpm/s; zero selects default |
 | `jerk` | Double |  [0, 1000000000000000.0] | Shaft rpm/s^2; zero selects default |
 | `timeout` | Double |  [0, 3600] | Seconds; zero selects default |
-| `latch` | Double | rpm [0, 1000000.0] | Slow latch speed for homing |
+| `latch` | Double | r/min [0, 1000000.0] | Slow latch speed for homing |
 | `buffer` | UInt32 |  [0, 5] | Existing MotorBuffer enum, 0 through 5 |
 | `confirm_replacement` | Boolean |  | Explicitly confirm replacement; cannot replace another source's queue |
 
@@ -1680,20 +1680,20 @@ Read: UInt32[10].
 | `acceleration` | Double[3] |  | Joint units per second squared |
 | `deceleration` | Double[3] |  | Joint units per second squared |
 | `jerk` | Double[3] |  | Joint units per second cubed |
-| `motor_step_degrees` | Double[3] | deg | M1/M2/M3 electrical step angles |
+| `motor_step_degrees` | Double[3] | ° | M1/M2/M3 electrical step angles |
 | `base_mm` | Double[3] | mm | Millimetres |
 | `tool_mm` | Double[3] | mm | Millimetres |
 | `work_mm` | Double[3] | mm | Millimetres |
 | `workspace_min_mm` | Double[3] | mm | Millimetres |
 | `workspace_max_mm` | Double[3] | mm | Millimetres |
-| `home_seek_rpm` | Double[3] | rpm | Shaft rpm |
-| `home_latch_rpm` | Double[3] | rpm | Shaft rpm |
+| `home_seek_rpm` | Double[3] | r/min | Shaft rpm |
+| `home_latch_rpm` | Double[3] | r/min | Shaft rpm |
 | `home_timeout_s` | Double[3] |  | Seconds |
 | `links_mm` | Double[2] | mm | Arm lengths |
 | `screw_lead_mm` | Double |  | Millimetres per screw revolution |
-| `base_yaw_deg` | Double | deg | Degrees |
-| `tool_yaw_deg` | Double | deg | Degrees |
-| `work_yaw_deg` | Double | deg | Degrees |
+| `base_yaw_deg` | Double | ° | Degrees |
+| `tool_yaw_deg` | Double | ° | Degrees |
+| `work_yaw_deg` | Double | ° | Degrees |
 | `approximation_mm` | Double | mm | Numerical approximation budget; excludes quantization and mechanics |
 
 ## `Types/FrontendQueues`
@@ -1718,9 +1718,9 @@ Read: UInt32[10].
 | `state` | UInt32 |  | Network manager state |
 | `address` | UInt32 |  | IPv4 in host integer form, most significant octet first |
 | `error` | Int32 |  | Driver result |
-| `capacity` | UInt64 | B | Dedicated network allocator bytes |
-| `used` | UInt64 | B | Dedicated network allocator bytes |
-| `peak` | UInt64 | B | Dedicated network allocator bytes |
+| `capacity` | UInt64 | byte | Dedicated network allocator bytes |
+| `used` | UInt64 | byte | Dedicated network allocator bytes |
+| `peak` | UInt64 | byte | Dedicated network allocator bytes |
 | `failures` | UInt64 |  |  |
 | `packets` | UInt64 |  |  |
 | `available_packets` | UInt64 |  |  |
@@ -1803,3 +1803,101 @@ Read: UInt32[10].
 |---|---|---|---|
 | `name` | String (≤31 bytes) |  |  |
 | `values` | UInt64[4] |  |  |
+
+## Engineering units
+
+Generated for every `pnm::units::Units` value. UNECE IDs use `http://www.opcfoundation.org/UA/units/un/cefact`; project IDs use `urn:protomate:units`. IDs do not depend on C++ enum order.
+
+The default `unitless` annotation omits the property; its explicit conversion is still available as UNECE `one`.
+
+| pneumo unit | Namespace | ID | Symbol | Description |
+|---|---|---:|---|---|
+| `unitless` | UNECE | 4404786 | 1 | one |
+| `fraction` | UNECE | 4404786 | 1 | one |
+| `percent` | UNECE | 20529 | % or pct | percent |
+| `nm` | UNECE | 4404277 | nm | nanometre |
+| `um` | UNECE | 13384 | µm | micrometre (micron) |
+| `mm` | UNECE | 5066068 | mm | millimetre |
+| `cm` | UNECE | 4410708 | cm | centimetre |
+| `dm` | UNECE | 4476244 | dm | decimetre |
+| `m` | UNECE | 5067858 | m | metre |
+| `km` | UNECE | 4934996 | km | kilometre |
+| `mm2` | UNECE | 5066059 | mm² | square millimetre |
+| `cm2` | UNECE | 4410699 | cm² | square centimetre |
+| `dm2` | UNECE | 4476235 | dm² | square decimetre |
+| `m2` | UNECE | 5067851 | m² | square metre |
+| `km2` | UNECE | 4934987 | km² | square kilometre |
+| `ns` | UNECE | 4404279 | ns | nanosecond |
+| `us` | UNECE | 4340024 | µs | microsecond |
+| `ms` | UNECE | 4403766 | ms | millisecond |
+| `s` | UNECE | 5457219 | s | second [unit of time] |
+| `min` | UNECE | 5065038 | min | minute [unit of time] |
+| `h` | UNECE | 4740434 | h | hour |
+| `bytes` | UNECE | 16708 | byte | byte |
+| `KB` | UNECE | 4535860 | Kibyte | kibibyte |
+| `MB` | UNECE | 4535859 | Mibyte | mebibyte |
+| `GB` | UNECE | 4535858 | Gibyte | gibibyte |
+| `mg` | UNECE | 5064525 | mg | milligram |
+| `g` | UNECE | 4674125 | g | gram |
+| `kg` | UNECE | 4933453 | kg | kilogram |
+| `t` | UNECE | 5525061 | t | tonne (metric ton) |
+| `C` | UNECE | 4408652 | °C | degree Celsius |
+| `K` | UNECE | 4932940 | K | kelvin |
+| `F` | UNECE | 4604232 | °F | degree Fahrenheit |
+| `uA` | UNECE | 4339764 | µA | microampere |
+| `mA` | UNECE | 13387 | mA | milliampere |
+| `A` | UNECE | 4279632 | A | ampere |
+| `kA` | UNECE | 4338226 | kA | kiloampere |
+| `mV` | UNECE | 12890 | mV | millivolt |
+| `V` | UNECE | 5655636 | V | volt |
+| `kV` | UNECE | 4937300 | kV | kilovolt |
+| `MV` | UNECE | 4339512 | MV | megavolt |
+| `mN` | UNECE | 4403760 | mN | millinewton |
+| `N` | UNECE | 5129559 | N | newton |
+| `kN` | UNECE | 4338743 | kN | kilonewton |
+| `MN` | UNECE | 4339507 | MN | meganewton |
+| `mJ` | UNECE | 4403509 | mJ | millijoule |
+| `J` | UNECE | 4869973 | J | joule |
+| `kJ` | UNECE | 4934223 | kJ | kilojoule |
+| `MJ` | UNECE | 13122 | MJ | megajoule |
+| `Wh` | UNECE | 5720146 | W·h | watt hour |
+| `kWh` | UNECE | 4937544 | kW·h | kilowatt hour |
+| `mW` | UNECE | 4404017 | mW | milliwatt |
+| `W` | UNECE | 5723220 | W | watt |
+| `kW` | UNECE | 4937556 | kW | kilowatt |
+| `MW` | UNECE | 5062999 | MW | megawatt |
+| `Pa` | UNECE | 5259596 | Pa | pascal |
+| `hPa` | UNECE | 4274487 | hPa | hectopascal |
+| `mbar` | UNECE | 5063250 | mbar | millibar |
+| `kPa` | UNECE | 4935745 | kPa | kilopascal |
+| `bar` | UNECE | 4342098 | bar | bar [unit of pressure] |
+| `atm` | UNECE | 4281421 | atm | standard atmosphere |
+| `MPa` | UNECE | 5066817 | MPa | megapascal |
+| `kbar` | UNECE | 4932161 | kbar | kilobar |
+| `mHz` | UNECE | 5067866 | mHz | millihertz |
+| `Hz` | UNECE | 4740186 | Hz | hertz |
+| `kHz` | UNECE | 4933722 | kHz | kilohertz |
+| `MHz` | UNECE | 5064794 | MHz | megahertz |
+| `GHz` | UNECE | 4274230 | GHz | gigahertz |
+| `bytes_s` | UNECE | 5257523 | byte/s | byte per second |
+| `mm_s` | UNECE | 4403510 | mm/s | millimetre per second |
+| `m_s` | UNECE | 5067859 | m/s | metre per second |
+| `km_h` | UNECE | 4934984 | km/h | kilometre per hour |
+| `mm_s2` | UNECE | 5059633 | mm/s² | millimetre per second squared |
+| `m_s2` | UNECE | 5067595 | m/s² | metre per second squared |
+| `rad` | UNECE | 4405297 | rad | radian |
+| `deg` | UNECE | 17476 | ° | degree [unit of angle] |
+| `rev` | UNECE | 5059636 | rev | revolution |
+| `rad_s` | UNECE | 12865 | rad/s | radian per second |
+| `rpm` | UNECE | 5394509 | r/min | revolutions per minute |
+| `deg_s` | UNECE | 4536630 | °/s | degree per second |
+| `rad_s2` | UNECE | 12866 | rad/s² | radian per second squared |
+| `KB_s` | Project | 1001 | KiB/s | kibibyte per second |
+| `MB_s` | Project | 1002 | MiB/s | mebibyte per second |
+| `GB_s` | Project | 1003 | GiB/s | gibibyte per second |
+| `km_h2` | Project | 1004 | km/h² | kilometre per hour squared |
+| `mm_s3` | Project | 1005 | mm/s³ | millimetre per second cubed |
+| `m_s3` | Project | 1006 | m/s³ | metre per second cubed |
+| `deg_s2` | Project | 1007 | °/s² | degree per second squared |
+| `rad_s3` | Project | 1008 | rad/s³ | radian per second cubed |
+| `deg_s3` | Project | 1009 | °/s³ | degree per second cubed |

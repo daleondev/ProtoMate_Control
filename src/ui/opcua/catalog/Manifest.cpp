@@ -1,5 +1,6 @@
 #include "Model.hpp"
 #include "Methods.hpp"
+#include "EngineeringUnits.hpp"
 #include <iostream>
 #include <iomanip>
 #include <set>
@@ -65,7 +66,18 @@ namespace {
 int main() {
     static_assert(c::valid_schema<c::Model>());
     c::Model model{}; Manifest visitor;
-    std::cout << "{\"namespace\":\"urn:protomate:control\",\"version\":\"1.0.0\",\"nodes\":[";
+    std::cout << "{\"namespace\":\"urn:protomate:control\",\"version\":\"1.1.0\",\"nodes\":[";
     c::visit(model, "ProtoMate", visitor);
+    std::cout << "\n],\"engineering_units\":[";
+    bool first{true};
+    for (const auto& unit : c::ENGINEERING_UNITS) {
+        if (!first) std::cout << ',';
+        first = false;
+        std::cout << "\n{\"unit\":" << std::quoted(std::string(pnm::meta::enumeration::enumerator_name(unit.unit)))
+                  << ",\"namespace\":" << std::quoted(std::string(unit.namespace_uri))
+                  << ",\"id\":" << unit.id
+                  << ",\"symbol\":" << std::quoted(std::string(unit.symbol))
+                  << ",\"description\":" << std::quoted(std::string(unit.description)) << '}';
+    }
     std::cout << "\n]}\n";
 }

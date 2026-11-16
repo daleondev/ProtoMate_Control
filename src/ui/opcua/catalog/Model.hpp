@@ -25,20 +25,20 @@ namespace ui::opcua::catalog
         static Receipt stop(Call& call, std::uint64_t generation, std::uint64_t request) {return call.submit(generation, request, {.kind=services::Kind::Stop});}
         [[= Method{"Abort", "Immediate cessation; invalidate references as defined by the existing API"}]]
         static Receipt abort(Call& call, std::uint64_t generation, std::uint64_t request) {return call.submit(generation, request, {.kind=services::Kind::Abort});}
-        [[= Variable{ "Simulation", "True for the native simulated plant", Unit::None, Quality::Local }]] bool simulation{};
-        [[= Variable{ "UIState", "UI controller state", Unit::None, Quality::Local }]] app::State ui_state{};
+        [[= Variable{ "Simulation", "True for the native simulated plant", Units::unitless, Quality::Local }]] bool simulation{};
+        [[= Variable{ "UIState", "UI controller state", Units::unitless, Quality::Local }]] app::State ui_state{};
         [[= Variable{ "IOState", "Last reported IO controller state" }]] app::State io_state{};
         [[= Variable{ "CombinedState", "Combined application state" }]] app::State combined_state{};
-        [[= Variable{ "Connected", "ICC connection available", Unit::None, Quality::Local }]] bool connected{};
+        [[= Variable{ "Connected", "ICC connection available", Units::unitless, Quality::Local }]] bool connected{};
         [[= Variable{ "Initialized", "Initialization never enables motors" }]] bool initialized{};
         [[= Variable{ "Enabled", "Commanded shared motor enable, not proof of energization" }]] bool enabled{};
-        [[= Variable{ "Readiness", "Actionable application readiness condition", Unit::None, Quality::Local }]] services::Text<160> readiness{};
+        [[= Variable{ "Readiness", "Actionable application readiness condition", Units::unitless, Quality::Local }]] services::Text<160> readiness{};
         [[= Variable{ "Boot", "IO boot identity" }]] std::uint64_t boot{};
         [[= Variable{ "Configuration", "Mechanical configuration identity" }]] std::uint64_t configuration{};
         [[= Variable{ "SnapshotRevision", "Coherent telemetry revision" }]] std::uint64_t revision{};
-        [[= Variable{ "Age", "Age of last telemetry receipt", Unit::Milliseconds, Quality::Local }]] std::uint64_t age{};
-        [[= Variable{ "RemotePermission", "Local GUI/CLI permission; OFF after boot", Unit::None, Quality::Local }]] bool remote_permission{};
-        [[= Variable{ "UTCValid", "Whether source timestamps have trustworthy UTC", Unit::None, Quality::Local }]] bool utc_valid{};
+        [[= Variable{ "Age", "Age of last telemetry receipt", Units::ms, Quality::Local }]] std::uint64_t age{};
+        [[= Variable{ "RemotePermission", "Local GUI/CLI permission; OFF after boot", Units::unitless, Quality::Local }]] bool remote_permission{};
+        [[= Variable{ "UTCValid", "Whether source timestamps have trustworthy UTC", Units::unitless, Quality::Local }]] bool utc_valid{};
     };
     template<unsigned Index>
     struct Axis
@@ -53,8 +53,8 @@ namespace ui::opcua::catalog
         static Receipt home(Call& c, std::uint64_t generation, std::uint64_t request) {return c.submit(generation, request, {.kind=services::Kind::AxisHome, .axis=Index});}
         [[= Method{"Stop", "Controlled stop of axis or owning coordinated group"}]]
         static Receipt stop(Call& c, std::uint64_t generation, std::uint64_t request) {return c.submit(generation, request, {.kind=services::Kind::AxisStop, .axis=Index});}
-        static constexpr Unit POSITION_UNIT{ Index == 2 ? Unit::Millimetres : Unit::Degrees };
-        static constexpr Unit VELOCITY_UNIT{ Index == 2 ? Unit::MillimetresPerSecond : Unit::DegreesPerSecond };
+        static constexpr Units POSITION_UNIT{ Index == 2 ? Units::mm : Units::deg };
+        static constexpr Units VELOCITY_UNIT{ Index == 2 ? Units::mm_s : Units::deg_s };
         static constexpr Quality FEEDBACK_QUALITY{ Index == 0 ? Quality::Axis1Feedback : Index == 1 ? Quality::Axis2Feedback : Quality::Axis3Feedback };
         [[= Variable{ "CommandedPosition", "Commanded joint position", POSITION_UNIT, Quality::Configured }]] double commanded{};
         [[= Variable{ "FeedbackPosition", "Estimated feedback; see provenance and validity", POSITION_UNIT, FEEDBACK_QUALITY }]] double feedback{};
@@ -91,9 +91,9 @@ namespace ui::opcua::catalog
         [[= Method{"MovePointAbsolute", "Existing application PointAbsolute operation; no automatic preemption"}]]
         static Receipt MovePointAbsolute(Call& c, std::uint64_t generation, std::uint64_t request, RobotMove motion) {return c.submit(generation, request, motion.command(services::Kind::PointAbsolute));}
 
-        [[= Variable{ "Joints", "Estimated feedback joints: degrees, degrees, millimetres", Unit::None, Quality::RobotFeedback }]] std::array<double, 3> joints{};
-        [[= Variable{ "EstimatedTCP", "Mixed encoder/driver-phase estimate; not fully measured TCP", Unit::Millimetres, Quality::RobotFeedback }]] std::array<double, 3> tcp{};
-        [[= Variable{ "DerivedYaw", "Derived yaw, not an independent axis", Unit::Degrees, Quality::RobotFeedback }]] double yaw{};
+        [[= Variable{ "Joints", "Estimated feedback joints: degrees, degrees, millimetres", Units::unitless, Quality::RobotFeedback }]] std::array<double, 3> joints{};
+        [[= Variable{ "EstimatedTCP", "Mixed encoder/driver-phase estimate; not fully measured TCP", Units::mm, Quality::RobotFeedback }]] std::array<double, 3> tcp{};
+        [[= Variable{ "DerivedYaw", "Derived yaw, not an independent axis", Units::deg, Quality::RobotFeedback }]] double yaw{};
         [[= Variable{ "FeedbackValid", "Configuration, reference and feedback are valid" }]] bool valid{};
         [[= Variable{ "Configured", "Geometry/workspace configuration is present" }]] bool configured{};
     };
@@ -114,9 +114,9 @@ namespace ui::opcua::catalog
         [[= Method{"Abort", "Immediate raw motor abort and existing reference invalidation"}]]
         static Receipt abort(Call& c, std::uint64_t generation, std::uint64_t request) {return c.submit(generation, request, {.kind=services::Kind::MotorAbort, .axis=Index});}
         static constexpr auto FEEDBACK_QUALITY{Index == 0 ? Quality::Motor1Feedback : Index == 1 ? Quality::Motor2Feedback : Quality::Motor3Feedback};
-        [[= Variable{ "CommandedPosition", "Shaft degrees", Unit::Degrees }]] double commanded{};
-        [[= Variable{ "FeedbackPosition", "Shaft feedback degrees; validity published separately", Unit::Degrees, FEEDBACK_QUALITY }]] double feedback{};
-        [[= Variable{ "Velocity", "Shaft speed", Unit::Rpm }]] double velocity{};
+        [[= Variable{ "CommandedPosition", "Shaft degrees", Units::deg }]] double commanded{};
+        [[= Variable{ "FeedbackPosition", "Shaft feedback degrees; validity published separately", Units::deg, FEEDBACK_QUALITY }]] double feedback{};
+        [[= Variable{ "Velocity", "Shaft speed", Units::rpm }]] double velocity{};
         [[= Variable{ "Driver", "Configured driver type" }]] services::Text<32> driver{};
         [[= Variable{ "Ready", "Reported driver readiness" }]] bool ready{};
         [[= Variable{ "Fault", "Active or latched driver fault" }]] bool fault{};
@@ -135,12 +135,12 @@ namespace ui::opcua::catalog
     };
     struct Capabilities
     {
-        [[= Variable{ "ModelVersion", "Version of the frozen node-ID manifest", Unit::None, Quality::Local }]] services::Text<32> model_version{ '1', '.', '0', '.', '0' };
-        [[= Variable{ "Programs", "Program execution is unavailable", Unit::None, Quality::Local }]] bool programs{};
-        [[= Variable{ "Presets", "Saved-position management is unavailable", Unit::None, Quality::Local }]] bool presets{};
-        [[= Variable{ "MinimumSamplingInterval", "Minimum supported sampling interval", Unit::Milliseconds, Quality::Local }]] std::uint32_t minimum_sampling{ 50 };
-        [[= Variable{ "MaximumSessions", "Active session capacity", Unit::None, Quality::Local }]] std::uint32_t sessions{ 2 };
-        [[= Variable{ "ResourceLimits", "Channels, subscriptions, items, pending commands, job history, page rows, chunk bytes, message bytes, heartbeat ms, expiry ms", Unit::None, Quality::Local }]]
+        [[= Variable{ "ModelVersion", "Version of the frozen node-ID manifest", Units::unitless, Quality::Local }]] services::Text<32> model_version{ '1', '.', '1', '.', '0' };
+        [[= Variable{ "Programs", "Program execution is unavailable", Units::unitless, Quality::Local }]] bool programs{};
+        [[= Variable{ "Presets", "Saved-position management is unavailable", Units::unitless, Quality::Local }]] bool presets{};
+        [[= Variable{ "MinimumSamplingInterval", "Minimum supported sampling interval", Units::ms, Quality::Local }]] std::uint32_t minimum_sampling{ 50 };
+        [[= Variable{ "MaximumSessions", "Active session capacity", Units::unitless, Quality::Local }]] std::uint32_t sessions{ 2 };
+        [[= Variable{ "ResourceLimits", "Channels, subscriptions, items, pending commands, job history, page rows, chunk bytes, message bytes, heartbeat ms, expiry ms", Units::unitless, Quality::Local }]]
         std::array<std::uint32_t,10> limits{4, 4, 64, 16, 32, 8, 8192, 16384, 100, 500};
     };
     struct IO
@@ -163,10 +163,10 @@ namespace ui::opcua::catalog
         static Graphics graphics(Call& call) {return call.graphics();}
         [[= Method{"ReadPage", "Cached UI/IO memory snapshot; no implicit IO query", Access::ReadOnly}]]
         static DiagnosticPage page(Call& call, std::uint32_t offset) {return call.diagnostics(offset);}
-        [[= Variable{"OpcUaCapacity", "Reserved OPC UA arena capacity", Unit::Bytes, Quality::Local}]] std::uint64_t capacity{};
-        [[= Variable{"OpcUaUsed", "Current arena allocation including allocator overhead", Unit::Bytes, Quality::Local}]] std::uint64_t used{};
-        [[= Variable{"OpcUaPeak", "Peak arena allocation", Unit::Bytes, Quality::Local}]] std::uint64_t peak{};
-        [[= Variable{"OpcUaAllocationFailures", "Failed arena allocation requests", Unit::None, Quality::Local}]] std::uint64_t failures{};
+        [[= Variable{"OpcUaCapacity", "Reserved OPC UA arena capacity", Units::bytes, Quality::Local}]] std::uint64_t capacity{};
+        [[= Variable{"OpcUaUsed", "Current arena allocation including allocator overhead", Units::bytes, Quality::Local}]] std::uint64_t used{};
+        [[= Variable{"OpcUaPeak", "Peak arena allocation", Units::bytes, Quality::Local}]] std::uint64_t peak{};
+        [[= Variable{"OpcUaAllocationFailures", "Failed arena allocation requests", Units::unitless, Quality::Local}]] std::uint64_t failures{};
     };
     struct Jobs
     {
@@ -198,7 +198,7 @@ namespace ui::opcua::catalog
         [[= Method{"SetBrightness", "Enqueue display brightness 0–100 percent; readback reports applied value"}]]
         static Receipt brightness(Call& call, std::uint64_t generation, std::uint64_t request, std::uint32_t percent)
         {return call.submit(generation, request, {.kind=services::Kind::Brightness, .position={double(percent)}});}
-        [[= Variable{"Brightness", "Applied backlight percentage", Unit::None, Quality::Local}]] std::uint32_t level{};
+        [[= Variable{"Brightness", "Applied backlight percentage", Units::unitless, Quality::Local}]] std::uint32_t level{};
     };
     struct Messages
     {
@@ -207,7 +207,7 @@ namespace ui::opcua::catalog
         [[= Method{"Acknowledge", "Acknowledge history through sequence; never clears underlying hardware faults"}]]
         static Receipt acknowledge(Call& call, std::uint64_t generation, std::uint64_t request, std::uint64_t through_sequence)
         {return call.submit(generation, request, {.kind=services::Kind::AcknowledgeMessages, .job=through_sequence});}
-        [[= Variable{"Revision", "Shared message history revision", Unit::None, Quality::Local}]] std::uint64_t revision{};
+        [[= Variable{"Revision", "Shared message history revision", Units::unitless, Quality::Local}]] std::uint64_t revision{};
     };
     struct Model
     {

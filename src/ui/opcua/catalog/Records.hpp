@@ -10,9 +10,9 @@ namespace ui::opcua::catalog
         [[= Field{}]] std::uint32_t state{}, error{}, segments{};
         [[= Field{}]] std::uint64_t id{}, source{};
         [[= Field{"Seconds"}]] double duration{};
-        [[= Field{"Separate approximation and step-quantization bounds", Unit::Millimetres}]] double approximation_mm{}, quantization_mm{};
+        [[= Field{"Separate approximation and step-quantization bounds", Units::mm}]] double approximation_mm{}, quantization_mm{};
         [[= Field{"Axis 1/2 degrees, Axis 3 millimetres"}]] std::array<double,3> endpoint_joints{};
-        [[= Field{"Work-frame TCP", Unit::Millimetres}]] std::array<double,3> endpoint_tcp{};
+        [[= Field{"Work-frame TCP", Units::mm}]] std::array<double,3> endpoint_tcp{};
         [[= Field{"M1/M2/M3 pulses per second"}]] std::array<double,3> peak_velocity{};
         [[= Field{"M1/M2/M3 pulses per second squared"}]] std::array<double,3> peak_acceleration{};
         [[= Field{"M1/M2/M3 pulses per second cubed"}]] std::array<double,3> peak_jerk{};
@@ -28,7 +28,7 @@ namespace ui::opcua::catalog
         [[= Field{"Network manager state"}]] std::uint32_t state{};
         [[= Field{"IPv4 in host integer form, most significant octet first"}]] std::uint32_t address{};
         [[= Field{"Driver result"}]] std::int32_t error{};
-        [[= Field{"Dedicated network allocator bytes", Unit::Bytes}]] std::uint64_t capacity{}, used{}, peak{};
+        [[= Field{"Dedicated network allocator bytes", Units::bytes}]] std::uint64_t capacity{}, used{}, peak{};
         [[= Field{}]] std::uint64_t failures{}, packets{}, available_packets{}, empty_packet_requests{}, packet_suspensions{}, invalid_packet_releases{};
         [[= Field{}]] std::uint64_t receive_packets{}, receive_available{}, receive_empty_requests{};
     };
@@ -63,14 +63,14 @@ namespace ui::opcua::catalog
         [[= Field{"Joint units per second"}]] std::array<double,3> velocity{};
         [[= Field{"Joint units per second squared"}]] std::array<double,3> acceleration{}, deceleration{};
         [[= Field{"Joint units per second cubed"}]] std::array<double,3> jerk{};
-        [[= Field{"M1/M2/M3 electrical step angles", Unit::Degrees}]] std::array<double,3> motor_step_degrees{};
-        [[= Field{"Millimetres", Unit::Millimetres}]] std::array<double,3> base_mm{}, tool_mm{}, work_mm{}, workspace_min_mm{}, workspace_max_mm{};
-        [[= Field{"Shaft rpm", Unit::Rpm}]] std::array<double,3> home_seek_rpm{}, home_latch_rpm{};
+        [[= Field{"M1/M2/M3 electrical step angles", Units::deg}]] std::array<double,3> motor_step_degrees{};
+        [[= Field{"Millimetres", Units::mm}]] std::array<double,3> base_mm{}, tool_mm{}, work_mm{}, workspace_min_mm{}, workspace_max_mm{};
+        [[= Field{"Shaft rpm", Units::rpm}]] std::array<double,3> home_seek_rpm{}, home_latch_rpm{};
         [[= Field{"Seconds"}]] std::array<double,3> home_timeout_s{};
-        [[= Field{"Arm lengths", Unit::Millimetres}]] std::array<double,2> links_mm{};
+        [[= Field{"Arm lengths", Units::mm}]] std::array<double,2> links_mm{};
         [[= Field{"Millimetres per screw revolution"}]] double screw_lead_mm{};
-        [[= Field{"Degrees", Unit::Degrees}]] double base_yaw_deg{}, tool_yaw_deg{}, work_yaw_deg{};
-        [[= Field{"Numerical approximation budget; excludes quantization and mechanics", Unit::Millimetres}]] double approximation_mm{};
+        [[= Field{"Degrees", Units::deg}]] double base_yaw_deg{}, tool_yaw_deg{}, work_yaw_deg{};
+        [[= Field{"Numerical approximation budget; excludes quantization and mechanics", Units::mm}]] double approximation_mm{};
     };
     struct [[= Record{"MotorDefaults"}]] MotorDefaults
     {

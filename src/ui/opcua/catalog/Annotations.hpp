@@ -3,9 +3,12 @@
 #include <optional>
 #include <string_view>
 #include <pneumo/meta.hpp>
+#include <pneumo/units.hpp>
 
 namespace ui::opcua::catalog
 {
+    using pnm::units::Units;
+
     // Annotations require structural types. Own the literal bytes instead of
     // embedding std::string_view, which has private non-structural members.
     template<std::size_t N> struct Literal
@@ -24,20 +27,19 @@ namespace ui::opcua::catalog
     enum class Quality { Local, Telemetry, Configured, RobotConfigured,
         Axis1Feedback, Axis2Feedback, Axis3Feedback, RobotFeedback,
         Motor1Feedback, Motor2Feedback, Motor3Feedback };
-    enum class Unit { None, Degrees, Millimetres, Rpm, DegreesPerSecond, MillimetresPerSecond, Milliseconds, Bytes };
     enum class Access { ReadOnly, Command, Cleanup };
     struct Object { Identity id; Description description{}; };
     struct Variable
     {
         Identity id;
         Description description{};
-        Unit unit{};
+        Units unit{Units::unitless};
         Quality quality{ Quality::Telemetry };
         Access access{ Access::ReadOnly };
     };
     struct Method { Identity id; Description description; Access access{ Access::Command }; };
     struct Record { Identity id; bool input{}; };
-    struct Field { Description description{}; Unit unit{}; };
+    struct Field { Description description{}; Units unit{Units::unitless}; };
     struct Bounds { double minimum{}, maximum{}; };
 
     template<class A>
@@ -56,18 +58,5 @@ namespace ui::opcua::catalog
     consteval auto fields()
     {
         return std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()));
-    }
-    constexpr std::string_view unit_name(Unit unit)
-    {
-        switch (unit) {
-            case Unit::Degrees: return "deg";
-            case Unit::Millimetres: return "mm";
-            case Unit::Rpm: return "rpm";
-            case Unit::DegreesPerSecond: return "deg/s";
-            case Unit::MillimetresPerSecond: return "mm/s";
-            case Unit::Milliseconds: return "ms";
-            case Unit::Bytes: return "B";
-            default: return "";
-        }
     }
 }

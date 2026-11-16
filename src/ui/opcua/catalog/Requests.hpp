@@ -5,8 +5,8 @@ namespace ui::opcua::catalog
     template<unsigned Axis>
     struct [[= Record{Axis == 2 ? Identity{"LinearMove"} : Identity{"RotaryMove"}, true}]] AxisMove
     {
-        static constexpr Unit POSITION{Axis == 2 ? Unit::Millimetres : Unit::Degrees};
-        static constexpr Unit SPEED{Axis == 2 ? Unit::MillimetresPerSecond : Unit::DegreesPerSecond};
+        static constexpr Units POSITION{Axis == 2 ? Units::mm : Units::deg};
+        static constexpr Units SPEED{Axis == 2 ? Units::mm_s : Units::deg_s};
         [[= Field{"Target or displacement", POSITION}, = Bounds{-1e6,1e6}]] double position{};
         [[= Field{"Zero selects configured default", SPEED}, = Bounds{0,1e6}]] double speed{};
         [[= Field{"Joint units / s^2; zero selects configured default"}, = Bounds{0,1e12}]] double acceleration{}, deceleration{};
@@ -20,7 +20,7 @@ namespace ui::opcua::catalog
     template<unsigned Axis>
     struct [[= Record{Axis == 2 ? Identity{"LinearJog"} : Identity{"RotaryJog"}, true}]] AxisJog
     {
-        [[= Field{"Signed joint velocity", Axis == 2 ? Unit::MillimetresPerSecond : Unit::DegreesPerSecond}, = Bounds{-1e6,1e6}]] double speed{};
+        [[= Field{"Signed joint velocity", Axis == 2 ? Units::mm_s : Units::deg_s}, = Bounds{-1e6,1e6}]] double speed{};
         [[= Field{"Seconds before deceleration is requested"}, = Bounds{0,3600}]] double duration{1};
         [[= Field{"Requires explicit held-job heartbeat supervision"}]] bool held{};
         [[= Field{"Joint units / s^2; zero selects default"}, = Bounds{0,1e12}]] double acceleration{}, deceleration{};
@@ -54,12 +54,12 @@ namespace ui::opcua::catalog
     };
     struct [[= Record{"MotorMove", true}]] MotorMove
     {
-        [[= Field{"Shaft target or displacement", Unit::Degrees}, = Bounds{-1e9,1e9}]] double position{};
-        [[= Field{"Shaft velocity", Unit::Rpm}, = Bounds{-1e6,1e6}]] double speed{};
+        [[= Field{"Shaft target or displacement", Units::deg}, = Bounds{-1e9,1e9}]] double position{};
+        [[= Field{"Shaft velocity", Units::rpm}, = Bounds{-1e6,1e6}]] double speed{};
         [[= Field{"Shaft rpm/s; zero selects default"}, = Bounds{0,1e12}]] double acceleration{}, deceleration{};
         [[= Field{"Shaft rpm/s^2; zero selects default"}, = Bounds{0,1e15}]] double jerk{};
         [[= Field{"Seconds; zero selects default"}, = Bounds{0,3600}]] double timeout{};
-        [[= Field{"Slow latch speed for homing", Unit::Rpm}, = Bounds{0,1e6}]] double latch{.5};
+        [[= Field{"Slow latch speed for homing", Units::rpm}, = Bounds{0,1e6}]] double latch{.5};
         [[= Field{"Existing MotorBuffer enum, 0 through 5"}, = Bounds{0,5}]] std::uint32_t buffer{};
         [[= Field{"Explicitly confirm replacement; cannot replace another source's queue"}]] bool confirm_replacement{};
         services::Command command(services::Kind kind, unsigned motor) const {

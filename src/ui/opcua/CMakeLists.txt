@@ -11,7 +11,7 @@ endif()
 
 if(NOT PROTOMATE_OPCUA_SAMPLE)
     add_library(proto_ui_opcua_runtime STATIC Server.cpp Server.hpp Network.cpp Network.hpp util/Storage.cpp util/Storage.hpp util/WifiProfile.cpp util/WifiProfile.hpp
-        catalog/Model.cpp catalog/Model.hpp catalog/Runtime.cpp catalog/Runtime.hpp catalog/Annotations.hpp catalog/Schema.hpp
+        catalog/Model.cpp catalog/Model.hpp catalog/Runtime.cpp catalog/Runtime.hpp catalog/Annotations.hpp catalog/EngineeringUnits.hpp catalog/Schema.hpp
         catalog/Call.cpp catalog/Call.hpp catalog/Methods.cpp catalog/Methods.hpp catalog/Records.hpp catalog/Wire.hpp)
     target_include_directories(proto_ui_opcua_runtime PUBLIC ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/platform)
     target_include_directories(proto_ui_opcua_runtime PRIVATE ${PROJECT_SOURCE_DIR}/external/open62541/deps)
@@ -64,7 +64,7 @@ if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT PROTOMATE_OPCUA_
     target_link_libraries(opcua-model-manifest PRIVATE open62541::open62541 pneumo::meta project_compiler_settings)
     runtime_attach(opcua-model-manifest)
     target_compile_definitions(opcua-model-manifest PRIVATE RUNTIME_APPLICATION_THREAD_STACK_SIZE=65536U)
-    add_executable(opcua_catalog_tests tests/wire_test.cpp)
+    add_executable(opcua_catalog_tests tests/wire_test.cpp tests/units_test.cpp)
     target_include_directories(opcua_catalog_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
     target_link_libraries(opcua_catalog_tests PRIVATE open62541::open62541 pneumo::meta GTest::gtest_main project_compiler_settings)
     runtime_attach(opcua_catalog_tests)

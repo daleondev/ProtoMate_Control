@@ -1,5 +1,6 @@
 #include "Runtime.hpp"
 #include "Schema.hpp"
+#include "EngineeringUnits.hpp"
 #include "Methods.hpp"
 #include <open62541/types_generated.h>
 #include <type_traits>
@@ -131,12 +132,8 @@ namespace ui::opcua::catalog
             UA_NODEID_NUMERIC(0, UA_NS0ID_HASCOMPONENT), name(m_namespace, title), UA_NODEID_NUMERIC(0, UA_NS0ID_BASEDATAVARIABLETYPE),
             attributes, source, &stored, nullptr);
         if (m_error) pnm::log::error("OPC UA node {}: {}", id, UA_StatusCode_name(m_error));
-        if (!m_error && annotation.unit != Unit::None) {
-            // A project unit namespace avoids pretending custom compound units
-            // are official UNECE codes. Clients get standard EUInformation.
-            UA_EUInformation eu{};
-            eu.namespaceUri = view("urn:protomate:units"); eu.unitId = static_cast<UA_Int32>(annotation.unit);
-            eu.displayName = label(unit_name(annotation.unit)); eu.description = eu.displayName;
+        if (!m_error && annotation.unit != pnm::units::Units::unitless) {
+            auto eu{engineering_unit(annotation.unit)};
             auto property{ UA_VariableAttributes_default };
             property.displayName = label("EngineeringUnits"); property.dataType = UA_TYPES[UA_TYPES_EUINFORMATION].typeId;
             property.accessLevel = UA_ACCESSLEVELMASK_READ; property.valueRank = UA_VALUERANK_SCALAR;

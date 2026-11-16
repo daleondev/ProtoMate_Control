@@ -47,6 +47,19 @@ def generate(source, destination):
                 if 'minimum' in f: bounds += f' [{f["minimum"]}, {f["maximum"]}]'
                 lines += [f'| `{f["name"]}` | {describe(f["value"])} | {bounds} | {f["description"]} |']
             lines += ['']
+    lines += ['## Engineering units', '',
+              'Generated for every `pnm::units::Units` value. UNECE IDs use '
+              '`http://www.opcfoundation.org/UA/units/un/cefact`; project IDs use '
+              '`urn:protomate:units`. IDs do not depend on C++ enum order.', '',
+              'The default `unitless` annotation omits the property; its explicit '
+              'conversion is still available as UNECE `one`.', '',
+              '| pneumo unit | Namespace | ID | Symbol | Description |',
+              '|---|---|---:|---|---|']
+    for unit in schema['engineering_units']:
+        namespace = 'UNECE' if unit['namespace'].endswith('/un/cefact') else 'Project'
+        lines += [f'| `{unit["unit"]}` | {namespace} | {unit["id"]} | '
+                  f'{unit["symbol"]} | {unit["description"]} |']
+    lines += ['']
     destination.write_text('\n'.join(lines))
 
 if __name__ == '__main__':
