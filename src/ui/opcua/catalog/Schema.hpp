@@ -22,6 +22,42 @@ namespace ui::opcua::catalog
     template<class T>
     inline constexpr bool numeric =
       (std::is_arithmetic_v<T> && !std::same_as<T, bool> && !std::same_as<T, char>) || IsMeasure<T>::value;
+
+    template<class T>
+    consteval bool has_refinement();
+
+    // StructureField already supplies names, descriptions, types, dimensions
+    // and string bounds. Only emit extra nodes for semantics it cannot carry.
+    // Method Arguments lack length bounds, so those still need a description.
+    template<class T>
+    constexpr bool needs_metadata(Field field, std::optional<Bounds> bounds = {}, bool structureField = false)
+    {
+        if (field.role == Role::Quantity || bounds)
+            return true;
+        if constexpr (Array<T>::value) {
+            using E = typename Array<T>::Element;
+            if constexpr (std::same_as<E, char>)
+                return !structureField;
+            else
+                return (!structureField && Array<T>::bounded) || has_refinement<E>();
+        }
+        else
+            return has_refinement<T>();
+    }
+
+    template<class T>
+    consteval bool has_refinement()
+    {
+        if constexpr (annotation<Record>(^^T)) {
+            template for (constexpr auto member : fields<T>())
+            {
+                using Value = typename[:std::meta::type_of(member):];
+                if (needs_metadata<Value>(*annotation<Field>(member), annotation<Bounds>(member), true))
+                    return true;
+            }
+        }
+        return false;
+    }
     template<class T>
     consteval Field variable_field(Variable a)
     {

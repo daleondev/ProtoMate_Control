@@ -4,7 +4,7 @@
     <Uri>urn:protomate:control:v2</Uri>
   </NamespaceUris>
   <Models>
-    <Model ModelUri="urn:protomate:control:v2" Version="2.0.0">
+    <Model ModelUri="urn:protomate:control:v2" Version="2.1.0">
       <RequiredModel ModelUri="http://opcfoundation.org/UA/" Version="1.05.06" />
     </Model>
   </Models>
@@ -71,63 +71,6 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/Receipt/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
-    <References>
-      <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/Receipt</Reference>
-      <Reference ReferenceType="i=40">i=19820</Reference>
-    </References>
-  </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/Receipt/Refinement/operation" BrowseName="1:operation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>operation</DisplayName>
-    <Description>Operation</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Receipt/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Receipt/Refinement/job" BrowseName="1:job" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>job</DisplayName>
-    <Description>Job</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Receipt/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Receipt/Refinement/submitted" BrowseName="1:submitted" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>submitted</DisplayName>
-    <Description>Submitted</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Receipt/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Receipt/Refinement/phase" BrowseName="1:phase" DataType="ns=1;s=Types/Enums/ui::services::Outcome::Phase" ValueRank="-1" AccessLevel="0">
-    <DisplayName>phase</DisplayName>
-    <Description>Phase</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Receipt/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Receipt/Refinement/reason" BrowseName="1:reason" DataType="i=12" ValueRank="-1" AccessLevel="0">
-    <DisplayName>reason</DisplayName>
-    <Description>Reason</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Receipt/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Receipt/Refinement/reason/MaxStringLength" BrowseName="0:MaxStringLength" DataType="i=7" ValueRank="-1" AccessLevel="1">
-    <DisplayName>MaxStringLength</DisplayName>
-    <References>
-      <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/Receipt/Refinement/reason</Reference>
-      <Reference ReferenceType="i=40">i=68</Reference>
-    </References>
-    <Value>
-      <uax:UInt32>159</uax:UInt32>
-    </Value>
-  </UAVariable>
   <UADataType NodeId="ns=1;s=Types/RotaryMove" BrowseName="1:RotaryMove">
     <DisplayName>RotaryMove</DisplayName>
     <References>
@@ -161,8 +104,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/RotaryMove/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/RotaryMove/Refinement" BrowseName="1:Types/RotaryMove/Refinement">
+    <DisplayName>Types/RotaryMove/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/RotaryMove</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -540,8 +483,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/RotaryJog/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/RotaryJog/Refinement" BrowseName="1:Types/RotaryJog/Refinement">
+    <DisplayName>Types/RotaryJog/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/RotaryJog</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -658,14 +601,6 @@
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/RotaryJog/Refinement/held" BrowseName="1:held" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>held</DisplayName>
-    <Description>Requires explicit held-job heartbeat supervision</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/RotaryJog/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
   </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/RotaryJog/Refinement/acceleration" BrowseName="1:acceleration" DataType="i=11" ValueRank="-1" AccessLevel="0">
     <DisplayName>acceleration</DisplayName>
@@ -924,8 +859,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/LinearMove/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/LinearMove/Refinement" BrowseName="1:Types/LinearMove/Refinement">
+    <DisplayName>Types/LinearMove/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/LinearMove</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -1303,8 +1238,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/LinearJog/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/LinearJog/Refinement" BrowseName="1:Types/LinearJog/Refinement">
+    <DisplayName>Types/LinearJog/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/LinearJog</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -1421,14 +1356,6 @@
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/LinearJog/Refinement/held" BrowseName="1:held" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>held</DisplayName>
-    <Description>Requires explicit held-job heartbeat supervision</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/LinearJog/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
   </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/LinearJog/Refinement/acceleration" BrowseName="1:acceleration" DataType="i=11" ValueRank="-1" AccessLevel="0">
     <DisplayName>acceleration</DisplayName>
@@ -1678,8 +1605,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/JointPosition/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/JointPosition/Refinement" BrowseName="1:Types/JointPosition/Refinement">
+    <DisplayName>Types/JointPosition/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JointPosition</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -1892,8 +1819,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/CartesianJog/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/CartesianJog/Refinement" BrowseName="1:Types/CartesianJog/Refinement">
+    <DisplayName>Types/CartesianJog/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/CartesianJog</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -2066,14 +1993,6 @@
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/CartesianJog/Refinement/held" BrowseName="1:held" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>held</DisplayName>
-    <Description>Requires held-job heartbeat supervision</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/CartesianJog/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
   </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/CartesianJog/Refinement/acceleration" BrowseName="1:acceleration" DataType="i=11" ValueRank="-1" AccessLevel="0">
     <DisplayName>acceleration</DisplayName>
@@ -2332,8 +2251,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/JointMove/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/JointMove/Refinement" BrowseName="1:Types/JointMove/Refinement">
+    <DisplayName>Types/JointMove/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JointMove</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -2652,8 +2571,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/CartesianPosition/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/CartesianPosition/Refinement" BrowseName="1:Types/CartesianPosition/Refinement">
+    <DisplayName>Types/CartesianPosition/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/CartesianPosition</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -2860,8 +2779,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/CartesianMove/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/CartesianMove/Refinement" BrowseName="1:Types/CartesianMove/Refinement">
+    <DisplayName>Types/CartesianMove/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/CartesianMove</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -3183,21 +3102,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/MotorDefaults/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/MotorDefaults/Refinement" BrowseName="1:Types/MotorDefaults/Refinement">
+    <DisplayName>Types/MotorDefaults/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MotorDefaults</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/MotorDefaults/Refinement/available" BrowseName="1:available" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>available</DisplayName>
-    <Description>Available</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MotorDefaults/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/MotorDefaults/Refinement/acceleration" BrowseName="1:acceleration" DataType="i=11" ValueRank="-1" AccessLevel="0">
     <DisplayName>acceleration</DisplayName>
     <Description>Shaft acceleration</Description>
@@ -3359,8 +3270,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/MotorMove/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/MotorMove/Refinement" BrowseName="1:Types/MotorMove/Refinement">
+    <DisplayName>Types/MotorMove/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MotorMove</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -3702,22 +3613,6 @@
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MotorMove/Refinement/buffer" BrowseName="1:buffer" DataType="ns=1;s=Types/Enums/motion::MotorBuffer" ValueRank="-1" AccessLevel="0">
-    <DisplayName>buffer</DisplayName>
-    <Description>Raw queue buffering mode</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MotorMove/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MotorMove/Refinement/confirm_replacement" BrowseName="1:confirm_replacement" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>confirm_replacement</DisplayName>
-    <Description>Explicitly confirm replacement; cannot replace another source's queue</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MotorMove/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UADataType NodeId="ns=1;s=Types/MotorHome" BrowseName="1:MotorHome">
     <DisplayName>MotorHome</DisplayName>
     <References>
@@ -3754,8 +3649,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/MotorHome/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/MotorHome/Refinement" BrowseName="1:Types/MotorHome/Refinement">
+    <DisplayName>Types/MotorHome/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MotorHome</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -4097,14 +3992,6 @@
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MotorHome/Refinement/confirm_replacement" BrowseName="1:confirm_replacement" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>confirm_replacement</DisplayName>
-    <Description>Confirm replacement of own active raw queue</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MotorHome/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UADataType NodeId="ns=1;s=Types/MotorSpeed" BrowseName="1:MotorSpeed">
     <DisplayName>MotorSpeed</DisplayName>
     <References>
@@ -4123,8 +4010,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/MotorSpeed/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/MotorSpeed/Refinement" BrowseName="1:Types/MotorSpeed/Refinement">
+    <DisplayName>Types/MotorSpeed/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MotorSpeed</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -4210,8 +4097,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/MotorDynamics/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/MotorDynamics/Refinement" BrowseName="1:Types/MotorDynamics/Refinement">
+    <DisplayName>Types/MotorDynamics/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MotorDynamics</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -4424,8 +4311,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/JointVelocity/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/JointVelocity/Refinement" BrowseName="1:Types/JointVelocity/Refinement">
+    <DisplayName>Types/JointVelocity/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JointVelocity</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -4578,21 +4465,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/JobTarget/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/JobTarget/Refinement" BrowseName="1:Types/JobTarget/Refinement">
+    <DisplayName>Types/JobTarget/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JobTarget</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/JobTarget/Refinement/kind" BrowseName="1:kind" DataType="ns=1;s=Types/Enums/ui::opcua::catalog::CoordinateKind" ValueRank="-1" AccessLevel="0">
-    <DisplayName>kind</DisplayName>
-    <Description>Only the selected coordinate payload is valid</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/JobTarget/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/JobTarget/Refinement/motor" BrowseName="1:motor" DataType="i=11" ValueRank="1" AccessLevel="0" ArrayDimensions="3">
     <DisplayName>motor</DisplayName>
     <Description>Raw motor shaft target</Description>
@@ -4728,14 +4607,6 @@
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/JobTarget/Refinement/held" BrowseName="1:held" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>held</DisplayName>
-    <Description>Jog requires held-input supervision</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/JobTarget/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UADataType NodeId="ns=1;s=Types/Job" BrowseName="1:Job">
     <DisplayName>Job</DisplayName>
     <References>
@@ -4790,77 +4661,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/Job/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/Job/Refinement" BrowseName="1:Types/Job/Refinement">
+    <DisplayName>Types/Job/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/Job</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/id" BrowseName="1:id" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>id</DisplayName>
-    <Description>Id</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Job/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/source" BrowseName="1:source" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>source</DisplayName>
-    <Description>Source</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Job/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/state" BrowseName="1:state" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>state</DisplayName>
-    <Description>State</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Job/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/family" BrowseName="1:family" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>family</DisplayName>
-    <Description>Family</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Job/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/axes" BrowseName="1:axes" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>axes</DisplayName>
-    <Description>Axes</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Job/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/terminal" BrowseName="1:terminal" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>terminal</DisplayName>
-    <Description>Terminal</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Job/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/preview" BrowseName="1:preview" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>preview</DisplayName>
-    <Description>Preview</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Job/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/busy_owner" BrowseName="1:busy_owner" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>busy_owner</DisplayName>
-    <Description>Busy owner</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Job/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/Job/Refinement/duration" BrowseName="1:duration" DataType="i=11" ValueRank="-1" AccessLevel="0">
     <DisplayName>duration</DisplayName>
     <Description>Execution duration</Description>
@@ -4897,14 +4704,6 @@
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/endpoint_steps" BrowseName="1:endpoint_steps" DataType="i=11" ValueRank="1" AccessLevel="0" ArrayDimensions="3">
-    <DisplayName>endpoint_steps</DisplayName>
-    <Description>Quantized M1/M2/M3 pulse positions</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Job/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/Job/Refinement/requested" BrowseName="1:requested" DataType="ns=1;s=Types/JobTarget" ValueRank="-1" AccessLevel="0">
     <DisplayName>requested</DisplayName>
     <Description>Requested target with explicit coordinate space</Description>
@@ -4913,32 +4712,6 @@
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/JobTarget/Refinement</Reference>
     </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/relative" BrowseName="1:relative" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>relative</DisplayName>
-    <Description>Relative</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Job/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/detail" BrowseName="1:detail" DataType="i=12" ValueRank="-1" AccessLevel="0">
-    <DisplayName>detail</DisplayName>
-    <Description>Detail</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Job/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Job/Refinement/detail/MaxStringLength" BrowseName="0:MaxStringLength" DataType="i=7" ValueRank="-1" AccessLevel="1">
-    <DisplayName>MaxStringLength</DisplayName>
-    <References>
-      <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/Job/Refinement/detail</Reference>
-      <Reference ReferenceType="i=40">i=68</Reference>
-    </References>
-    <Value>
-      <uax:UInt32>95</uax:UInt32>
-    </Value>
   </UAVariable>
   <UADataType NodeId="ns=1;s=Types/JobPage" BrowseName="1:JobPage">
     <DisplayName>JobPage</DisplayName>
@@ -4949,7 +4722,7 @@
       <Field Name="offset" DataType="i=7" ValueRank="-1">
         <Description>Offset</Description>
       </Field>
-      <Field Name="records" DataType="ns=1;s=Types/Job" ValueRank="1" ArrayDimensions="0">
+      <Field Name="records" DataType="ns=1;s=Types/Job" ValueRank="1" ArrayDimensions="8">
         <Description>Records</Description>
       </Field>
     </Definition>
@@ -4961,22 +4734,14 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/JobPage/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/JobPage/Refinement" BrowseName="1:Types/JobPage/Refinement">
+    <DisplayName>Types/JobPage/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JobPage</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/JobPage/Refinement/offset" BrowseName="1:offset" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>offset</DisplayName>
-    <Description>Offset</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/JobPage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/JobPage/Refinement/records" BrowseName="1:records" DataType="ns=1;s=Types/Job" ValueRank="1" AccessLevel="0" ArrayDimensions="0">
+  <UAVariable NodeId="ns=1;s=Types/JobPage/Refinement/records" BrowseName="1:records" DataType="ns=1;s=Types/Job" ValueRank="1" AccessLevel="0" ArrayDimensions="8">
     <DisplayName>records</DisplayName>
     <Description>Records</Description>
     <References>
@@ -4984,16 +4749,6 @@
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/Job/Refinement</Reference>
     </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/JobPage/Refinement/records/MaxArrayLength" BrowseName="0:MaxArrayLength" DataType="i=7" ValueRank="-1" AccessLevel="1">
-    <DisplayName>MaxArrayLength</DisplayName>
-    <References>
-      <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JobPage/Refinement/records</Reference>
-      <Reference ReferenceType="i=40">i=68</Reference>
-    </References>
-    <Value>
-      <uax:UInt32>8</uax:UInt32>
-    </Value>
   </UAVariable>
   <UADataType NodeId="ns=1;s=Types/PreviewResult" BrowseName="1:PreviewResult">
     <DisplayName>PreviewResult</DisplayName>
@@ -5052,61 +4807,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/PreviewResult/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/PreviewResult/Refinement" BrowseName="1:Types/PreviewResult/Refinement">
+    <DisplayName>Types/PreviewResult/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/PreviewResult</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/PreviewResult/Refinement/available" BrowseName="1:available" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>available</DisplayName>
-    <Description>Available</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/PreviewResult/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/PreviewResult/Refinement/state" BrowseName="1:state" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>state</DisplayName>
-    <Description>Preview lifecycle state</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/PreviewResult/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/PreviewResult/Refinement/error" BrowseName="1:error" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>error</DisplayName>
-    <Description>Planning error code</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/PreviewResult/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/PreviewResult/Refinement/segments" BrowseName="1:segments" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>segments</DisplayName>
-    <Description>Certified segment count</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/PreviewResult/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/PreviewResult/Refinement/id" BrowseName="1:id" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>id</DisplayName>
-    <Description>Id</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/PreviewResult/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/PreviewResult/Refinement/source" BrowseName="1:source" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>source</DisplayName>
-    <Description>Source</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/PreviewResult/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/PreviewResult/Refinement/duration" BrowseName="1:duration" DataType="i=11" ValueRank="-1" AccessLevel="0">
     <DisplayName>duration</DisplayName>
     <Description>Duration</Description>
@@ -5412,21 +5119,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/ApplicationMessage/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/ApplicationMessage/Refinement" BrowseName="1:Types/ApplicationMessage/Refinement">
+    <DisplayName>Types/ApplicationMessage/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/ApplicationMessage</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/ApplicationMessage/Refinement/sequence" BrowseName="1:sequence" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>sequence</DisplayName>
-    <Description>Message sequence</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ApplicationMessage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/ApplicationMessage/Refinement/time_ms" BrowseName="1:time_ms" DataType="i=9" ValueRank="-1" AccessLevel="0">
     <DisplayName>time_ms</DisplayName>
     <Description>Monotonic timestamp</Description>
@@ -5463,48 +5162,6 @@
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/ApplicationMessage/Refinement/operation" BrowseName="1:operation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>operation</DisplayName>
-    <Description>Related operation</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ApplicationMessage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/ApplicationMessage/Refinement/severity" BrowseName="1:severity" DataType="ns=1;s=Types/Enums/ui::services::Severity" ValueRank="-1" AccessLevel="0">
-    <DisplayName>severity</DisplayName>
-    <Description>Severity</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ApplicationMessage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/ApplicationMessage/Refinement/acknowledged" BrowseName="1:acknowledged" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>acknowledged</DisplayName>
-    <Description>Acknowledged</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ApplicationMessage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/ApplicationMessage/Refinement/text" BrowseName="1:text" DataType="i=12" ValueRank="-1" AccessLevel="0">
-    <DisplayName>text</DisplayName>
-    <Description>Text</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ApplicationMessage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/ApplicationMessage/Refinement/text/MaxStringLength" BrowseName="0:MaxStringLength" DataType="i=7" ValueRank="-1" AccessLevel="1">
-    <DisplayName>MaxStringLength</DisplayName>
-    <References>
-      <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/ApplicationMessage/Refinement/text</Reference>
-      <Reference ReferenceType="i=40">i=68</Reference>
-    </References>
-    <Value>
-      <uax:UInt32>159</uax:UInt32>
-    </Value>
-  </UAVariable>
   <UADataType NodeId="ns=1;s=Types/MessagePage" BrowseName="1:MessagePage">
     <DisplayName>MessagePage</DisplayName>
     <References>
@@ -5514,7 +5171,7 @@
       <Field Name="revision" DataType="i=9" ValueRank="-1">
         <Description>Revision</Description>
       </Field>
-      <Field Name="records" DataType="ns=1;s=Types/ApplicationMessage" ValueRank="1" ArrayDimensions="0">
+      <Field Name="records" DataType="ns=1;s=Types/ApplicationMessage" ValueRank="1" ArrayDimensions="8">
         <Description>Records</Description>
       </Field>
     </Definition>
@@ -5526,22 +5183,14 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/MessagePage/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/MessagePage/Refinement" BrowseName="1:Types/MessagePage/Refinement">
+    <DisplayName>Types/MessagePage/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MessagePage</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/MessagePage/Refinement/revision" BrowseName="1:revision" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>revision</DisplayName>
-    <Description>Revision</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MessagePage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MessagePage/Refinement/records" BrowseName="1:records" DataType="ns=1;s=Types/ApplicationMessage" ValueRank="1" AccessLevel="0" ArrayDimensions="0">
+  <UAVariable NodeId="ns=1;s=Types/MessagePage/Refinement/records" BrowseName="1:records" DataType="ns=1;s=Types/ApplicationMessage" ValueRank="1" AccessLevel="0" ArrayDimensions="8">
     <DisplayName>records</DisplayName>
     <Description>Records</Description>
     <References>
@@ -5549,16 +5198,6 @@
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/ApplicationMessage/Refinement</Reference>
     </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MessagePage/Refinement/records/MaxArrayLength" BrowseName="0:MaxArrayLength" DataType="i=7" ValueRank="-1" AccessLevel="1">
-    <DisplayName>MaxArrayLength</DisplayName>
-    <References>
-      <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MessagePage/Refinement/records</Reference>
-      <Reference ReferenceType="i=40">i=68</Reference>
-    </References>
-    <Value>
-      <uax:UInt32>8</uax:UInt32>
-    </Value>
   </UAVariable>
   <UADataType NodeId="ns=1;s=Types/JointAcceleration" BrowseName="1:JointAcceleration">
     <DisplayName>JointAcceleration</DisplayName>
@@ -5584,8 +5223,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/JointAcceleration/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/JointAcceleration/Refinement" BrowseName="1:Types/JointAcceleration/Refinement">
+    <DisplayName>Types/JointAcceleration/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JointAcceleration</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -5723,8 +5362,8 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/JointJerk/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/JointJerk/Refinement" BrowseName="1:Types/JointJerk/Refinement">
+    <DisplayName>Types/JointJerk/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JointJerk</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -5961,109 +5600,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement" BrowseName="1:Types/MechanicalConfiguration/Refinement">
+    <DisplayName>Types/MechanicalConfiguration/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MechanicalConfiguration</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/available" BrowseName="1:available" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>available</DisplayName>
-    <Description>Available</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/calibrated" BrowseName="1:calibrated" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>calibrated</DisplayName>
-    <Description>Calibrated</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/simulation" BrowseName="1:simulation" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>simulation</DisplayName>
-    <Description>Simulation</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/kinematics" BrowseName="1:kinematics" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>kinematics</DisplayName>
-    <Description>Kinematics</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/neutral_available" BrowseName="1:neutral_available" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>neutral_available</DisplayName>
-    <Description>Neutral available</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/identity" BrowseName="1:identity" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>identity</DisplayName>
-    <Description>Identity</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/hardware" BrowseName="1:hardware" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>hardware</DisplayName>
-    <Description>Hardware</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/motor_for_axis" BrowseName="1:motor_for_axis" DataType="i=7" ValueRank="1" AccessLevel="0" ArrayDimensions="3">
-    <DisplayName>motor_for_axis</DisplayName>
-    <Description>One-based axis/motor indices</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/home_order" BrowseName="1:home_order" DataType="i=7" ValueRank="1" AccessLevel="0" ArrayDimensions="3">
-    <DisplayName>home_order</DisplayName>
-    <Description>One-based axis/motor indices</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/opposite" BrowseName="1:opposite" DataType="i=1" ValueRank="1" AccessLevel="0" ArrayDimensions="3">
-    <DisplayName>opposite</DisplayName>
-    <Description>Axis polarity and homing configuration</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/home_configured" BrowseName="1:home_configured" DataType="i=1" ValueRank="1" AccessLevel="0" ArrayDimensions="3">
-    <DisplayName>home_configured</DisplayName>
-    <Description>Axis polarity and homing configuration</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/home_positive" BrowseName="1:home_positive" DataType="i=1" ValueRank="1" AccessLevel="0" ArrayDimensions="3">
-    <DisplayName>home_positive</DisplayName>
-    <Description>Axis polarity and homing configuration</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/reduction" BrowseName="1:reduction" DataType="i=11" ValueRank="1" AccessLevel="0" ArrayDimensions="3">
     <DisplayName>reduction</DisplayName>
     <Description>Motor revolutions per output revolution</Description>
@@ -6745,61 +6288,6 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/FrontendQueues/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
-    <References>
-      <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/FrontendQueues</Reference>
-      <Reference ReferenceType="i=40">i=19820</Reference>
-    </References>
-  </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/FrontendQueues/Refinement/pending" BrowseName="1:pending" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>pending</DisplayName>
-    <Description>Pending</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/FrontendQueues/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/FrontendQueues/Refinement/urgent" BrowseName="1:urgent" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>urgent</DisplayName>
-    <Description>Urgent</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/FrontendQueues/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/FrontendQueues/Refinement/capacity" BrowseName="1:capacity" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>capacity</DisplayName>
-    <Description>Capacity</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/FrontendQueues/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/FrontendQueues/Refinement/urgent_capacity" BrowseName="1:urgent_capacity" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>urgent_capacity</DisplayName>
-    <Description>Urgent capacity</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/FrontendQueues/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/FrontendQueues/Refinement/peak" BrowseName="1:peak" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>peak</DisplayName>
-    <Description>Peak</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/FrontendQueues/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/FrontendQueues/Refinement/rejected" BrowseName="1:rejected" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>rejected</DisplayName>
-    <Description>Rejected</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/FrontendQueues/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UADataType NodeId="ns=1;s=Types/NetworkDiagnostics" BrowseName="1:NetworkDiagnostics">
     <DisplayName>NetworkDiagnostics</DisplayName>
     <References>
@@ -6872,69 +6360,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement" BrowseName="1:Types/NetworkDiagnostics/Refinement">
+    <DisplayName>Types/NetworkDiagnostics/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/NetworkDiagnostics</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/wifi" BrowseName="1:wifi" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>wifi</DisplayName>
-    <Description>Wifi</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/connected" BrowseName="1:connected" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>connected</DisplayName>
-    <Description>Connected</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/busy" BrowseName="1:busy" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>busy</DisplayName>
-    <Description>Busy</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/saved" BrowseName="1:saved" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>saved</DisplayName>
-    <Description>Saved</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/state" BrowseName="1:state" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>state</DisplayName>
-    <Description>Network manager state</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/address" BrowseName="1:address" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>address</DisplayName>
-    <Description>IPv4, most significant octet first</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/error" BrowseName="1:error" DataType="i=6" ValueRank="-1" AccessLevel="0">
-    <DisplayName>error</DisplayName>
-    <Description>Driver result code</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/capacity" BrowseName="1:capacity" DataType="i=9" ValueRank="-1" AccessLevel="0">
     <DisplayName>capacity</DisplayName>
     <Description>Dedicated network allocator bytes</Description>
@@ -7043,78 +6475,6 @@
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/failures" BrowseName="1:failures" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>failures</DisplayName>
-    <Description>Failures</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/packets" BrowseName="1:packets" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>packets</DisplayName>
-    <Description>Packets</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/available_packets" BrowseName="1:available_packets" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>available_packets</DisplayName>
-    <Description>Available packets</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/empty_packet_requests" BrowseName="1:empty_packet_requests" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>empty_packet_requests</DisplayName>
-    <Description>Empty packet requests</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/packet_suspensions" BrowseName="1:packet_suspensions" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>packet_suspensions</DisplayName>
-    <Description>Packet suspensions</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/invalid_packet_releases" BrowseName="1:invalid_packet_releases" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>invalid_packet_releases</DisplayName>
-    <Description>Invalid packet releases</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/receive_packets" BrowseName="1:receive_packets" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>receive_packets</DisplayName>
-    <Description>Receive packets</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/receive_available" BrowseName="1:receive_available" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>receive_available</DisplayName>
-    <Description>Receive available</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/receive_empty_requests" BrowseName="1:receive_empty_requests" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>receive_empty_requests</DisplayName>
-    <Description>Receive empty requests</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UADataType NodeId="ns=1;s=Types/Graphics" BrowseName="1:Graphics">
     <DisplayName>Graphics</DisplayName>
     <References>
@@ -7163,21 +6523,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/Graphics/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/Graphics/Refinement" BrowseName="1:Types/Graphics/Refinement">
+    <DisplayName>Types/Graphics/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/Graphics</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/available" BrowseName="1:available" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>available</DisplayName>
-    <Description>Available</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Graphics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/brightness" BrowseName="1:brightness" DataType="i=7" ValueRank="-1" AccessLevel="0">
     <DisplayName>brightness</DisplayName>
     <Description>Applied brightness</Description>
@@ -7213,62 +6565,6 @@
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/frames" BrowseName="1:frames" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>frames</DisplayName>
-    <Description>Frames</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Graphics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/presented" BrowseName="1:presented" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>presented</DisplayName>
-    <Description>Presented</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Graphics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/underruns" BrowseName="1:underruns" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>underruns</DisplayName>
-    <Description>Underruns</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Graphics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/dma_errors" BrowseName="1:dma_errors" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>dma_errors</DisplayName>
-    <Description>Dma errors</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Graphics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/render_failures" BrowseName="1:render_failures" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>render_failures</DisplayName>
-    <Description>Render failures</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Graphics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/queue_overflow" BrowseName="1:queue_overflow" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>queue_overflow</DisplayName>
-    <Description>Queue overflow</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Graphics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/scene_presented" BrowseName="1:scene_presented" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>scene_presented</DisplayName>
-    <Description>Scene presented</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/Graphics/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
   </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/maximum_render_us" BrowseName="1:maximum_render_us" DataType="i=9" ValueRank="-1" AccessLevel="0">
     <DisplayName>maximum_render_us</DisplayName>
@@ -7405,53 +6701,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/HeapSnapshot/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/HeapSnapshot/Refinement" BrowseName="1:Types/HeapSnapshot/Refinement">
+    <DisplayName>Types/HeapSnapshot/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/HeapSnapshot</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/HeapSnapshot/Refinement/available" BrowseName="1:available" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>available</DisplayName>
-    <Description>Snapshot available</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/HeapSnapshot/Refinement/busy" BrowseName="1:busy" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>busy</DisplayName>
-    <Description>Query pending</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/HeapSnapshot/Refinement/io" BrowseName="1:io" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>io</DisplayName>
-    <Description>IO controller when true</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/HeapSnapshot/Refinement/shared" BrowseName="1:shared" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>shared</DisplayName>
-    <Description>Linux shared runtime</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/HeapSnapshot/Refinement/allocator" BrowseName="1:allocator" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>allocator</DisplayName>
-    <Description>Allocator identity</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/HeapSnapshot/Refinement/age" BrowseName="1:age" DataType="i=9" ValueRank="-1" AccessLevel="0">
     <DisplayName>age</DisplayName>
     <Description>Snapshot age</Description>
@@ -7704,22 +6960,6 @@
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/HeapSnapshot/Refinement/free_blocks" BrowseName="1:free_blocks" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>free_blocks</DisplayName>
-    <Description>Free block count</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/HeapSnapshot/Refinement/mapped_regions" BrowseName="1:mapped_regions" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>mapped_regions</DisplayName>
-    <Description>Mapped region count</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/HeapSnapshot/Refinement/usage" BrowseName="1:usage" DataType="i=11" ValueRank="-1" AccessLevel="0">
     <DisplayName>usage</DisplayName>
     <Description>Used capacity</Description>
@@ -7756,24 +6996,6 @@
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/HeapSnapshot/Refinement/error" BrowseName="1:error" DataType="i=12" ValueRank="-1" AccessLevel="0">
-    <DisplayName>error</DisplayName>
-    <Description>Query error</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/HeapSnapshot/Refinement/error/MaxStringLength" BrowseName="0:MaxStringLength" DataType="i=7" ValueRank="-1" AccessLevel="1">
-    <DisplayName>MaxStringLength</DisplayName>
-    <References>
-      <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement/error</Reference>
-      <Reference ReferenceType="i=40">i=68</Reference>
-    </References>
-    <Value>
-      <uax:UInt32>47</uax:UInt32>
-    </Value>
-  </UAVariable>
   <UADataType NodeId="ns=1;s=Types/StackRow" BrowseName="1:StackRow">
     <DisplayName>StackRow</DisplayName>
     <References>
@@ -7804,39 +7026,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/StackRow/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/StackRow/Refinement" BrowseName="1:Types/StackRow/Refinement">
+    <DisplayName>Types/StackRow/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/StackRow</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/StackRow/Refinement/name" BrowseName="1:name" DataType="i=12" ValueRank="-1" AccessLevel="0">
-    <DisplayName>name</DisplayName>
-    <Description>Thread name</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/StackRow/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackRow/Refinement/name/MaxStringLength" BrowseName="0:MaxStringLength" DataType="i=7" ValueRank="-1" AccessLevel="1">
-    <DisplayName>MaxStringLength</DisplayName>
-    <References>
-      <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/StackRow/Refinement/name</Reference>
-      <Reference ReferenceType="i=40">i=68</Reference>
-    </References>
-    <Value>
-      <uax:UInt32>31</uax:UInt32>
-    </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackRow/Refinement/priority" BrowseName="1:priority" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>priority</DisplayName>
-    <Description>Thread priority; lower number is higher priority</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/StackRow/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/StackRow/Refinement/capacity" BrowseName="1:capacity" DataType="i=9" ValueRank="-1" AccessLevel="0">
     <DisplayName>capacity</DisplayName>
     <Description>Stack byte accounting</Description>
@@ -7975,7 +7171,7 @@
       <Field Name="omitted" DataType="i=7" ValueRank="-1">
         <Description>Rows omitted by the underlying snapshot</Description>
       </Field>
-      <Field Name="records" DataType="ns=1;s=Types/StackRow" ValueRank="1" ArrayDimensions="0">
+      <Field Name="records" DataType="ns=1;s=Types/StackRow" ValueRank="1" ArrayDimensions="6">
         <Description>At most six thread records</Description>
       </Field>
       <Field Name="error" DataType="i=12" ValueRank="-1" MaxStringLength="47">
@@ -7990,45 +7186,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/StackPage/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/StackPage/Refinement" BrowseName="1:Types/StackPage/Refinement">
+    <DisplayName>Types/StackPage/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/StackPage</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/available" BrowseName="1:available" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>available</DisplayName>
-    <Description>Snapshot available</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/StackPage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/busy" BrowseName="1:busy" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>busy</DisplayName>
-    <Description>Query pending</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/StackPage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/io" BrowseName="1:io" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>io</DisplayName>
-    <Description>IO controller when true</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/StackPage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/shared" BrowseName="1:shared" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>shared</DisplayName>
-    <Description>Linux shared runtime</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/StackPage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/age" BrowseName="1:age" DataType="i=9" ValueRank="-1" AccessLevel="0">
     <DisplayName>age</DisplayName>
     <Description>Snapshot age</Description>
@@ -8065,31 +7229,7 @@
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/offset" BrowseName="1:offset" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>offset</DisplayName>
-    <Description>First thread index</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/StackPage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/total" BrowseName="1:total" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>total</DisplayName>
-    <Description>Available thread count</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/StackPage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/omitted" BrowseName="1:omitted" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>omitted</DisplayName>
-    <Description>Rows omitted by the underlying snapshot</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/StackPage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/records" BrowseName="1:records" DataType="ns=1;s=Types/StackRow" ValueRank="1" AccessLevel="0" ArrayDimensions="0">
+  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/records" BrowseName="1:records" DataType="ns=1;s=Types/StackRow" ValueRank="1" AccessLevel="0" ArrayDimensions="6">
     <DisplayName>records</DisplayName>
     <Description>At most six thread records</Description>
     <References>
@@ -8097,34 +7237,6 @@
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/StackRow/Refinement</Reference>
     </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/records/MaxArrayLength" BrowseName="0:MaxArrayLength" DataType="i=7" ValueRank="-1" AccessLevel="1">
-    <DisplayName>MaxArrayLength</DisplayName>
-    <References>
-      <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/StackPage/Refinement/records</Reference>
-      <Reference ReferenceType="i=40">i=68</Reference>
-    </References>
-    <Value>
-      <uax:UInt32>6</uax:UInt32>
-    </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/error" BrowseName="1:error" DataType="i=12" ValueRank="-1" AccessLevel="0">
-    <DisplayName>error</DisplayName>
-    <Description>Query error</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/StackPage/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/StackPage/Refinement/error/MaxStringLength" BrowseName="0:MaxStringLength" DataType="i=7" ValueRank="-1" AccessLevel="1">
-    <DisplayName>MaxStringLength</DisplayName>
-    <References>
-      <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/StackPage/Refinement/error</Reference>
-      <Reference ReferenceType="i=40">i=68</Reference>
-    </References>
-    <Value>
-      <uax:UInt32>47</uax:UInt32>
-    </Value>
   </UAVariable>
   <UADataType NodeId="ns=1;s=Types/ResourceLimits" BrowseName="1:ResourceLimits">
     <DisplayName>ResourceLimits</DisplayName>
@@ -8174,69 +7286,13 @@
       <Reference ReferenceType="i=40">i=76</Reference>
     </References>
   </UAObject>
-  <UAObject NodeId="ns=1;s=Types/ResourceLimits/Refinement" BrowseName="1:Refinement">
-    <DisplayName>Refinement</DisplayName>
+  <UAObject NodeId="ns=1;s=Types/ResourceLimits/Refinement" BrowseName="1:Types/ResourceLimits/Refinement">
+    <DisplayName>Types/ResourceLimits/Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/ResourceLimits</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
     </References>
   </UAObject>
-  <UAVariable NodeId="ns=1;s=Types/ResourceLimits/Refinement/max_nodes_per_read" BrowseName="1:max_nodes_per_read" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>max_nodes_per_read</DisplayName>
-    <Description>Maximum nodes in one Read request</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ResourceLimits/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/ResourceLimits/Refinement/channels" BrowseName="1:channels" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>channels</DisplayName>
-    <Description>TCP channels including discovery</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ResourceLimits/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/ResourceLimits/Refinement/subscriptions" BrowseName="1:subscriptions" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>subscriptions</DisplayName>
-    <Description>Subscriptions</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ResourceLimits/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/ResourceLimits/Refinement/monitored_items" BrowseName="1:monitored_items" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>monitored_items</DisplayName>
-    <Description>Monitored items</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ResourceLimits/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/ResourceLimits/Refinement/pending_commands" BrowseName="1:pending_commands" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>pending_commands</DisplayName>
-    <Description>Pending frontend commands</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ResourceLimits/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/ResourceLimits/Refinement/job_history" BrowseName="1:job_history" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>job_history</DisplayName>
-    <Description>Retained execution jobs</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ResourceLimits/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=Types/ResourceLimits/Refinement/page_rows" BrowseName="1:page_rows" DataType="i=7" ValueRank="-1" AccessLevel="0">
-    <DisplayName>page_rows</DisplayName>
-    <Description>Maximum history response rows</Description>
-    <References>
-      <Reference ReferenceType="i=19815" IsForward="false">ns=1;s=Types/ResourceLimits/Refinement</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=Types/ResourceLimits/Refinement/chunk_bytes" BrowseName="1:chunk_bytes" DataType="i=7" ValueRank="-1" AccessLevel="0">
     <DisplayName>chunk_bytes</DisplayName>
     <Description>TCP chunk capacity</Description>
@@ -8575,14 +7631,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/BeginControl/result" BrowseName="1:result" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Control generation identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/BeginControl</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/System/Heartbeat" BrowseName="1:Heartbeat" Executable="true" UserExecutable="true">
     <DisplayName>Heartbeat</DisplayName>
     <Description>Renew control every 100 ms; list held jobs, pad unused entries with zero</Description>
@@ -8671,30 +7719,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Heartbeat/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Heartbeat</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Heartbeat/held_jobs" BrowseName="1:held_jobs" DataType="i=9" ValueRank="1" AccessLevel="0" ArrayDimensions="8">
-    <DisplayName>held_jobs</DisplayName>
-    <Description>Held job identities; zero entries are unused</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Heartbeat</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Heartbeat/result" BrowseName="1:result" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Heartbeat</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/System/GetOperation" BrowseName="1:GetOperation" Executable="true" UserExecutable="true">
     <DisplayName>GetOperation</DisplayName>
     <Description>Read the correlated outcome for this session</Description>
@@ -8761,23 +7785,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/GetOperation/operation" BrowseName="1:operation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>operation</DisplayName>
-    <Description>Correlated operation identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/GetOperation</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/GetOperation/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/GetOperation</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/System/Initialize" BrowseName="1:Initialize" Executable="true" UserExecutable="true">
     <DisplayName>Initialize</DisplayName>
@@ -8865,31 +7872,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Initialize/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Initialize</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Initialize/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Initialize</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Initialize/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Initialize</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
-  </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/System/Enable" BrowseName="1:Enable" Executable="true" UserExecutable="true">
     <DisplayName>Enable</DisplayName>
     <Description>Explicitly enable initialized drivers</Description>
@@ -8975,31 +7957,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Enable/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Enable</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Enable/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Enable</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Enable/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Enable</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/System/Disable" BrowseName="1:Disable" Executable="true" UserExecutable="true">
     <DisplayName>Disable</DisplayName>
@@ -9087,31 +8044,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Disable/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Disable</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Disable/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Disable</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Disable/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Disable</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
-  </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/System/Stop" BrowseName="1:Stop" Executable="true" UserExecutable="true">
     <DisplayName>Stop</DisplayName>
     <Description>Controlled axis/robot stop; raw motor stop keeps its existing abort semantics</Description>
@@ -9198,31 +8130,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Stop/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Stop/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Stop/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
-  </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/System/Abort" BrowseName="1:Abort" Executable="true" UserExecutable="true">
     <DisplayName>Abort</DisplayName>
     <Description>Immediate cessation; invalidate references as defined by the existing API</Description>
@@ -9308,31 +8215,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Abort/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Abort/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/Abort/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/System/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/Axes" BrowseName="1:Axes">
     <DisplayName>Axes</DisplayName>
@@ -9702,22 +8584,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveRelative/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveRelative/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveRelative/motion" BrowseName="1:motion" DataType="ns=1;s=Types/RotaryMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -9725,15 +8591,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/MoveRelative</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveRelative/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
@@ -9841,22 +8698,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveAbsolute/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveAbsolute/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveAbsolute/motion" BrowseName="1:motion" DataType="ns=1;s=Types/RotaryMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -9864,15 +8705,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/MoveAbsolute</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveAbsolute/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/Jog" BrowseName="1:Jog" Executable="true" UserExecutable="true">
@@ -9980,22 +8812,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/Jog/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/Jog/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/Jog/motion" BrowseName="1:motion" DataType="ns=1;s=Types/RotaryJog" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -10003,15 +8819,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Jog</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryJog/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/Jog/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
@@ -10100,31 +8907,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/Home/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/Home/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/Home/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
-  </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/Stop" BrowseName="1:Stop" Executable="true" UserExecutable="true">
     <DisplayName>Stop</DisplayName>
     <Description>Controlled stop of axis or owning coordinated group</Description>
@@ -10210,31 +8992,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/Stop/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/Stop/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis1/Stop/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/Axes/Axis2" BrowseName="1:Axis2">
     <DisplayName>Axis2</DisplayName>
@@ -10597,22 +9354,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveRelative/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveRelative/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveRelative/motion" BrowseName="1:motion" DataType="ns=1;s=Types/RotaryMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -10620,15 +9361,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/MoveRelative</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveRelative/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
@@ -10736,22 +9468,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveAbsolute/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveAbsolute/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveAbsolute/motion" BrowseName="1:motion" DataType="ns=1;s=Types/RotaryMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -10759,15 +9475,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/MoveAbsolute</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveAbsolute/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/Jog" BrowseName="1:Jog" Executable="true" UserExecutable="true">
@@ -10875,22 +9582,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/Jog/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/Jog/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/Jog/motion" BrowseName="1:motion" DataType="ns=1;s=Types/RotaryJog" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -10898,15 +9589,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Jog</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryJog/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/Jog/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
@@ -10995,31 +9677,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/Home/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/Home/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/Home/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
-  </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/Stop" BrowseName="1:Stop" Executable="true" UserExecutable="true">
     <DisplayName>Stop</DisplayName>
     <Description>Controlled stop of axis or owning coordinated group</Description>
@@ -11105,31 +9762,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/Stop/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/Stop/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis2/Stop/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/Axes/Axis3" BrowseName="1:Axis3">
     <DisplayName>Axis3</DisplayName>
@@ -11492,22 +10124,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveRelative/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveRelative/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveRelative/motion" BrowseName="1:motion" DataType="ns=1;s=Types/LinearMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -11515,15 +10131,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/MoveRelative</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/LinearMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveRelative/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
@@ -11631,22 +10238,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveAbsolute/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveAbsolute/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveAbsolute/motion" BrowseName="1:motion" DataType="ns=1;s=Types/LinearMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -11654,15 +10245,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/MoveAbsolute</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/LinearMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveAbsolute/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/Jog" BrowseName="1:Jog" Executable="true" UserExecutable="true">
@@ -11770,22 +10352,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/Jog/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/Jog/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/Jog/motion" BrowseName="1:motion" DataType="ns=1;s=Types/LinearJog" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -11793,15 +10359,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Jog</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/LinearJog/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/Jog/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
@@ -11890,31 +10447,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/Home/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/Home/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/Home/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
-  </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/Stop" BrowseName="1:Stop" Executable="true" UserExecutable="true">
     <DisplayName>Stop</DisplayName>
     <Description>Controlled stop of axis or owning coordinated group</Description>
@@ -12000,31 +10532,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/Stop/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/Stop/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Axes/Axis3/Stop/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/Robot" BrowseName="1:Robot">
     <DisplayName>Robot</DisplayName>
@@ -12235,22 +10742,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/Jog/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/Jog/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Robot/Jog/motion" BrowseName="1:motion" DataType="ns=1;s=Types/CartesianJog" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -12258,15 +10749,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/Jog</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/CartesianJog/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/Jog/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/Jog</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Robot/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
@@ -12355,31 +10837,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/Home/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/Home/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/Home/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
-  </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Robot/Stop" BrowseName="1:Stop" Executable="true" UserExecutable="true">
     <DisplayName>Stop</DisplayName>
     <Description>Stop the owning robot job</Description>
@@ -12465,31 +10922,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/Stop/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/Stop/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/Stop/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/Stop</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MoveJointsRelative" BrowseName="1:MoveJointsRelative" Executable="true" UserExecutable="true">
     <DisplayName>MoveJointsRelative</DisplayName>
@@ -12596,22 +11028,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MoveJointsRelative/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MoveJointsRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MoveJointsRelative/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MoveJointsRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MoveJointsRelative/motion" BrowseName="1:motion" DataType="ns=1;s=Types/JointMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -12619,15 +11035,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MoveJointsRelative</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/JointMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MoveJointsRelative/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MoveJointsRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MoveJointsAbsolute" BrowseName="1:MoveJointsAbsolute" Executable="true" UserExecutable="true">
@@ -12735,22 +11142,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MoveJointsAbsolute/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MoveJointsAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MoveJointsAbsolute/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MoveJointsAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MoveJointsAbsolute/motion" BrowseName="1:motion" DataType="ns=1;s=Types/JointMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -12758,15 +11149,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MoveJointsAbsolute</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/JointMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MoveJointsAbsolute/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MoveJointsAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MovePointRelative" BrowseName="1:MovePointRelative" Executable="true" UserExecutable="true">
@@ -12874,22 +11256,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MovePointRelative/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MovePointRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MovePointRelative/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MovePointRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MovePointRelative/motion" BrowseName="1:motion" DataType="ns=1;s=Types/CartesianMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -12897,15 +11263,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MovePointRelative</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/CartesianMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MovePointRelative/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MovePointRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MovePointAbsolute" BrowseName="1:MovePointAbsolute" Executable="true" UserExecutable="true">
@@ -13013,22 +11370,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MovePointAbsolute/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MovePointAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MovePointAbsolute/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MovePointAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MovePointAbsolute/motion" BrowseName="1:motion" DataType="ns=1;s=Types/CartesianMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -13036,15 +11377,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MovePointAbsolute</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/CartesianMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Robot/MovePointAbsolute/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Robot/MovePointAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/Motors" BrowseName="1:Motors">
@@ -13402,22 +11734,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/MoveRelative/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/MoveRelative/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/MoveRelative/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -13425,15 +11741,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/MoveRelative</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/MoveRelative/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
@@ -13541,22 +11848,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/MoveAbsolute/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/MoveAbsolute/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/MoveAbsolute/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -13564,15 +11855,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/MoveAbsolute</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/MoveAbsolute/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
@@ -13680,22 +11962,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/Home/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/Home/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/Home/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorHome" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -13703,15 +11969,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/Home</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorHome/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/Home/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/SetSpeed" BrowseName="1:SetSpeed" Executable="true" UserExecutable="true">
@@ -13819,22 +12076,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/SetSpeed/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/SetSpeed</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/SetSpeed/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/SetSpeed</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/SetSpeed/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorSpeed" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -13842,15 +12083,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/SetSpeed</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorSpeed/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/SetSpeed/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/SetSpeed</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/SetDefaults" BrowseName="1:SetDefaults" Executable="true" UserExecutable="true">
@@ -13958,22 +12190,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/SetDefaults/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/SetDefaults</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/SetDefaults/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/SetDefaults</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/SetDefaults/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorDynamics" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -13981,15 +12197,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/SetDefaults</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorDynamics/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/SetDefaults/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/SetDefaults</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/Abort" BrowseName="1:Abort" Executable="true" UserExecutable="true">
@@ -14077,31 +12284,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/Abort/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/Abort/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M1/Abort/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M1/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/Motors/M2" BrowseName="1:M2">
     <DisplayName>M2</DisplayName>
@@ -14451,22 +12633,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/MoveRelative/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/MoveRelative/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/MoveRelative/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -14474,15 +12640,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/MoveRelative</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/MoveRelative/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
@@ -14590,22 +12747,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/MoveAbsolute/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/MoveAbsolute/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/MoveAbsolute/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -14613,15 +12754,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/MoveAbsolute</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/MoveAbsolute/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
@@ -14729,22 +12861,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/Home/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/Home/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/Home/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorHome" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -14752,15 +12868,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/Home</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorHome/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/Home/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/SetSpeed" BrowseName="1:SetSpeed" Executable="true" UserExecutable="true">
@@ -14868,22 +12975,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/SetSpeed/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/SetSpeed</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/SetSpeed/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/SetSpeed</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/SetSpeed/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorSpeed" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -14891,15 +12982,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/SetSpeed</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorSpeed/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/SetSpeed/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/SetSpeed</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/SetDefaults" BrowseName="1:SetDefaults" Executable="true" UserExecutable="true">
@@ -15007,22 +13089,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/SetDefaults/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/SetDefaults</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/SetDefaults/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/SetDefaults</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/SetDefaults/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorDynamics" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -15030,15 +13096,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/SetDefaults</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorDynamics/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/SetDefaults/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/SetDefaults</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/Abort" BrowseName="1:Abort" Executable="true" UserExecutable="true">
@@ -15126,31 +13183,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/Abort/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/Abort/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M2/Abort/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M2/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/Motors/M3" BrowseName="1:M3">
     <DisplayName>M3</DisplayName>
@@ -15500,22 +13532,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/MoveRelative/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/MoveRelative/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/MoveRelative/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -15523,15 +13539,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/MoveRelative</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/MoveRelative/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/MoveRelative</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
@@ -15639,22 +13646,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/MoveAbsolute/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/MoveAbsolute/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/MoveAbsolute/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -15662,15 +13653,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/MoveAbsolute</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/MoveAbsolute/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/MoveAbsolute</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
@@ -15778,22 +13760,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/Home/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/Home/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/Home/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorHome" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -15801,15 +13767,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/Home</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorHome/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/Home/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/Home</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/SetSpeed" BrowseName="1:SetSpeed" Executable="true" UserExecutable="true">
@@ -15917,22 +13874,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/SetSpeed/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/SetSpeed</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/SetSpeed/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/SetSpeed</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/SetSpeed/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorSpeed" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -15940,15 +13881,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/SetSpeed</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorSpeed/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/SetSpeed/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/SetSpeed</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/SetDefaults" BrowseName="1:SetDefaults" Executable="true" UserExecutable="true">
@@ -16056,22 +13988,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/SetDefaults/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/SetDefaults</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/SetDefaults/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/SetDefaults</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/SetDefaults/motion" BrowseName="1:motion" DataType="ns=1;s=Types/MotorDynamics" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -16079,15 +13995,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/SetDefaults</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorDynamics/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/SetDefaults/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/SetDefaults</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/Abort" BrowseName="1:Abort" Executable="true" UserExecutable="true">
@@ -16175,31 +14082,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/Abort/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/Abort/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Motors/M3/Abort/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Motors/M3/Abort</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/Planning" BrowseName="1:Planning">
     <DisplayName>Planning</DisplayName>
@@ -16313,22 +14195,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewJoints/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewJoints</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewJoints/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewJoints</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewJoints/motion" BrowseName="1:motion" DataType="ns=1;s=Types/JointMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -16336,15 +14202,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewJoints</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/JointMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewJoints/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewJoints</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Planning/PreviewPoint" BrowseName="1:PreviewPoint" Executable="true" UserExecutable="true">
@@ -16452,22 +14309,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewPoint/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewPoint</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewPoint/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewPoint</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewPoint/motion" BrowseName="1:motion" DataType="ns=1;s=Types/CartesianMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -16475,15 +14316,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewPoint</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/CartesianMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewPoint/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewPoint</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Planning/PreviewLine" BrowseName="1:PreviewLine" Executable="true" UserExecutable="true">
@@ -16591,22 +14423,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewLine/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewLine</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewLine/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewLine</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewLine/motion" BrowseName="1:motion" DataType="ns=1;s=Types/CartesianMove" ValueRank="-1" AccessLevel="0">
     <DisplayName>motion</DisplayName>
     <Description>Validated command parameters</Description>
@@ -16614,15 +14430,6 @@
       <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewLine</Reference>
       <Reference ReferenceType="i=40">i=63</Reference>
       <Reference ReferenceType="i=19814">ns=1;s=Types/CartesianMove/Refinement</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/PreviewLine/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/PreviewLine</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
     </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Planning/ReadPage" BrowseName="1:ReadPage" Executable="true" UserExecutable="true">
@@ -16796,14 +14603,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/ReadResult/job" BrowseName="1:job" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>job</DisplayName>
-    <Description>Existing job identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/ReadResult</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Planning/ReadResult/result" BrowseName="1:result" DataType="ns=1;s=Types/PreviewResult" ValueRank="-1" AccessLevel="0">
     <DisplayName>result</DisplayName>
     <Description>Operation result</Description>
@@ -16917,39 +14716,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/Cancel/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/Cancel</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/Cancel/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/Cancel</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/Cancel/job" BrowseName="1:job" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>job</DisplayName>
-    <Description>Existing job identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/Cancel</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Planning/Cancel/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Planning/Cancel</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/Jobs" BrowseName="1:Jobs">
     <DisplayName>Jobs</DisplayName>
@@ -17166,39 +14932,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Jobs/Cancel/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Jobs/Cancel</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Jobs/Cancel/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Jobs/Cancel</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Jobs/Cancel/job" BrowseName="1:job" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>job</DisplayName>
-    <Description>Existing job identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Jobs/Cancel</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Jobs/Cancel/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Jobs/Cancel</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/IO" BrowseName="1:IO">
     <DisplayName>IO</DisplayName>
@@ -17471,39 +15204,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Messages/Acknowledge/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Messages/Acknowledge</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Messages/Acknowledge/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Messages/Acknowledge</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Messages/Acknowledge/through_sequence" BrowseName="1:through_sequence" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>through_sequence</DisplayName>
-    <Description>Message sequence to acknowledge through</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Messages/Acknowledge</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Messages/Acknowledge/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Messages/Acknowledge</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
-  </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/Settings" BrowseName="1:Settings">
     <DisplayName>Settings</DisplayName>
     <References>
@@ -17698,22 +15398,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Settings/SetBrightness/generation" BrowseName="1:generation" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>generation</DisplayName>
-    <Description>Supervised control generation</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Settings/SetBrightness</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Settings/SetBrightness/request" BrowseName="1:request" DataType="i=9" ValueRank="-1" AccessLevel="0">
-    <DisplayName>request</DisplayName>
-    <Description>Monotonically increasing request identity</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Settings/SetBrightness</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
   <UAVariable NodeId="ns=1;s=ProtoMate/Settings/SetBrightness/percent" BrowseName="1:percent" DataType="i=7" ValueRank="-1" AccessLevel="0">
     <DisplayName>percent</DisplayName>
     <Description>Backlight brightness</Description>
@@ -17769,15 +15453,6 @@
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Settings/SetBrightness/result" BrowseName="1:result" DataType="ns=1;s=Types/Receipt" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Settings/SetBrightness</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/Receipt/Refinement</Reference>
-    </References>
   </UAVariable>
   <UAObject NodeId="ns=1;s=ProtoMate/Diagnostics" BrowseName="1:Diagnostics">
     <DisplayName>Diagnostics</DisplayName>
@@ -17939,15 +15614,6 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Diagnostics/ReadQueues/result" BrowseName="1:result" DataType="ns=1;s=Types/FrontendQueues" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Diagnostics/ReadQueues</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-      <Reference ReferenceType="i=19814">ns=1;s=Types/FrontendQueues/Refinement</Reference>
-    </References>
-  </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadNetwork" BrowseName="1:ReadNetwork" Executable="true" UserExecutable="true">
     <DisplayName>ReadNetwork</DisplayName>
     <Description>Cached network state and bounded allocator/packet-pool diagnostics; excludes credentials</Description>
@@ -18079,30 +15745,6 @@
         </uax:ExtensionObject>
       </uax:ListOfExtensionObject>
     </Value>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Diagnostics/RefreshMemory/io" BrowseName="1:io" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>io</DisplayName>
-    <Description>IO controller when true; UI otherwise</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Diagnostics/RefreshMemory</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Diagnostics/RefreshMemory/stacks" BrowseName="1:stacks" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>stacks</DisplayName>
-    <Description>Stack diagnostics when true; heap otherwise</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Diagnostics/RefreshMemory</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
-  </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/Diagnostics/RefreshMemory/result" BrowseName="1:result" DataType="i=1" ValueRank="-1" AccessLevel="0">
-    <DisplayName>result</DisplayName>
-    <Description>Operation result</Description>
-    <References>
-      <Reference ReferenceType="i=129" IsForward="false">ns=1;s=ProtoMate/Diagnostics/RefreshMemory</Reference>
-      <Reference ReferenceType="i=40">i=63</Reference>
-    </References>
   </UAVariable>
   <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadGraphics" BrowseName="1:ReadGraphics" Executable="true" UserExecutable="true">
     <DisplayName>ReadGraphics</DisplayName>

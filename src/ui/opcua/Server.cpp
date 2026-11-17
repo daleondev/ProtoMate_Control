@@ -42,6 +42,19 @@ namespace ui::opcua
             }
             ~Instance() { reset(); }
         };
+        // Keep the 1.2 KiB telemetry snapshot out of the persistent server
+        // loop frame. It must not add to registration or UA dispatch depth.
+        [[gnu::noinline]] void publish(catalog::Runtime& model, ui::Services& services)
+        {
+            services::Snapshot snapshot{};
+            services.read(snapshot);
+            model.update(snapshot);
+            model.model().system.remote_permission = services.remotePermission();
+            model.model().settings.level = services.graphics().brightness;
+            model.model().messages.revision = services.messageRevision();
+            const auto memory{ opcua_memory_stats() };
+            model.model().diagnostics = { memory.capacity, memory.used, memory.peak, memory.failures };
+        }
         template<typename Item>
         UA_Boolean deny_address_space_change(UA_Server*,
                                              UA_AccessControl*,
@@ -228,16 +241,7 @@ namespace ui::opcua
             }
             if (server) {
                 if (std::chrono::steady_clock::now() >= nextPublication) {
-                    services::Snapshot snapshot{};
-                    m_services.read(snapshot);
-                    model->update(snapshot);
-                    model->model().system.remote_permission = m_services.remotePermission();
-                    model->model().settings.level = m_services.graphics().brightness;
-                    model->model().messages.revision = m_services.messageRevision();
-                    const auto memory{ opcua_memory_stats() };
-                    model->model().diagnostics = {
-                        memory.capacity, memory.used, memory.peak, memory.failures
-                    };
+                    publish(*model, m_services);
                     nextPublication = std::chrono::steady_clock::now() + std::chrono::milliseconds{ 100 };
                 }
                 UA_Server_run_iterate(server, false);

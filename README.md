@@ -59,13 +59,14 @@ No network read requests fresh IO work.
   profile is saved on internal flash; passwords are not exposed remotely or logged.
   Linux uses OS networking. `opcua status|start|stop|restart` and
   `opcua remote on|off` expose local management.
-- Packed SDRAM framebuffers free one contiguous cacheable UI area: 640 KiB for
-  OPC UA, 256 KiB for networking, 128 KiB for snapshots/USB rings and 512 KiB
+- Packed SDRAM framebuffers leave one contiguous cacheable UI area: **1 MiB for
+  OPC UA**, 256 KiB for networking, 128 KiB for snapshots/USB rings and 128 KiB
   unassigned. M4, profiling and ICC SRAM4 reservations remain unchanged.
-  **The full v2 metadata exceeds the 640 KiB cap and cannot start on GIGA.**
-  See the [measured v2 memory gate](docs/opcua/v2-verification.md); hardware
-  qualification stopped there, without reducing metadata or expanding the cap.
-  The server's internal stack is 14 KiB, based on measured complete-catalog use.
+- Model 2.1.0 retains all 188 public entries and field units while reducing the
+  application NodeSet from 1,129 to **843 nodes**. Standard type/argument metadata
+  carries ordinary descriptions and size limits; extra nodes carry only additional
+  semantics. See the [memory and verification results](docs/opcua/v2-verification.md).
+  Boot layout **3** requires updating both bootstraps and the image pair together.
 
 See the [integration guide](docs/opcua/README.md),
 [generated node reference](docs/opcua/nodes.md),
@@ -2017,9 +2018,9 @@ compatibility. No application filesystem writes to XIP flash.
 | 0x38000000 / 0x3800F000 | 60 KiB ICC reservation; 4 KiB boot handoff |
 | 0xC0000000 / 0xC012C000 | Packed RGB565 framebuffers; 1,228,800 bytes each |
 | 0xC0258000 | 160 KiB MPU alignment padding |
-| 0xC0280000 | 640 KiB OPC UA arena; v2 model currently exceeds this cap |
-| 0xC0320000 / 0xC0360000 | 256 KiB networking; 128 KiB snapshots / USB rings |
-| 0xC0380000 | 512 KiB unassigned UI integration headroom |
+| 0xC0280000 | 1 MiB contiguous OPC UA arena |
+| 0xC0380000 / 0xC03C0000 | 256 KiB networking; 128 KiB snapshots / USB rings |
+| 0xC03E0000 | 128 KiB unassigned UI integration headroom |
 | 0xC0400000 | 512 KiB reserved for M4/M7 profiling; non-cacheable, execute-never |
 | 0xC0480000 | 1536 KiB M4 ordinary instructions, loaded from QSPI at boot |
 | 0xC0600000 | 2 MiB 3D colour/depth buffers and bounded planning storage |

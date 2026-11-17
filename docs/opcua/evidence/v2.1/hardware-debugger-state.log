@@ -1,0 +1,44 @@
+Open On-Chip Debugger 0.12.0-01004-g9ea7f3d64-dirty (2026-08-27-22:55)
+Licensed under GNU GPL v2
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+giga_halt_both
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: FW Version = 1.0
+Info : CMSIS-DAP: Serial# = J42700063820
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [giga.cpu0] Cortex-M7 r1p1 processor detected
+Info : [giga.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : [giga.cpu1] Cortex-M4 r0p1 processor detected
+Info : [giga.cpu1] target has 6 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : starting gdb server for giga.cpu0 on 3333
+Info : Listening on port 3333 for gdb connections
+Info : starting gdb server for giga.cpu1 on 3334
+Info : Listening on port 3334 for gdb connections
+Warn : [giga.cpu0] target was in unknown state when halt was requested
+Warn : [giga.cpu1] target was in unknown state when halt was requested
+M7
+pc (/32): 0x90413678
+
+sp (/32): 0x2001ffb8
+
+register xpsr not found in current target
+
+0xe000ed28: 00000000 00000000 00000001 
+
+M4
+pc (/32): 0x1002af0e
+
+sp (/32): 0x30047fd0
+
+register xpsr not found in current target
+
+0xe000ed28: 00000000 00000000 00000001 
+
+shutdown command invoked

@@ -1,0 +1,53 @@
+
+> opcua stop
+Server request queued; remote command permission OFF.
+> 
+opcua status
+opcua running=1 storage_verified=1 error=0 capacity=1048576 used=828104 remote_permission=0 peak=830808 failures=0 startup_ms=17752 iterations=9528
+opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+> 
+opcua status
+opcua running=0 storage_verified=1 error=0 capacity=1048576 used=0 remote_permission=0 peak=830808 failures=0 startup_ms=17752 iterations=9542
+opcua diagnostic #3: AccessControl: Unconfigured AccessControl. Users have all permissions.
+> 
+network disconnect
+Network request queued.
+> 
+network status
+network state=2 result=0 busy=0 saved=1 ssid=[redacted]
+network memory=26248/131072 peak=26785 failures=0; TX packets=0/0 empty=0; RX packets=0/0 empty=0
+> 
+network connect
+Network request queued.
+> 
+network status
+network state=3 result=0 busy=1 saved=1 ssid=[redacted]
+network memory=26248/131072 peak=26785 failures=0; TX packets=0/0 empty=0; RX packets=0/0 empty=0
+> 
+network status
+network state=3 result=0 busy=1 saved=1 ssid=[redacted]
+network memory=26248/131072 peak=26785 failures=0; TX packets=0/0 empty=0; RX packets=0/0 empty=0
+> 
+network status
+network state=3 result=0 busy=1 saved=1 ssid=[redacted]
+network memory=26268/131072 peak=26785 failures=0; TX packets=0/0 empty=0; RX packets=0/0 empty=0
+> 
+network status
+network state=3 result=0 busy=1 saved=1 ssid=[redacted]
+network memory=26268/131072 peak=26785 failures=0; TX packets=0/0 empty=0; RX packets=0/0 empty=0
+> 
+network status
+network state=3 result=0 busy=1 saved=1 ssid=[redacted]
+network memory=26268/131072 peak=26785 failures=0; TX packets=0/0 empty=0; RX packets=0/0 empty=0
+> 
+network status
+network state=3 result=0 busy=1 saved=1 ssid=[redacted]
+network memory=26268/131072 peak=26785 failures=0; TX packets=0/0 empty=0; RX packets=0/0 empty=0
+> 
+network status
+network state=4 result=0 busy=0 saved=1 ssid=[redacted]
+address=192.168.2.143 port=4840
+network memory=26268/131072 peak=26785 failures=0; TX packets=11/11 empty=0; RX packets=11/11 empty=0
+> 
+opcua start
+Server request queued; remote command permission OFF

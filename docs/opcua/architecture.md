@@ -59,16 +59,16 @@ block-beta
   A["0xC0000000–0xC012BFFF · framebuffer 0 · 1,228,800 B"]
   B["0xC012C000–0xC0257FFF · framebuffer 1 · 1,228,800 B"]
   C["0xC0258000–0xC027FFFF · MPU alignment padding · 160 KiB"]
-  D["0xC0280000–0xC031FFFF · OPC UA arena · 640 KiB · capacity gate FAIL"]
-  E["0xC0320000–0xC035FFFF · networking · 256 KiB"]
-  F["0xC0360000–0xC037FFFF · snapshots / USB rings · 128 KiB"]
-  G["0xC0380000–0xC03FFFFF · unallocated · 512 KiB"]
+  D["0xC0280000–0xC037FFFF · OPC UA arena · 1 MiB"]
+  E["0xC0380000–0xC03BFFFF · networking · 256 KiB"]
+  F["0xC03C0000–0xC03DFFFF · snapshots / USB rings · 128 KiB"]
+  G["0xC03E0000–0xC03FFFFF · unallocated · 128 KiB"]
   H["0xC0400000–0xC047FFFF · profiling · 512 KiB"]
   I["0xC0480000–0xC05FFFFF · M4 ordinary code · 1536 KiB"]
   J["0xC0600000–0xC07FFFFF · renderer / planning storage · 2 MiB"]
 ```
 
-`platform/boot/giga/SdramLayout.h` is the shared source for boot code, linker reservations, image packing and framebuffer inspection. Boot format **2** rejects old-layout manifests. Both bootstraps and the paired applications must be updated together when changing this map.
+`platform/boot/giga/SdramLayout.h` is the shared source for boot code, linker reservations, image packing and framebuffer inspection. Boot format **3** rejects both earlier layouts, even with otherwise valid manifests. Both bootstraps and the paired applications must be updated together when changing this map.
 
 Linker assertions enforce size/overlap limits. The cacheable UI span uses aligned 512 KiB and 1 MiB MPU regions; both are normal, cacheable, execute-never. Framebuffers remain normal, non-cacheable, execute-never. Graphics cache maintenance now distinguishes the packed framebuffers from the adjacent networking arenas. Scoped byte-safe routines and `-mno-unaligned-access` remain necessary for FMC access; cacheability alone is insufficient. The full 8 MiB pattern check passed on GIGA.
 
@@ -80,7 +80,7 @@ Linker assertions enforce size/overlap limits. The cacheable UI span uses aligne
 | Network management stack, 8 KiB | Bounded application-owned network worker |
 | USB callback state, packet staging, worker | Interrupt-facing lifetime and DMA constraints |
 
-Only USB's 20 KiB byte rings moved out of DTCM. The M4 heap/data, SRAM4 ICC rings, profiling reservations and renderer buffers are unchanged. Internal DTCM is nearly full; new large state must not be added there casually. The configured UA cap is 640 KiB on GIGA and 1280 KiB on 64-bit Linux. Neither fits the full v2 catalog. A 4 MiB host-only arena is used solely to inspect the complete model; it is not enabled by default or allowed on hardware. No UA/vendor allocation falls back to the general UI heap.
+Only USB's 20 KiB byte rings moved out of DTCM. The M4 heap/data, SRAM4 ICC rings, profiling reservations and renderer buffers are unchanged. Internal DTCM is nearly full; new large state must not be added there casually. The configured UA cap is 1 MiB on GIGA and 2 MiB on 64-bit Linux. Both now start the complete model without a diagnostic override. The 1 MiB target arena is contiguous; networking and shared UI byte buffers were moved after it, leaving 128 KiB unassigned. No UA/vendor allocation falls back to the general UI heap. See [measured verification](v2-verification.md) for capacity and stack evidence. The NetX IP stack has a 3 KiB reservation after its previous 2 KiB stack reached 80% use. Telemetry publication has a separate call frame so its 1.2 KiB snapshot does not compound UA registration/dispatch stack use.
 
 Initial priorities: ICC/client/GUI keep their existing precedence; WHD 9, IP 10, DHCP 11, OPC UA 12, WCM 13, network management 14. The server bounds work per pass. The motion client checks 500 ms remote expiry independently of those workers, preserving GUI's 200 ms held-input supervision and M4's existing leases.
 
@@ -108,3 +108,17 @@ flowchart LR
 Standard refinement nodes are generated from the pinned OPC Foundation NodeSet. The open62541 1.5.10 build-tree attribute adaptation preserves exact reflected field descriptions, fixed dimensions and string bounds in DataTypeDefinition reads. It is restricted to our v2 DataTypes with registered contexts; other nodes follow upstream behavior. An upstream version/anchor mismatch fails the adaptation instead of silently patching arbitrary sources. Upstream submodules remain unchanged.
 
 Runtime registration retains only used engineering units. Record refinements are shared across all uses, including array elements. A local type alias is resolved before inspecting record annotations. Metadata strings with borrowed UA lifetimes use static storage until the copying API completes. Tests browse actual fields and method arguments, rather than validating only generated JSON.
+
+## Minimal runtime metadata policy
+
+Model 2.1.0 keeps all public entry IDs, signatures, validation bounds and engineering units. The application NodeSet contains 843 nodes (previously 1,129), including 161 EngineeringUnits properties. This is a project-node count, excluding the SDK's standard namespace.
+
+`Schema.hpp` computes `needs_metadata<T>()` and `has_refinement<T>()` from the reachable reflected type graph. The same decisions are emitted as `metadata_node` and `refinement` flags in the canonical manifest; the Python NodeSet exporter consumes them rather than deciding independently what to expose.
+
+- Names, descriptions, types, array maxima and string lengths live in standard [StructureField definitions](https://reference.opcfoundation.org/specs/OPC-10000-3/8.51). InputArguments/OutputArguments carry ordinary method signatures and descriptions; [additional argument descriptions](https://reference.opcfoundation.org/specs/OPC-10000-3/5.7) are emitted only for extra semantics.
+- Additional field/argument variables exist only for units, validation bounds, length restrictions not expressible in Argument, or a link to a meaningful nested refinement.
+- Empty refinements and redundant identifier/boolean/enum descriptions are omitted. A record refinement is shared across all its uses. Each refinement BrowseName is globally unique, derived from its stable type ID, as required by [DataTypeRefinementType](https://reference.opcfoundation.org/specs/OPC-10000-5/6.12).
+- Bounded record arrays publish their maximum in StructureField.ArrayDimensions; runtime decoding still accepts only the bounded count and enforces exact sizes for fixed arrays.
+- Ordinary variable units and all nested quantity-field units remain browsable. The generated reference retains descriptions of every field, including those without a separate metadata node.
+
+Tests check missing redundant nodes, complete units/bounds, nested refinement references, unique names, published model version, official XML schema validity and agreement with the actual running server. They also guard against unintended address-space expansion.

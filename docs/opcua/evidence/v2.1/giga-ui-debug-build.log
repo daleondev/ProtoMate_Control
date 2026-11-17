@@ -1,0 +1,43 @@
+[0/2] Re-checking globbed directories...
+[1/8] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Model.cpp.obj
+[2/8] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/Server.cpp.obj
+[3/8] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Methods.cpp.obj
+[4/8] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Runtime.cpp.obj
+[5/8] Linking CXX static library opcua/libproto_ui_opcua_runtime.a
+[6/8] Linking CXX executable ui-controller.elf
+Memory region         Used Size  Region Size  %age Used
+           FLASH:     5180924 B        10 MB     49.41%
+            FAST:       16088 B        32 KB     49.10%
+         VECTORS:         664 B         2 KB     32.42%
+             TCM:      112440 B       110 KB     99.82%
+             RAM:       44992 B       256 KB     17.16%
+            HEAP:           0 B       256 KB      0.00%
+          SHARED:       49312 B        60 KB     80.26%
+         HANDOFF:          4 KB         4 KB    100.00%
+           STACK:          8 KB         8 KB    100.00%
+             GUI:       1756 KB         2 MB     85.74%
+           OPCUA:          1 MB         1 MB    100.00%
+         NETWORK:      188928 B       256 KB     72.07%
+      UI_BUFFERS:       86336 B       128 KB     65.87%
+    GUI_INTERNAL:       24000 B        32 KB     73.24%
+arm-none-eabi-objcopy: /home/david/Dokumente/ProtoMate_Control/build/giga-ui-debug/ui-controller.debug: section .StepDmaSection lma 0x908f0dfc adjusted to 0x908f6dac
+arm-none-eabi-objcopy: /home/david/Dokumente/ProtoMate_Control/build/giga-ui-debug/ui-controller.debug: section ._user_heap lma 0x908f0dfc adjusted to 0x908f6dbc
+   text	   data	    bss	    dec	    hex	filename
+5114497	  66416	3298552	8479465	 8162e9	/home/david/Dokumente/ProtoMate_Control/build/giga-ui-debug/ui-controller.elf
+[6/8] Memory usage
+ui-controller.elf — linked memory usage
+  Memory region   Used bytes   Region bytes     % used
+          FLASH      5180924       10485760     49.41%
+           FAST        16088          32768     49.10%
+        VECTORS          664           2048     32.42%
+            TCM       112440         112640     99.82%
+            RAM        44992         262144     17.16%
+           HEAP            0         262144      0.00%
+         SHARED        49312          61440     80.26%
+        HANDOFF         4096           4096    100.00%
+          STACK         8192           8192    100.00%
+            GUI      1798144        2097152     85.74%
+          OPCUA      1048576        1048576    100.00%
+        NETWORK       188928         262144     72.07%
+     UI_BUFFERS        86336         131072     65.87%
+   GUI_INTERNAL        24000          32768     73.24%

@@ -1,8 +1,8 @@
 # Integrated OPC UA frontend
 
-The v2 catalog uses **`urn:protomate:control:v2`**, model version **2.0.0**. It retains anonymous access and SecurityPolicy None on the trusted LAN, with remote command permission OFF after boot.
+The v2 catalog uses **`urn:protomate:control:v2`**, model version **2.1.0**. It retains anonymous access and SecurityPolicy None on the trusted LAN, with remote command permission OFF after boot.
 
-**Current status: hardware integration is blocked by the agreed memory gate.** The full generated model exhausts the GIGA's 640 KiB OPC UA arena during registration. The packed SDRAM and GUI/ICC checks passed, but the v2 server cannot start within this budget. Host schema/workflow verification uses an explicitly larger diagnostic arena; it is not evidence that the embedded budget passes. See [v2 measurements and remaining work](v2-verification.md). The earlier sustained Wi-Fi heartbeat and endpoint-address issues remain separate, documented in [the v1 report](verification.md).
+**Current status: the full model starts within the new contiguous 1 MiB GIGA arena.** The redundant metadata nodes have been removed without dropping field engineering units or validation. Linux and motor-disconnected GIGA capacity checks cover two sessions, four subscriptions and 64 monitored items. See [current measurements and their scope](v2-verification.md). The earlier sustained Wi-Fi heartbeat issue remains separate. The reachability failure during this check was traced to a stale host neighbor entry and resolved; broader DHCP/reassociation qualification and remote-motion testing are not replaced by these memory checks or the [v1 report](verification.md).
 
 The GUI, CLI and OPC UA use one motion client, planner and execution-job history. The server neither implements a second motion engine nor executes CLI text. The standalone [sample](../../examples/opcua_sample/README.md) remains separate and buildable.
 
@@ -124,7 +124,7 @@ Breaking identity/type changes require a model-version decision. Compile-time ch
 
 ## Reproducing verification
 
-The default v2 application currently fails its arena gate. The host-only diagnostic override and its limits are documented in [the v2 report](v2-verification.md). The following network workflows require a running server; they are not a claim of current GIGA acceptance.
+The current model uses the default 1 MiB GIGA / 2 MiB Linux arena, with no host measurement override. See [the verification report](v2-verification.md) for the exact tested images, memory peaks and remaining qualification. Hardware tests require the running server and keep remote motion permission OFF.
 
 ```sh
 ctest --test-dir build/debug-linux --output-on-failure

@@ -1,6 +1,6 @@
 {
   "namespace": "urn:protomate:control:v2",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "nodes": [
     {
       "id": "ProtoMate/System",
@@ -14,6 +14,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "True for the native simulated plant",
       "role": "Unspecified",
       "unit": ""
@@ -25,6 +26,7 @@
       "value": {
         "type": "Types/Enums/app::State"
       },
+      "metadata_node": false,
       "description": "UI controller state",
       "role": "Unspecified",
       "unit": ""
@@ -36,6 +38,7 @@
       "value": {
         "type": "Types/Enums/app::State"
       },
+      "metadata_node": false,
       "description": "Last reported IO controller state",
       "role": "Unspecified",
       "unit": ""
@@ -47,6 +50,7 @@
       "value": {
         "type": "Types/Enums/app::State"
       },
+      "metadata_node": false,
       "description": "Combined application state",
       "role": "Unspecified",
       "unit": ""
@@ -58,6 +62,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "ICC connection available",
       "role": "Unspecified",
       "unit": ""
@@ -69,6 +74,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Initialization never enables motors",
       "role": "Unspecified",
       "unit": ""
@@ -80,6 +86,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Commanded shared motor enable, not proof of energization",
       "role": "Unspecified",
       "unit": ""
@@ -92,6 +99,7 @@
         "type": "String",
         "capacity": 159
       },
+      "metadata_node": true,
       "description": "Actionable application readiness condition",
       "role": "Unspecified",
       "unit": ""
@@ -103,6 +111,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": false,
       "description": "IO boot identity",
       "role": "Identifier",
       "unit": ""
@@ -114,6 +123,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": false,
       "description": "Mechanical configuration identity",
       "role": "Identifier",
       "unit": ""
@@ -125,6 +135,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": false,
       "description": "Coherent telemetry revision",
       "role": "Identifier",
       "unit": ""
@@ -136,6 +147,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": true,
       "description": "Age of last telemetry receipt",
       "role": "Quantity",
       "unit": "ms",
@@ -148,6 +160,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Local GUI/CLI permission; OFF after boot",
       "role": "Unspecified",
       "unit": ""
@@ -159,6 +172,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Whether source timestamps have trustworthy UTC",
       "role": "Unspecified",
       "unit": ""
@@ -174,6 +188,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Control generation identity",
         "role": "Identifier",
         "unit": ""
@@ -190,6 +205,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -203,6 +219,7 @@
               "type": "UInt64"
             }
           },
+          "metadata_node": false,
           "description": "Held job identities; zero entries are unused",
           "role": "Identifier",
           "unit": ""
@@ -213,6 +230,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -229,6 +247,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Correlated operation identity",
           "role": "Identifier",
           "unit": ""
@@ -239,6 +258,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -255,6 +275,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -264,6 +285,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -274,6 +296,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -290,6 +313,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -299,6 +323,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -309,6 +334,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -325,6 +351,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -334,6 +361,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -344,6 +372,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -360,6 +389,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -369,6 +399,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -379,6 +410,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -395,6 +427,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -404,6 +437,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -414,6 +448,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -436,6 +471,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Commanded joint position",
       "role": "Quantity",
       "unit": "°",
@@ -448,6 +484,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Estimated feedback; see provenance and validity",
       "role": "Quantity",
       "unit": "°",
@@ -460,6 +497,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Reported velocity",
       "role": "Quantity",
       "unit": "deg/s",
@@ -472,6 +510,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Configured lower soft limit",
       "role": "Quantity",
       "unit": "°",
@@ -484,6 +523,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Configured upper soft limit",
       "role": "Quantity",
       "unit": "°",
@@ -496,6 +536,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Configured velocity limit",
       "role": "Quantity",
       "unit": "deg/s",
@@ -508,6 +549,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Successful reference established",
       "role": "Unspecified",
       "unit": ""
@@ -519,6 +561,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Feedback validity",
       "role": "Unspecified",
       "unit": ""
@@ -530,6 +573,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Encoder if true; driver-phase estimate otherwise",
       "role": "Unspecified",
       "unit": ""
@@ -541,6 +585,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": false,
       "description": "Existing execution job ID, zero when idle",
       "role": "Identifier",
       "unit": ""
@@ -556,6 +601,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -565,6 +611,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -574,6 +621,7 @@
           "value": {
             "type": "Types/RotaryMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -584,6 +632,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -600,6 +649,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -609,6 +659,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -618,6 +669,7 @@
           "value": {
             "type": "Types/RotaryMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -628,6 +680,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -644,6 +697,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -653,6 +707,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -662,6 +717,7 @@
           "value": {
             "type": "Types/RotaryJog"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -672,6 +728,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -688,6 +745,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -697,6 +755,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -707,6 +766,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -723,6 +783,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -732,6 +793,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -742,6 +804,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -759,6 +822,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Commanded joint position",
       "role": "Quantity",
       "unit": "°",
@@ -771,6 +835,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Estimated feedback; see provenance and validity",
       "role": "Quantity",
       "unit": "°",
@@ -783,6 +848,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Reported velocity",
       "role": "Quantity",
       "unit": "deg/s",
@@ -795,6 +861,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Configured lower soft limit",
       "role": "Quantity",
       "unit": "°",
@@ -807,6 +874,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Configured upper soft limit",
       "role": "Quantity",
       "unit": "°",
@@ -819,6 +887,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Configured velocity limit",
       "role": "Quantity",
       "unit": "deg/s",
@@ -831,6 +900,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Successful reference established",
       "role": "Unspecified",
       "unit": ""
@@ -842,6 +912,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Feedback validity",
       "role": "Unspecified",
       "unit": ""
@@ -853,6 +924,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Encoder if true; driver-phase estimate otherwise",
       "role": "Unspecified",
       "unit": ""
@@ -864,6 +936,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": false,
       "description": "Existing execution job ID, zero when idle",
       "role": "Identifier",
       "unit": ""
@@ -879,6 +952,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -888,6 +962,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -897,6 +972,7 @@
           "value": {
             "type": "Types/RotaryMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -907,6 +983,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -923,6 +1000,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -932,6 +1010,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -941,6 +1020,7 @@
           "value": {
             "type": "Types/RotaryMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -951,6 +1031,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -967,6 +1048,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -976,6 +1058,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -985,6 +1068,7 @@
           "value": {
             "type": "Types/RotaryJog"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -995,6 +1079,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1011,6 +1096,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1020,6 +1106,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1030,6 +1117,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1046,6 +1134,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1055,6 +1144,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1065,6 +1155,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1082,6 +1173,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Commanded joint position",
       "role": "Quantity",
       "unit": "mm",
@@ -1094,6 +1186,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Estimated feedback; see provenance and validity",
       "role": "Quantity",
       "unit": "mm",
@@ -1106,6 +1199,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Reported velocity",
       "role": "Quantity",
       "unit": "mm/s",
@@ -1118,6 +1212,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Configured lower soft limit",
       "role": "Quantity",
       "unit": "mm",
@@ -1130,6 +1225,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Configured upper soft limit",
       "role": "Quantity",
       "unit": "mm",
@@ -1142,6 +1238,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Configured velocity limit",
       "role": "Quantity",
       "unit": "mm/s",
@@ -1154,6 +1251,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Successful reference established",
       "role": "Unspecified",
       "unit": ""
@@ -1165,6 +1263,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Feedback validity",
       "role": "Unspecified",
       "unit": ""
@@ -1176,6 +1275,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Encoder if true; driver-phase estimate otherwise",
       "role": "Unspecified",
       "unit": ""
@@ -1187,6 +1287,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": false,
       "description": "Existing execution job ID, zero when idle",
       "role": "Identifier",
       "unit": ""
@@ -1202,6 +1303,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1211,6 +1313,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1220,6 +1323,7 @@
           "value": {
             "type": "Types/LinearMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -1230,6 +1334,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1246,6 +1351,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1255,6 +1361,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1264,6 +1371,7 @@
           "value": {
             "type": "Types/LinearMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -1274,6 +1382,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1290,6 +1399,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1299,6 +1409,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1308,6 +1419,7 @@
           "value": {
             "type": "Types/LinearJog"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -1318,6 +1430,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1334,6 +1447,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1343,6 +1457,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1353,6 +1468,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1369,6 +1485,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1378,6 +1495,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1388,6 +1506,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1405,6 +1524,7 @@
       "value": {
         "type": "Types/JointPosition"
       },
+      "metadata_node": true,
       "description": "Estimated feedback joints: degrees, degrees, millimetres",
       "role": "Unspecified",
       "unit": ""
@@ -1420,6 +1540,7 @@
           "type": "Double"
         }
       },
+      "metadata_node": true,
       "description": "Mixed encoder/driver-phase estimate; not fully measured TCP",
       "role": "Quantity",
       "unit": "mm",
@@ -1432,6 +1553,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Derived yaw, not an independent axis",
       "role": "Quantity",
       "unit": "°",
@@ -1444,6 +1566,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Configuration, reference and feedback are valid",
       "role": "Unspecified",
       "unit": ""
@@ -1455,6 +1578,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Geometry/workspace configuration is present",
       "role": "Unspecified",
       "unit": ""
@@ -1470,6 +1594,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1479,6 +1604,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1488,6 +1614,7 @@
           "value": {
             "type": "Types/CartesianJog"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -1498,6 +1625,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1514,6 +1642,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1523,6 +1652,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1533,6 +1663,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1549,6 +1680,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1558,6 +1690,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1568,6 +1701,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1584,6 +1718,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1593,6 +1728,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1602,6 +1738,7 @@
           "value": {
             "type": "Types/JointMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -1612,6 +1749,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1628,6 +1766,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1637,6 +1776,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1646,6 +1786,7 @@
           "value": {
             "type": "Types/JointMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -1656,6 +1797,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1672,6 +1814,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1681,6 +1824,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1690,6 +1834,7 @@
           "value": {
             "type": "Types/CartesianMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -1700,6 +1845,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1716,6 +1862,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1725,6 +1872,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1734,6 +1882,7 @@
           "value": {
             "type": "Types/CartesianMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -1744,6 +1893,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1766,6 +1916,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Shaft degrees",
       "role": "Quantity",
       "unit": "°",
@@ -1778,6 +1929,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Shaft feedback degrees; validity published separately",
       "role": "Quantity",
       "unit": "°",
@@ -1790,6 +1942,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Shaft speed",
       "role": "Quantity",
       "unit": "rpm",
@@ -1803,6 +1956,7 @@
         "type": "String",
         "capacity": 31
       },
+      "metadata_node": true,
       "description": "Configured driver type",
       "role": "Unspecified",
       "unit": ""
@@ -1814,6 +1968,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Reported driver readiness",
       "role": "Unspecified",
       "unit": ""
@@ -1825,6 +1980,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Active or latched driver fault",
       "role": "Unspecified",
       "unit": ""
@@ -1836,6 +1992,7 @@
       "value": {
         "type": "UInt32"
       },
+      "metadata_node": false,
       "description": "Typed driver fault code",
       "role": "Index",
       "unit": ""
@@ -1847,6 +2004,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Reported driver warning",
       "role": "Unspecified",
       "unit": ""
@@ -1858,6 +2016,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Reference/hard-limit input",
       "role": "Unspecified",
       "unit": ""
@@ -1869,6 +2028,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Feedback is valid",
       "role": "Unspecified",
       "unit": ""
@@ -1880,6 +2040,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Encoder if true; driver-phase estimate otherwise",
       "role": "Unspecified",
       "unit": ""
@@ -1891,6 +2052,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": false,
       "description": "Existing job ID",
       "role": "Identifier",
       "unit": ""
@@ -1906,6 +2068,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1922,6 +2085,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1931,6 +2095,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1940,6 +2105,7 @@
           "value": {
             "type": "Types/MotorMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -1950,6 +2116,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -1966,6 +2133,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -1975,6 +2143,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -1984,6 +2153,7 @@
           "value": {
             "type": "Types/MotorMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -1994,6 +2164,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2010,6 +2181,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2019,6 +2191,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2028,6 +2201,7 @@
           "value": {
             "type": "Types/MotorHome"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2038,6 +2212,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2054,6 +2229,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2063,6 +2239,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2072,6 +2249,7 @@
           "value": {
             "type": "Types/MotorSpeed"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2082,6 +2260,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2098,6 +2277,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2107,6 +2287,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2116,6 +2297,7 @@
           "value": {
             "type": "Types/MotorDynamics"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2126,6 +2308,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2142,6 +2325,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2151,6 +2335,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2161,6 +2346,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2178,6 +2364,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Shaft degrees",
       "role": "Quantity",
       "unit": "°",
@@ -2190,6 +2377,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Shaft feedback degrees; validity published separately",
       "role": "Quantity",
       "unit": "°",
@@ -2202,6 +2390,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Shaft speed",
       "role": "Quantity",
       "unit": "rpm",
@@ -2215,6 +2404,7 @@
         "type": "String",
         "capacity": 31
       },
+      "metadata_node": true,
       "description": "Configured driver type",
       "role": "Unspecified",
       "unit": ""
@@ -2226,6 +2416,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Reported driver readiness",
       "role": "Unspecified",
       "unit": ""
@@ -2237,6 +2428,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Active or latched driver fault",
       "role": "Unspecified",
       "unit": ""
@@ -2248,6 +2440,7 @@
       "value": {
         "type": "UInt32"
       },
+      "metadata_node": false,
       "description": "Typed driver fault code",
       "role": "Index",
       "unit": ""
@@ -2259,6 +2452,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Reported driver warning",
       "role": "Unspecified",
       "unit": ""
@@ -2270,6 +2464,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Reference/hard-limit input",
       "role": "Unspecified",
       "unit": ""
@@ -2281,6 +2476,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Feedback is valid",
       "role": "Unspecified",
       "unit": ""
@@ -2292,6 +2488,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Encoder if true; driver-phase estimate otherwise",
       "role": "Unspecified",
       "unit": ""
@@ -2303,6 +2500,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": false,
       "description": "Existing job ID",
       "role": "Identifier",
       "unit": ""
@@ -2318,6 +2516,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2334,6 +2533,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2343,6 +2543,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2352,6 +2553,7 @@
           "value": {
             "type": "Types/MotorMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2362,6 +2564,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2378,6 +2581,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2387,6 +2591,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2396,6 +2601,7 @@
           "value": {
             "type": "Types/MotorMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2406,6 +2612,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2422,6 +2629,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2431,6 +2639,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2440,6 +2649,7 @@
           "value": {
             "type": "Types/MotorHome"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2450,6 +2660,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2466,6 +2677,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2475,6 +2687,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2484,6 +2697,7 @@
           "value": {
             "type": "Types/MotorSpeed"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2494,6 +2708,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2510,6 +2725,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2519,6 +2735,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2528,6 +2745,7 @@
           "value": {
             "type": "Types/MotorDynamics"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2538,6 +2756,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2554,6 +2773,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2563,6 +2783,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2573,6 +2794,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2590,6 +2812,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Shaft degrees",
       "role": "Quantity",
       "unit": "°",
@@ -2602,6 +2825,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Shaft feedback degrees; validity published separately",
       "role": "Quantity",
       "unit": "°",
@@ -2614,6 +2838,7 @@
       "value": {
         "type": "Double"
       },
+      "metadata_node": true,
       "description": "Shaft speed",
       "role": "Quantity",
       "unit": "rpm",
@@ -2627,6 +2852,7 @@
         "type": "String",
         "capacity": 31
       },
+      "metadata_node": true,
       "description": "Configured driver type",
       "role": "Unspecified",
       "unit": ""
@@ -2638,6 +2864,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Reported driver readiness",
       "role": "Unspecified",
       "unit": ""
@@ -2649,6 +2876,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Active or latched driver fault",
       "role": "Unspecified",
       "unit": ""
@@ -2660,6 +2888,7 @@
       "value": {
         "type": "UInt32"
       },
+      "metadata_node": false,
       "description": "Typed driver fault code",
       "role": "Index",
       "unit": ""
@@ -2671,6 +2900,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Reported driver warning",
       "role": "Unspecified",
       "unit": ""
@@ -2682,6 +2912,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Reference/hard-limit input",
       "role": "Unspecified",
       "unit": ""
@@ -2693,6 +2924,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Feedback is valid",
       "role": "Unspecified",
       "unit": ""
@@ -2704,6 +2936,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Encoder if true; driver-phase estimate otherwise",
       "role": "Unspecified",
       "unit": ""
@@ -2715,6 +2948,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": false,
       "description": "Existing job ID",
       "role": "Identifier",
       "unit": ""
@@ -2730,6 +2964,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2746,6 +2981,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2755,6 +2991,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2764,6 +3001,7 @@
           "value": {
             "type": "Types/MotorMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2774,6 +3012,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2790,6 +3029,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2799,6 +3039,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2808,6 +3049,7 @@
           "value": {
             "type": "Types/MotorMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2818,6 +3060,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2834,6 +3077,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2843,6 +3087,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2852,6 +3097,7 @@
           "value": {
             "type": "Types/MotorHome"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2862,6 +3108,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2878,6 +3125,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2887,6 +3135,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2896,6 +3145,7 @@
           "value": {
             "type": "Types/MotorSpeed"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2906,6 +3156,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2922,6 +3173,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2931,6 +3183,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2940,6 +3193,7 @@
           "value": {
             "type": "Types/MotorDynamics"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -2950,6 +3204,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -2966,6 +3221,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -2975,6 +3231,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -2985,6 +3242,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3006,6 +3264,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -3015,6 +3274,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -3024,6 +3284,7 @@
           "value": {
             "type": "Types/JointMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -3034,6 +3295,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3050,6 +3312,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -3059,6 +3322,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -3068,6 +3332,7 @@
           "value": {
             "type": "Types/CartesianMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -3078,6 +3343,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3094,6 +3360,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -3103,6 +3370,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -3112,6 +3380,7 @@
           "value": {
             "type": "Types/CartesianMove"
           },
+          "metadata_node": true,
           "description": "Validated command parameters",
           "role": "Unspecified",
           "unit": ""
@@ -3122,6 +3391,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3138,6 +3408,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": true,
           "description": "Zero-based page offset",
           "role": "Index",
           "unit": "",
@@ -3150,6 +3421,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3166,6 +3438,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Existing job identity",
           "role": "Identifier",
           "unit": ""
@@ -3176,6 +3449,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3192,6 +3466,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -3201,6 +3476,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -3210,6 +3486,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Existing job identity",
           "role": "Identifier",
           "unit": ""
@@ -3220,6 +3497,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3241,6 +3519,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": true,
           "description": "Zero-based page offset",
           "role": "Index",
           "unit": "",
@@ -3253,6 +3532,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3269,6 +3549,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -3278,6 +3559,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -3287,6 +3569,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Existing job identity",
           "role": "Identifier",
           "unit": ""
@@ -3297,6 +3580,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3318,6 +3602,7 @@
           "type": "Boolean"
         }
       },
+      "metadata_node": false,
       "description": "Active reference/hard-limit inputs, ordered M1–M3",
       "role": "Unspecified",
       "unit": ""
@@ -3333,6 +3618,7 @@
           "type": "Boolean"
         }
       },
+      "metadata_node": false,
       "description": "Reported/latched driver faults, ordered M1–M3",
       "role": "Unspecified",
       "unit": ""
@@ -3348,6 +3634,7 @@
           "type": "Boolean"
         }
       },
+      "metadata_node": false,
       "description": "Reported driver warnings, ordered M1–M3",
       "role": "Unspecified",
       "unit": ""
@@ -3363,6 +3650,7 @@
           "type": "Boolean"
         }
       },
+      "metadata_node": false,
       "description": "Reported readiness, not proof of energization",
       "role": "Unspecified",
       "unit": ""
@@ -3374,6 +3662,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Commanded shared enable; not independent power feedback",
       "role": "Unspecified",
       "unit": ""
@@ -3390,6 +3679,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": false,
       "description": "Shared message history revision",
       "role": "Identifier",
       "unit": ""
@@ -3405,6 +3695,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": true,
           "description": "Zero-based page offset",
           "role": "Index",
           "unit": "",
@@ -3417,6 +3708,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3433,6 +3725,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -3442,6 +3735,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -3451,6 +3745,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Message sequence to acknowledge through",
           "role": "Identifier",
           "unit": ""
@@ -3461,6 +3756,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3478,6 +3774,7 @@
       "value": {
         "type": "UInt32"
       },
+      "metadata_node": true,
       "description": "Applied backlight percentage",
       "role": "Quantity",
       "unit": "%",
@@ -3494,6 +3791,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3510,6 +3808,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Supervised control generation",
           "role": "Identifier",
           "unit": ""
@@ -3519,6 +3818,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Monotonically increasing request identity",
           "role": "Identifier",
           "unit": ""
@@ -3528,6 +3828,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": true,
           "description": "Backlight brightness",
           "role": "Quantity",
           "unit": "%",
@@ -3541,6 +3842,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3558,6 +3860,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": true,
       "description": "Reserved OPC UA arena capacity",
       "role": "Quantity",
       "unit": "bytes",
@@ -3570,6 +3873,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": true,
       "description": "Current arena allocation including allocator overhead",
       "role": "Quantity",
       "unit": "bytes",
@@ -3582,6 +3886,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": true,
       "description": "Peak arena allocation",
       "role": "Quantity",
       "unit": "bytes",
@@ -3594,6 +3899,7 @@
       "value": {
         "type": "UInt64"
       },
+      "metadata_node": false,
       "description": "Failed arena allocation requests",
       "role": "Count",
       "unit": ""
@@ -3609,6 +3915,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3625,6 +3932,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3641,6 +3949,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "IO controller when true; UI otherwise",
           "role": "Unspecified",
           "unit": ""
@@ -3650,6 +3959,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Stack diagnostics when true; heap otherwise",
           "role": "Unspecified",
           "unit": ""
@@ -3660,6 +3970,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": false,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3676,6 +3987,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3692,6 +4004,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3708,6 +4021,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": true,
           "description": "Zero-based page offset",
           "role": "Index",
           "unit": "",
@@ -3720,6 +4034,7 @@
       },
       "output_metadata": {
         "name": "result",
+        "metadata_node": true,
         "description": "Operation result",
         "role": "Unspecified",
         "unit": ""
@@ -3738,6 +4053,7 @@
         "type": "String",
         "capacity": 31
       },
+      "metadata_node": true,
       "description": "Version of the frozen node-ID manifest",
       "role": "Unspecified",
       "unit": ""
@@ -3749,6 +4065,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Program execution is unavailable",
       "role": "Unspecified",
       "unit": ""
@@ -3760,6 +4077,7 @@
       "value": {
         "type": "Boolean"
       },
+      "metadata_node": false,
       "description": "Saved-position management is unavailable",
       "role": "Unspecified",
       "unit": ""
@@ -3771,6 +4089,7 @@
       "value": {
         "type": "UInt32"
       },
+      "metadata_node": true,
       "description": "Minimum supported sampling interval",
       "role": "Quantity",
       "unit": "ms",
@@ -3783,6 +4102,7 @@
       "value": {
         "type": "UInt32"
       },
+      "metadata_node": false,
       "description": "Active session capacity",
       "role": "Count",
       "unit": ""
@@ -3794,6 +4114,7 @@
       "value": {
         "type": "Types/ResourceLimits"
       },
+      "metadata_node": true,
       "description": "Named resource capacities and supervision intervals",
       "role": "Unspecified",
       "unit": ""
@@ -3851,12 +4172,14 @@
     {
       "id": "Types/Receipt",
       "kind": "record",
+      "refinement": false,
       "fields": [
         {
           "name": "operation",
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Operation",
           "role": "Identifier",
           "unit": ""
@@ -3866,6 +4189,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Job",
           "role": "Identifier",
           "unit": ""
@@ -3875,6 +4199,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Submitted",
           "role": "Unspecified",
           "unit": ""
@@ -3884,6 +4209,7 @@
           "value": {
             "type": "Types/Enums/ui::services::Outcome::Phase"
           },
+          "metadata_node": false,
           "description": "Phase",
           "role": "Unspecified",
           "unit": ""
@@ -3894,6 +4220,7 @@
             "type": "String",
             "capacity": 159
           },
+          "metadata_node": false,
           "description": "Reason",
           "role": "Unspecified",
           "unit": ""
@@ -3903,12 +4230,14 @@
     {
       "id": "Types/RotaryMove",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "position",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Target or displacement",
           "role": "Quantity",
           "unit": "°",
@@ -3921,6 +4250,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured default",
           "role": "Quantity",
           "unit": "deg/s",
@@ -3933,6 +4263,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration default",
           "role": "Quantity",
           "unit": "deg/s²",
@@ -3945,6 +4276,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration default",
           "role": "Quantity",
           "unit": "deg/s²",
@@ -3957,6 +4289,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured jerk default",
           "role": "Quantity",
           "unit": "deg/s3",
@@ -3969,6 +4302,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured timeout",
           "role": "Quantity",
           "unit": "s",
@@ -3981,12 +4315,14 @@
     {
       "id": "Types/RotaryJog",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "speed",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Signed joint velocity",
           "role": "Quantity",
           "unit": "deg/s",
@@ -3999,6 +4335,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Time before deceleration is requested",
           "role": "Quantity",
           "unit": "s",
@@ -4011,6 +4348,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Requires explicit held-job heartbeat supervision",
           "role": "Unspecified",
           "unit": ""
@@ -4020,6 +4358,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration default",
           "role": "Quantity",
           "unit": "deg/s²",
@@ -4032,6 +4371,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration default",
           "role": "Quantity",
           "unit": "deg/s²",
@@ -4044,6 +4384,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured jerk default",
           "role": "Quantity",
           "unit": "deg/s3",
@@ -4056,6 +4397,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured timeout",
           "role": "Quantity",
           "unit": "s",
@@ -4068,12 +4410,14 @@
     {
       "id": "Types/LinearMove",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "position",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Target or displacement",
           "role": "Quantity",
           "unit": "mm",
@@ -4086,6 +4430,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured default",
           "role": "Quantity",
           "unit": "mm/s",
@@ -4098,6 +4443,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration default",
           "role": "Quantity",
           "unit": "mm/s²",
@@ -4110,6 +4456,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration default",
           "role": "Quantity",
           "unit": "mm/s²",
@@ -4122,6 +4469,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured jerk default",
           "role": "Quantity",
           "unit": "mm/s3",
@@ -4134,6 +4482,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured timeout",
           "role": "Quantity",
           "unit": "s",
@@ -4146,12 +4495,14 @@
     {
       "id": "Types/LinearJog",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "speed",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Signed joint velocity",
           "role": "Quantity",
           "unit": "mm/s",
@@ -4164,6 +4515,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Time before deceleration is requested",
           "role": "Quantity",
           "unit": "s",
@@ -4176,6 +4528,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Requires explicit held-job heartbeat supervision",
           "role": "Unspecified",
           "unit": ""
@@ -4185,6 +4538,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration default",
           "role": "Quantity",
           "unit": "mm/s²",
@@ -4197,6 +4551,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration default",
           "role": "Quantity",
           "unit": "mm/s²",
@@ -4209,6 +4564,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured jerk default",
           "role": "Quantity",
           "unit": "mm/s3",
@@ -4221,6 +4577,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured timeout",
           "role": "Quantity",
           "unit": "s",
@@ -4233,12 +4590,14 @@
     {
       "id": "Types/JointPosition",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "axis1",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 1 rotary coordinate",
           "role": "Quantity",
           "unit": "°",
@@ -4251,6 +4610,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 2 rotary coordinate",
           "role": "Quantity",
           "unit": "°",
@@ -4263,6 +4623,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 3 linear coordinate",
           "role": "Quantity",
           "unit": "mm",
@@ -4275,6 +4636,7 @@
     {
       "id": "Types/CartesianJog",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "direction",
@@ -4285,6 +4647,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Cartesian direction, normalized by the existing planner",
           "role": "Quantity",
           "unit": "",
@@ -4297,6 +4660,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured velocity factor",
           "role": "Quantity",
           "unit": "",
@@ -4309,6 +4673,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Time before deceleration is requested",
           "role": "Quantity",
           "unit": "s",
@@ -4321,6 +4686,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Requires held-job heartbeat supervision",
           "role": "Unspecified",
           "unit": ""
@@ -4330,6 +4696,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured dynamics factors; zero selects default",
           "role": "Quantity",
           "unit": "",
@@ -4342,6 +4709,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured dynamics factors; zero selects default",
           "role": "Quantity",
           "unit": "",
@@ -4354,6 +4722,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured dynamics factors; zero selects default",
           "role": "Quantity",
           "unit": "",
@@ -4366,6 +4735,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured timeout",
           "role": "Quantity",
           "unit": "s",
@@ -4378,12 +4748,14 @@
     {
       "id": "Types/JointMove",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "position",
           "value": {
             "type": "Types/JointPosition"
           },
+          "metadata_node": true,
           "description": "Requested destination or displacement",
           "role": "Unspecified",
           "unit": ""
@@ -4393,6 +4765,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured velocity factor; zero selects default",
           "role": "Quantity",
           "unit": "",
@@ -4405,6 +4778,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured acceleration factor; zero selects default",
           "role": "Quantity",
           "unit": "",
@@ -4417,6 +4791,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured deceleration factor; zero selects default",
           "role": "Quantity",
           "unit": "",
@@ -4429,6 +4804,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured jerk factor; zero selects default",
           "role": "Quantity",
           "unit": "",
@@ -4441,6 +4817,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured timeout",
           "role": "Quantity",
           "unit": "s",
@@ -4453,12 +4830,14 @@
     {
       "id": "Types/CartesianPosition",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "x",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Work-frame X coordinate",
           "role": "Quantity",
           "unit": "mm",
@@ -4471,6 +4850,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Work-frame Y coordinate",
           "role": "Quantity",
           "unit": "mm",
@@ -4483,6 +4863,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Work-frame Z coordinate",
           "role": "Quantity",
           "unit": "mm",
@@ -4495,12 +4876,14 @@
     {
       "id": "Types/CartesianMove",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "position",
           "value": {
             "type": "Types/CartesianPosition"
           },
+          "metadata_node": true,
           "description": "Requested destination or displacement",
           "role": "Unspecified",
           "unit": ""
@@ -4510,6 +4893,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured velocity factor; zero selects default",
           "role": "Quantity",
           "unit": "",
@@ -4522,6 +4906,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured acceleration factor; zero selects default",
           "role": "Quantity",
           "unit": "",
@@ -4534,6 +4919,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured deceleration factor; zero selects default",
           "role": "Quantity",
           "unit": "",
@@ -4546,6 +4932,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Configured jerk factor; zero selects default",
           "role": "Quantity",
           "unit": "",
@@ -4558,6 +4945,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured timeout",
           "role": "Quantity",
           "unit": "s",
@@ -4570,12 +4958,14 @@
     {
       "id": "Types/MotorDefaults",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "available",
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Available",
           "role": "Unspecified",
           "unit": ""
@@ -4585,6 +4975,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Shaft acceleration",
           "role": "Quantity",
           "unit": "rpm/s",
@@ -4595,6 +4986,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Shaft acceleration",
           "role": "Quantity",
           "unit": "rpm/s",
@@ -4605,6 +4997,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Shaft jerk",
           "role": "Quantity",
           "unit": "rpm/s²",
@@ -4645,12 +5038,14 @@
     {
       "id": "Types/MotorMove",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "position",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Shaft target or displacement",
           "role": "Quantity",
           "unit": "°",
@@ -4663,6 +5058,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Shaft velocity",
           "role": "Quantity",
           "unit": "rpm",
@@ -4675,6 +5071,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration",
           "role": "Quantity",
           "unit": "rpm/s",
@@ -4687,6 +5084,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration",
           "role": "Quantity",
           "unit": "rpm/s",
@@ -4699,6 +5097,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured jerk",
           "role": "Quantity",
           "unit": "rpm/s²",
@@ -4711,6 +5110,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured timeout",
           "role": "Quantity",
           "unit": "s",
@@ -4723,6 +5123,7 @@
           "value": {
             "type": "Types/Enums/motion::MotorBuffer"
           },
+          "metadata_node": false,
           "description": "Raw queue buffering mode",
           "role": "Unspecified",
           "unit": ""
@@ -4732,6 +5133,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Explicitly confirm replacement; cannot replace another source's queue",
           "role": "Unspecified",
           "unit": ""
@@ -4741,12 +5143,14 @@
     {
       "id": "Types/MotorHome",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "speed",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Signed seek velocity",
           "role": "Quantity",
           "unit": "rpm",
@@ -4759,6 +5163,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Slow latch speed",
           "role": "Quantity",
           "unit": "rpm",
@@ -4771,6 +5176,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration",
           "role": "Quantity",
           "unit": "rpm/s",
@@ -4783,6 +5189,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured acceleration",
           "role": "Quantity",
           "unit": "rpm/s",
@@ -4795,6 +5202,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured jerk",
           "role": "Quantity",
           "unit": "rpm/s²",
@@ -4807,6 +5215,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Zero selects configured timeout",
           "role": "Quantity",
           "unit": "s",
@@ -4819,6 +5228,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Confirm replacement of own active raw queue",
           "role": "Unspecified",
           "unit": ""
@@ -4828,12 +5238,14 @@
     {
       "id": "Types/MotorSpeed",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "speed",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Requested shaft velocity",
           "role": "Quantity",
           "unit": "rpm",
@@ -4846,12 +5258,14 @@
     {
       "id": "Types/MotorDynamics",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "acceleration",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Shaft acceleration",
           "role": "Quantity",
           "unit": "rpm/s",
@@ -4864,6 +5278,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Shaft acceleration",
           "role": "Quantity",
           "unit": "rpm/s",
@@ -4876,6 +5291,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Shaft jerk",
           "role": "Quantity",
           "unit": "rpm/s²",
@@ -4922,12 +5338,14 @@
     {
       "id": "Types/JointVelocity",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "axis1",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 1 dynamics",
           "role": "Quantity",
           "unit": "deg/s",
@@ -4938,6 +5356,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 2 dynamics",
           "role": "Quantity",
           "unit": "deg/s",
@@ -4948,6 +5367,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 3 dynamics",
           "role": "Quantity",
           "unit": "mm/s",
@@ -4958,12 +5378,14 @@
     {
       "id": "Types/JobTarget",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "kind",
           "value": {
             "type": "Types/Enums/ui::opcua::catalog::CoordinateKind"
           },
+          "metadata_node": false,
           "description": "Only the selected coordinate payload is valid",
           "role": "Unspecified",
           "unit": ""
@@ -4977,6 +5399,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Raw motor shaft target",
           "role": "Quantity",
           "unit": "°",
@@ -4987,6 +5410,7 @@
           "value": {
             "type": "Types/JointPosition"
           },
+          "metadata_node": true,
           "description": "Joint target",
           "role": "Unspecified",
           "unit": ""
@@ -4996,6 +5420,7 @@
           "value": {
             "type": "Types/CartesianPosition"
           },
+          "metadata_node": true,
           "description": "Cartesian target",
           "role": "Unspecified",
           "unit": ""
@@ -5005,6 +5430,7 @@
           "value": {
             "type": "Types/JointVelocity"
           },
+          "metadata_node": true,
           "description": "Joint jog speed",
           "role": "Unspecified",
           "unit": ""
@@ -5018,6 +5444,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Cartesian jog direction",
           "role": "Quantity",
           "unit": "",
@@ -5028,6 +5455,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Jog duration before stopping is requested",
           "role": "Quantity",
           "unit": "s",
@@ -5038,6 +5466,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Jog requires held-input supervision",
           "role": "Unspecified",
           "unit": ""
@@ -5047,12 +5476,14 @@
     {
       "id": "Types/Job",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "id",
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Id",
           "role": "Identifier",
           "unit": ""
@@ -5062,6 +5493,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Source",
           "role": "Identifier",
           "unit": ""
@@ -5071,6 +5503,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "State",
           "role": "Index",
           "unit": ""
@@ -5080,6 +5513,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Family",
           "role": "Index",
           "unit": ""
@@ -5089,6 +5523,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Axes",
           "role": "Flags",
           "unit": ""
@@ -5098,6 +5533,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Terminal",
           "role": "Unspecified",
           "unit": ""
@@ -5107,6 +5543,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Preview",
           "role": "Unspecified",
           "unit": ""
@@ -5116,6 +5553,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Busy owner",
           "role": "Identifier",
           "unit": ""
@@ -5125,6 +5563,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Execution duration",
           "role": "Quantity",
           "unit": "s",
@@ -5139,6 +5578,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": false,
           "description": "Quantized M1/M2/M3 pulse positions",
           "role": "Count",
           "unit": ""
@@ -5148,6 +5588,7 @@
           "value": {
             "type": "Types/JobTarget"
           },
+          "metadata_node": true,
           "description": "Requested target with explicit coordinate space",
           "role": "Unspecified",
           "unit": ""
@@ -5157,6 +5598,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Relative",
           "role": "Unspecified",
           "unit": ""
@@ -5167,6 +5609,7 @@
             "type": "String",
             "capacity": 95
           },
+          "metadata_node": false,
           "description": "Detail",
           "role": "Unspecified",
           "unit": ""
@@ -5176,12 +5619,14 @@
     {
       "id": "Types/JobPage",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "offset",
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Offset",
           "role": "Index",
           "unit": ""
@@ -5195,6 +5640,7 @@
               "type": "Types/Job"
             }
           },
+          "metadata_node": true,
           "description": "Records",
           "role": "Unspecified",
           "unit": ""
@@ -5204,12 +5650,14 @@
     {
       "id": "Types/PreviewResult",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "available",
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Available",
           "role": "Unspecified",
           "unit": ""
@@ -5219,6 +5667,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Preview lifecycle state",
           "role": "Index",
           "unit": ""
@@ -5228,6 +5677,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Planning error code",
           "role": "Index",
           "unit": ""
@@ -5237,6 +5687,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Certified segment count",
           "role": "Count",
           "unit": ""
@@ -5246,6 +5697,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Id",
           "role": "Identifier",
           "unit": ""
@@ -5255,6 +5707,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Source",
           "role": "Identifier",
           "unit": ""
@@ -5264,6 +5717,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Duration",
           "role": "Quantity",
           "unit": "s",
@@ -5274,6 +5728,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Separate approximation and step-quantization bounds",
           "role": "Quantity",
           "unit": "mm",
@@ -5284,6 +5739,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Separate approximation and step-quantization bounds",
           "role": "Quantity",
           "unit": "mm",
@@ -5294,6 +5750,7 @@
           "value": {
             "type": "Types/JointPosition"
           },
+          "metadata_node": true,
           "description": "Joint endpoint",
           "role": "Unspecified",
           "unit": ""
@@ -5307,6 +5764,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Work-frame TCP",
           "role": "Quantity",
           "unit": "mm",
@@ -5321,6 +5779,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "M1/M2/M3 STEP event frequency",
           "role": "Quantity",
           "unit": "Hz",
@@ -5335,6 +5794,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Rate of change of STEP event frequency",
           "role": "Quantity",
           "unit": "Hz/s",
@@ -5349,6 +5809,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Second derivative of STEP event frequency",
           "role": "Quantity",
           "unit": "Hz/s²",
@@ -5377,12 +5838,14 @@
     {
       "id": "Types/ApplicationMessage",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "sequence",
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Message sequence",
           "role": "Identifier",
           "unit": ""
@@ -5392,6 +5855,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Monotonic timestamp",
           "role": "Quantity",
           "unit": "ms",
@@ -5402,6 +5866,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Related operation",
           "role": "Identifier",
           "unit": ""
@@ -5411,6 +5876,7 @@
           "value": {
             "type": "Types/Enums/ui::services::Severity"
           },
+          "metadata_node": false,
           "description": "Severity",
           "role": "Unspecified",
           "unit": ""
@@ -5420,6 +5886,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Acknowledged",
           "role": "Unspecified",
           "unit": ""
@@ -5430,6 +5897,7 @@
             "type": "String",
             "capacity": 159
           },
+          "metadata_node": false,
           "description": "Text",
           "role": "Unspecified",
           "unit": ""
@@ -5439,12 +5907,14 @@
     {
       "id": "Types/MessagePage",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "revision",
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Revision",
           "role": "Identifier",
           "unit": ""
@@ -5458,6 +5928,7 @@
               "type": "Types/ApplicationMessage"
             }
           },
+          "metadata_node": true,
           "description": "Records",
           "role": "Unspecified",
           "unit": ""
@@ -5467,12 +5938,14 @@
     {
       "id": "Types/JointAcceleration",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "axis1",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 1 dynamics",
           "role": "Quantity",
           "unit": "deg/s²",
@@ -5483,6 +5956,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 2 dynamics",
           "role": "Quantity",
           "unit": "deg/s²",
@@ -5493,6 +5967,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 3 dynamics",
           "role": "Quantity",
           "unit": "mm/s²",
@@ -5503,12 +5978,14 @@
     {
       "id": "Types/JointJerk",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "axis1",
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 1 dynamics",
           "role": "Quantity",
           "unit": "deg/s3",
@@ -5519,6 +5996,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 2 dynamics",
           "role": "Quantity",
           "unit": "deg/s3",
@@ -5529,6 +6007,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Axis 3 dynamics",
           "role": "Quantity",
           "unit": "mm/s3",
@@ -5539,12 +6018,14 @@
     {
       "id": "Types/MechanicalConfiguration",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "available",
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Available",
           "role": "Unspecified",
           "unit": ""
@@ -5554,6 +6035,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Calibrated",
           "role": "Unspecified",
           "unit": ""
@@ -5563,6 +6045,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Simulation",
           "role": "Unspecified",
           "unit": ""
@@ -5572,6 +6055,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Kinematics",
           "role": "Unspecified",
           "unit": ""
@@ -5581,6 +6065,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Neutral available",
           "role": "Unspecified",
           "unit": ""
@@ -5590,6 +6075,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Identity",
           "role": "Identifier",
           "unit": ""
@@ -5599,6 +6085,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Hardware",
           "role": "Identifier",
           "unit": ""
@@ -5612,6 +6099,7 @@
               "type": "UInt32"
             }
           },
+          "metadata_node": false,
           "description": "One-based axis/motor indices",
           "role": "Index",
           "unit": ""
@@ -5625,6 +6113,7 @@
               "type": "UInt32"
             }
           },
+          "metadata_node": false,
           "description": "One-based axis/motor indices",
           "role": "Index",
           "unit": ""
@@ -5638,6 +6127,7 @@
               "type": "Boolean"
             }
           },
+          "metadata_node": false,
           "description": "Axis polarity and homing configuration",
           "role": "Unspecified",
           "unit": ""
@@ -5651,6 +6141,7 @@
               "type": "Boolean"
             }
           },
+          "metadata_node": false,
           "description": "Axis polarity and homing configuration",
           "role": "Unspecified",
           "unit": ""
@@ -5664,6 +6155,7 @@
               "type": "Boolean"
             }
           },
+          "metadata_node": false,
           "description": "Axis polarity and homing configuration",
           "role": "Unspecified",
           "unit": ""
@@ -5677,6 +6169,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Motor revolutions per output revolution",
           "role": "Quantity",
           "unit": "",
@@ -5687,6 +6180,7 @@
           "value": {
             "type": "Types/JointPosition"
           },
+          "metadata_node": true,
           "description": "Joint coordinates",
           "role": "Unspecified",
           "unit": ""
@@ -5696,6 +6190,7 @@
           "value": {
             "type": "Types/JointPosition"
           },
+          "metadata_node": true,
           "description": "Joint coordinates",
           "role": "Unspecified",
           "unit": ""
@@ -5705,6 +6200,7 @@
           "value": {
             "type": "Types/JointPosition"
           },
+          "metadata_node": true,
           "description": "Joint coordinates",
           "role": "Unspecified",
           "unit": ""
@@ -5714,6 +6210,7 @@
           "value": {
             "type": "Types/JointPosition"
           },
+          "metadata_node": true,
           "description": "Joint coordinates",
           "role": "Unspecified",
           "unit": ""
@@ -5723,6 +6220,7 @@
           "value": {
             "type": "Types/JointVelocity"
           },
+          "metadata_node": true,
           "description": "Joint velocity limits",
           "role": "Unspecified",
           "unit": ""
@@ -5732,6 +6230,7 @@
           "value": {
             "type": "Types/JointAcceleration"
           },
+          "metadata_node": true,
           "description": "Joint acceleration limits",
           "role": "Unspecified",
           "unit": ""
@@ -5741,6 +6240,7 @@
           "value": {
             "type": "Types/JointAcceleration"
           },
+          "metadata_node": true,
           "description": "Joint acceleration limits",
           "role": "Unspecified",
           "unit": ""
@@ -5750,6 +6250,7 @@
           "value": {
             "type": "Types/JointJerk"
           },
+          "metadata_node": true,
           "description": "Joint jerk limits",
           "role": "Unspecified",
           "unit": ""
@@ -5763,6 +6264,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "M1/M2/M3 electrical step angles",
           "role": "Quantity",
           "unit": "°",
@@ -5777,6 +6279,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Millimetres",
           "role": "Quantity",
           "unit": "mm",
@@ -5791,6 +6294,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Millimetres",
           "role": "Quantity",
           "unit": "mm",
@@ -5805,6 +6309,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Millimetres",
           "role": "Quantity",
           "unit": "mm",
@@ -5819,6 +6324,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Millimetres",
           "role": "Quantity",
           "unit": "mm",
@@ -5833,6 +6339,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Millimetres",
           "role": "Quantity",
           "unit": "mm",
@@ -5847,6 +6354,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Shaft rpm",
           "role": "Quantity",
           "unit": "rpm",
@@ -5861,6 +6369,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Shaft rpm",
           "role": "Quantity",
           "unit": "rpm",
@@ -5875,6 +6384,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Duration",
           "role": "Quantity",
           "unit": "s",
@@ -5889,6 +6399,7 @@
               "type": "Double"
             }
           },
+          "metadata_node": true,
           "description": "Arm lengths",
           "role": "Quantity",
           "unit": "mm",
@@ -5899,6 +6410,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Linear travel per screw revolution",
           "role": "Quantity",
           "unit": "mm/rev",
@@ -5909,6 +6421,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Degrees",
           "role": "Quantity",
           "unit": "°",
@@ -5919,6 +6432,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Degrees",
           "role": "Quantity",
           "unit": "°",
@@ -5929,6 +6443,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Degrees",
           "role": "Quantity",
           "unit": "°",
@@ -5939,6 +6454,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Numerical approximation budget; excludes quantization and mechanics",
           "role": "Quantity",
           "unit": "mm",
@@ -5949,12 +6465,14 @@
     {
       "id": "Types/FrontendQueues",
       "kind": "record",
+      "refinement": false,
       "fields": [
         {
           "name": "pending",
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Pending",
           "role": "Count",
           "unit": ""
@@ -5964,6 +6482,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Urgent",
           "role": "Count",
           "unit": ""
@@ -5973,6 +6492,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Capacity",
           "role": "Count",
           "unit": ""
@@ -5982,6 +6502,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Urgent capacity",
           "role": "Count",
           "unit": ""
@@ -5991,6 +6512,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Peak",
           "role": "Count",
           "unit": ""
@@ -6000,6 +6522,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Rejected",
           "role": "Count",
           "unit": ""
@@ -6009,12 +6532,14 @@
     {
       "id": "Types/NetworkDiagnostics",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "wifi",
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Wifi",
           "role": "Unspecified",
           "unit": ""
@@ -6024,6 +6549,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Connected",
           "role": "Unspecified",
           "unit": ""
@@ -6033,6 +6559,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Busy",
           "role": "Unspecified",
           "unit": ""
@@ -6042,6 +6569,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Saved",
           "role": "Unspecified",
           "unit": ""
@@ -6051,6 +6579,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Network manager state",
           "role": "Index",
           "unit": ""
@@ -6060,6 +6589,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "IPv4, most significant octet first",
           "role": "Identifier",
           "unit": ""
@@ -6069,6 +6599,7 @@
           "value": {
             "type": "Int32"
           },
+          "metadata_node": false,
           "description": "Driver result code",
           "role": "Index",
           "unit": ""
@@ -6078,6 +6609,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Dedicated network allocator bytes",
           "role": "Quantity",
           "unit": "bytes",
@@ -6088,6 +6620,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Dedicated network allocator bytes",
           "role": "Quantity",
           "unit": "bytes",
@@ -6098,6 +6631,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Dedicated network allocator bytes",
           "role": "Quantity",
           "unit": "bytes",
@@ -6108,6 +6642,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Failures",
           "role": "Count",
           "unit": ""
@@ -6117,6 +6652,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Packets",
           "role": "Count",
           "unit": ""
@@ -6126,6 +6662,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Available packets",
           "role": "Count",
           "unit": ""
@@ -6135,6 +6672,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Empty packet requests",
           "role": "Count",
           "unit": ""
@@ -6144,6 +6682,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Packet suspensions",
           "role": "Count",
           "unit": ""
@@ -6153,6 +6692,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Invalid packet releases",
           "role": "Count",
           "unit": ""
@@ -6162,6 +6702,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Receive packets",
           "role": "Count",
           "unit": ""
@@ -6171,6 +6712,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Receive available",
           "role": "Count",
           "unit": ""
@@ -6180,6 +6722,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Receive empty requests",
           "role": "Count",
           "unit": ""
@@ -6189,12 +6732,14 @@
     {
       "id": "Types/Graphics",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "available",
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Available",
           "role": "Unspecified",
           "unit": ""
@@ -6204,6 +6749,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": true,
           "description": "Applied brightness",
           "role": "Quantity",
           "unit": "%",
@@ -6214,6 +6760,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Frames",
           "role": "Count",
           "unit": ""
@@ -6223,6 +6770,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Presented",
           "role": "Count",
           "unit": ""
@@ -6232,6 +6780,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Underruns",
           "role": "Count",
           "unit": ""
@@ -6241,6 +6790,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Dma errors",
           "role": "Count",
           "unit": ""
@@ -6250,6 +6800,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Render failures",
           "role": "Count",
           "unit": ""
@@ -6259,6 +6810,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Queue overflow",
           "role": "Count",
           "unit": ""
@@ -6268,6 +6820,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Scene presented",
           "role": "Count",
           "unit": ""
@@ -6277,6 +6830,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Maximum render duration",
           "role": "Quantity",
           "unit": "µs",
@@ -6287,6 +6841,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Scene presentation latency",
           "role": "Quantity",
           "unit": "µs",
@@ -6297,12 +6852,14 @@
     {
       "id": "Types/HeapSnapshot",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "available",
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Snapshot available",
           "role": "Unspecified",
           "unit": ""
@@ -6312,6 +6869,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Query pending",
           "role": "Unspecified",
           "unit": ""
@@ -6321,6 +6879,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "IO controller when true",
           "role": "Unspecified",
           "unit": ""
@@ -6330,6 +6889,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Linux shared runtime",
           "role": "Unspecified",
           "unit": ""
@@ -6339,6 +6899,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Allocator identity",
           "role": "Index",
           "unit": ""
@@ -6348,6 +6909,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Snapshot age",
           "role": "Quantity",
           "unit": "ms",
@@ -6358,6 +6920,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Allocator byte accounting",
           "role": "Quantity",
           "unit": "bytes",
@@ -6368,6 +6931,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Allocator byte accounting",
           "role": "Quantity",
           "unit": "bytes",
@@ -6378,6 +6942,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Allocator byte accounting",
           "role": "Quantity",
           "unit": "bytes",
@@ -6388,6 +6953,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Allocator byte accounting",
           "role": "Quantity",
           "unit": "bytes",
@@ -6398,6 +6964,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Allocator byte accounting",
           "role": "Quantity",
           "unit": "bytes",
@@ -6408,6 +6975,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Allocator byte accounting",
           "role": "Quantity",
           "unit": "bytes",
@@ -6418,6 +6986,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Free block count",
           "role": "Count",
           "unit": ""
@@ -6427,6 +6996,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": false,
           "description": "Mapped region count",
           "role": "Count",
           "unit": ""
@@ -6436,6 +7006,7 @@
           "value": {
             "type": "Double"
           },
+          "metadata_node": true,
           "description": "Used capacity",
           "role": "Quantity",
           "unit": "%",
@@ -6447,6 +7018,7 @@
             "type": "String",
             "capacity": 47
           },
+          "metadata_node": false,
           "description": "Query error",
           "role": "Unspecified",
           "unit": ""
@@ -6456,6 +7028,7 @@
     {
       "id": "Types/StackRow",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "name",
@@ -6463,6 +7036,7 @@
             "type": "String",
             "capacity": 31
           },
+          "metadata_node": false,
           "description": "Thread name",
           "role": "Unspecified",
           "unit": ""
@@ -6472,6 +7046,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Thread priority; lower number is higher priority",
           "role": "Index",
           "unit": ""
@@ -6481,6 +7056,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Stack byte accounting",
           "role": "Quantity",
           "unit": "bytes",
@@ -6491,6 +7067,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Stack byte accounting",
           "role": "Quantity",
           "unit": "bytes",
@@ -6501,6 +7078,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Stack byte accounting",
           "role": "Quantity",
           "unit": "bytes",
@@ -6511,12 +7089,14 @@
     {
       "id": "Types/StackPage",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "available",
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Snapshot available",
           "role": "Unspecified",
           "unit": ""
@@ -6526,6 +7106,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Query pending",
           "role": "Unspecified",
           "unit": ""
@@ -6535,6 +7116,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "IO controller when true",
           "role": "Unspecified",
           "unit": ""
@@ -6544,6 +7126,7 @@
           "value": {
             "type": "Boolean"
           },
+          "metadata_node": false,
           "description": "Linux shared runtime",
           "role": "Unspecified",
           "unit": ""
@@ -6553,6 +7136,7 @@
           "value": {
             "type": "UInt64"
           },
+          "metadata_node": true,
           "description": "Snapshot age",
           "role": "Quantity",
           "unit": "ms",
@@ -6563,6 +7147,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "First thread index",
           "role": "Index",
           "unit": ""
@@ -6572,6 +7157,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Available thread count",
           "role": "Count",
           "unit": ""
@@ -6581,6 +7167,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Rows omitted by the underlying snapshot",
           "role": "Count",
           "unit": ""
@@ -6594,6 +7181,7 @@
               "type": "Types/StackRow"
             }
           },
+          "metadata_node": true,
           "description": "At most six thread records",
           "role": "Unspecified",
           "unit": ""
@@ -6604,6 +7192,7 @@
             "type": "String",
             "capacity": 47
           },
+          "metadata_node": false,
           "description": "Query error",
           "role": "Unspecified",
           "unit": ""
@@ -6613,12 +7202,14 @@
     {
       "id": "Types/ResourceLimits",
       "kind": "record",
+      "refinement": true,
       "fields": [
         {
           "name": "max_nodes_per_read",
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Maximum nodes in one Read request",
           "role": "Count",
           "unit": ""
@@ -6628,6 +7219,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "TCP channels including discovery",
           "role": "Count",
           "unit": ""
@@ -6637,6 +7229,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Subscriptions",
           "role": "Count",
           "unit": ""
@@ -6646,6 +7239,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Monitored items",
           "role": "Count",
           "unit": ""
@@ -6655,6 +7249,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Pending frontend commands",
           "role": "Count",
           "unit": ""
@@ -6664,6 +7259,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Retained execution jobs",
           "role": "Count",
           "unit": ""
@@ -6673,6 +7269,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": false,
           "description": "Maximum history response rows",
           "role": "Count",
           "unit": ""
@@ -6682,6 +7279,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": true,
           "description": "TCP chunk capacity",
           "role": "Quantity",
           "unit": "bytes",
@@ -6692,6 +7290,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": true,
           "description": "UA message capacity",
           "role": "Quantity",
           "unit": "bytes",
@@ -6702,6 +7301,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": true,
           "description": "Client renewal interval",
           "role": "Quantity",
           "unit": "ms",
@@ -6712,6 +7312,7 @@
           "value": {
             "type": "UInt32"
           },
+          "metadata_node": true,
           "description": "Application control lease",
           "role": "Quantity",
           "unit": "ms",

@@ -142,9 +142,9 @@ else()
       __ui_buffers_end = .;
     } >UI_BUFFERS AT>UI_BUFFERS
     ASSERT(${GIGA_FRAMEBUFFER_BASE} + ${GIGA_FRAMEBUFFER_COUNT} * ${GIGA_FRAMEBUFFER_BYTES} <= ORIGIN(OPCUA), \"OPC UA overlaps packed framebuffers\")
-    ASSERT(ORIGIN(OPCUA) + LENGTH(OPCUA) <= ORIGIN(NETWORK), \"Network overlaps OPC UA\")
-    ASSERT(ORIGIN(NETWORK) + LENGTH(NETWORK) <= ORIGIN(UI_BUFFERS), \"Network overlaps UI buffers\")
-    ASSERT(ORIGIN(UI_BUFFERS) + LENGTH(UI_BUFFERS) <= ${GIGA_UI_FREE_BASE}, \"Integration headroom consumed\")")
+    ASSERT(ORIGIN(OPCUA) + LENGTH(OPCUA) == ORIGIN(NETWORK), \"Network overlaps OPC UA\")
+    ASSERT(ORIGIN(NETWORK) + LENGTH(NETWORK) == ORIGIN(UI_BUFFERS), \"Network overlaps UI buffers\")
+    ASSERT(ORIGIN(UI_BUFFERS) + LENGTH(UI_BUFFERS) == ${GIGA_UI_FREE_BASE}, \"Integration headroom consumed\")")
     # CPU-only metadata, console rings and runtime stacks use private DTCM.
     # USB FS uses FIFO copies (no DMA); its Cube buffers remain in AXI SRAM.
     # Keep the general heap in AXI, so arbitrary application buffers remain

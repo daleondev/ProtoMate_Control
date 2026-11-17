@@ -94,7 +94,7 @@ namespace ui::opcua::catalog
                         field.maxStringLength = Array<Value>::extent - 1;
                     else {
                         field.valueRank = 1;
-                        dimensions[i] = Array<Value>::bounded ? 0 : Array<Value>::extent;
+                        dimensions[i] = Array<Value>::extent;
                         field.arrayDimensionsSize = 1;
                         field.arrayDimensions = &dimensions[i];
                     }
@@ -116,7 +116,7 @@ namespace ui::opcua::catalog
         }
     }
     template<class T>
-    void Types::describe(std::string_view id, Field field, std::optional<Bounds> bounds)
+    void Types::describe(std::string_view id, Field field, std::optional<Bounds> bounds, bool structureField)
     {
         if (field.role == Role::Quantity) {
             const auto unit = engineering_unit(field.unit, m_units);
@@ -131,16 +131,18 @@ namespace ui::opcua::catalog
         if constexpr (Array<T>::value) {
             if constexpr (std::same_as<typename Array<T>::Element, char>) {
                 const UA_UInt32 length = Array<T>::extent - 1;
-                property(id, "MaxStringLength", length, &UA_TYPES[UA_TYPES_UINT32]);
+                if (!structureField)
+                    property(id, "MaxStringLength", length, &UA_TYPES[UA_TYPES_UINT32]);
             }
             else {
                 if constexpr (Array<T>::bounded) {
                     const UA_UInt32 maximum = Array<T>::extent;
-                    property(id, "MaxArrayLength", maximum, &UA_TYPES[UA_TYPES_UINT32]);
+                    if (!structureField)
+                        property(id, "MaxArrayLength", maximum, &UA_TYPES[UA_TYPES_UINT32]);
                 }
                 // Refinement applies equally to every structure in an array.
                 using E = typename Array<T>::Element;
-                if constexpr (annotation<Record>(^^E)) {
+                if constexpr (has_refinement<E>()) {
                     refinement<E>();
                     const auto target = path(path("Types", annotation<Record>(^^E)->id).data(), "Refinement");
                     UA_ExpandedNodeId expanded{};
@@ -153,7 +155,7 @@ namespace ui::opcua::catalog
                 }
             }
         }
-        else if constexpr (annotation<Record>(^^T)) {
+        else if constexpr (has_refinement<T>()) {
             refinement<T>();
             const auto target = path(path("Types", annotation<Record>(^^T)->id).data(), "Refinement");
             UA_ExpandedNodeId expanded{};
@@ -168,6 +170,8 @@ namespace ui::opcua::catalog
     template<class T>
     void Types::refinement()
     {
+        if constexpr (!has_refinement<T>())
+            return;
         const auto* descriptor = type<T>();
         const auto typeText = path("Types", annotation<Record>(^^T)->id);
         const auto refText = path(typeText.data(), "Refinement");
@@ -181,7 +185,7 @@ namespace ui::opcua::catalog
                                       refId,
                                       UA_NODEID_NULL,
                                       UA_NODEID_NULL,
-                                      { m_namespace, ua_string("Refinement") },
+                                      { m_namespace, ua_string(refText.data()) },
                                       UA_NODEID_NUMERIC(0, schema::DATATYPEREFINEMENTTYPE),
                                       a,
                                       nullptr,
@@ -193,42 +197,50 @@ namespace ui::opcua::catalog
         template for (constexpr auto member : fields<T>())
         {
             using Value = typename[:std::meta::type_of(member):];
-            constexpr auto field = annotation<Field>(member);
-            static_assert(field.has_value());
-            const auto title = std::meta::identifier_of(member);
-            const auto fieldText = path(refText.data(), title);
-            auto attr = UA_VariableAttributes_default;
-            attr.displayName = ua_text(title);
-            attr.description = ua_text(field->description);
-            attr.dataType = type<Value>()->typeId;
-            attr.valueRank = UA_VALUERANK_SCALAR;
-            attr.accessLevel = 0; // description, not live process data
-            UA_UInt32 extent{};
-            if constexpr (Array<Value>::value) {
-                if constexpr (!std::same_as<typename Array<Value>::Element, char>) {
-                    attr.valueRank = 1;
-                    extent = Array<Value>::bounded ? 0 : Array<Value>::extent;
-                    attr.arrayDimensions = &extent;
-                    attr.arrayDimensionsSize = 1;
-                }
-            }
-            const auto node = ua_id(m_namespace, fieldText.data());
-            check(UA_Server_addNode_begin(
-              m_server,
-              UA_NODECLASS_VARIABLE,
-              node,
-              refId,
-              UA_NODEID_NUMERIC(0, schema::HASFIELDDESCRIPTION),
-              { m_namespace, ua_string(title) },
-              UA_NODEID_NUMERIC(
-                0, field->role == Role::Quantity ? schema::ANALOGUNITTYPE : UA_NS0ID_BASEDATAVARIABLETYPE),
-              &attr,
-              &UA_TYPES[UA_TYPES_VARIABLEATTRIBUTES],
-              nullptr,
-              nullptr));
-            describe<Value>(fieldText.data(), *field, annotation<Bounds>(member));
-            check(UA_Server_addNode_finish(m_server, node));
+            if constexpr (needs_metadata<Value>(*annotation<Field>(member), annotation<Bounds>(member), true))
+                fieldDescription<member>(refText.data(), refId);
         }
+    }
+    // A separate call frame per field bounds Debug registration stack use;
+    // template expansion must not retain one set of temporaries per field.
+    template<std::meta::info Member>
+    void Types::fieldDescription(std::string_view parent, const UA_NodeId& refId)
+    {
+        using Value = typename[:std::meta::type_of(Member):];
+        static constexpr auto field = annotation<Field>(Member);
+        const auto title = std::meta::identifier_of(Member);
+        const auto fieldText = path(parent, title);
+        auto attr = UA_VariableAttributes_default;
+        attr.displayName = ua_text(title);
+        attr.description = ua_text(field->description);
+        attr.dataType = type<Value>()->typeId;
+        attr.valueRank = UA_VALUERANK_SCALAR;
+        attr.accessLevel = 0;
+        UA_UInt32 extent{};
+        if constexpr (Array<Value>::value) {
+            if constexpr (!std::same_as<typename Array<Value>::Element, char>) {
+                attr.valueRank = 1;
+                extent = Array<Value>::extent;
+                attr.arrayDimensions = &extent;
+                attr.arrayDimensionsSize = 1;
+            }
+        }
+        const auto node = ua_id(m_namespace, fieldText.data());
+        check(UA_Server_addNode_begin(
+          m_server,
+          UA_NODECLASS_VARIABLE,
+          node,
+          refId,
+          UA_NODEID_NUMERIC(0, schema::HASFIELDDESCRIPTION),
+          { m_namespace, ua_string(title) },
+          UA_NODEID_NUMERIC(
+            0, field->role == Role::Quantity ? schema::ANALOGUNITTYPE : UA_NS0ID_BASEDATAVARIABLETYPE),
+          &attr,
+          &UA_TYPES[UA_TYPES_VARIABLEATTRIBUTES],
+          nullptr,
+          nullptr));
+        describe<Value>(fieldText.data(), *field, annotation<Bounds>(Member), true);
+        check(UA_Server_addNode_finish(m_server, node));
     }
     template<class T>
     void Types::argumentDescription(std::string_view parent,
@@ -236,6 +248,8 @@ namespace ui::opcua::catalog
                                     Field field,
                                     std::optional<Bounds> bounds)
     {
+        if (!needs_metadata<T>(field, bounds))
+            return;
         const auto text = path(parent, title);
         auto a = UA_VariableAttributes_default;
         a.displayName = ua_text(title);

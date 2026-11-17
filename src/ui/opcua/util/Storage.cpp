@@ -1,4 +1,5 @@
 #include "Storage.hpp"
+#include "boot/giga/SdramLayout.h"
 #include <array>
 #include <cstdint>
 #if defined(CORE_CM7)
@@ -20,10 +21,10 @@ namespace ui::opcua
 #if defined(PROTOMATE_OPCUA_HOST_MEASURE_BYTES)
           std::array<std::byte, PROTOMATE_OPCUA_HOST_MEASURE_BYTES> arena;
 #else
-          std::array<std::byte, 640U * 1024U * (sizeof(void*) / 4)> arena;
+          std::array<std::byte, GIGA_OPCUA_BYTES * (sizeof(void*) / 4)> arena;
 #endif
 #if defined(CORE_CM7)
-        static_assert(sizeof(arena) == 640U * 1024U);
+        static_assert(sizeof(arena) == GIGA_OPCUA_BYTES);
 #endif
     }
     std::span<std::byte> server_storage() noexcept { return arena; }

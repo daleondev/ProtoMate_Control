@@ -1,12 +1,12 @@
 # ProtoMate OPC UA node reference
 
-Namespace: `urn:protomate:control:v2` · model `2.0.0`.
+Namespace: `urn:protomate:control:v2` · model `2.1.0`.
 
 Generated from [interface.json](interface.json); [NodeSet2](ProtoMate.NodeSet2.xml) describes the same model.
 
 Commands require local permission, a supervised control generation and increasing request IDs. Receipts acknowledge submission, not completed motion. All times without an explicit UTC label are monotonic.
 
-EngineeringUnits use pneumo common codes and suffixes. Shared DataTypeRefinement objects describe record fields; HasArgumentDescription variables apply them to method inputs/outputs. AllowedRange is a hard input-validation range, not the OPC UA EURange used for percent deadband.
+EngineeringUnits use pneumo common codes and suffixes. Ordinary descriptions and size limits use standard DataTypeDefinition/Argument metadata. Shared DataTypeRefinement objects describe only fields with additional semantics; HasArgumentDescription variables are emitted only for additional argument semantics. AllowedRange is a hard input-validation range, not the OPC UA EURange used for percent deadband.
 
 ## `ProtoMate/System`
 

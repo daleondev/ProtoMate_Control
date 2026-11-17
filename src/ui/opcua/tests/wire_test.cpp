@@ -288,3 +288,58 @@ TEST(OpcUaRequests, PublicUnitsConvertWithoutChangingMotorSemantics)
         EXPECT_DOUBLE_EQ(cartesian.command(ui::services::Kind::PointAbsolute).position[i],
                          jointCommand.position[i]);
 }
+
+TEST(OpcUaMetadata, SparseRefinementsKeepUnitsWithoutRepeatingOrdinaryFields)
+{
+    auto* server = UA_Server_new();
+    ASSERT_NE(server, nullptr);
+    ASSERT_EQ(ui::opcua::schema::install_standard_metadata(server), UA_STATUSCODE_GOOD);
+    const auto ns = UA_Server_addNamespace(server, "urn:protomate:control:v2");
+    c::Types types(server, ns);
+    types.type<c::Receipt>();
+    types.refinement<c::Receipt>();
+    types.refinement<c::MotorMove>();
+    types.refinement<c::JointPosition>();
+    UA_NodeClass nodeClass{};
+    EXPECT_EQ(UA_Server_readNodeClass(server, c::ua_id(ns, "Types/Receipt"), &nodeClass), UA_STATUSCODE_GOOD);
+    for (const auto* absent : { "Types/Receipt/Refinement",
+                                "Types/MotorMove/Refinement/buffer",
+                                "Types/MotorMove/Refinement/confirm_replacement" })
+        EXPECT_EQ(UA_Server_readNodeClass(server, c::ua_id(ns, absent), &nodeClass),
+                  UA_STATUSCODE_BADNODEIDUNKNOWN);
+    for (const auto* name : { "MotorMove", "JointPosition" }) {
+        const auto id = c::path(c::path("Types", name).data(), "Refinement");
+        UA_QualifiedName browse{};
+        ASSERT_EQ(UA_Server_readBrowseName(server, c::ua_id(ns, id.data()), &browse), UA_STATUSCODE_GOOD);
+        EXPECT_EQ((std::string_view{ reinterpret_cast<char*>(browse.name.data), browse.name.length }),
+                  id.data());
+        UA_QualifiedName_clear(&browse);
+    }
+    UA_Variant value{};
+    ASSERT_EQ(
+      UA_Server_readValue(server, c::ua_id(ns, "Types/MotorMove/Refinement/speed/EngineeringUnits"), &value),
+      UA_STATUSCODE_GOOD);
+    EXPECT_EQ(static_cast<const UA_EUInformation*>(value.data)->unitId,
+              c::engineering_unit(c::Units::rpm).unitId);
+    UA_Variant_clear(&value);
+    UA_Server_delete(server);
+}
+
+TEST(OpcUaMetadata, BoundedArraysPublishMaximumInStandardTypeDefinition)
+{
+    auto* server = UA_Server_new();
+    ASSERT_NE(server, nullptr);
+    c::Types types(server, UA_Server_addNamespace(server, "urn:protomate:control:v2"));
+    UA_ReadValueId request{};
+    request.nodeId = types.type<c::JobPage>()->typeId;
+    request.attributeId = UA_ATTRIBUTEID_DATATYPEDEFINITION;
+    auto value = UA_Server_read(server, &request, UA_TIMESTAMPSTORETURN_NEITHER);
+    ASSERT_TRUE(value.hasValue);
+    ASSERT_EQ(value.status, UA_STATUSCODE_GOOD);
+    const auto& definition = *static_cast<const UA_StructureDefinition*>(value.value.data);
+    ASSERT_EQ(definition.fieldsSize, 2U);
+    ASSERT_EQ(definition.fields[1].arrayDimensionsSize, 1U);
+    EXPECT_EQ(definition.fields[1].arrayDimensions[0], 8U);
+    UA_DataValue_clear(&value);
+    UA_Server_delete(server);
+}

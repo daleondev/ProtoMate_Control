@@ -1,0 +1,12 @@
+[0/2] Re-checking globbed directories...
+[1/12] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Model.cpp.o
+[2/12] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/Server.cpp.o
+[3/12] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Methods.cpp.o
+[4/12] Building CXX object opcua/CMakeFiles/opcua-model-manifest.dir/catalog/Manifest.cpp.o
+[5/12] Linking CXX executable opcua/opcua-model-manifest
+[6/12] Generating interface/interface.json, interface/nodes.md, interface/ProtoMate.NodeSet2.xml
+[7/12] Building CXX object opcua/CMakeFiles/proto_ui_opcua_runtime.dir/catalog/Runtime.cpp.o
+[8/12] Linking CXX static library opcua/libproto_ui_opcua_runtime.a
+[9/12] Linking CXX executable CMakeFiles/controller/controller.elf
+[10/12] Building CXX object src/simulation/CMakeFiles/Application.dir/ControllerImage.cpp.o
+[11/12] Linking CXX executable Application

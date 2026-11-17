@@ -7,6 +7,7 @@
 
 namespace ui::opcua::catalog
 {
+    inline constexpr std::string_view MODEL_VERSION{ "2.1.0" };
     struct System
     {
         [[
@@ -388,7 +389,12 @@ namespace ui::opcua::catalog
                       "Version of the frozen node-ID manifest",
                       Units::unitless,
                       Quality::Local }]] services::Text<32>
-          model_version{ '2', '.', '0', '.', '0' };
+          model_version{ [] {
+            services::Text<32> value{};
+            static_assert(MODEL_VERSION.size() < value.size());
+            std::copy(MODEL_VERSION.begin(), MODEL_VERSION.end(), value.begin());
+            return value;
+        }() };
         [[= Variable{ "Programs", "Program execution is unavailable", Units::unitless, Quality::Local }]] bool
           programs{};
         [[= Variable{ "Presets",

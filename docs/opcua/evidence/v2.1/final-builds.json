@@ -1,0 +1,126 @@
+{
+  "date": "2026-11-17",
+  "description": "Final integrated Debug images, no diagnostic host arena override. Motors disconnected, permission OFF. Generated metadata validated over Wi-Fi after clearing a stale host neighbor entry.",
+  "git_base": "9f3c222fe754259f31b78e63b142bcf6dc4afaed",
+  "pneumo_commit": "819ca47a17cc1f9c438dbd7c32c821cf5d6092e7",
+  "pneumo_note": "Preexisting user checkout was preserved; not edited by this task.",
+  "model_version": "2.1.0",
+  "layout_version": 3,
+  "pair_id": "09e81d1e4dc64f9eedda4c91845cd38f805b53eed6fd66f32b8ff142b10b6d0f",
+  "artifacts": {
+    "build/giga-io-debug/io-controller.elf": {
+      "size": 72604640,
+      "sha256": "3c9e3f3cf0e28e45bb1175be6bc5842b52da70c2eb21f74dbbe417b7fd2a7bb2"
+    },
+    "build/giga-ui-debug/ui-controller.elf": {
+      "size": 111730892,
+      "sha256": "ec7ca13eebb9d25742676f0c5626d03e9428481430bc793b361a0df4e5921f1e"
+    },
+    "build/giga-io-debug/bootstrap-io.bin": {
+      "size": 2612,
+      "sha256": "e26feb7eca34693ae6a861ed912c970c2daae25824971c53a7e1db8d227bfdbd"
+    },
+    "build/giga-ui-debug/bootstrap-ui.bin": {
+      "size": 13452,
+      "sha256": "06fd1cbc4f86e72c8b79f494e7e2eaa40dc0d3a1a0b588b3918e5b752e03deef"
+    },
+    "build/giga-v3-debug/images/io.bin": {
+      "size": 1367828,
+      "sha256": "30c4dc9b186f4ee1c859a1f5831598573f054f19e73cbe57ebd1665806ce769a"
+    },
+    "build/giga-v3-debug/images/ui.bin": {
+      "size": 5180956,
+      "sha256": "16c73d841c6e34eb9564891d80fe840e5468f35710b5a44b65754b90575be64e"
+    },
+    "build/giga-v3-debug/images/manifest.json": {
+      "size": 2407,
+      "sha256": "400401c99dec821bd28fead8d5b7df6e35a3cccfdc7f00ee19bcaa3c59acf2e0"
+    },
+    "build/opcua-units-debug/Application": {
+      "size": 213201504,
+      "sha256": "570c9dca6cb82cd7350e3b9dc3872ef0c05208b19179b7109674c9b86d7f347f"
+    },
+    "docs/opcua/interface.json": {
+      "size": 189295,
+      "sha256": "ee8b3d6666f703a01c3500b1b87330ee66e6ac3b581a66a75b85137b15d62f57"
+    },
+    "docs/opcua/ProtoMate.NodeSet2.xml": {
+      "size": 699905,
+      "sha256": "7cd4b6f653bb4a87246a721679ebd856c0bc3fec1cb9d5719fa8b3e8a5885de2"
+    },
+    "docs/opcua/nodes.md": {
+      "size": 62610,
+      "sha256": "364af06bfef73a769f64dde1ad452fccb4dba00a4fa2eaf2bb6005d963430bde"
+    }
+  },
+  "changed_source_files": {
+    "cmake/application_giga.cmake": {
+      "size": 22305,
+      "sha256": "6ee963c7b3017767fccac143f63bdb24e5cc003f5d943007fd89c8414a7f7be7"
+    },
+    "platform/boot/giga/SdramLayout.h": {
+      "size": 828,
+      "sha256": "20dfed434c3c782b1b9b1530d21df3e1cd00a93cdcea1440c4509caf2878f6c2"
+    },
+    "src/ui/opcua/Server.cpp": {
+      "size": 12112,
+      "sha256": "cec57064121c80fe23e5d0e129ec712a86df4886e2967d4749d0726ed54e7105"
+    },
+    "src/ui/opcua/catalog/Manifest.cpp": {
+      "size": 8082,
+      "sha256": "260df7fffedd27209aed4ee45bd934728d4110b5656389ddf4f32b7bc575ad62"
+    },
+    "src/ui/opcua/catalog/Metadata.hpp": {
+      "size": 13615,
+      "sha256": "12ae8272d89bf667881d0db0ec0d575eb2c2b976040e16aec3d7a5755764458a"
+    },
+    "src/ui/opcua/catalog/Model.hpp": {
+      "size": 35989,
+      "sha256": "89d897a416cb60e327cd78e92bd8dd9d4d29b8608ed190c21fdbde64f72ac801"
+    },
+    "src/ui/opcua/catalog/Schema.hpp": {
+      "size": 14003,
+      "sha256": "29180b1cd6a55b6bcc5ddd409daa10dc503ec9e9ccc44295f0bceff91ef23e8f"
+    },
+    "src/ui/opcua/catalog/Wire.hpp": {
+      "size": 18986,
+      "sha256": "f8983546c4e8b280d2d0c54654a1bc417518ec93ccf2551c76ee878e3f3ea145"
+    },
+    "src/ui/opcua/tests/wire_test.cpp": {
+      "size": 15047,
+      "sha256": "2f362da261f46f429da294abfd01727b8135fc733a3162f5ef59443889451a2f"
+    },
+    "src/ui/opcua/util/Storage.cpp": {
+      "size": 3293,
+      "sha256": "00030ee0cf94dd6fd03d88270d33efc1bc2000294268fa5d2f7e12a69620810a"
+    }
+  },
+  "measurements": {
+    "public_entries": 188,
+    "project_nodes_before": 1129,
+    "project_nodes_after": 843,
+    "engineering_units_properties": 161,
+    "giga_capacity": 1048576,
+    "giga_idle": 828104,
+    "giga_peak": 878016,
+    "allocation_failures": 0,
+    "opcua_stack_usable": 14332,
+    "opcua_stack_peak": 10880,
+    "netx_ip_stack_usable": 3068,
+    "netx_ip_stack_peak": 1448,
+    "unallocated_ui_sdram": 131072
+  },
+  "checks": {
+    "cpp_cases": 18,
+    "static_pytest": 36,
+    "static_subtests": 2,
+    "final_host_live": 6,
+    "host_fragmented_transport": 1,
+    "earlier_host_with_motion": 7,
+    "final_hardware_read_only": 5,
+    "arena_zero_after_stop": true,
+    "same_baseline_after_restart": true,
+    "cold_start_ready": true,
+    "remote_permission": false
+  }
+}

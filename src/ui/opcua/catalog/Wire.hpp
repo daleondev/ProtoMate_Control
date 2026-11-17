@@ -321,7 +321,10 @@ namespace ui::opcua::catalog
             return decode(*static_cast<const typename Wire<T>::Type*>(input.data), result);
         }
         template<class T>
-        void describe(std::string_view id, Field field, std::optional<Bounds> bounds = {});
+        void describe(std::string_view id,
+                      Field field,
+                      std::optional<Bounds> bounds = {},
+                      bool structureField = false);
         template<class T>
         void refinement();
         template<class T>
@@ -337,6 +340,8 @@ namespace ui::opcua::catalog
                       bool standard = true);
 
       private:
+        template<std::meta::info Member>
+        void fieldDescription(std::string_view parent, const UA_NodeId& refId);
         template<class T>
         const UA_DataType* enumeration();
         template<class T>

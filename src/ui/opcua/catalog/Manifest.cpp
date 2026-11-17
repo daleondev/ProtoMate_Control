@@ -36,8 +36,11 @@ namespace
             std::cout << '}';
         }
     }
-    void metadata(c::Field f, std::optional<c::Bounds> bounds = {})
+    template<class T>
+    void metadata(c::Field f, std::optional<c::Bounds> bounds = {}, bool structureField = false)
     {
+        std::cout << ",\"metadata_node\":"
+                  << (c::needs_metadata<T>(f, bounds, structureField) ? "true" : "false");
         std::cout << ",\"description\":";
         text(f.description);
         std::cout << ",\"role\":";
@@ -81,7 +84,7 @@ namespace
             c::Field f{ a.description };
             f.role = a.role;
             f.unit = a.unit;
-            metadata(f);
+            metadata<T>(f);
             std::cout << '}';
         }
         template<std::meta::info Function>
@@ -107,14 +110,15 @@ namespace
                 text(std::meta::identifier_of(parameters[i]));
                 std::cout << ",\"value\":";
                 type<typename[:std::meta::type_of(parameters[i]):]>();
-                metadata(*c::annotation<c::Field>(parameters[i]), c::annotation<c::Bounds>(parameters[i]));
+                metadata<typename[:std::meta::type_of(parameters[i]):]>(
+                  *c::annotation<c::Field>(parameters[i]), c::annotation<c::Bounds>(parameters[i]));
                 std::cout << '}';
             }
             std::cout << "],\"output\":";
             type<typename S::Return>();
             constexpr auto result = c::annotation<c::Result>(Function);
             std::cout << ",\"output_metadata\":{\"name\":\"result\"";
-            metadata(result ? result->field : c::Field{ "Operation result" });
+            metadata<typename S::Return>(result ? result->field : c::Field{ "Operation result" });
             std::cout << "}}";
         }
     };
@@ -124,7 +128,9 @@ int main()
     static_assert(c::valid_schema<c::Model>());
     c::Model model{};
     Manifest visitor;
-    std::cout << "{\"namespace\":\"urn:protomate:control:v2\",\"version\":\"2.0.0\",\"nodes\":[";
+    std::cout << "{\"namespace\":\"urn:protomate:control:v2\",\"version\":";
+    text(c::MODEL_VERSION);
+    std::cout << ",\"nodes\":[";
     c::visit(model, "ProtoMate", visitor);
     std::cout << "\n],\"types\":[";
     bool first = true;
@@ -151,7 +157,8 @@ int main()
         }
         else {
             text("Types/" + std::string(c::annotation<c::Record>(info)->id));
-            std::cout << ",\"kind\":\"record\",\"fields\":[";
+            std::cout << ",\"kind\":\"record\",\"refinement\":" << (c::has_refinement<T>() ? "true" : "false")
+                      << ",\"fields\":[";
             bool firstField = true;
             template for (constexpr auto field : c::fields<T>())
             {
@@ -162,7 +169,8 @@ int main()
                 text(std::meta::identifier_of(field));
                 std::cout << ",\"value\":";
                 type<typename[:std::meta::type_of(field):]>();
-                metadata(*c::annotation<c::Field>(field), c::annotation<c::Bounds>(field));
+                metadata<typename[:std::meta::type_of(field):]>(
+                  *c::annotation<c::Field>(field), c::annotation<c::Bounds>(field), true);
                 std::cout << '}';
             }
             std::cout << "]}";

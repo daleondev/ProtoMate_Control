@@ -1,0 +1,124 @@
+
+> opcua status
+opcua running=1 storage_verified=1 error=0 capacity=1048576 used=828104 remote_permission=0 peak=878016 failures=0 startup_ms=16999 iterations=12737
+opcua diagnostic #4: TCP 5	| SC 4	| CreateSession: Could not create a Session - Server limits reached
+> 
+opcua stop
+Server request queued; remote command permission OFF.
+> 
+opcua status
+opcua running=0 storage_verified=1 error=0 capacity=1048576 used=0 remote_permission=0 peak=878016 failures=0 startup_ms=16999 iterations=12739
+opcua diagnostic #4: TCP 5	| SC 4	| CreateSession: Could not create a Session - Server limits reached
+> 
+
+
+
+opcua start
+Server request queued; remote command permission OFF.
+> opcua status
+opcua running=0 storage_verified=1 error=0 capacity=1048576 used=0 remote_permission=0 peak=878016 failures=0 startup_ms=16999 iterations=12740
+opcua diagnostic #7: AccessControl: Unconfigured AccessControl. Users have all permissions.
+> opcua status
+opcua running=0 storage_verified=1 error=0 capacity=1048576 used=0 remote_permission=0 peak=878016 failures=0 startup_ms=16999 iterations=12740
+opcua diagnostic #7: AccessControl: Unconfigured AccessControl. Users have all permissions.
+> opcua status
+opcua running=0 storage_verified=1 error=0 capacity=1048576 used=0 remote_permission=0 peak=878016 failures=0 startup_ms=16999 iterations=12740
+opcua diagnostic #7: AccessControl: Unconfigured AccessControl. Users have all permissions.
+> 
+opcua status
+opcua running=1 storage_verified=1 error=0 capacity=1048576 used=828104 remote_permission=0 peak=878016 failures=0 startup_ms=16559 iterations=12797
+opcua diagnostic #7: AccessControl: Unconfigured AccessControl. Users have all permissions.
+> 
+state
+Combined: Ready (green)
+UI: Ready
+IO: Ready (fresh)
+ICC: Connected (None)
+> 
+stack ui
+Controller: UI
+┌──────┬─────────────────────────────┬───────────────────┬─────────────────┬──────────────┬───────────┬────────────────────────────────┐
+│ Prio │ Name                        │ Available [bytes] │ Current [bytes] │ Peak [bytes] │ Usage [%] │ Stack-Usage Bar                │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│    0 │ System Timer Thread         │              1020 │             452 │          536 │        52 │ ███████████████░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│    3 │ Intercore.notify Thread     │              2044 │             640 │          984 │        48 │ ██████████████░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│    4 │ Ui.iccThread Thread         │             32764 │             920 │         7068 │        21 │ ██████░░░░░░░░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│    5 │ Ui.cliThread Thread         │             16380 │            5860 │         5860 │        35 │ ██████████░░░░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│    6 │ Ui.applicationThread Thread │             16380 │            1392 │         8684 │        53 │ ███████████████░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│    7 │ Ui.touchThread Thread       │              8188 │             952 │         1156 │        14 │ ████░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│    8 │ Ui.guiThread Thread         │             16380 │             992 │         4720 │        28 │ ████████░░░░░░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│    9 │ WHD                         │              6140 │             512 │          760 │        12 │ ███░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   10 │ NetXDuo IP                  │              3068 │             536 │         1448 │        47 │ ██████████████░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   11 │ NetX DHCP Client            │              2044 │             560 │          944 │        46 │ █████████████░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   12 │ Ui.opcuaThread Thread       │             14332 │            1696 │        10880 │        75 │ ██████████████████████░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   13 │ WCM- Worker                 │             10236 │             576 │          576 │         5 │ █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   14 │ Ui.networkThread Thread     │              8188 │            2080 │         5124 │        62 │ ██████████████████░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   15 │ Ui.plannerThread Thread     │             24572 │            1704 │        10800 │        43 │ ████████████░░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   15 │ Application Thread          │              8188 │             872 │         5360 │        65 │ ███████████████████░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   16 │ Ui.renderThread Thread      │             16380 │            2184 │         6188 │        37 │ ███████████░░░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   20 │ Ui.logging Thread           │              8188 │            1080 │         3516 │        42 │ ████████████░░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   20 │ Ui.logThread Thread         │              8188 │             944 │         1040 │        12 │ ███░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   20 │ usb.console                 │              4092 │             536 │          536 │        13 │ ███░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+├──────┼─────────────────────────────┼───────────────────┼─────────────────┼──────────────┼───────────┼────────────────────────────────┤
+│   31 │ std reaper                  │              2044 │             536 │          536 │        26 │ ███████░░░░░░░░░░░░░░░░░░░░░░░ │
+└──────┴─────────────────────────────┴───────────────────┴─────────────────┴──────────────┴───────────┴────────────────────────────────┘
+Current: sampled/saved thread stack usage; peak: recorded high-water mark.
+> 
+heap ui
+Controller: UI
+┌────────────────────┬────────┬────────────────┐
+│ Metric             │  Value │ Heap-Usage Bar │
+├────────────────────┼────────┼────────────────┤
+│ Allocator          │ Newlib │ ░░░░░░░░░░░░░░ │
+├────────────────────┼────────┤ ░░░░░░░░░░░░░░ │
+│ Capacity [bytes]   │ 233536 │ ░░░░░░░░░░░░░░ │
+├────────────────────┼────────┤ ██████████████ │
+│ Reserved [bytes]   │ 208960 │ ██████████████ │
+├────────────────────┼────────┤ ██████████████ │
+│ Used [bytes]       │ 201552 │ ██████████████ │
+├────────────────────┼────────┤ ██████████████ │
+│ Available [bytes]  │  31984 │ ██████████████ │
+├────────────────────┼────────┤ ██████████████ │
+│ Releasable [bytes] │   5792 │ ██████████████ │
+├────────────────────┼────────┤ ██████████████ │
+│ Free blocks        │      8 │ ██████████████ │
+├────────────────────┼────────┤ ██████████████ │
+│ Mapped regions     │      0 │ ██████████████ │
+├────────────────────┼────────┤ ██████████████ │
+│ Mapped [bytes]     │      0 │ ██████████████ │
+├────────────────────┼────────┤ ██████████████ │
+│ Usage [%]          │     86 │ ██████████████ │
+└────────────────────┴────────┴────────────────┘
+> 
+network status
+network state=4 result=0 busy=0 saved=1 ssid=[redacted]
+address=192.168.2.143 port=4840
+network memory=26268/131072 peak=27864 failures=0; TX packets=11/11 empty=0; RX packets=11/11 empty=0
+> 
+display status
+GUI running; rendered=15558; presented=2; buffer=0; max render=400855 us; late=223; underruns=0; errors=0; queue overflow=0; graphics verified=1; interactions=0; value=42; animating=0
+DMA errors=0; render failures=0; input overflow=0
+GUI draw us=378; synchronization us=0
+GUI total draw us=29079134; total sync us=98149; image transfer us=22000; image transfers=18
+3D running=1; visible=1; failed=0; rendered=1; acquired=1; presented=1; presented revision=1; latency us=1604000; max latency us=1604000; last us=471102; max us=471102; clear us=92000; geometry us=379000; total us=471102; completed revision=1; acquired revision=1; replaced=0; rejected=0
+3D grid us=11000; base us=110000; shoulder us=90000; elbow us=147000; tool us=21000
+3D completed triangles=36376; acquired triangles=36376
+> 
