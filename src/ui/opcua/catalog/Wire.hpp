@@ -416,6 +416,7 @@ namespace ui::opcua::catalog
         UA_Server* m_server;
         UA_UInt16 m_namespace;
         std::span<const EngineeringUnit> m_units;
+        UA_UInt16 m_unit_namespace{};
     };
 }
 

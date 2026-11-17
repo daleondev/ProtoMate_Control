@@ -7,7 +7,7 @@
 
 namespace ui::opcua::catalog
 {
-    inline constexpr std::string_view MODEL_VERSION{ "2.1.0" };
+    inline constexpr std::string_view MODEL_VERSION{ "2.3.0" };
     struct System
     {
         [[

@@ -2,9 +2,10 @@
 <UANodeSet xmlns="http://opcfoundation.org/UA/2011/03/UANodeSet.xsd" xmlns:uax="http://opcfoundation.org/UA/2008/02/Types.xsd">
   <NamespaceUris>
     <Uri>urn:protomate:control:v2</Uri>
+    <Uri>https://ucum.org</Uri>
   </NamespaceUris>
   <Models>
-    <Model ModelUri="urn:protomate:control:v2" Version="2.1.0">
+    <Model ModelUri="urn:protomate:control:v2" Version="2.3.0">
       <RequiredModel ModelUri="http://opcfoundation.org/UA/" Version="1.05.06" />
     </Model>
   </Models>
@@ -124,6 +125,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryMove/Refinement/position</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -132,21 +134,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=deg" BrowseName="2:deg">
+    <DisplayName>deg</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/RotaryMove/Refinement/position/AllowedRange" BrowseName="1:AllowedRange" DataType="i=884" ValueRank="-1" AccessLevel="1">
     <DisplayName>AllowedRange</DisplayName>
     <References>
@@ -180,6 +188,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryMove/Refinement/speed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -188,21 +197,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4536630</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second</uax:Text>
+              <uax:Text>AngularVelocity in deg_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=deg/s" BrowseName="2:deg/s">
+    <DisplayName>deg/s</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/RotaryMove/Refinement/speed/AllowedRange" BrowseName="1:AllowedRange" DataType="i=884" ValueRank="-1" AccessLevel="1">
     <DisplayName>AllowedRange</DisplayName>
     <References>
@@ -236,6 +251,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryMove/Refinement/acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -244,21 +260,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059637</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle] per second squared</uax:Text>
+              <uax:Text>AngularAcceleration in deg_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=deg/s2" BrowseName="2:deg/s2">
+    <DisplayName>deg/s2</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/RotaryMove/Refinement/acceleration/AllowedRange" BrowseName="1:AllowedRange" DataType="i=884" ValueRank="-1" AccessLevel="1">
     <DisplayName>AllowedRange</DisplayName>
     <References>
@@ -292,6 +314,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryMove/Refinement/deceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -300,15 +323,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059637</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle] per second squared</uax:Text>
+              <uax:Text>AngularAcceleration in deg_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -348,6 +371,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryMove/Refinement/jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s3</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -356,21 +380,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1009</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s3</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second cubed</uax:Text>
+              <uax:Text>AngularJerk in deg_s3</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=deg/s3" BrowseName="2:deg/s3">
+    <DisplayName>deg/s3</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/RotaryMove/Refinement/jerk/AllowedRange" BrowseName="1:AllowedRange" DataType="i=884" ValueRank="-1" AccessLevel="1">
     <DisplayName>AllowedRange</DisplayName>
     <References>
@@ -404,6 +434,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryMove/Refinement/timeout</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -412,21 +443,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=s" BrowseName="2:s">
+    <DisplayName>s</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/RotaryMove/Refinement/timeout/AllowedRange" BrowseName="1:AllowedRange" DataType="i=884" ValueRank="-1" AccessLevel="1">
     <DisplayName>AllowedRange</DisplayName>
     <References>
@@ -503,6 +540,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryJog/Refinement/speed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -511,15 +549,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4536630</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second</uax:Text>
+              <uax:Text>AngularVelocity in deg_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -559,6 +597,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryJog/Refinement/duration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -567,15 +606,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -615,6 +654,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryJog/Refinement/acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -623,15 +663,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059637</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle] per second squared</uax:Text>
+              <uax:Text>AngularAcceleration in deg_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -671,6 +711,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryJog/Refinement/deceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -679,15 +720,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059637</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle] per second squared</uax:Text>
+              <uax:Text>AngularAcceleration in deg_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -727,6 +768,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryJog/Refinement/jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s3</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -735,15 +777,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1009</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s3</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second cubed</uax:Text>
+              <uax:Text>AngularJerk in deg_s3</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -783,6 +825,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/RotaryJog/Refinement/timeout</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -791,15 +834,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -879,6 +922,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearMove/Refinement/position</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -887,21 +931,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=mm" BrowseName="2:mm">
+    <DisplayName>mm</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/LinearMove/Refinement/position/AllowedRange" BrowseName="1:AllowedRange" DataType="i=884" ValueRank="-1" AccessLevel="1">
     <DisplayName>AllowedRange</DisplayName>
     <References>
@@ -935,6 +985,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearMove/Refinement/speed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -943,21 +994,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403510</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second</uax:Text>
+              <uax:Text>Velocity in mm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=mm/s" BrowseName="2:mm/s">
+    <DisplayName>mm/s</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/LinearMove/Refinement/speed/AllowedRange" BrowseName="1:AllowedRange" DataType="i=884" ValueRank="-1" AccessLevel="1">
     <DisplayName>AllowedRange</DisplayName>
     <References>
@@ -991,6 +1048,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearMove/Refinement/acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -999,21 +1057,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059633</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second squared</uax:Text>
+              <uax:Text>Acceleration in mm_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=mm/s2" BrowseName="2:mm/s2">
+    <DisplayName>mm/s2</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/LinearMove/Refinement/acceleration/AllowedRange" BrowseName="1:AllowedRange" DataType="i=884" ValueRank="-1" AccessLevel="1">
     <DisplayName>AllowedRange</DisplayName>
     <References>
@@ -1047,6 +1111,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearMove/Refinement/deceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1055,15 +1120,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059633</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second squared</uax:Text>
+              <uax:Text>Acceleration in mm_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1103,6 +1168,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearMove/Refinement/jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s3</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1111,21 +1177,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1005</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s3</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second cubed</uax:Text>
+              <uax:Text>Jerk in mm_s3</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=mm/s3" BrowseName="2:mm/s3">
+    <DisplayName>mm/s3</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/LinearMove/Refinement/jerk/AllowedRange" BrowseName="1:AllowedRange" DataType="i=884" ValueRank="-1" AccessLevel="1">
     <DisplayName>AllowedRange</DisplayName>
     <References>
@@ -1159,6 +1231,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearMove/Refinement/timeout</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1167,15 +1240,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1258,6 +1331,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearJog/Refinement/speed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1266,15 +1340,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403510</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second</uax:Text>
+              <uax:Text>Velocity in mm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1314,6 +1388,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearJog/Refinement/duration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1322,15 +1397,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1370,6 +1445,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearJog/Refinement/acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1378,15 +1454,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059633</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second squared</uax:Text>
+              <uax:Text>Acceleration in mm_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1426,6 +1502,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearJog/Refinement/deceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1434,15 +1511,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059633</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second squared</uax:Text>
+              <uax:Text>Acceleration in mm_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1482,6 +1559,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearJog/Refinement/jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s3</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1490,15 +1568,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1005</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s3</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second cubed</uax:Text>
+              <uax:Text>Jerk in mm_s3</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1538,6 +1616,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/LinearJog/Refinement/timeout</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1546,15 +1625,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1625,6 +1704,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointPosition/Refinement/axis1</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1633,15 +1713,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1681,6 +1761,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointPosition/Refinement/axis2</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1689,15 +1770,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1737,6 +1818,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointPosition/Refinement/axis3</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1745,15 +1827,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1839,6 +1921,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianJog/Refinement/direction</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1847,21 +1930,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=1" BrowseName="2:1">
+    <DisplayName>1</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/CartesianJog/Refinement/direction/AllowedRange" BrowseName="1:AllowedRange" DataType="i=884" ValueRank="-1" AccessLevel="1">
     <DisplayName>AllowedRange</DisplayName>
     <References>
@@ -1895,6 +1984,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianJog/Refinement/speed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1903,15 +1993,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -1951,6 +2041,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianJog/Refinement/duration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -1959,15 +2050,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2007,6 +2098,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianJog/Refinement/acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2015,15 +2107,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2063,6 +2155,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianJog/Refinement/deceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2071,15 +2164,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2119,6 +2212,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianJog/Refinement/jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2127,15 +2221,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2175,6 +2269,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianJog/Refinement/timeout</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2183,15 +2278,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2280,6 +2375,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointMove/Refinement/speed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2288,15 +2384,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2336,6 +2432,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointMove/Refinement/acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2344,15 +2441,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2392,6 +2489,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointMove/Refinement/deceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2400,15 +2498,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2448,6 +2546,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointMove/Refinement/jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2456,15 +2555,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2504,6 +2603,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointMove/Refinement/timeout</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2512,15 +2612,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2591,6 +2691,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianPosition/Refinement/x</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2599,15 +2700,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2647,6 +2748,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianPosition/Refinement/y</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2655,15 +2757,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2703,6 +2805,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianPosition/Refinement/z</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2711,15 +2814,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2808,6 +2911,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianMove/Refinement/speed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2816,15 +2920,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2864,6 +2968,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianMove/Refinement/acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2872,15 +2977,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2920,6 +3025,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianMove/Refinement/deceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2928,15 +3034,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -2976,6 +3082,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianMove/Refinement/jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -2984,15 +3091,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3032,6 +3139,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/CartesianMove/Refinement/timeout</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3040,15 +3148,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3122,6 +3230,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorDefaults/Refinement/acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3130,21 +3239,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1011</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second</uax:Text>
+              <uax:Text>AngularAcceleration in rpm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=circ/(min.s)" BrowseName="2:circ/(min.s)">
+    <DisplayName>circ/(min.s)</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/MotorDefaults/Refinement/deceleration" BrowseName="1:deceleration" DataType="i=11" ValueRank="-1" AccessLevel="0">
     <DisplayName>deceleration</DisplayName>
     <Description>Shaft acceleration</Description>
@@ -3158,6 +3273,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorDefaults/Refinement/deceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3166,15 +3282,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1011</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second</uax:Text>
+              <uax:Text>AngularAcceleration in rpm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3194,6 +3310,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorDefaults/Refinement/jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s2)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3202,21 +3319,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1012</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second squared</uax:Text>
+              <uax:Text>AngularJerk in rpm_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=circ/(min.s2)" BrowseName="2:circ/(min.s2)">
+    <DisplayName>circ/(min.s2)</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UADataType NodeId="ns=1;s=Types/Enums/motion::MotorBuffer" BrowseName="1:motion::MotorBuffer">
     <DisplayName>motion::MotorBuffer</DisplayName>
     <References>
@@ -3290,6 +3413,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorMove/Refinement/position</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3298,15 +3422,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3346,6 +3470,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorMove/Refinement/speed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/min</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3354,21 +3479,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059638</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute</uax:Text>
+              <uax:Text>AngularVelocity in rpm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=circ/min" BrowseName="2:circ/min">
+    <DisplayName>circ/min</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/MotorMove/Refinement/speed/AllowedRange" BrowseName="1:AllowedRange" DataType="i=884" ValueRank="-1" AccessLevel="1">
     <DisplayName>AllowedRange</DisplayName>
     <References>
@@ -3402,6 +3533,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorMove/Refinement/acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3410,15 +3542,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1011</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second</uax:Text>
+              <uax:Text>AngularAcceleration in rpm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3458,6 +3590,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorMove/Refinement/deceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3466,15 +3599,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1011</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second</uax:Text>
+              <uax:Text>AngularAcceleration in rpm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3514,6 +3647,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorMove/Refinement/jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s2)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3522,15 +3656,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1012</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second squared</uax:Text>
+              <uax:Text>AngularJerk in rpm_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3570,6 +3704,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorMove/Refinement/timeout</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3578,15 +3713,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3669,6 +3804,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorHome/Refinement/speed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/min</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3677,15 +3813,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059638</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute</uax:Text>
+              <uax:Text>AngularVelocity in rpm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3725,6 +3861,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorHome/Refinement/latch</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/min</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3733,15 +3870,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059638</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute</uax:Text>
+              <uax:Text>AngularVelocity in rpm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3781,6 +3918,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorHome/Refinement/acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3789,15 +3927,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1011</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second</uax:Text>
+              <uax:Text>AngularAcceleration in rpm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3837,6 +3975,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorHome/Refinement/deceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3845,15 +3984,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1011</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second</uax:Text>
+              <uax:Text>AngularAcceleration in rpm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3893,6 +4032,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorHome/Refinement/jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s2)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3901,15 +4041,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1012</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second squared</uax:Text>
+              <uax:Text>AngularJerk in rpm_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -3949,6 +4089,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorHome/Refinement/timeout</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -3957,15 +4098,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4030,6 +4171,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorSpeed/Refinement/speed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/min</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4038,15 +4180,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059638</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute</uax:Text>
+              <uax:Text>AngularVelocity in rpm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4117,6 +4259,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorDynamics/Refinement/acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4125,15 +4268,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1011</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second</uax:Text>
+              <uax:Text>AngularAcceleration in rpm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4173,6 +4316,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorDynamics/Refinement/deceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4181,15 +4325,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1011</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second</uax:Text>
+              <uax:Text>AngularAcceleration in rpm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4229,6 +4373,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MotorDynamics/Refinement/jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/(min.s2)</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4237,15 +4382,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1012</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute per second squared</uax:Text>
+              <uax:Text>AngularJerk in rpm_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4331,6 +4476,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointVelocity/Refinement/axis1</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4339,15 +4485,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4536630</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second</uax:Text>
+              <uax:Text>AngularVelocity in deg_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4367,6 +4513,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointVelocity/Refinement/axis2</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4375,15 +4522,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4536630</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second</uax:Text>
+              <uax:Text>AngularVelocity in deg_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4403,6 +4550,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointVelocity/Refinement/axis3</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4411,15 +4559,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403510</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second</uax:Text>
+              <uax:Text>Velocity in mm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4485,6 +4633,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JobTarget/Refinement/motor</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4493,15 +4642,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4548,6 +4697,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JobTarget/Refinement/direction</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4556,15 +4706,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4584,6 +4734,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JobTarget/Refinement/duration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4592,15 +4743,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4681,6 +4832,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/Job/Refinement/duration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4689,15 +4841,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4827,6 +4979,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/PreviewResult/Refinement/duration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4835,15 +4988,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4863,6 +5016,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/PreviewResult/Refinement/approximation_mm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4871,15 +5025,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4899,6 +5053,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/PreviewResult/Refinement/quantization_mm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4907,15 +5062,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4944,6 +5099,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/PreviewResult/Refinement/endpoint_tcp</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4952,15 +5108,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -4980,6 +5136,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/PreviewResult/Refinement/peak_velocity</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=Hz</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -4988,21 +5145,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4740186</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>Hz</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>hertz</uax:Text>
+              <uax:Text>Frequency in Hz</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=Hz" BrowseName="2:Hz">
+    <DisplayName>Hz</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/PreviewResult/Refinement/peak_acceleration" BrowseName="1:peak_acceleration" DataType="i=11" ValueRank="1" AccessLevel="0" ArrayDimensions="3">
     <DisplayName>peak_acceleration</DisplayName>
     <Description>Rate of change of STEP event frequency</Description>
@@ -5016,6 +5179,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/PreviewResult/Refinement/peak_acceleration</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=Hz/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5024,21 +5188,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1013</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>Hz/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>hertz per second</uax:Text>
+              <uax:Text>FrequencyRate in Hz_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=Hz/s" BrowseName="2:Hz/s">
+    <DisplayName>Hz/s</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/PreviewResult/Refinement/peak_jerk" BrowseName="1:peak_jerk" DataType="i=11" ValueRank="1" AccessLevel="0" ArrayDimensions="3">
     <DisplayName>peak_jerk</DisplayName>
     <Description>Second derivative of STEP event frequency</Description>
@@ -5052,6 +5222,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/PreviewResult/Refinement/peak_jerk</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=Hz/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5060,21 +5231,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1014</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>Hz/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>hertz per second squared</uax:Text>
+              <uax:Text>FrequencyAcceleration in Hz_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=Hz/s2" BrowseName="2:Hz/s2">
+    <DisplayName>Hz/s2</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UADataType NodeId="ns=1;s=Types/Enums/ui::services::Severity" BrowseName="1:ui::services::Severity">
     <DisplayName>ui::services::Severity</DisplayName>
     <References>
@@ -5139,6 +5316,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/ApplicationMessage/Refinement/time_ms</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=ms</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5147,21 +5325,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403766</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>ms</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millisecond</uax:Text>
+              <uax:Text>Time in ms</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=ms" BrowseName="2:ms">
+    <DisplayName>ms</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UADataType NodeId="ns=1;s=Types/MessagePage" BrowseName="1:MessagePage">
     <DisplayName>MessagePage</DisplayName>
     <References>
@@ -5243,6 +5427,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointAcceleration/Refinement/axis1</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5251,15 +5436,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059637</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle] per second squared</uax:Text>
+              <uax:Text>AngularAcceleration in deg_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5279,6 +5464,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointAcceleration/Refinement/axis2</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5287,15 +5473,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059637</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle] per second squared</uax:Text>
+              <uax:Text>AngularAcceleration in deg_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5315,6 +5501,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointAcceleration/Refinement/axis3</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s2</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5323,15 +5510,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059633</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s²</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second squared</uax:Text>
+              <uax:Text>Acceleration in mm_s2</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5382,6 +5569,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointJerk/Refinement/axis1</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s3</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5390,15 +5578,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1009</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s3</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second cubed</uax:Text>
+              <uax:Text>AngularJerk in deg_s3</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5418,6 +5606,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointJerk/Refinement/axis2</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s3</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5426,15 +5615,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1009</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s3</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second cubed</uax:Text>
+              <uax:Text>AngularJerk in deg_s3</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5454,6 +5643,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/JointJerk/Refinement/axis3</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s3</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5462,15 +5652,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1005</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s3</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second cubed</uax:Text>
+              <uax:Text>Jerk in mm_s3</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5620,6 +5810,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/reduction</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=1</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5628,15 +5819,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4404786</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text />
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>one</uax:Text>
+              <uax:Text>Ratio in fraction</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5728,6 +5919,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/motor_step_degrees</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5736,15 +5928,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5764,6 +5956,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/base_mm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5772,15 +5965,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5800,6 +5993,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/tool_mm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5808,15 +6002,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5836,6 +6030,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/work_mm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5844,15 +6039,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5872,6 +6067,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/workspace_min_mm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5880,15 +6076,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5908,6 +6104,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/workspace_max_mm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5916,15 +6113,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5944,6 +6141,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/home_seek_rpm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/min</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5952,15 +6150,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059638</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute</uax:Text>
+              <uax:Text>AngularVelocity in rpm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -5980,6 +6178,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/home_latch_rpm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/min</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -5988,15 +6187,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059638</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute</uax:Text>
+              <uax:Text>AngularVelocity in rpm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6016,6 +6215,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/home_timeout_s</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6024,15 +6224,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5457219</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>second [unit of time]</uax:Text>
+              <uax:Text>Time in s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6052,6 +6252,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/links_mm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6060,15 +6261,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6088,6 +6289,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/screw_lead_mm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/circ</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6096,21 +6298,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>urn:protomate:units</uax:NamespaceUri>
-            <uax:UnitId>1016</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/rev</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per revolution</uax:Text>
+              <uax:Text>TransmissionLead in mm_rev</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=mm/circ" BrowseName="2:mm/circ">
+    <DisplayName>mm/circ</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement/base_yaw_deg" BrowseName="1:base_yaw_deg" DataType="i=11" ValueRank="-1" AccessLevel="0">
     <DisplayName>base_yaw_deg</DisplayName>
     <Description>Degrees</Description>
@@ -6124,6 +6332,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/base_yaw_deg</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6132,15 +6341,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6160,6 +6369,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/tool_yaw_deg</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6168,15 +6378,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6196,6 +6406,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/work_yaw_deg</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6204,15 +6415,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6232,6 +6443,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/MechanicalConfiguration/Refinement/approximation_mm</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6240,15 +6452,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6380,6 +6592,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement/capacity</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6388,21 +6601,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=By" BrowseName="2:By">
+    <DisplayName>By</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement/used" BrowseName="1:used" DataType="i=9" ValueRank="-1" AccessLevel="0">
     <DisplayName>used</DisplayName>
     <Description>Dedicated network allocator bytes</Description>
@@ -6416,6 +6635,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement/used</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6424,15 +6644,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6452,6 +6672,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/NetworkDiagnostics/Refinement/peak</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6460,15 +6681,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6543,6 +6764,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/Graphics/Refinement/brightness</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=%</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6551,21 +6773,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>20529</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>%</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>percent</uax:Text>
+              <uax:Text>Ratio in percent</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=%" BrowseName="2:%">
+    <DisplayName>%</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/maximum_render_us" BrowseName="1:maximum_render_us" DataType="i=9" ValueRank="-1" AccessLevel="0">
     <DisplayName>maximum_render_us</DisplayName>
     <Description>Maximum render duration</Description>
@@ -6579,6 +6807,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/Graphics/Refinement/maximum_render_us</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=us</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6587,21 +6816,27 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4340024</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>µs</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>microsecond</uax:Text>
+              <uax:Text>Time in us</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
+  <UAObject NodeId="ns=2;s=us" BrowseName="2:us">
+    <DisplayName>us</DisplayName>
+    <References>
+      <Reference ReferenceType="i=40">i=32439</Reference>
+    </References>
+  </UAObject>
   <UAVariable NodeId="ns=1;s=Types/Graphics/Refinement/scene_latency_us" BrowseName="1:scene_latency_us" DataType="i=9" ValueRank="-1" AccessLevel="0">
     <DisplayName>scene_latency_us</DisplayName>
     <Description>Scene presentation latency</Description>
@@ -6615,6 +6850,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/Graphics/Refinement/scene_latency_us</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=us</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6623,15 +6859,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4340024</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>µs</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>microsecond</uax:Text>
+              <uax:Text>Time in us</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6721,6 +6957,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement/age</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=ms</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6729,15 +6966,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403766</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>ms</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millisecond</uax:Text>
+              <uax:Text>Time in ms</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6757,6 +6994,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement/capacity</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6765,15 +7003,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6793,6 +7031,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement/reserved</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6801,15 +7040,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6829,6 +7068,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement/used</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6837,15 +7077,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6865,6 +7105,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement/available_bytes</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6873,15 +7114,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6901,6 +7142,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement/releasable</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6909,15 +7151,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6937,6 +7179,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement/mapped_bytes</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6945,15 +7188,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -6973,6 +7216,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/HeapSnapshot/Refinement/usage</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=%</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -6981,15 +7225,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>20529</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>%</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>percent</uax:Text>
+              <uax:Text>Ratio in percent</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -7046,6 +7290,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/StackRow/Refinement/capacity</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -7054,15 +7299,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -7082,6 +7327,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/StackRow/Refinement/current</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -7090,15 +7336,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -7118,6 +7364,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/StackRow/Refinement/peak</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -7126,15 +7373,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -7206,6 +7453,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/StackPage/Refinement/age</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=ms</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -7214,15 +7462,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403766</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>ms</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millisecond</uax:Text>
+              <uax:Text>Time in ms</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -7306,6 +7554,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/ResourceLimits/Refinement/chunk_bytes</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -7314,15 +7563,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -7342,6 +7591,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/ResourceLimits/Refinement/message_bytes</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -7350,15 +7600,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -7378,6 +7628,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/ResourceLimits/Refinement/heartbeat</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=ms</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -7386,15 +7637,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403766</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>ms</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millisecond</uax:Text>
+              <uax:Text>Time in ms</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -7414,6 +7665,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=Types/ResourceLimits/Refinement/expiry</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=ms</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -7422,15 +7674,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403766</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>ms</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millisecond</uax:Text>
+              <uax:Text>Time in ms</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -7555,6 +7807,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/System/Age</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=ms</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -7563,15 +7816,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403766</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>ms</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millisecond</uax:Text>
+              <uax:Text>Time in ms</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -8244,6 +8497,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/CommandedPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -8252,15 +8506,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -8280,6 +8534,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/FeedbackPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -8288,15 +8543,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -8316,6 +8571,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Velocity</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -8324,15 +8580,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4536630</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second</uax:Text>
+              <uax:Text>AngularVelocity in deg_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -8352,6 +8608,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Minimum</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -8360,15 +8617,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -8388,6 +8645,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/Maximum</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -8396,15 +8654,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -8424,6 +8682,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis1/MaximumSpeed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -8432,15 +8691,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4536630</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second</uax:Text>
+              <uax:Text>AngularVelocity in deg_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9014,6 +9273,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/CommandedPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9022,15 +9282,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9050,6 +9310,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/FeedbackPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9058,15 +9319,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9086,6 +9347,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Velocity</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9094,15 +9356,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4536630</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second</uax:Text>
+              <uax:Text>AngularVelocity in deg_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9122,6 +9384,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Minimum</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9130,15 +9393,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9158,6 +9421,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/Maximum</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9166,15 +9430,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9194,6 +9458,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis2/MaximumSpeed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9202,15 +9467,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4536630</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>deg/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree per second</uax:Text>
+              <uax:Text>AngularVelocity in deg_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9784,6 +10049,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/CommandedPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9792,15 +10058,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9820,6 +10086,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/FeedbackPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9828,15 +10095,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9856,6 +10123,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Velocity</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9864,15 +10132,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403510</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second</uax:Text>
+              <uax:Text>Velocity in mm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9892,6 +10160,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Minimum</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9900,15 +10169,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9928,6 +10197,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/Maximum</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9936,15 +10206,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -9964,6 +10234,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Axes/Axis3/MaximumSpeed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm/s</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -9972,15 +10243,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403510</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm/s</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre per second</uax:Text>
+              <uax:Text>Velocity in mm_s</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -10562,6 +10833,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Robot/EstimatedTCP</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=mm</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -10570,15 +10842,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5066068</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>mm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millimetre</uax:Text>
+              <uax:Text>Distance in mm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -10598,6 +10870,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Robot/DerivedYaw</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -10606,15 +10879,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -11406,6 +11679,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Motors/M1/CommandedPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -11414,15 +11688,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -11442,6 +11716,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Motors/M1/FeedbackPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -11450,15 +11725,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -11478,6 +11753,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Motors/M1/Velocity</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/min</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -11486,15 +11762,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059638</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute</uax:Text>
+              <uax:Text>AngularVelocity in rpm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -12305,6 +12581,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Motors/M2/CommandedPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -12313,15 +12590,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -12341,6 +12618,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Motors/M2/FeedbackPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -12349,15 +12627,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -12377,6 +12655,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Motors/M2/Velocity</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/min</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -12385,15 +12664,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059638</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute</uax:Text>
+              <uax:Text>AngularVelocity in rpm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -13204,6 +13483,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Motors/M3/CommandedPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -13212,15 +13492,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -13240,6 +13520,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Motors/M3/FeedbackPosition</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=deg</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -13248,15 +13529,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>17476</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>°</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>degree [unit of angle]</uax:Text>
+              <uax:Text>Angle in deg</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -13276,6 +13557,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Motors/M3/Velocity</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=circ/min</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -13284,15 +13566,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>5059638</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>rpm</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>revolution per minute</uax:Text>
+              <uax:Text>AngularVelocity in rpm</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -15224,6 +15506,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Settings/Brightness</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=%</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -15232,15 +15515,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>20529</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>%</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>percent</uax:Text>
+              <uax:Text>Ratio in percent</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -15411,6 +15694,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Settings/SetBrightness/percent</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=%</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -15419,15 +15703,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>20529</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>%</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>percent</uax:Text>
+              <uax:Text>Ratio in percent</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -15474,6 +15758,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Diagnostics/OpcUaCapacity</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -15482,15 +15767,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -15510,6 +15795,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Diagnostics/OpcUaUsed</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -15518,15 +15804,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -15546,6 +15832,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Diagnostics/OpcUaPeak</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=By</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -15554,15 +15841,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>16708</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>bytes</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>byte</uax:Text>
+              <uax:Text>ByteSize in bytes</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>
@@ -15996,6 +16283,7 @@
     <References>
       <Reference ReferenceType="i=46" IsForward="false">ns=1;s=ProtoMate/Capabilities/MinimumSamplingInterval</Reference>
       <Reference ReferenceType="i=40">i=68</Reference>
+      <Reference ReferenceType="i=17597">ns=2;s=ms</Reference>
     </References>
     <Value>
       <uax:ExtensionObject>
@@ -16004,15 +16292,15 @@
         </uax:TypeId>
         <uax:Body>
           <uax:EUInformation>
-            <uax:NamespaceUri>http://www.opcfoundation.org/UA/units/un/cefact</uax:NamespaceUri>
-            <uax:UnitId>4403766</uax:UnitId>
+            <uax:NamespaceUri>https://ucum.org</uax:NamespaceUri>
+            <uax:UnitId>-1</uax:UnitId>
             <uax:DisplayName>
               <uax:Locale>en</uax:Locale>
               <uax:Text>ms</uax:Text>
             </uax:DisplayName>
             <uax:Description>
               <uax:Locale>en</uax:Locale>
-              <uax:Text>millisecond</uax:Text>
+              <uax:Text>Time in ms</uax:Text>
             </uax:Description>
           </uax:EUInformation>
         </uax:Body>

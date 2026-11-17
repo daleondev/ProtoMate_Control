@@ -21,7 +21,8 @@ TEST(OpcUaUnits, EveryPneumoUnitHasCopyableBinaryMetadata)
     for (const auto unit : pnm::meta::enumeration::enumerators<Units>()) {
         SCOPED_TRACE(pnm::meta::enumeration::enumerator_name(unit));
         const auto source{ c::engineering_unit(unit) };
-        EXPECT_GE(source.unitId, 0);
+        EXPECT_EQ(source.unitId, -1);
+        EXPECT_EQ(text(source.namespaceUri), c::UCUM_UNIT_NAMESPACE);
         EXPECT_EQ(text(source.displayName.text).empty(), unit == Units::unitless || unit == Units::fraction);
         EXPECT_FALSE(text(source.description.text).empty());
         EXPECT_EQ(text(source.displayName.locale), "en");
@@ -42,65 +43,58 @@ TEST(OpcUaUnits, EveryPneumoUnitHasCopyableBinaryMetadata)
     }
 }
 
-TEST(OpcUaUnits, StandardIdentitiesDoNotDependOnEnumOrder)
-{
-    EXPECT_EQ(c::engineering_unit(Units::mm).unitId, 5066068);     // MMT
-    EXPECT_EQ(c::engineering_unit(Units::deg).unitId, 17476);      // DD
-    EXPECT_EQ(c::engineering_unit(Units::deg_s).unitId, 4536630);  // E96
-    EXPECT_EQ(c::engineering_unit(Units::rpm).unitId, 5059638);    // M46
-    EXPECT_EQ(c::engineering_unit(Units::deg_s2).unitId, 5059637); // M45
-    EXPECT_EQ(text(c::engineering_unit(Units::deg).namespaceUri), c::UNECE_UNIT_NAMESPACE);
-    EXPECT_EQ(text(c::engineering_unit(Units::deg_s).displayName.text), "deg/s");
-    EXPECT_EQ(c::unit_name(Units::unitless), "");
-}
-
-TEST(OpcUaUnits, BinaryByteUnitsAreNotMislabeledAsDecimal)
-{
-    using namespace pnm::units::literals;
-    EXPECT_EQ((1_KB).get(), 1024);
-    EXPECT_EQ((1_MB).get(), 1048576);
-    EXPECT_EQ((1_GB).get(), 1073741824);
-    EXPECT_EQ(c::engineering_unit(Units::KB).unitId, 4535860); // E64, not 2P
-    EXPECT_EQ(c::engineering_unit(Units::MB).unitId, 4535859); // E63
-    EXPECT_EQ(c::engineering_unit(Units::GB).unitId, 4535858); // E62
-    EXPECT_EQ(text(c::engineering_unit(Units::KB_s).displayName.text), "KB/s");
-    EXPECT_EQ(text(c::engineering_unit(Units::KB_s).namespaceUri), c::PROJECT_UNIT_NAMESPACE);
-}
-
-TEST(OpcUaUnits, CodesComeFromPneumoAndUnmappedUnitsKeepProjectIds)
-{
-    for (const auto unit : pnm::meta::enumeration::enumerators<Units>()) {
-        SCOPED_TRACE(pnm::meta::enumeration::enumerator_name(unit));
-        const auto value{ c::engineering_unit(unit) };
-        if (const auto code{ pnm::units::commonCode(unit) }) {
-            UA_Int32 expected{};
-            for (const unsigned char character : *code)
-                expected = expected * 256 + character;
-            EXPECT_EQ(value.unitId, expected);
-            EXPECT_EQ(text(value.namespaceUri), c::UNECE_UNIT_NAMESPACE);
-        }
-        else {
-            EXPECT_EQ(text(value.namespaceUri), c::PROJECT_UNIT_NAMESPACE);
-            EXPECT_GE(value.unitId, 1000);
-        }
-    }
-    EXPECT_EQ(c::engineering_unit(Units::KB_s).unitId, 1001);
-    EXPECT_EQ(c::engineering_unit(Units::m_s3).unitId, 1006);
-    EXPECT_EQ(c::engineering_unit(Units::deg_s3).unitId, 1009);
-    EXPECT_EQ(c::engineering_unit(Units::mHz).unitId, 1010);
-}
-
-TEST(OpcUaUnits, SymbolsMatchPneumoSuffixForEveryQuantity)
+TEST(OpcUaUnits, EveryIdentityAndDescriptionIsReflectedFromPneumo)
 {
     using namespace pnm::units;
+    static_assert(c::ENGINEERING_UNITS.size() == pnm::meta::enumeration::count<Units>());
     template for (constexpr auto unit : pnm::meta::enumeration::enumerators<Units>())
     {
         using Traits = UnitTraits<unit>;
         using Quantity = Traits::Quantity;
-        SCOPED_TRACE(pnm::meta::enumeration::enumerator_name(unit));
-        EXPECT_EQ(text(c::engineering_unit(unit).displayName.text),
-                  Quantity::template suffix<typename Traits::Type>());
+        const auto& definition{ c::engineering_unit_definition(unit) };
+        EXPECT_EQ(definition.id, ucumCode(unit));
+        EXPECT_EQ(definition.symbol, Quantity::template suffix<typename Traits::Type>());
+        EXPECT_EQ(definition.description,
+                  std::string(std::meta::identifier_of(std::meta::dealias(^^Quantity))) + " in " +
+                    std::string(pnm::meta::enumeration::enumerator_name<unit>()));
     }
+    EXPECT_EQ(c::engineering_unit_definition(Units::mm).description, "Distance in mm");
+    EXPECT_EQ(c::engineering_unit_definition(Units::rpm_s2).description, "AngularJerk in rpm_s2");
+    EXPECT_EQ(c::engineering_unit_definition(Units::KiB_s).description, "DataRate in KiB_s");
+    EXPECT_EQ(c::unit_name(Units::unitless), "");
+}
+
+TEST(OpcUaUnits, UcumIdentitiesKeepCompleteCaseSensitiveExpressions)
+{
+    EXPECT_EQ(c::engineering_unit_definition(Units::mm).id, "mm");
+    EXPECT_EQ(c::engineering_unit_definition(Units::m_s3).id, "m/s3");
+    EXPECT_EQ(c::engineering_unit_definition(Units::deg_s2).id, "deg/s2");
+    EXPECT_EQ(c::engineering_unit_definition(Units::rpm_s2).id, "circ/(min.s2)");
+    EXPECT_EQ(c::engineering_unit_definition(Units::C).id, "Cel");
+    EXPECT_EQ(c::engineering_unit_definition(Units::F).id, "[degF]");
+    EXPECT_EQ(c::engineering_unit_definition(Units::unitless).id, "1");
+    EXPECT_EQ(c::engineering_unit_definition(Units::fraction).id, "1");
+}
+
+TEST(OpcUaUnits, DecimalAndBinaryBytesKeepTheirScaleAndUcumIdentity)
+{
+    using namespace pnm::units::literals;
+    EXPECT_EQ((1_KB).get(), 1000);
+    EXPECT_EQ((1_MB).get(), 1000000);
+    EXPECT_EQ((1_GB).get(), 1000000000);
+    EXPECT_EQ((1_KiB).get(), 1024);
+    EXPECT_EQ((1_MiB).get(), 1048576);
+    EXPECT_EQ((1_GiB).get(), 1073741824);
+    EXPECT_EQ((1_KB_s).get(), 1000);
+    EXPECT_EQ((1_KiB_s).get(), 1024);
+    EXPECT_EQ(c::engineering_unit_definition(Units::KB).id, "kBy");
+    EXPECT_EQ(c::engineering_unit_definition(Units::MB).id, "MBy");
+    EXPECT_EQ(c::engineering_unit_definition(Units::GB).id, "GBy");
+    EXPECT_EQ(c::engineering_unit_definition(Units::KiB).id, "KiBy");
+    EXPECT_EQ(c::engineering_unit_definition(Units::KB_s).id, "kBy/s");
+    EXPECT_EQ(c::engineering_unit_definition(Units::KiB_s).id, "KiBy/s");
+    EXPECT_EQ(text(c::engineering_unit(Units::KB).displayName.text), "kB");
+    EXPECT_EQ(text(c::engineering_unit(Units::KiB_s).displayName.text), "KiB/s");
 }
 
 TEST(OpcUaUnits, DegreeVelocityKeepsTheExistingAxisApiScale)

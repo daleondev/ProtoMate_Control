@@ -22,7 +22,7 @@ def generate(source, destination):
              'Generated from [interface.json](interface.json); [NodeSet2](ProtoMate.NodeSet2.xml) describes the same model.', '',
              'Commands require local permission, a supervised control generation and increasing request IDs. '
              'Receipts acknowledge submission, not completed motion. All times without an explicit UTC label are monotonic.', '',
-             'EngineeringUnits use pneumo common codes and suffixes. Ordinary descriptions and size limits use standard DataTypeDefinition/Argument metadata. Shared DataTypeRefinement objects describe only fields with additional semantics; '
+             'EngineeringUnits use reflected pneumo UCUM identities, suffixes and descriptions. Numeric EUInformation.unitId is -1; HasDictionaryEntry points to the exact UCUM string NodeId in https://ucum.org. Ordinary descriptions and size limits use standard DataTypeDefinition/Argument metadata. Shared DataTypeRefinement objects describe only fields with additional semantics; '
              'HasArgumentDescription variables are emitted only for additional argument semantics. '
              'AllowedRange is a hard input-validation range, not the OPC UA EURange used for percent deadband.', '']
     for node in schema['nodes']:
@@ -46,10 +46,9 @@ def generate(source, destination):
         lines += ['']
     lines += ['## Reachable engineering units', '',
               'Only units used by exported values, arguments or nested fields are included in the firmware table.', '',
-              '| pneumo unit | Namespace | ID | Symbol | Description |', '|---|---|---:|---|---|']
+              '| pneumo unit | UCUM ID | Symbol | Description |', '|---|---|---|---|']
     for u in schema['engineering_units']:
-        namespace = 'UNECE' if u['namespace'].endswith('/un/cefact') else 'Project'
-        lines += [f'| `{u["unit"]}` | {namespace} | {u["id"]} | {u["symbol"]} | {u["description"]} |']
+        lines += [f'| `{u["unit"]}` | `{u["id"]}` | {u["symbol"]} | {u["description"]} |']
     destination.write_text('\n'.join(lines) + '\n')
 
 if __name__ == '__main__':

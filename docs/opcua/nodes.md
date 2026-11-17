@@ -1,12 +1,12 @@
 # ProtoMate OPC UA node reference
 
-Namespace: `urn:protomate:control:v2` · model `2.1.0`.
+Namespace: `urn:protomate:control:v2` · model `2.3.0`.
 
 Generated from [interface.json](interface.json); [NodeSet2](ProtoMate.NodeSet2.xml) describes the same model.
 
 Commands require local permission, a supervised control generation and increasing request IDs. Receipts acknowledge submission, not completed motion. All times without an explicit UTC label are monotonic.
 
-EngineeringUnits use pneumo common codes and suffixes. Ordinary descriptions and size limits use standard DataTypeDefinition/Argument metadata. Shared DataTypeRefinement objects describe only fields with additional semantics; HasArgumentDescription variables are emitted only for additional argument semantics. AllowedRange is a hard input-validation range, not the OPC UA EURange used for percent deadband.
+EngineeringUnits use reflected pneumo UCUM identities, suffixes and descriptions. Numeric EUInformation.unitId is -1; HasDictionaryEntry points to the exact UCUM string NodeId in https://ucum.org. Ordinary descriptions and size limits use standard DataTypeDefinition/Argument metadata. Shared DataTypeRefinement objects describe only fields with additional semantics; HasArgumentDescription variables are emitted only for additional argument semantics. AllowedRange is a hard input-validation range, not the OPC UA EURange used for percent deadband.
 
 ## `ProtoMate/System`
 
@@ -1990,26 +1990,26 @@ Read: `Types/ResourceLimits` · Unspecified.
 
 Only units used by exported values, arguments or nested fields are included in the firmware table.
 
-| pneumo unit | Namespace | ID | Symbol | Description |
-|---|---|---:|---|---|
-| `ms` | UNECE | 4403766 | ms | millisecond |
-| `deg` | UNECE | 17476 | ° | degree [unit of angle] |
-| `deg_s` | UNECE | 4536630 | deg/s | degree per second |
-| `deg_s2` | UNECE | 5059637 | deg/s² | degree [unit of angle] per second squared |
-| `deg_s3` | Project | 1009 | deg/s3 | degree per second cubed |
-| `s` | UNECE | 5457219 | s | second [unit of time] |
-| `mm` | UNECE | 5066068 | mm | millimetre |
-| `mm_s` | UNECE | 4403510 | mm/s | millimetre per second |
-| `mm_s2` | UNECE | 5059633 | mm/s² | millimetre per second squared |
-| `mm_s3` | Project | 1005 | mm/s3 | millimetre per second cubed |
-| `fraction` | UNECE | 4404786 |  | one |
-| `rpm` | UNECE | 5059638 | rpm | revolution per minute |
-| `rpm_s` | Project | 1011 | rpm/s | revolution per minute per second |
-| `rpm_s2` | Project | 1012 | rpm/s² | revolution per minute per second squared |
-| `Hz` | UNECE | 4740186 | Hz | hertz |
-| `Hz_s` | Project | 1013 | Hz/s | hertz per second |
-| `Hz_s2` | Project | 1014 | Hz/s² | hertz per second squared |
-| `percent` | UNECE | 20529 | % | percent |
-| `mm_rev` | Project | 1016 | mm/rev | millimetre per revolution |
-| `bytes` | UNECE | 16708 | bytes | byte |
-| `us` | UNECE | 4340024 | µs | microsecond |
+| pneumo unit | UCUM ID | Symbol | Description |
+|---|---|---|---|
+| `ms` | `ms` | ms | Time in ms |
+| `deg` | `deg` | ° | Angle in deg |
+| `deg_s` | `deg/s` | deg/s | AngularVelocity in deg_s |
+| `deg_s2` | `deg/s2` | deg/s² | AngularAcceleration in deg_s2 |
+| `deg_s3` | `deg/s3` | deg/s3 | AngularJerk in deg_s3 |
+| `s` | `s` | s | Time in s |
+| `mm` | `mm` | mm | Distance in mm |
+| `mm_s` | `mm/s` | mm/s | Velocity in mm_s |
+| `mm_s2` | `mm/s2` | mm/s² | Acceleration in mm_s2 |
+| `mm_s3` | `mm/s3` | mm/s3 | Jerk in mm_s3 |
+| `fraction` | `1` |  | Ratio in fraction |
+| `rpm` | `circ/min` | rpm | AngularVelocity in rpm |
+| `rpm_s` | `circ/(min.s)` | rpm/s | AngularAcceleration in rpm_s |
+| `rpm_s2` | `circ/(min.s2)` | rpm/s² | AngularJerk in rpm_s2 |
+| `Hz` | `Hz` | Hz | Frequency in Hz |
+| `Hz_s` | `Hz/s` | Hz/s | FrequencyRate in Hz_s |
+| `Hz_s2` | `Hz/s2` | Hz/s² | FrequencyAcceleration in Hz_s2 |
+| `percent` | `%` | % | Ratio in percent |
+| `mm_rev` | `mm/circ` | mm/rev | TransmissionLead in mm_rev |
+| `bytes` | `By` | bytes | ByteSize in bytes |
+| `us` | `us` | µs | Time in us |

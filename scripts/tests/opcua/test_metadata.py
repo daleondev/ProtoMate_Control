@@ -17,6 +17,7 @@ def verify_metadata(endpoint):
     async def scenario():
         async with Client(endpoint) as client:
             ns=await client.get_namespace_index(schema['namespace'])
+            ucum_ns=await client.get_namespace_index('https://ucum.org')
             def node(key):return client.get_node(ua.NodeId(key,ns))
             assert await node('ProtoMate/Capabilities/ModelVersion').read_value()==schema['version']
             async def inspect(key,value,info):
@@ -27,7 +28,13 @@ def verify_metadata(endpoint):
                     return
                 if info.get('role')=='Quantity':
                     eu=await node(key+'/EngineeringUnits').read_value();expected=units[info['engineering_unit']]
-                    assert (eu.NamespaceUri,eu.UnitId,eu.DisplayName.Text)==(expected['namespace'],expected['id'],expected['symbol'])
+                    assert (eu.NamespaceUri,eu.UnitId,eu.DisplayName.Text,eu.Description.Text)==(expected['namespace'],-1,expected['symbol'],expected['description'])
+                    refs=await node(key+'/EngineeringUnits').get_references(refs=17597,direction=ua.BrowseDirection.Forward)
+                    assert [(r.NodeId.NamespaceIndex,r.NodeId.Identifier) for r in refs]==[(ucum_ns,expected['id'])]
+                    entry=client.get_node(refs[0].NodeId)
+                    assert await entry.read_node_class()==ua.NodeClass.Object
+                    assert (await entry.read_browse_name()).Name==expected['id']
+                    assert await entry.read_type_definition()==ua.NodeId(32439,0)
                 if 'minimum' in info:
                     limits=await node(key+'/AllowedRange').read_value()
                     assert (limits.Low,limits.High)==(info['minimum'],info['maximum'])
@@ -47,6 +54,8 @@ def verify_metadata(endpoint):
                     if 'array' in value:assert wire.ValueRank==1 and wire.ArrayDimensions==[value['maximum']]
                     elif value.get('type')=='String':assert wire.MaxStringLength==value['capacity']
                     await inspect(typ['id']+'/Refinement/'+field['name'],value,field)
+            for variable in (n for n in schema['nodes'] if n['kind']=='variable' and n.get('role')=='Quantity'):
+                await inspect(variable['id'],variable['value'],{**variable,'metadata_node':True})
             for method in (n for n in schema['nodes'] if n['kind']=='method'):
                 args=method['inputs']+[{**method['output_metadata'],'value':method['output']}]
                 refs=await node(method['id']).get_references(refs=129,direction=ua.BrowseDirection.Forward)

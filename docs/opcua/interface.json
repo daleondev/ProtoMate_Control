@@ -1,6 +1,6 @@
 {
   "namespace": "urn:protomate:control:v2",
-  "version": "2.1.0",
+  "version": "2.3.0",
   "nodes": [
     {
       "id": "ProtoMate/System",
@@ -7324,150 +7324,150 @@
   "engineering_units": [
     {
       "unit": "ms",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 4403766,
+      "namespace": "https://ucum.org",
+      "id": "ms",
       "symbol": "ms",
-      "description": "millisecond"
+      "description": "Time in ms"
     },
     {
       "unit": "deg",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 17476,
+      "namespace": "https://ucum.org",
+      "id": "deg",
       "symbol": "°",
-      "description": "degree [unit of angle]"
+      "description": "Angle in deg"
     },
     {
       "unit": "deg_s",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 4536630,
+      "namespace": "https://ucum.org",
+      "id": "deg/s",
       "symbol": "deg/s",
-      "description": "degree per second"
+      "description": "AngularVelocity in deg_s"
     },
     {
       "unit": "deg_s2",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 5059637,
+      "namespace": "https://ucum.org",
+      "id": "deg/s2",
       "symbol": "deg/s²",
-      "description": "degree [unit of angle] per second squared"
+      "description": "AngularAcceleration in deg_s2"
     },
     {
       "unit": "deg_s3",
-      "namespace": "urn:protomate:units",
-      "id": 1009,
+      "namespace": "https://ucum.org",
+      "id": "deg/s3",
       "symbol": "deg/s3",
-      "description": "degree per second cubed"
+      "description": "AngularJerk in deg_s3"
     },
     {
       "unit": "s",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 5457219,
+      "namespace": "https://ucum.org",
+      "id": "s",
       "symbol": "s",
-      "description": "second [unit of time]"
+      "description": "Time in s"
     },
     {
       "unit": "mm",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 5066068,
+      "namespace": "https://ucum.org",
+      "id": "mm",
       "symbol": "mm",
-      "description": "millimetre"
+      "description": "Distance in mm"
     },
     {
       "unit": "mm_s",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 4403510,
+      "namespace": "https://ucum.org",
+      "id": "mm/s",
       "symbol": "mm/s",
-      "description": "millimetre per second"
+      "description": "Velocity in mm_s"
     },
     {
       "unit": "mm_s2",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 5059633,
+      "namespace": "https://ucum.org",
+      "id": "mm/s2",
       "symbol": "mm/s²",
-      "description": "millimetre per second squared"
+      "description": "Acceleration in mm_s2"
     },
     {
       "unit": "mm_s3",
-      "namespace": "urn:protomate:units",
-      "id": 1005,
+      "namespace": "https://ucum.org",
+      "id": "mm/s3",
       "symbol": "mm/s3",
-      "description": "millimetre per second cubed"
+      "description": "Jerk in mm_s3"
     },
     {
       "unit": "fraction",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 4404786,
+      "namespace": "https://ucum.org",
+      "id": "1",
       "symbol": "",
-      "description": "one"
+      "description": "Ratio in fraction"
     },
     {
       "unit": "rpm",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 5059638,
+      "namespace": "https://ucum.org",
+      "id": "circ/min",
       "symbol": "rpm",
-      "description": "revolution per minute"
+      "description": "AngularVelocity in rpm"
     },
     {
       "unit": "rpm_s",
-      "namespace": "urn:protomate:units",
-      "id": 1011,
+      "namespace": "https://ucum.org",
+      "id": "circ/(min.s)",
       "symbol": "rpm/s",
-      "description": "revolution per minute per second"
+      "description": "AngularAcceleration in rpm_s"
     },
     {
       "unit": "rpm_s2",
-      "namespace": "urn:protomate:units",
-      "id": 1012,
+      "namespace": "https://ucum.org",
+      "id": "circ/(min.s2)",
       "symbol": "rpm/s²",
-      "description": "revolution per minute per second squared"
+      "description": "AngularJerk in rpm_s2"
     },
     {
       "unit": "Hz",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 4740186,
+      "namespace": "https://ucum.org",
+      "id": "Hz",
       "symbol": "Hz",
-      "description": "hertz"
+      "description": "Frequency in Hz"
     },
     {
       "unit": "Hz_s",
-      "namespace": "urn:protomate:units",
-      "id": 1013,
+      "namespace": "https://ucum.org",
+      "id": "Hz/s",
       "symbol": "Hz/s",
-      "description": "hertz per second"
+      "description": "FrequencyRate in Hz_s"
     },
     {
       "unit": "Hz_s2",
-      "namespace": "urn:protomate:units",
-      "id": 1014,
+      "namespace": "https://ucum.org",
+      "id": "Hz/s2",
       "symbol": "Hz/s²",
-      "description": "hertz per second squared"
+      "description": "FrequencyAcceleration in Hz_s2"
     },
     {
       "unit": "percent",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 20529,
+      "namespace": "https://ucum.org",
+      "id": "%",
       "symbol": "%",
-      "description": "percent"
+      "description": "Ratio in percent"
     },
     {
       "unit": "mm_rev",
-      "namespace": "urn:protomate:units",
-      "id": 1016,
+      "namespace": "https://ucum.org",
+      "id": "mm/circ",
       "symbol": "mm/rev",
-      "description": "millimetre per revolution"
+      "description": "TransmissionLead in mm_rev"
     },
     {
       "unit": "bytes",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 16708,
+      "namespace": "https://ucum.org",
+      "id": "By",
       "symbol": "bytes",
-      "description": "byte"
+      "description": "ByteSize in bytes"
     },
     {
       "unit": "us",
-      "namespace": "http://www.opcfoundation.org/UA/units/un/cefact",
-      "id": 4340024,
+      "namespace": "https://ucum.org",
+      "id": "us",
       "symbol": "µs",
-      "description": "microsecond"
+      "description": "Time in us"
     }
   ]
 }

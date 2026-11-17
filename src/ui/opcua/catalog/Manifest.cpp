@@ -187,7 +187,8 @@ int main()
         text(pnm::meta::enumeration::enumerator_name(id));
         std::cout << ",\"namespace\":";
         text(unit.namespace_uri);
-        std::cout << ",\"id\":" << unit.id;
+        std::cout << ",\"id\":";
+        text(unit.id);
         std::cout << ",\"symbol\":";
         text(unit.symbol);
         std::cout << ",\"description\":";

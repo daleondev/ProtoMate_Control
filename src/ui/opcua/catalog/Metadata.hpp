@@ -119,8 +119,45 @@ namespace ui::opcua::catalog
     void Types::describe(std::string_view id, Field field, std::optional<Bounds> bounds, bool structureField)
     {
         if (field.role == Role::Quantity) {
-            const auto unit = engineering_unit(field.unit, m_units);
+            const auto& definition{ engineering_unit_definition(field.unit, m_units) };
+            const auto unit{ engineering_unit(field.unit, m_units) };
             property(id, "EngineeringUnits", unit, &UA_TYPES[UA_TYPES_EUINFORMATION]);
+            if (!m_unit_namespace) {
+                m_unit_namespace = UA_Server_addNamespace(m_server, UCUM_UNIT_NAMESPACE.data());
+                if (!m_unit_namespace)
+                    throw std::bad_alloc{};
+            }
+            const auto entry{ ua_id(m_unit_namespace, definition.id) };
+            UA_NodeClass existing{};
+            const auto status{ UA_Server_readNodeClass(m_server, entry, &existing) };
+            if (status == UA_STATUSCODE_BADNODEIDUNKNOWN) {
+                // One shared dictionary entry per used UCUM expression, not per
+                // field. The exact expression is the NodeId, including slashes.
+                auto attributes{ UA_ObjectAttributes_default };
+                attributes.displayName = ua_text(definition.id);
+                check(UA_Server_addObjectNode(m_server,
+                                              entry,
+                                              UA_NODEID_NULL,
+                                              UA_NODEID_NULL,
+                                              { m_unit_namespace, ua_string(definition.id) },
+                                              UA_NODEID_NUMERIC(0, schema::SYNTAXREFERENCEENTRYTYPE),
+                                              attributes,
+                                              nullptr,
+                                              nullptr));
+            }
+            else {
+                check(status);
+                if (existing != UA_NODECLASS_OBJECT)
+                    throw std::logic_error("UCUM dictionary identity already belongs to a non-object node");
+            }
+            UA_ExpandedNodeId target{};
+            target.nodeId = entry;
+            const auto source{ path(id, "EngineeringUnits") };
+            check(UA_Server_addReference(m_server,
+                                         ua_id(m_namespace, source.data()),
+                                         UA_NODEID_NUMERIC(0, schema::HASDICTIONARYENTRY),
+                                         target,
+                                         true));
         }
         // Validation limits are not EURange: EURange describes normal operation
         // and drives percent-deadband. Our limits are hard command input bounds.

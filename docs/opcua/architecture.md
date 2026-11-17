@@ -111,7 +111,9 @@ Runtime registration retains only used engineering units. Record refinements are
 
 ## Minimal runtime metadata policy
 
-Model 2.1.0 keeps all public entry IDs, signatures, validation bounds and engineering units. The application NodeSet contains 843 nodes (previously 1,129), including 161 EngineeringUnits properties. This is a project-node count, excluding the SDK's standard namespace.
+The model retains the 843 application nodes established in 2.1.0 (reduced from 1,129), including 161 EngineeringUnits properties. Model 2.3.0 adds 21 shared UCUM dictionary objects for a total of 864 exported nodes, excluding the SDK's standard namespace. Public entry IDs, signatures, validation bounds and physical scales are unchanged.
+
+All unit metadata is generated from reflected pneumo `Units` and `UnitTraits`. The UCUM expression is the dictionary object's string NodeId under `https://ucum.org`; each EngineeringUnits property references it with HasDictionaryEntry. The Int32-only EUInformation.unitId is -1. Display symbols come from pneumo suffixes, and descriptions use the dealiased quantity name and reflected unit name, such as `Distance in mm`. Unused units are not instantiated.
 
 `Schema.hpp` computes `needs_metadata<T>()` and `has_refinement<T>()` from the reachable reflected type graph. The same decisions are emitted as `metadata_node` and `refinement` flags in the canonical manifest; the Python NodeSet exporter consumes them rather than deciding independently what to expose.
 

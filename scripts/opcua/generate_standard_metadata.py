@@ -28,7 +28,7 @@ def visit(identifier):
         rt = number(ref.attrib['ReferenceType']); forward = ref.get('IsForward','true')=='true'
         if (rt == 45 and not forward) or (forward and rt in (46,19815,38,40,37)):
             visit(number(ref.text))
-for identifier in (129,19814,19815,19846,19820,17497,887,884,889,886): visit(identifier)
+for identifier in (129,19814,19815,19846,19820,17497,887,884,889,886,17597,32439): visit(identifier)
 # Registration dependencies precede declarations. Forward children follow parents.
 ordered=[]; done=set(base)
 def order(identifier):
@@ -61,7 +61,7 @@ output.parent.mkdir(parents=True,exist_ok=True)
 if not output.exists() or output.read_text()!=text:output.write_text(text)
 
 constants = '#pragma once\nnamespace ui::opcua::schema {\n'
-for i in (129,19814,19815,19846,19820,17497):
+for i in (129,19814,19815,19846,19820,17497,17597,32439):
     constants += f'inline constexpr unsigned {selected[i].get("BrowseName").upper()} = {i}u;\n'
 constants += '}\n'
 ids = output.with_name('StandardIds.hpp')

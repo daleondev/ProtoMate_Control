@@ -23,13 +23,18 @@ def generate(schema, destination):
         item = ET.SubElement(parent, f'{{{UAX if uax else NS}}}{name}', {k: str(v) for k, v in attrs.items()})
         if value is not None: item.text = str(value)
         return item
-    sub(sub(root, 'NamespaceUris'), 'Uri', schema['namespace'])
+    namespace_uris = sub(root, 'NamespaceUris')
+    sub(namespace_uris, 'Uri', schema['namespace'])
+    sub(namespace_uris, 'Uri', 'https://ucum.org')
     model = sub(sub(root, 'Models'), 'Model', ModelUri=schema['namespace'], Version=schema['version'])
     sub(model, 'RequiredModel', ModelUri='http://opcfoundation.org/UA/', Version='1.05.06')
     types = {t['id']: t for t in schema['types']}
     units = {u['unit']: u for u in schema['engineering_units']}
-    ids = set()
-    def identity(value): return f'i={value}' if isinstance(value, int) else 'ns=1;s=' + value
+    ids = {}
+    def identity(value):
+        if isinstance(value, int): return f'i={value}'
+        if isinstance(value, tuple): return f'ns={value[0]};s={value[1]}'
+        return 'ns=1;s=' + value
     def reference(node, kind, target, forward=True):
         refs = node.find(f'{{{NS}}}References')
         if refs is None: refs = sub(node, 'References')
@@ -38,8 +43,8 @@ def generate(schema, destination):
         sub(refs, 'Reference', identity(target), **attrs)
     def node(kind, key, name=None, description='', browse_ns=1, **attrs):
         assert key not in ids, key
-        ids.add(key)
         item = sub(root, kind, NodeId=identity(key), BrowseName=f'{browse_ns}:{name or key.rsplit("/",1)[-1]}', **attrs)
+        ids[key] = item
         sub(item, 'DisplayName', name or key.rsplit('/', 1)[-1])
         if description: sub(item, 'Description', description)
         return item
@@ -61,9 +66,16 @@ def generate(schema, destination):
     def metadata(parent, value, info, structure_field=False):
         if 'engineering_unit' in info:
             u = units[info['engineering_unit']]
-            eu = extension(prop(parent, 'EngineeringUnits', 887), 'EUInformation', 888)
-            sub(eu, 'NamespaceUri', u['namespace'], uax=True); sub(eu, 'UnitId', u['id'], uax=True)
+            value_node = prop(parent, 'EngineeringUnits', 887)
+            property_node = ids[parent+'/EngineeringUnits']
+            eu = extension(value_node, 'EUInformation', 888)
+            sub(eu, 'NamespaceUri', u['namespace'], uax=True); sub(eu, 'UnitId', -1, uax=True)
             localized(eu, 'DisplayName', u['symbol']); localized(eu, 'Description', u['description'])
+            entry_key = (2, u['id'])
+            if entry_key not in ids:
+                entry = node('UAObject', entry_key, u['id'], browse_ns=2)
+                reference(entry, 40, 32439)
+            reference(property_node, 17597, entry_key)
         if 'minimum' in info:
             r = extension(prop(parent, 'AllowedRange', 884, ns=1), 'Range', 885)
             sub(r, 'Low', info['minimum'], uax=True);sub(r, 'High', info['maximum'], uax=True)
