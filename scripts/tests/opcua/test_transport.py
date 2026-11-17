@@ -64,7 +64,11 @@ def test_application_reads_through_fragmenting_proxy():
             peer = None
             pumps = []
             try:
-                incoming, peer = await asyncio.open_connection(remote.hostname, remote.port)
+                # Bound a failed remote connection as well as the client side;
+                # otherwise an unreachable endpoint leaves this proxy waiting
+                # for the operating system's multi-minute SYN timeout.
+                incoming, peer = await asyncio.wait_for(
+                    asyncio.open_connection(remote.hostname, remote.port), 5)
                 pumps = [asyncio.create_task(copy(reader, peer)), asyncio.create_task(copy(incoming, writer))]
                 await asyncio.wait(pumps, return_when=asyncio.FIRST_COMPLETED)
             finally:

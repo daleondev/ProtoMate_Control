@@ -221,3 +221,16 @@ def test_server_restart_releases_arena_and_revokes_permission(application):
         else:
             assert running[1] == baseline
         assert running[2:] == (0,0)
+
+
+def test_full_server_capacity_in_default_arena(application, monkeypatch):
+    from test_capacity import test_two_sessions_four_subscriptions_sixty_four_items
+    monkeypatch.setenv('OPCUA_ENDPOINT', 'opc.tcp://127.0.0.1:4840')
+    test_two_sessions_four_subscriptions_sixty_four_items()
+
+
+def test_fragmented_transport_with_full_model(application, monkeypatch):
+    from test_transport import test_abandoned_handshakes_and_fragmented_hello, test_application_reads_through_fragmenting_proxy
+    monkeypatch.setenv('OPCUA_ENDPOINT', 'opc.tcp://127.0.0.1:4840')
+    test_abandoned_handshakes_and_fragmented_hello()
+    test_application_reads_through_fragmenting_proxy()

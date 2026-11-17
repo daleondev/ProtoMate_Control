@@ -80,8 +80,36 @@ def test_nodeset_matches_manifest_and_official_schema():
         if typ['kind']!='record':continue
         for field in typ['fields']:
             key='ns=1;s='+typ['id']+'/Refinement/'+field['name']
-            assert key in identifiers
+            assert (key in identifiers) == field['metadata_node']
             if field['role']=='Quantity':assert key+'/EngineeringUnits' in identifiers
     # Every project reference resolves inside this exact artifact.
     for target in doc.xpath('//n:Reference/text()',namespaces=ns):
         assert not target.startswith('ns=1;') or target in identifiers,target
+
+
+def test_sparse_metadata_preserves_semantics_without_repeating_definitions():
+    schema=json.loads((ROOT/'docs/opcua/interface.json').read_text())
+    types={t['id']:t for t in schema['types']}
+    def meaningful(value, info, field=False):
+        element=value.get('element',value)
+        nested=types.get(element['type'],{}).get('refinement',False)
+        length=not field and (element['type']=='String' or ('array' in value and not value['array']))
+        return info['role']=='Quantity' or 'minimum' in info or nested or length
+    for typ in types.values():
+        if typ['kind']!='record':continue
+        assert typ['refinement']==any(f['metadata_node'] for f in typ['fields'])
+        for field in typ['fields']:
+            assert field['metadata_node']==meaningful(field['value'],field,True)
+    for node in schema['nodes']:
+        if node['kind']!='method':continue
+        for arg in node['inputs']+[{**node['output_metadata'],'value':node['output']}]:
+            assert arg['metadata_node']==meaningful(arg['value'],arg)
+    # No field unit or bound was removed to obtain a smaller model.
+    assert sum(f['role']=='Quantity' for t in types.values() for f in t.get('fields',[]))==125
+    from lxml import etree
+    tree=etree.parse(str(ROOT/'docs/opcua/ProtoMate.NodeSet2.xml'))
+    ns={'n':'http://opcfoundation.org/UA/2011/03/UANodeSet.xsd'}
+    refinements=tree.xpath('//n:UAObject[n:References/n:Reference[@ReferenceType="i=40"]="i=19820"]',namespaces=ns)
+    names=[r.get('BrowseName') for r in refinements]
+    assert len(names)==len(set(names))
+    assert len(tree.xpath('/*/*/@NodeId'))<=850, 'Unexpected address-space expansion'

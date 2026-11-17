@@ -59,9 +59,10 @@ class ManifestTests(unittest.TestCase):
 
     def test_rejects_old_layout_even_with_valid_crc(self):
         words = manifest()
-        words[1] = 1
-        self.assertEqual(images.VERSION, 2)
-        self.assertFalse(self.valid(seal(words)))
+        self.assertEqual(images.VERSION, 3)
+        for old_version in (1, 2):
+            words[1] = old_version
+            self.assertFalse(self.valid(seal(words)))
 
     def test_packed_sdram_regions_are_disjoint_and_contiguous(self):
         layout = images.LAYOUT
@@ -172,8 +173,8 @@ class ManifestTests(unittest.TestCase):
 
     def test_m7_initialized_ui_storage_ownership(self):
         for address, size, expected in [
-                (0xC0360000, 64, True), (0xC037FFC0, 64, True),
-                (0xC037FFC0, 65, False), (0xC0380000, 64, False),
+                (0xC03C0000, 64, True), (0xC03DFFC0, 64, True),
+                (0xC03DFFC0, 65, False), (0xC03E0000, 64, False),
                 (0xC0000000, 64, False), (0xC0200000, 64, False),
                 (0xC0180000, 64, False), (0xC0380000, 64, False)]:
             words = manifest()

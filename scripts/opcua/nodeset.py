@@ -58,7 +58,7 @@ def generate(schema, destination):
         p = node('UAVariable', parent+'/'+name, name, browse_ns=ns, DataType=identity(dtype), ValueRank=-1, AccessLevel=1)
         reference(p,46,parent,False); reference(p,40,68)
         return sub(p, 'Value')
-    def metadata(parent, value, info):
+    def metadata(parent, value, info, structure_field=False):
         if 'engineering_unit' in info:
             u = units[info['engineering_unit']]
             eu = extension(prop(parent, 'EngineeringUnits', 887), 'EUInformation', 888)
@@ -67,12 +67,13 @@ def generate(schema, destination):
         if 'minimum' in info:
             r = extension(prop(parent, 'AllowedRange', 884, ns=1), 'Range', 885)
             sub(r, 'Low', info['minimum'], uax=True);sub(r, 'High', info['maximum'], uax=True)
-        if value.get('type') == 'String':
+        if not structure_field and value.get('type') == 'String':
             sub(prop(parent, 'MaxStringLength', 7), 'UInt32', value['capacity'], uax=True)
-        if 'array' in value and not value['array']:
+        if not structure_field and 'array' in value and not value['array']:
             sub(prop(parent, 'MaxArrayLength', 7), 'UInt32', value['maximum'], uax=True)
-    def variable(key, parent, relation, value, info, live=False):
+    def variable(key, parent, relation, value, info, live=False, structure_field=False):
         dtype, rank, dimensions = shape(value)
+        if structure_field and dimensions is not None: dimensions = value['maximum']
         attrs = {'DataType': dtype, 'ValueRank': rank, 'AccessLevel': int(live)}
         if dimensions is not None: attrs['ArrayDimensions'] = dimensions
         if live: attrs['MinimumSamplingInterval'] = 50
@@ -80,9 +81,9 @@ def generate(schema, destination):
         reference(v, relation, parent, False)
         reference(v, 40, 17497 if 'engineering_unit' in info else 63)
         elem = value.get('element', value)
-        if elem['type'] in types and types[elem['type']]['kind'] == 'record':
+        if elem['type'] in types and types[elem['type']].get('refinement', False):
             reference(v,19814,elem['type']+'/Refinement')
-        metadata(key,value,info)
+        metadata(key,value,info,structure_field)
         return v
     root_node = node('UAObject', 'ProtoMate', description='ProtoMate control v2')
     reference(root_node,35,85,False);reference(root_node,40,58)
@@ -95,15 +96,17 @@ def generate(schema, destination):
             continue
         encoding=node('UAObject',t['id']+'/DefaultBinary','Default Binary',browse_ns=0)
         reference(encoding,38,t['id'],False);reference(encoding,40,76)
-        refinement=node('UAObject',t['id']+'/Refinement','Refinement')
-        reference(refinement,19846,t['id'],False);reference(refinement,40,19820)
+        if t['refinement']:
+            refinement=node('UAObject',t['id']+'/Refinement',t['id']+'/Refinement')
+            reference(refinement,19846,t['id'],False);reference(refinement,40,19820)
         for f in t['fields']:
             dtype,rank,dimensions=shape(f['value'])
             attrs={'Name':f['name'],'DataType':dtype,'ValueRank':rank}
-            if dimensions is not None:attrs['ArrayDimensions']=dimensions
+            if dimensions is not None:attrs['ArrayDimensions']=f['value']['maximum']
             if f['value'].get('type')=='String':attrs['MaxStringLength']=f['value']['capacity']
             item=sub(definition,'Field',**attrs);sub(item,'Description',f['description'])
-            variable(t['id']+'/Refinement/'+f['name'],t['id']+'/Refinement',19815,f['value'],f)
+            if f['metadata_node']:
+                variable(t['id']+'/Refinement/'+f['name'],t['id']+'/Refinement',19815,f['value'],f,structure_field=True)
     def arguments(parent, title, args):
         if not args:return
         a=node('UAVariable',parent+'/'+title,title,browse_ns=0,DataType='i=296',ValueRank=1,ArrayDimensions=len(args),AccessLevel=1)
@@ -125,7 +128,8 @@ def generate(schema, destination):
             m=node('UAMethod',key,description=n['description'],Executable='true',UserExecutable='true');reference(m,47,parent,False)
             outputs=[{**n['output_metadata'],'value':n['output']}]
             arguments(key,'InputArguments',n['inputs']);arguments(key,'OutputArguments',outputs)
-            for arg in n['inputs']+outputs:variable(key+'/'+arg['name'],key,129,arg['value'],arg)
+            for arg in n['inputs']+outputs:
+                if arg['metadata_node']: variable(key+'/'+arg['name'],key,129,arg['value'],arg)
     ET.indent(root)
     ET.ElementTree(root).write(destination,encoding='utf-8',xml_declaration=True)
 
