@@ -34,8 +34,12 @@ def test_engineering_units_match_pinned_opc_foundation_definitions():
             # unit by OpcUaUnits.SymbolsMatchPneumoSuffixForEveryQuantity.
             assert unit['description'] == reference['Description']
         else:
-            assert unit['namespace'] == 'urn:protomate:units'
-            assert unit['id'] >= 1000  # Do not reuse the retired custom enum's IDs.
+            assert unit['namespace'] == 'urn:pneumo:units'
+            # Independent implementation of pneumo's documented name-based ID.
+            expected = 2166136261
+            for byte in unit['unit'].encode('ascii'):
+                expected = ((expected ^ byte) * 16777619) & 0xffffffff
+            assert unit['id'] == expected & 0x7fffffff
             assert unit['id'] not in custom_ids
             custom_ids.add(unit['id'])
 
