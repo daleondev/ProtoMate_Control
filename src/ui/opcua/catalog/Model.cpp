@@ -1,14 +1,16 @@
 #include "Model.hpp"
 #include "Quantity.hpp"
+
 namespace ui::opcua::catalog
 {
     namespace
     {
-        template<unsigned I>
-        void axis(Axis<I>& out, const services::Axis& in)
+        template<AxisKind Kind, unsigned Joint>
+        void axis(Axis<Kind, Joint>& out, const services::Snapshot& state)
         {
-            constexpr auto position_unit = default_wire_unit<typename Axis<I>::Position>();
-            constexpr auto velocity_unit = default_wire_unit<typename Axis<I>::Velocity>();
+            const auto& in = state.axes[Joint];
+            constexpr auto position_unit = Kind == AxisKind::Rotary ? Units::deg : Units::mm;
+            constexpr auto velocity_unit = Kind == AxisKind::Rotary ? Units::deg_s : Units::mm_s;
             out.commanded = from_wire<position_unit>(in.commanded);
             out.feedback = from_wire<position_unit>(in.feedback);
             out.velocity = from_wire<velocity_unit>(in.velocity);
@@ -51,9 +53,9 @@ namespace ui::opcua::catalog
         system.configuration = state.configuration;
         system.revision = state.sequence;
         system.age = state.age_ms;
-        axis(axes.axis1, state.axes[0]);
-        axis(axes.axis2, state.axes[1]);
-        axis(axes.axis3, state.axes[2]);
+        axis(axes.axis1, state);
+        axis(axes.axis2, state);
+        axis(axes.axis3, state);
         motor(motors.m1, state.motor(0));
         motor(motors.m2, state.motor(1));
         motor(motors.m3, state.motor(2));

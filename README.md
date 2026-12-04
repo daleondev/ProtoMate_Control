@@ -62,9 +62,9 @@ No network read requests fresh IO work.
   OPC UA**, 256 KiB for networking, 128 KiB for snapshots/USB rings and 128 KiB
   unassigned. M4, profiling and ICC SRAM4 reservations remain unchanged.
 - The v1 NodeSet contains **864 stable nodes**, including 21 shared UCUM dictionary
-  entries. Native pneumo quantities in the catalog determine each public engineering
-  unit. Records and method arguments describe their wire types and bounds through
-  the same reflection code that registers the live server.
+  entries. Each quantity variable in a catalog module declares its native pneumo
+  type and its public engineering unit. Records and method arguments describe their
+  wire types and bounds through the same reflection code that registers the live server.
   Boot layout **3** requires updating both bootstraps and the image pair together.
 
 See the [integration guide](docs/opcua/README.md),

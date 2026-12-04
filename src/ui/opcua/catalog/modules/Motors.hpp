@@ -51,9 +51,10 @@ namespace ui::opcua::catalog
         static constexpr auto FEEDBACK_QUALITY{ Index == 0   ? Quality::Motor1Feedback
                                                 : Index == 1 ? Quality::Motor2Feedback
                                                              : Quality::Motor3Feedback };
-        [[= Variable{ "CommandedPosition", "Shaft degrees" }]] pnm::units::Angle commanded{};
+        [[= Variable{ "CommandedPosition", "Shaft degrees", Units::deg }]] pnm::units::Angle commanded{};
         [[= Variable{ "FeedbackPosition",
                       "Shaft feedback degrees; validity published separately",
+                      Units::deg,
                       FEEDBACK_QUALITY }]] pnm::units::Angle feedback{};
         [[= Variable{ "Shaft speed", Units::rpm }]] pnm::units::AngularVelocity velocity{};
         [[= Variable{ "Configured driver type" }]] services::Text<32> driver{};

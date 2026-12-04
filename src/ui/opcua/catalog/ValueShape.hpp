@@ -64,8 +64,8 @@ namespace ui::opcua::catalog
             return Units::unitless;
     }
 
-    template<class T, class Annotation>
-    constexpr Annotation metadata_for(Annotation metadata)
+    template<class T>
+    constexpr Field metadata_for(Field metadata)
     {
         if constexpr (quantity_value<T>()) {
             if (metadata.role == Role::Unspecified) {

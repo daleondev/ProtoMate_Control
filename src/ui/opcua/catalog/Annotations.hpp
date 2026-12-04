@@ -43,7 +43,8 @@ namespace ui::opcua::catalog
         CartesianFeedback,
         Motor1Feedback,
         Motor2Feedback,
-        Motor3Feedback
+        Motor3Feedback,
+        ObjectFeedback // Resolved from the owning object's FEEDBACK_QUALITY during reflection.
     };
     enum class Access
     {
@@ -73,15 +74,15 @@ namespace ui::opcua::catalog
         Quality quality{ Quality::Telemetry };
         Access access{ Access::ReadOnly };
         Role role{ Role::Unspecified };
-        constexpr Variable(Description text, Quality q)
-          : Variable(text, Units::unitless, q)
+        constexpr Variable(Description text, Quality q = Quality::Telemetry)
+          : Variable(Identity{}, text, Role::Unspecified, q)
         {
         }
-        constexpr Variable(Identity id, Description text, Quality q)
-          : Variable(id, text, Units::unitless, q)
+        constexpr Variable(Identity id, Description text, Quality q = Quality::Telemetry)
+          : Variable(id, text, Role::Unspecified, q)
         {
         }
-        constexpr Variable(Description text, Units units = Units::unitless, Quality q = Quality::Telemetry)
+        constexpr Variable(Description text, Units units, Quality q = Quality::Telemetry)
           : Variable(Identity{}, text, units, q)
         {
         }
@@ -91,7 +92,7 @@ namespace ui::opcua::catalog
         }
         constexpr Variable(Identity name,
                            Description text,
-                           Units units = Units::unitless,
+                           Units units,
                            Quality q = Quality::Telemetry,
                            Access a = Access::ReadOnly)
           : id{ name }
@@ -99,7 +100,7 @@ namespace ui::opcua::catalog
           , unit{ units }
           , quality{ q }
           , access{ a }
-          , role{ units == Units::unitless ? Role::Unspecified : Role::Quantity }
+          , role{ Role::Quantity }
         {
         }
         constexpr Variable(Identity name, Description text, Role r, Quality q = Quality::Telemetry)
@@ -108,6 +109,8 @@ namespace ui::opcua::catalog
           , quality{ q }
           , role{ r }
         {
+            if (r == Role::Quantity)
+                throw "Quantity variables require an explicit engineering unit";
         }
     };
     struct Method

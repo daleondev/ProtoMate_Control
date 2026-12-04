@@ -58,19 +58,14 @@ namespace ui::opcua::catalog
         {
             return call.submit({ .kind = services::Kind::Abort });
         }
-        [[= Variable{ "True for the native simulated plant",
-                      Units::unitless,
-                      Quality::Local }]] bool simulation{};
-        [[= Variable{ "UIState", "UI controller state", Units::unitless, Quality::Local }]] app::State
-          ui_state{};
+        [[= Variable{ "True for the native simulated plant", Quality::Local }]] bool simulation{};
+        [[= Variable{ "UIState", "UI controller state", Quality::Local }]] app::State ui_state{};
         [[= Variable{ "IOState", "Last reported IO controller state" }]] app::State io_state{};
         [[= Variable{ "Combined application state" }]] app::State combined_state{};
-        [[= Variable{ "ICC connection available", Units::unitless, Quality::Local }]] bool connected{};
+        [[= Variable{ "ICC connection available", Quality::Local }]] bool connected{};
         [[= Variable{ "Initialization never enables motors" }]] bool initialized{};
         [[= Variable{ "Commanded shared motor enable, not proof of energization" }]] bool enabled{};
-        [[= Variable{ "Actionable application readiness condition",
-                      Units::unitless,
-                      Quality::Local }]] services::Text<160>
+        [[= Variable{ "Actionable application readiness condition", Quality::Local }]] services::Text<160>
           readiness{};
         [[= Variable{ "IO boot identity", Role::Identifier }]] std::uint64_t boot{};
         [[= Variable{ "Mechanical configuration identity", Role::Identifier }]] std::uint64_t configuration{};
@@ -78,12 +73,9 @@ namespace ui::opcua::catalog
                       "Coherent telemetry revision",
                       Role::Identifier }]] std::uint64_t revision{};
         [[= Variable{ "Age of last telemetry receipt", Units::ms, Quality::Local }]] std::uint64_t age{};
-        [[= Variable{ "Local GUI/CLI permission; OFF after boot",
-                      Units::unitless,
-                      Quality::Local }]] bool remote_permission{};
+        [[= Variable{ "Local GUI/CLI permission; OFF after boot", Quality::Local }]] bool remote_permission{};
         [[= Variable{ "UTCValid",
                       "Whether source timestamps have trustworthy UTC",
-                      Units::unitless,
                       Quality::Local }]] bool utc_valid{};
     };
 }

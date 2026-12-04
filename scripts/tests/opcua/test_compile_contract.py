@@ -24,6 +24,15 @@ def compiler():
 
 @pytest.mark.parametrize('body,message',[
     ('struct X { [[= c::Variable{"Value","Missing physical meaning"}]] double value; };', 'Numeric leaf requires'),
+    ('struct X { [[= c::Variable{"Velocity"}]] pnm::units::AngularVelocity velocity; };',
+     'Quantity variables require an explicit engineering unit'),
+    ('struct X { [[= c::Variable{"Position"}]] std::array<pnm::units::Distance,3> position; };',
+     'Quantity variables require an explicit engineering unit'),
+    ('struct Feedback { [[= c::Variable{"Feedback", c::Quality::ObjectFeedback}]] bool valid; };'
+     'struct X : Feedback {};', 'Object feedback requires FEEDBACK_QUALITY on the owning object'),
+    ('struct X { static constexpr auto FEEDBACK_QUALITY = c::Quality::ObjectFeedback;'
+     '[[= c::Variable{"Feedback", c::Quality::ObjectFeedback}]] bool valid; };',
+     'FEEDBACK_QUALITY must resolve to a concrete quality'),
     ('struct [[= c::Record{"Request"}]] R { [[= c::Field{"Length",c::Units::mm}]] double length; };'
      'struct X { [[= c::Method{"Run","Run"}]] static bool run(c::Call&, [[= c::Field{"Nested request"}]] R request); };','requires bounds'),
     ('struct X { [[= c::Method{"Run","Run"}]] static bool run(c::Call&, [[= c::Field{"Choice"}]] bool); };','arguments require names'),
@@ -52,3 +61,14 @@ def test_invalid_schema_does_not_compile(compiler,tmp_path,body,message):
     result=subprocess.run([*command,'-fsyntax-only',str(source)],cwd=directory,capture_output=True,text=True,timeout=60)
     assert result.returncode!=0
     assert message in result.stderr,result.stderr
+
+
+def test_explicit_unitless_quantity(compiler, tmp_path):
+    source = tmp_path / 'unitless.cpp'
+    source.write_text(
+        '#include "ui/opcua/catalog/Schema.hpp"\nnamespace c = ui::opcua::catalog;\n'
+        'struct X { [[= c::Variable{"Multiplier", c::Units::unitless}]] pnm::units::Unitless value; };\n'
+        'static_assert(c::valid_schema<X>());\n'
+        'static_assert(c::used_units<X>().size() == 1 && c::used_units<X>()[0] == c::Units::unitless);\n')
+    command, directory = compiler
+    subprocess.run([*command, '-fsyntax-only', str(source)], cwd=directory, check=True, timeout=60)

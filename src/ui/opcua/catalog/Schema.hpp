@@ -112,7 +112,26 @@ namespace ui::opcua::catalog
         }
         return false;
     }
-    template<class T>
+    template<class Owner, std::meta::info Member>
+    consteval Variable variable_metadata()
+    {
+        constexpr auto a = *annotation<Variable>(Member);
+        using Value = typename[:std::meta::type_of(Member):];
+        static_assert(!quantity_value<Value>() || a.role != Role::Unspecified,
+                      "Quantity variables require an explicit engineering unit");
+        if constexpr (a.quality == Quality::ObjectFeedback) {
+            if constexpr (requires { Owner::FEEDBACK_QUALITY; }) {
+                static_assert(Owner::FEEDBACK_QUALITY != Quality::ObjectFeedback,
+                              "FEEDBACK_QUALITY must resolve to a concrete quality");
+                auto bound = a;
+                bound.quality = Owner::FEEDBACK_QUALITY;
+                return bound;
+            }
+            else
+                static_assert(false, "Object feedback requires FEEDBACK_QUALITY on the owning object");
+        }
+        return a;
+    }
     consteval Field variable_field(Variable a)
     {
         Field field{ a.description };
@@ -130,6 +149,19 @@ namespace ui::opcua::catalog
         *next++ = '/';
         std::copy(name.begin(), name.end(), next);
         return result;
+    }
+    template<class T>
+    consteval auto object_fields()
+    {
+        std::vector<std::meta::info> result;
+        template for (constexpr auto base : std::define_static_array(
+                        std::meta::bases_of(^^T, std::meta::access_context::unprivileged())))
+        {
+            if constexpr (std::meta::is_public(base))
+                result.append_range(object_fields<typename[:std::meta::type_of(base):]>());
+        }
+        result.append_range(fields<T>());
+        return std::define_static_array(result);
     }
     template<class T>
     consteval auto methods()
@@ -258,7 +290,7 @@ namespace ui::opcua::catalog
     template<class T>
     consteval void collect_model(TypeGraph& graph, std::string_view parent)
     {
-        template for (constexpr auto member : fields<T>())
+        template for (constexpr auto member : object_fields<T>())
         {
             using V = typename[:std::meta::type_of(member):];
             constexpr auto object = annotation<Object>(member);
@@ -269,11 +301,12 @@ namespace ui::opcua::catalog
                 collect_model<V>(graph, id);
             }
             else if constexpr (variable) {
-                static_assert(variable->access == Access::ReadOnly,
+                constexpr auto metadata = variable_metadata<T, member>();
+                static_assert(metadata.access == Access::ReadOnly,
                               "Configuration/motion changes must be methods");
                 graph.add_node(parent, public_name<member>());
                 ++graph.variables;
-                collect_value<V>(graph, variable_field<V>(*variable), annotation<Bounds>(member), false);
+                collect_value<V>(graph, variable_field(metadata), annotation<Bounds>(member), false);
             }
         }
         template for (constexpr auto method : methods<T>())
@@ -340,7 +373,7 @@ namespace ui::opcua::catalog
     template<const char* Parent = MODEL_ROOT, class T, class Visitor>
     void visit(T& value, Visitor& visitor)
     {
-        template for (constexpr auto member : fields<T>())
+        template for (constexpr auto member : object_fields<T>())
         {
             if constexpr (annotation<Object>(member) || annotation<Variable>(member)) {
                 constexpr auto name = public_name<member>();
@@ -351,8 +384,7 @@ namespace ui::opcua::catalog
                     visit<id>(value.[:member:], visitor);
                 }
                 else {
-                    using Value = typename[:std::meta::type_of(member):];
-                    static constexpr auto metadata = metadata_for<Value>(*annotation<Variable>(member));
+                    static constexpr auto metadata = variable_metadata<T, member>();
                     visitor.template variable<metadata.unit>(
                       value.[:member:], id, Parent, name, metadata, annotation<Bounds>(member));
                 }

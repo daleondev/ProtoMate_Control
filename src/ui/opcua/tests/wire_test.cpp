@@ -471,8 +471,15 @@ TEST(OpcUaContract, JointFeedbackCanAdvanceWithoutACartesianSolution)
 TEST(OpcUaContract, NativeTelemetryQuantitiesUseTheCatalogUnitForEachVariable)
 {
     using namespace pnm::units;
-    static_assert(std::same_as<decltype(c::Axis<0>::velocity), AngularVelocity>);
-    static_assert(std::same_as<decltype(c::Axis<2>::velocity), Velocity>);
+    using Axis1 = decltype(c::Axes::axis1);
+    using Axis2 = decltype(c::Axes::axis2);
+    using Axis3 = decltype(c::Axes::axis3);
+    static_assert(^^Axis1::velocity == ^^Axis2::velocity);
+    static_assert(std::same_as<decltype(Axis1::velocity), AngularVelocity>);
+    static_assert(std::same_as<decltype(Axis3::velocity), Velocity>);
+    static_assert(c::variable_metadata<Axis1, ^^Axis1::feedback>().quality == c::Quality::Axis1Feedback);
+    static_assert(c::variable_metadata<Axis2, ^^Axis2::feedback>().quality == c::Quality::Axis2Feedback);
+    static_assert(c::variable_metadata<Axis3, ^^Axis3::feedback>().quality == c::Quality::Axis3Feedback);
     static_assert(std::same_as<decltype(c::Motor<0>::velocity), AngularVelocity>);
     static_assert(std::same_as<decltype(c::Robot::tcp), std::array<Distance, 3>>);
 
@@ -481,7 +488,7 @@ TEST(OpcUaContract, NativeTelemetryQuantitiesUseTheCatalogUnitForEachVariable)
     c::Types types{ server, UA_Server_addNamespace(server, c::MODEL_NAMESPACE.data()) };
     auto check = [&]<std::meta::info Member>(const auto& value, double expected) {
         using T = typename[:std::meta::type_of(Member):];
-        constexpr auto metadata = c::metadata_for<T>(*c::annotation<c::Variable>(Member));
+        constexpr auto metadata = *c::annotation<c::Variable>(Member);
         static_assert(metadata.role == c::Role::Quantity);
         UA_Variant encoded{};
         ASSERT_EQ((types.variant<T, metadata.unit>(value, encoded)), UA_STATUSCODE_GOOD);
@@ -491,8 +498,8 @@ TEST(OpcUaContract, NativeTelemetryQuantitiesUseTheCatalogUnitForEachVariable)
     };
     const auto speed = c::from_wire<Units::rpm>(45.);
     check.template operator()<^^c::Motor<0>::velocity>(speed, 45.);
-    check.template operator()<^^c::Axis<0>::velocity>(speed, 270.);
-    check.template operator()<^^c::Axis<2>::velocity>(c::from_wire<Units::m_s>(.25), 250.);
+    check.template operator()<^^Axis1::velocity>(speed, 270.);
+    check.template operator()<^^Axis3::velocity>(c::from_wire<Units::m_s>(.25), 250.);
     check.template operator()<^^c::Motor<1>::feedback>(c::from_wire<Units::rad>(std::numbers::pi / 2), 90.);
     UA_Server_delete(server);
 }

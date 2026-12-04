@@ -49,14 +49,15 @@ namespace ui::opcua::catalog
         }
 
         [[= Variable{ "Estimated feedback joints: degrees, degrees, millimetres",
-                      Units::unitless,
                       Quality::RobotFeedback }]] JointPosition joints{};
         [[= Variable{ "EstimatedTCP",
                       "Mixed encoder/driver-phase estimate; not fully measured TCP",
+                      Units::mm,
                       Quality::CartesianFeedback }]] std::array<pnm::units::Distance, 3>
           tcp{};
         [[= Variable{ "DerivedYaw",
                       "Derived yaw, not an independent axis",
+                      Units::deg,
                       Quality::CartesianFeedback }]] pnm::units::Angle yaw{};
         [[= Variable{ "FeedbackValid", "Configuration, reference and feedback are valid" }]] bool valid{};
         [[= Variable{ "Geometry/workspace configuration is present" }]] bool configured{};
