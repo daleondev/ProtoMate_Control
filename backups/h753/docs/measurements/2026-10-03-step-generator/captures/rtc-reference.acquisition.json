@@ -1,9 +1,0 @@
-{
-  "firmware_sha256": "3a41d6545001abc8447a94a02e6651ca0e23653c128ef48acdbf72f3a7cf3097",
-  "uart_logs": [
-    "rtc-reference-1.uart.log",
-    "rtc-reference-2.uart.log"
-  ],
-  "reference": "RTC LSE 32768 Hz, uncalibrated crystal",
-  "nominal_counter_hz": 10000000
-}
