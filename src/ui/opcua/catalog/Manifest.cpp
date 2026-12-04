@@ -7,38 +7,62 @@
 namespace c = ui::opcua::catalog;
 namespace
 {
-    void text(std::string_view s) { std::cout << std::quoted(std::string(s)); }
+    void text(std::string_view value)
+    {
+        constexpr std::string_view hex{ "0123456789abcdef" };
+        std::cout.put('"');
+        for (const unsigned char c : value) {
+            switch (c) {
+                case '"':
+                    std::cout << R"(\")";
+                    break;
+                case '\\':
+                    std::cout << R"(\\)";
+                    break;
+                case '\n':
+                    std::cout << R"(\n)";
+                    break;
+                case '\r':
+                    std::cout << R"(\r)";
+                    break;
+                case '\t':
+                    std::cout << R"(\t)";
+                    break;
+                default:
+                    if (c < 0x20)
+                        std::cout << R"(\u00)" << hex[c >> 4] << hex[c & 0xF];
+                    else
+                        std::cout.put(static_cast<char>(c));
+            }
+        }
+        std::cout.put('"');
+    }
     template<class T>
     void type()
     {
-        if constexpr (c::Array<T>::value) {
-            if constexpr (std::same_as<typename c::Array<T>::Element, char>)
-                std::cout << "{\"type\":\"String\",\"capacity\":" << c::Array<T>::extent - 1 << '}';
-            else {
-                std::cout << "{\"array\":" << (c::Array<T>::bounded ? 0 : c::Array<T>::extent)
-                          << ",\"maximum\":" << c::Array<T>::extent << ",\"element\":";
-                type<typename c::Array<T>::Element>();
-                std::cout << '}';
-            }
+        constexpr auto shape = c::value_shape<T>();
+        if constexpr (shape.array) {
+            std::cout << "{\"array\":" << shape.dimension() << ",\"maximum\":" << shape.maximum
+                      << ",\"element\":";
+            type<typename c::Array<T>::Element>();
+            std::cout << '}';
+        }
+        else if constexpr (shape.string) {
+            std::cout << "{\"type\":\"String\",\"capacity\":" << shape.maximum << '}';
         }
         else {
             std::cout << "{\"type\":";
-            if constexpr (c::annotation<c::Record>(^^T))
-                text("Types/" + std::string(c::annotation<c::Record>(^^T)->id));
-            else if constexpr (std::is_enum_v<T>)
-                text("Types/Enums/" + std::string(std::meta::display_string_of(^^T)));
+            if constexpr (shape.scalar == c::Scalar::Structure || shape.scalar == c::Scalar::Enumeration)
+                text(c::public_type_id<T>());
             else
-                text(c::IsMeasure<T>::value || std::same_as<T, double> ? "Double"
-                     : std::same_as<T, bool>                           ? "Boolean"
-                     : std::same_as<T, std::uint64_t>                  ? "UInt64"
-                     : std::same_as<T, std::uint32_t>                  ? "UInt32"
-                                                                       : "Int32");
+                text(pnm::meta::enumeration::enumerator_name<shape.scalar>());
             std::cout << '}';
         }
     }
     template<class T>
     void metadata(c::Field f, std::optional<c::Bounds> bounds = {}, bool structureField = false)
     {
+        f = c::metadata_for<T>(f);
         std::cout << ",\"metadata_node\":"
                   << (c::needs_metadata<T>(f, bounds, structureField) ? "true" : "false");
         std::cout << ",\"description\":";
@@ -73,8 +97,13 @@ namespace
             text(a.description);
             std::cout << '}';
         }
-        template<class T>
-        void variable(T&, std::string_view id, std::string_view, std::string_view, c::Variable a)
+        template<c::Units Unit, class T>
+        void variable(T&,
+                      std::string_view id,
+                      std::string_view,
+                      std::string_view,
+                      c::Variable a,
+                      std::optional<c::Bounds> bounds)
         {
             separator();
             std::cout << "{\"id\":";
@@ -84,14 +113,14 @@ namespace
             c::Field f{ a.description };
             f.role = a.role;
             f.unit = a.unit;
-            metadata<T>(f);
+            metadata<T>(f, bounds);
             std::cout << '}';
         }
         template<std::meta::info Function>
         void method(std::string_view id, std::string_view, std::string_view, c::Method a)
         {
             using S = c::Signature<decltype(&[:Function:])>;
-            constexpr auto parameters = std::define_static_array(std::meta::parameters_of(Function));
+            constexpr auto parameters = c::wire_parameters<Function>();
             separator();
             std::cout << "{\"id\":";
             text(id);
@@ -102,9 +131,9 @@ namespace
             std::cout << ",\"description\":";
             text(a.description);
             std::cout << ",\"inputs\":[";
-            template for (constexpr auto i : std::views::iota(1UZ, parameters.size()))
+            template for (constexpr auto i : std::views::iota(0UZ, parameters.size()))
             {
-                if constexpr (i > 1)
+                if constexpr (i > 0)
                     std::cout << ',';
                 std::cout << "{\"name\":";
                 text(std::meta::identifier_of(parameters[i]));
@@ -128,10 +157,13 @@ int main()
     static_assert(c::valid_schema<c::Model>());
     c::Model model{};
     Manifest visitor;
-    std::cout << "{\"namespace\":\"urn:protomate:control:v2\",\"version\":";
+    std::cout << std::setprecision(std::numeric_limits<double>::max_digits10);
+    std::cout << "{\"namespace\":";
+    text(c::MODEL_NAMESPACE);
+    std::cout << ",\"version\":";
     text(c::MODEL_VERSION);
     std::cout << ",\"nodes\":[";
-    c::visit(model, "ProtoMate", visitor);
+    c::visit(model, visitor);
     std::cout << "\n],\"types\":[";
     bool first = true;
     template for (constexpr auto info : c::reachable_types<c::Model>())
@@ -142,7 +174,7 @@ int main()
         first = false;
         std::cout << "\n{\"id\":";
         if constexpr (std::is_enum_v<T>) {
-            text("Types/Enums/" + std::string(std::meta::display_string_of(info)));
+            text(c::public_type_id<T>());
             std::cout << ",\"kind\":\"enum\",\"values\":[";
             constexpr auto names = pnm::meta::enumeration::enumerator_names<T>();
             constexpr auto values = pnm::meta::enumeration::underlying_enumerators<T>();
@@ -156,7 +188,7 @@ int main()
             std::cout << "]}";
         }
         else {
-            text("Types/" + std::string(c::annotation<c::Record>(info)->id));
+            text(c::public_type_id<T>());
             std::cout << ",\"kind\":\"record\",\"refinement\":" << (c::has_refinement<T>() ? "true" : "false")
                       << ",\"fields\":[";
             bool firstField = true;

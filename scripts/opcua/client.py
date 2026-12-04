@@ -12,7 +12,7 @@ from sdk_client import Client
 
 async def run(args):
     async with Client(args.endpoint, timeout=5) as client:
-        ns=await client.get_namespace_index('urn:protomate:control:v2')
+        ns=await client.get_namespace_index('urn:protomate:control:v1')
         def node(path): return client.get_node(ua.NodeId('ProtoMate/'+path,ns))
         def u64(value): return ua.Variant(value,ua.VariantType.UInt64)
         def u32(value): return ua.Variant(value,ua.VariantType.UInt32)

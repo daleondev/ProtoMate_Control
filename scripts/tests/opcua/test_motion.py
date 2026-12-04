@@ -28,7 +28,7 @@ def test_remote_axis_robot_and_session_loss(application):
 
     async def scenario():
         async with Client('opc.tcp://127.0.0.1:4840', timeout=5) as client:
-            ns = await client.get_namespace_index('urn:protomate:control:v2')
+            ns = await client.get_namespace_index('urn:protomate:control:v1')
             def node(path): return client.get_node(ua.NodeId('ProtoMate/' + path, ns))
             def u64(value): return ua.Variant(value, ua.VariantType.UInt64)
             def u32(value): return ua.Variant(value, ua.VariantType.UInt32)

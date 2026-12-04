@@ -1,10 +1,12 @@
 #include "Server.hpp"
+#include "Limits.hpp"
 #include "catalog/Runtime.hpp"
 #include "mp_printf.h"
 #include "ui/app/Services.hpp"
 #include "util/Memory.h"
 #include "util/Storage.hpp"
 #include <chrono>
+#include <memory>
 #include <open62541/plugin/accesscontrol_default.h>
 #include <open62541/server.h>
 #include <open62541/server_config_default.h>
@@ -132,8 +134,10 @@ namespace ui::opcua
                 nextAttempt = std::chrono::steady_clock::now();
             }
             const bool connected{ requested && m_network.status().state == Network::State::Connected };
-            if (server && !connected)
+            if (server && !connected) {
+                m_services.remotePermission(false);
                 close();
+            }
             if (!server && connected && std::chrono::steady_clock::now() >= nextAttempt) {
                 const auto startupBegin{ std::chrono::steady_clock::now() };
                 UA_ServerConfig config{};
@@ -146,7 +150,8 @@ namespace ui::opcua
                 if (config.eventLoop)
                     config.eventLoop->logger = &logger;
                 if (error == UA_STATUSCODE_GOOD)
-                    error = UA_ServerConfig_setMinimalCustomBuffer(&config, 4840, nullptr, 8192, 8192);
+                    error = UA_ServerConfig_setMinimalCustomBuffer(
+                      &config, 4840, nullptr, opcua::limits::TCP_CHUNK_BYTES, opcua::limits::TCP_CHUNK_BYTES);
                 if (error == UA_STATUSCODE_GOOD) {
                     UA_String_clear(&config.applicationDescription.applicationUri);
                     config.applicationDescription.applicationUri =
@@ -173,23 +178,23 @@ namespace ui::opcua
                     config.accessControl.allowDeleteNode = deny_address_space_change<UA_DeleteNodesItem>;
                     config.accessControl.allowDeleteReference =
                       deny_address_space_change<UA_DeleteReferencesItem>;
-                    config.maxSessions = 2;
-                    config.maxSecureChannels = 4;
+                    config.maxSessions = opcua::limits::MAX_SESSIONS;
+                    config.maxSecureChannels = opcua::limits::MAX_SECURE_CHANNELS;
                     config.maxSessionTimeout = 30000;
-                    config.tcpMaxMsgSize = 16384;
-                    config.tcpMaxChunks = 2;
-                    config.maxNodesPerRead = 32;
+                    config.tcpMaxMsgSize = opcua::limits::MAX_MESSAGE_BYTES;
+                    config.tcpMaxChunks = opcua::limits::MAX_CHUNKS;
+                    config.maxNodesPerRead = opcua::limits::MAX_NODES_PER_READ;
                     config.maxNodesPerWrite = 16;
                     config.maxNodesPerBrowse = 16;
                     config.maxNodesPerMethodCall = 4;
-                    config.maxSubscriptions = 4;
+                    config.maxSubscriptions = opcua::limits::MAX_SUBSCRIPTIONS;
                     config.maxSubscriptionsPerSession = 2;
-                    config.maxMonitoredItems = 64;
+                    config.maxMonitoredItems = opcua::limits::MAX_MONITORED_ITEMS;
                     config.maxMonitoredItemsPerSubscription = 32;
                     config.maxMonitoredItemsPerCall = 16;
                     config.queueSizeLimits = { 1, 1 };
-                    config.samplingIntervalLimits.min = 50;
-                    config.publishingIntervalLimits.min = 50;
+                    config.samplingIntervalLimits.min = opcua::limits::MIN_SAMPLING_INTERVAL.count();
+                    config.publishingIntervalLimits.min = opcua::limits::MIN_SAMPLING_INTERVAL.count();
                     config.maxPublishReqPerSession = 4;
                     config.maxNotificationsPerPublish = 32;
                     config.maxRetransmissionQueueSize = 4;
@@ -201,13 +206,18 @@ namespace ui::opcua
                 }
                 if (server) {
                     try {
-                        const auto ns{ UA_Server_addNamespace(server, "urn:protomate:control:v2") };
-                        auto* storage{ opcua_memory_allocate(sizeof(catalog::Runtime)) };
+                        const auto ns{ UA_Server_addNamespace(server, catalog::MODEL_NAMESPACE.data()) };
+                        if (!ns)
+                            throw std::bad_alloc{};
+                        auto storage = std::unique_ptr<void, decltype(&opcua_memory_release)>{
+                            opcua_memory_allocate(sizeof(catalog::Runtime)), opcua_memory_release
+                        };
                         if (!storage)
                             error = UA_STATUSCODE_BADOUTOFMEMORY;
                         else {
                             model = std::construct_at(
-                              static_cast<catalog::Runtime*>(storage), server, ns, m_services);
+                              static_cast<catalog::Runtime*>(storage.get()), server, ns, m_services);
+                            storage.release(); // Instance owns the constructed runtime through UA shutdown.
                             model->configureSessions();
                             error = model->install();
                         }

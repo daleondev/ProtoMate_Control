@@ -48,4 +48,25 @@ namespace ui::opcua::catalog
         Services& m_services;
         Session& m_session;
     };
+    // A controlled handler can submit only for the generation and request decoded
+    // by its binding. Call::submit enforces authorization and session-local deduplication.
+    class CommandCall
+    {
+      public:
+        CommandCall(Call& call, std::uint64_t generation, std::uint64_t request)
+          : m_call{ call }
+          , m_generation{ generation }
+          , m_request{ request }
+        {
+        }
+        Receipt submit(const services::Command& command)
+        {
+            return m_call.submit(m_generation, m_request, command);
+        }
+
+      private:
+        Call& m_call;
+        std::uint64_t m_generation, m_request;
+    };
+
 }

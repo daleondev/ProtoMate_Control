@@ -81,7 +81,7 @@ namespace ui::opcua::catalog
     }
     JobPage Call::jobs(std::uint32_t offset, bool previews)
     {
-        if (offset > 32)
+        if (offset > services::limits::JOB_HISTORY)
             check(UA_STATUSCODE_BADOUTOFRANGE);
         JobPage page{};
         page.offset = offset;
@@ -99,7 +99,7 @@ namespace ui::opcua::catalog
                 out.terminal = in.terminal;
                 out.preview = in.preview;
                 out.busy_owner = in.busy;
-                out.duration = in.seconds;
+                out.duration = from_wire<Units::s>(in.seconds);
                 out.endpoint_steps = in.endpoint;
                 copy(out.detail, in.detail);
                 out.relative = in.relative;
@@ -110,7 +110,7 @@ namespace ui::opcua::catalog
                 switch (in.space) {
                     case Shaft:
                         out.requested.kind = CoordinateKind::Motor;
-                        out.requested.motor[motor] = in.requested[0];
+                        out.requested.motor[motor] = from_wire<Units::deg>(in.requested[0]);
                         break;
                     case Rotary:
                     case Linear:
@@ -121,11 +121,11 @@ namespace ui::opcua::catalog
                         [[fallthrough]];
                     case Joints:
                         out.requested.kind = CoordinateKind::Joints;
-                        out.requested.joints = joints;
+                        out.requested.joints = JointPosition::fromWire(joints);
                         break;
                     case Point:
                         out.requested.kind = CoordinateKind::Cartesian;
-                        out.requested.cartesian = in.requested;
+                        out.requested.cartesian = CartesianPosition::fromWire(in.requested);
                         break;
                     case Home:
                         out.requested.kind = CoordinateKind::Reference;
@@ -136,13 +136,13 @@ namespace ui::opcua::catalog
                         joints = {};
                         joints[axis] = in.requested[0];
                         out.requested.kind = CoordinateKind::JointJog;
-                        out.requested.velocity = joints;
-                        out.requested.duration = in.requested[1];
+                        out.requested.velocity = JointVelocity::fromWire(joints);
+                        out.requested.duration = from_wire<Units::s>(in.requested[1]);
                         out.requested.held = in.requested[2] != 0;
                         break;
                     case CartesianJog:
                         out.requested.kind = CoordinateKind::CartesianJog;
-                        out.requested.direction = in.requested;
+                        out.requested.direction = from_wire<Units::fraction>(in.requested);
                         break;
                     case None:
                         break;
@@ -177,7 +177,7 @@ namespace ui::opcua::catalog
         out.free_blocks = h.free_blocks;
         out.mapped_regions = h.mapped_regions;
         const auto denominator = h.capacity ? h.capacity : h.reserved;
-        out.usage = denominator ? 100. * h.used / denominator : 0;
+        out.usage = from_wire<Units::fraction>(denominator ? static_cast<double>(h.used) / denominator : 0.);
         return out;
     }
     StackPage Call::stacks(std::uint32_t offset)
@@ -214,22 +214,22 @@ namespace ui::opcua::catalog
                  value.segments,
                  value.id,
                  value.source,
-                 value.duration,
-                 value.approximation_mm,
-                 value.quantization_mm,
-                 { value.endpoint_joints[0], value.endpoint_joints[1], value.endpoint_joints[2] },
-                 value.endpoint_tcp,
-                 value.peak_velocity,
-                 value.peak_acceleration,
-                 value.peak_jerk };
+                 from_wire<Units::s>(value.duration),
+                 from_wire<Units::mm>(value.approximation_mm),
+                 from_wire<Units::mm>(value.quantization_mm),
+                 JointPosition::fromWire(value.endpoint_joints),
+                 from_wire<Units::mm>(value.endpoint_tcp),
+                 from_wire<Units::Hz>(value.peak_velocity),
+                 from_wire<Units::Hz_s>(value.peak_acceleration),
+                 from_wire<Units::Hz_s2>(value.peak_jerk) };
     }
     bool Call::refreshDiagnostics(bool io, bool stacks) { return m_services.refreshDiagnostics(io, stacks); }
     MessagePage Call::messages(std::uint32_t offset)
     {
-        if (offset > 8)
+        if (offset > services::limits::MESSAGE_HISTORY)
             check(UA_STATUSCODE_BADOUTOFRANGE);
         MessagePage out{};
-        std::array<services::Message, 8> rows{};
+        std::array<services::Message, opcua::limits::PAGE_ROWS> rows{};
         out.records.count = m_services.messages(offset, rows, &out.revision);
         for (unsigned i{}; i < out.records.count; ++i) {
             const auto& row{ rows[i] };
@@ -263,7 +263,13 @@ namespace ui::opcua::catalog
                         return candidate;
                 throw "Configuration presentation field missing";
             }() };
-            out.[:field:] = value.[:source:];
+            using Target = typename[:std::meta::type_of(field):];
+            if constexpr (requires { Target::fromWire(value.[:source:]); })
+                out.[:field:] = Target::fromWire(value.[:source:]);
+            else if constexpr (std::meta::is_same_type(std::meta::type_of(field), std::meta::type_of(source)))
+                out.[:field:] = value.[:source:];
+            else
+                out.[:field:] = from_wire<field_metadata<field>().unit>(value.[:source:]);
         }
         return out;
     }
@@ -274,9 +280,10 @@ namespace ui::opcua::catalog
         services::Snapshot value{};
         m_services.read(value);
         const auto& axis{ value.motor(motor) };
-        return {
-            value.connected && value.fresh && !value.failed, axis.acceleration, axis.deceleration, axis.jerk
-        };
+        return { value.connected && value.fresh && !value.failed,
+                 from_wire<Units::rpm_s>(axis.acceleration),
+                 from_wire<Units::rpm_s>(axis.deceleration),
+                 from_wire<Units::rpm_s2>(axis.jerk) };
     }
     NetworkDiagnostics Call::network()
     {

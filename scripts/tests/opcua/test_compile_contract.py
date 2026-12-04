@@ -28,12 +28,22 @@ def compiler():
      'struct X { [[= c::Method{"Run","Run"}]] static bool run(c::Call&, [[= c::Field{"Nested request"}]] R request); };','requires bounds'),
     ('struct X { [[= c::Method{"Run","Run"}]] static bool run(c::Call&, [[= c::Field{"Choice"}]] bool); };','arguments require names'),
     ('struct X { [[= c::Method{"Run","Run"}]] static bool run(c::Call&, [[= c::Field{"Choice"}]] bool result); };','collides with generated'),
-    ('struct [[= c::Record{"Request"}]] R { [[= c::Field{"Wrong dimension",c::Units::s}]] c::Measure<c::Units::mm> length; };'
+    ('struct [[= c::Record{"Request"}]] R { [[= c::Field{"Wrong dimension",c::Units::s}]] pnm::units::Distance length; };'
      'struct X { [[= c::Variable{"Value","Record"}]] R value; };','engineering unit disagree'),
     ('struct [[= c::Record{"Same"}]] A { [[= c::Field{"First"}]] bool a; };'
      'struct [[= c::Record{"Same"}]] B { [[= c::Field{"Second"}]] bool b; };'
      'struct X { [[= c::Variable{"A","A"}]] A a; [[= c::Variable{"B","B"}]] B b; };','share a public DataType identity'),
     ('struct X { [[= c::Variable{"Same","A"}]] bool a; [[= c::Variable{"Same","B"}]] bool b; };','Duplicate OPC UA node identity'),
+    ('struct X { [[= c::Variable{"Position",c::Units::mm}]] float position; };', 'Unsupported OPC UA'),
+    ('struct X { [[= c::Variable{"Flags",c::Role::Flags}]] std::uint16_t flags; };', 'Unsupported OPC UA'),
+    ('struct X { [[= c::Variable{"Invalid string unit",c::Units::mm}]] std::array<char,10> label; };',
+     'Units and bounds may only describe numeric leaves'),
+    ('struct X { [[= c::Variable{"Measured"}]] bool ready; [[= c::Variable{"Ready","Other"}]] bool other; };',
+     'Duplicate OPC UA node identity'),
+    ('enum class LocalState { Idle }; struct X { [[= c::Variable{"State"}]] LocalState state; };',
+     'Exported enums require a stable public identity'),
+    ('struct X { [[= c::Method{"Run"}]] static bool run(c::CommandCall&, '
+     '[[= c::Field{"Choice"}]] bool generation); };', 'Duplicate OPC UA method argument identity'),
 ])
 def test_invalid_schema_does_not_compile(compiler,tmp_path,body,message):
     source=tmp_path/'invalid.cpp'

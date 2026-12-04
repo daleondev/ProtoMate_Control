@@ -332,6 +332,7 @@ namespace ui
             }
             if (model.hasKinematics()) {
                 if (const auto fk{ model.kinematics().forward(aq) }) {
+                    next.cartesian_feedback_valid = next.feedback_valid;
                     next.feedback_tcp = { fk->position.x.get() * MILLIMETRES_PER_METRE,
                                           fk->position.y.get() * MILLIMETRES_PER_METRE,
                                           fk->position.z.get() * MILLIMETRES_PER_METRE };
@@ -383,6 +384,7 @@ namespace ui
             next.robot_configured = model && model->hasKinematics();
             next.pose_valid = false;
             next.feedback_valid = false;
+            next.cartesian_feedback_valid = false;
             const auto summary{ present_motors(next, state, model) };
             if (model) {
                 present_joints(next, *model, summary);

@@ -38,7 +38,7 @@ namespace ui
     {
         std::scoped_lock lock{ m_mutex };
         std::span<Operation> slots{ m_storage->operations };
-        slots = urgent ? slots.subspan(16) : slots.first(16);
+        slots = urgent ? slots.subspan(services::limits::PENDING_OPERATIONS) : slots.first(services::limits::PENDING_OPERATIONS);
         Operation* available{};
         for (auto& slot : slots) {
             if (!slot.pending && (!available || slot.value.operation < available->value.operation))
@@ -211,7 +211,7 @@ namespace ui
         services::QueueDiagnostics out{ .peak = m_pendingPeak, .rejected = m_operationRejections };
         for (unsigned i{}; i < m_storage->operations.size(); ++i) {
             if (m_storage->operations[i].pending) {
-                if (i < 16)
+                if (i < services::limits::PENDING_OPERATIONS)
                     ++out.pending;
                 else
                     ++out.urgent;

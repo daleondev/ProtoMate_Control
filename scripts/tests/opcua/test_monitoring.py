@@ -12,7 +12,7 @@ import pytest
 def test_reflected_monitoring_and_cached_diagnostic_pages():
     async def scenario():
         async with Client(os.environ["OPCUA_ENDPOINT"], timeout=10) as client:
-            ns = await client.get_namespace_index("urn:protomate:control:v2")
+            ns = await client.get_namespace_index("urn:protomate:control:v1")
             def node(path): return client.get_node(ua.NodeId("ProtoMate/" + path, ns))
             failures = await node("Diagnostics/OpcUaAllocationFailures").read_value()
             await client.load_data_type_definitions()

@@ -99,8 +99,8 @@ namespace ui
         {
             services::Snapshot state;
             diagnostics::MemorySnapshot memory;
-            std::array<Operation, 20> operations;
-            std::array<services::Message, 8> messages;
+            std::array<Operation, services::limits::PENDING_OPERATIONS + services::limits::URGENT_OPERATIONS> operations;
+            std::array<services::Message, services::limits::MESSAGE_HISTORY> messages;
         };
         static_assert(std::is_trivially_copyable_v<Storage>);
         struct ReleaseStorage

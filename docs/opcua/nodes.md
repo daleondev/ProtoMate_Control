@@ -1,6 +1,6 @@
 # ProtoMate OPC UA node reference
 
-Namespace: `urn:protomate:control:v2` · model `2.3.0`.
+Namespace: `urn:protomate:control:v1` · model `1.0`.
 
 Generated from [interface.json](interface.json); [NodeSet2](ProtoMate.NodeSet2.xml) describes the same model.
 
@@ -22,19 +22,19 @@ Read: `Boolean` · Unspecified.
 
 UI controller state
 
-Read: `Types/Enums/app::State` · Unspecified.
+Read: `Types/Enums/ApplicationState` · Unspecified.
 
 ## `ProtoMate/System/IOState`
 
 Last reported IO controller state
 
-Read: `Types/Enums/app::State` · Unspecified.
+Read: `Types/Enums/ApplicationState` · Unspecified.
 
 ## `ProtoMate/System/CombinedState`
 
 Combined application state
 
-Read: `Types/Enums/app::State` · Unspecified.
+Read: `Types/Enums/ApplicationState` · Unspecified.
 
 ## `ProtoMate/System/Connected`
 
@@ -1241,7 +1241,7 @@ Access: **read**.
 
 | Argument | Type | Units / bounds | Description |
 |---|---|---|---|
-| `offset` | `UInt32` | Index [0, 64] | Zero-based page offset |
+| `offset` | `UInt32` | Index [0, 32] | Zero-based page offset |
 | `result` | `Types/JobPage` | Unspecified | Operation result |
 
 ## `ProtoMate/Planning/ReadResult`
@@ -1280,7 +1280,7 @@ Access: **read**.
 
 | Argument | Type | Units / bounds | Description |
 |---|---|---|---|
-| `offset` | `UInt32` | Index [0, 64] | Zero-based page offset |
+| `offset` | `UInt32` | Index [0, 32] | Zero-based page offset |
 | `result` | `Types/JobPage` | Unspecified | Operation result |
 
 ## `ProtoMate/Jobs/Cancel`
@@ -1348,7 +1348,7 @@ Access: **read**.
 
 | Argument | Type | Units / bounds | Description |
 |---|---|---|---|
-| `offset` | `UInt32` | Index [0, 64] | Zero-based page offset |
+| `offset` | `UInt32` | Index [0, 8] | Zero-based page offset |
 | `result` | `Types/MessagePage` | Unspecified | Operation result |
 
 ## `ProtoMate/Messages/Acknowledge`
@@ -1528,7 +1528,7 @@ Named resource capacities and supervision intervals
 
 Read: `Types/ResourceLimits` · Unspecified.
 
-## `Types/Enums/app::State`
+## `Types/Enums/ApplicationState`
 
 | Enumerator | Value |
 |---|---:|
@@ -1538,7 +1538,7 @@ Read: `Types/ResourceLimits` · Unspecified.
 | Stopped | 3 |
 | Fault | 4 |
 
-## `Types/Enums/ui::services::Outcome::Phase`
+## `Types/Enums/ReceiptPhase`
 
 | Enumerator | Value |
 |---|---:|
@@ -1554,62 +1554,62 @@ Read: `Types/ResourceLimits` · Unspecified.
 | `operation` | `UInt64` | Identifier | Operation |
 | `job` | `UInt64` | Identifier | Job |
 | `submitted` | `Boolean` | Unspecified | Submitted |
-| `phase` | `Types/Enums/ui::services::Outcome::Phase` | Unspecified | Phase |
+| `phase` | `Types/Enums/ReceiptPhase` | Unspecified | Phase |
 | `reason` | `String (≤159 UTF-8 bytes)` | Unspecified | Reason |
 
 ## `Types/RotaryMove`
 
 | Field | Type | Units / bounds | Description |
 |---|---|---|---|
-| `position` | `Double` | ° [-1000000.0, 1000000.0] | Target or displacement |
-| `speed` | `Double` | deg/s [0, 1000000.0] | Zero selects configured default |
-| `acceleration` | `Double` | deg/s² [0, 1000000000000.0] | Zero selects configured acceleration default |
-| `deceleration` | `Double` | deg/s² [0, 1000000000000.0] | Zero selects configured acceleration default |
-| `jerk` | `Double` | deg/s3 [0, 1000000000000000.0] | Zero selects configured jerk default |
+| `position` | `Double` | ° [-1000000, 1000000] | Target or displacement |
+| `speed` | `Double` | deg/s [0, 1000000] | Zero selects configured default |
+| `acceleration` | `Double` | deg/s² [0, 1000000000000] | Zero selects configured acceleration default |
+| `deceleration` | `Double` | deg/s² [0, 1000000000000] | Zero selects configured acceleration default |
+| `jerk` | `Double` | deg/s3 [0, 1000000000000000] | Zero selects configured jerk default |
 | `timeout` | `Double` | s [0, 3600] | Zero selects configured timeout |
 
 ## `Types/RotaryJog`
 
 | Field | Type | Units / bounds | Description |
 |---|---|---|---|
-| `speed` | `Double` | deg/s [-1000000.0, 1000000.0] | Signed joint velocity |
+| `speed` | `Double` | deg/s [-1000000, 1000000] | Signed joint velocity |
 | `duration` | `Double` | s [0, 3600] | Time before deceleration is requested |
 | `held` | `Boolean` | Unspecified | Requires explicit held-job heartbeat supervision |
-| `acceleration` | `Double` | deg/s² [0, 1000000000000.0] | Zero selects configured acceleration default |
-| `deceleration` | `Double` | deg/s² [0, 1000000000000.0] | Zero selects configured acceleration default |
-| `jerk` | `Double` | deg/s3 [0, 1000000000000000.0] | Zero selects configured jerk default |
+| `acceleration` | `Double` | deg/s² [0, 1000000000000] | Zero selects configured acceleration default |
+| `deceleration` | `Double` | deg/s² [0, 1000000000000] | Zero selects configured acceleration default |
+| `jerk` | `Double` | deg/s3 [0, 1000000000000000] | Zero selects configured jerk default |
 | `timeout` | `Double` | s [0, 3600] | Zero selects configured timeout |
 
 ## `Types/LinearMove`
 
 | Field | Type | Units / bounds | Description |
 |---|---|---|---|
-| `position` | `Double` | mm [-1000000.0, 1000000.0] | Target or displacement |
-| `speed` | `Double` | mm/s [0, 1000000.0] | Zero selects configured default |
-| `acceleration` | `Double` | mm/s² [0, 1000000000000.0] | Zero selects configured acceleration default |
-| `deceleration` | `Double` | mm/s² [0, 1000000000000.0] | Zero selects configured acceleration default |
-| `jerk` | `Double` | mm/s3 [0, 1000000000000000.0] | Zero selects configured jerk default |
+| `position` | `Double` | mm [-1000000, 1000000] | Target or displacement |
+| `speed` | `Double` | mm/s [0, 1000000] | Zero selects configured default |
+| `acceleration` | `Double` | mm/s² [0, 1000000000000] | Zero selects configured acceleration default |
+| `deceleration` | `Double` | mm/s² [0, 1000000000000] | Zero selects configured acceleration default |
+| `jerk` | `Double` | mm/s3 [0, 1000000000000000] | Zero selects configured jerk default |
 | `timeout` | `Double` | s [0, 3600] | Zero selects configured timeout |
 
 ## `Types/LinearJog`
 
 | Field | Type | Units / bounds | Description |
 |---|---|---|---|
-| `speed` | `Double` | mm/s [-1000000.0, 1000000.0] | Signed joint velocity |
+| `speed` | `Double` | mm/s [-1000000, 1000000] | Signed joint velocity |
 | `duration` | `Double` | s [0, 3600] | Time before deceleration is requested |
 | `held` | `Boolean` | Unspecified | Requires explicit held-job heartbeat supervision |
-| `acceleration` | `Double` | mm/s² [0, 1000000000000.0] | Zero selects configured acceleration default |
-| `deceleration` | `Double` | mm/s² [0, 1000000000000.0] | Zero selects configured acceleration default |
-| `jerk` | `Double` | mm/s3 [0, 1000000000000000.0] | Zero selects configured jerk default |
+| `acceleration` | `Double` | mm/s² [0, 1000000000000] | Zero selects configured acceleration default |
+| `deceleration` | `Double` | mm/s² [0, 1000000000000] | Zero selects configured acceleration default |
+| `jerk` | `Double` | mm/s3 [0, 1000000000000000] | Zero selects configured jerk default |
 | `timeout` | `Double` | s [0, 3600] | Zero selects configured timeout |
 
 ## `Types/JointPosition`
 
 | Field | Type | Units / bounds | Description |
 |---|---|---|---|
-| `axis1` | `Double` | ° [-1000000.0, 1000000.0] | Axis 1 rotary coordinate |
-| `axis2` | `Double` | ° [-1000000.0, 1000000.0] | Axis 2 rotary coordinate |
-| `axis3` | `Double` | mm [-1000000.0, 1000000.0] | Axis 3 linear coordinate |
+| `axis1` | `Double` | ° [-1000000, 1000000] | Axis 1 rotary coordinate |
+| `axis2` | `Double` | ° [-1000000, 1000000] | Axis 2 rotary coordinate |
+| `axis3` | `Double` | mm [-1000000, 1000000] | Axis 3 linear coordinate |
 
 ## `Types/CartesianJog`
 
@@ -1639,9 +1639,9 @@ Read: `Types/ResourceLimits` · Unspecified.
 
 | Field | Type | Units / bounds | Description |
 |---|---|---|---|
-| `x` | `Double` | mm [-1000000.0, 1000000.0] | Work-frame X coordinate |
-| `y` | `Double` | mm [-1000000.0, 1000000.0] | Work-frame Y coordinate |
-| `z` | `Double` | mm [-1000000.0, 1000000.0] | Work-frame Z coordinate |
+| `x` | `Double` | mm [-1000000, 1000000] | Work-frame X coordinate |
+| `y` | `Double` | mm [-1000000, 1000000] | Work-frame Y coordinate |
+| `z` | `Double` | mm [-1000000, 1000000] | Work-frame Z coordinate |
 
 ## `Types/CartesianMove`
 
@@ -1663,7 +1663,7 @@ Read: `Types/ResourceLimits` · Unspecified.
 | `deceleration` | `Double` | rpm/s | Shaft acceleration |
 | `jerk` | `Double` | rpm/s² | Shaft jerk |
 
-## `Types/Enums/motion::MotorBuffer`
+## `Types/Enums/MotorBuffer`
 
 | Enumerator | Value |
 |---|---:|
@@ -1678,24 +1678,24 @@ Read: `Types/ResourceLimits` · Unspecified.
 
 | Field | Type | Units / bounds | Description |
 |---|---|---|---|
-| `position` | `Double` | ° [-1000000000.0, 1000000000.0] | Shaft target or displacement |
-| `speed` | `Double` | rpm [-1000000.0, 1000000.0] | Shaft velocity |
-| `acceleration` | `Double` | rpm/s [0, 1000000000000.0] | Zero selects configured acceleration |
-| `deceleration` | `Double` | rpm/s [0, 1000000000000.0] | Zero selects configured acceleration |
-| `jerk` | `Double` | rpm/s² [0, 1000000000000000.0] | Zero selects configured jerk |
+| `position` | `Double` | ° [-1000000000, 1000000000] | Shaft target or displacement |
+| `speed` | `Double` | rpm [-1000000, 1000000] | Shaft velocity |
+| `acceleration` | `Double` | rpm/s [0, 1000000000000] | Zero selects configured acceleration |
+| `deceleration` | `Double` | rpm/s [0, 1000000000000] | Zero selects configured acceleration |
+| `jerk` | `Double` | rpm/s² [0, 1000000000000000] | Zero selects configured jerk |
 | `timeout` | `Double` | s [0, 3600] | Zero selects configured timeout |
-| `buffer` | `Types/Enums/motion::MotorBuffer` | Unspecified | Raw queue buffering mode |
+| `buffer` | `Types/Enums/MotorBuffer` | Unspecified | Raw queue buffering mode |
 | `confirm_replacement` | `Boolean` | Unspecified | Explicitly confirm replacement; cannot replace another source's queue |
 
 ## `Types/MotorHome`
 
 | Field | Type | Units / bounds | Description |
 |---|---|---|---|
-| `speed` | `Double` | rpm [-1000000.0, 1000000.0] | Signed seek velocity |
-| `latch` | `Double` | rpm [0, 1000000.0] | Slow latch speed |
-| `acceleration` | `Double` | rpm/s [0, 1000000000000.0] | Zero selects configured acceleration |
-| `deceleration` | `Double` | rpm/s [0, 1000000000000.0] | Zero selects configured acceleration |
-| `jerk` | `Double` | rpm/s² [0, 1000000000000000.0] | Zero selects configured jerk |
+| `speed` | `Double` | rpm [-1000000, 1000000] | Signed seek velocity |
+| `latch` | `Double` | rpm [0, 1000000] | Slow latch speed |
+| `acceleration` | `Double` | rpm/s [0, 1000000000000] | Zero selects configured acceleration |
+| `deceleration` | `Double` | rpm/s [0, 1000000000000] | Zero selects configured acceleration |
+| `jerk` | `Double` | rpm/s² [0, 1000000000000000] | Zero selects configured jerk |
 | `timeout` | `Double` | s [0, 3600] | Zero selects configured timeout |
 | `confirm_replacement` | `Boolean` | Unspecified | Confirm replacement of own active raw queue |
 
@@ -1703,17 +1703,17 @@ Read: `Types/ResourceLimits` · Unspecified.
 
 | Field | Type | Units / bounds | Description |
 |---|---|---|---|
-| `speed` | `Double` | rpm [-1000000.0, 1000000.0] | Requested shaft velocity |
+| `speed` | `Double` | rpm [-1000000, 1000000] | Requested shaft velocity |
 
 ## `Types/MotorDynamics`
 
 | Field | Type | Units / bounds | Description |
 |---|---|---|---|
-| `acceleration` | `Double` | rpm/s [0, 1000000000000.0] | Shaft acceleration |
-| `deceleration` | `Double` | rpm/s [0, 1000000000000.0] | Shaft acceleration |
-| `jerk` | `Double` | rpm/s² [0, 1000000000000000.0] | Shaft jerk |
+| `acceleration` | `Double` | rpm/s [0, 1000000000000] | Shaft acceleration |
+| `deceleration` | `Double` | rpm/s [0, 1000000000000] | Shaft acceleration |
+| `jerk` | `Double` | rpm/s² [0, 1000000000000000] | Shaft jerk |
 
-## `Types/Enums/ui::opcua::catalog::CoordinateKind`
+## `Types/Enums/CoordinateKind`
 
 | Enumerator | Value |
 |---|---:|
@@ -1737,7 +1737,7 @@ Read: `Types/ResourceLimits` · Unspecified.
 
 | Field | Type | Units / bounds | Description |
 |---|---|---|---|
-| `kind` | `Types/Enums/ui::opcua::catalog::CoordinateKind` | Unspecified | Only the selected coordinate payload is valid |
+| `kind` | `Types/Enums/CoordinateKind` | Unspecified | Only the selected coordinate payload is valid |
 | `motor` | `Double[3]` | ° | Raw motor shaft target |
 | `joints` | `Types/JointPosition` | Unspecified | Joint target |
 | `cartesian` | `Types/CartesianPosition` | Unspecified | Cartesian target |
@@ -1790,7 +1790,7 @@ Read: `Types/ResourceLimits` · Unspecified.
 | `peak_acceleration` | `Double[3]` | Hz/s | Rate of change of STEP event frequency |
 | `peak_jerk` | `Double[3]` | Hz/s² | Second derivative of STEP event frequency |
 
-## `Types/Enums/ui::services::Severity`
+## `Types/Enums/Severity`
 
 | Enumerator | Value |
 |---|---:|
@@ -1805,7 +1805,7 @@ Read: `Types/ResourceLimits` · Unspecified.
 | `sequence` | `UInt64` | Identifier | Message sequence |
 | `time_ms` | `UInt64` | ms | Monotonic timestamp |
 | `operation` | `UInt64` | Identifier | Related operation |
-| `severity` | `Types/Enums/ui::services::Severity` | Unspecified | Severity |
+| `severity` | `Types/Enums/Severity` | Unspecified | Severity |
 | `acknowledged` | `Boolean` | Unspecified | Acknowledged |
 | `text` | `String (≤159 UTF-8 bytes)` | Unspecified | Text |
 

@@ -1,28 +1,28 @@
 <?xml version='1.0' encoding='utf-8'?>
 <UANodeSet xmlns="http://opcfoundation.org/UA/2011/03/UANodeSet.xsd" xmlns:uax="http://opcfoundation.org/UA/2008/02/Types.xsd">
   <NamespaceUris>
-    <Uri>urn:protomate:control:v2</Uri>
+    <Uri>urn:protomate:control:v1</Uri>
     <Uri>https://ucum.org</Uri>
   </NamespaceUris>
   <Models>
-    <Model ModelUri="urn:protomate:control:v2" Version="2.3.0">
+    <Model ModelUri="urn:protomate:control:v1" Version="1.0">
       <RequiredModel ModelUri="http://opcfoundation.org/UA/" Version="1.05.06" />
     </Model>
   </Models>
   <UAObject NodeId="ns=1;s=ProtoMate" BrowseName="1:ProtoMate">
     <DisplayName>ProtoMate</DisplayName>
-    <Description>ProtoMate control v2</Description>
+    <Description>ProtoMate control v1</Description>
     <References>
       <Reference ReferenceType="i=35" IsForward="false">i=85</Reference>
       <Reference ReferenceType="i=40">i=58</Reference>
     </References>
   </UAObject>
-  <UADataType NodeId="ns=1;s=Types/Enums/app::State" BrowseName="1:app::State">
-    <DisplayName>app::State</DisplayName>
+  <UADataType NodeId="ns=1;s=Types/Enums/ApplicationState" BrowseName="1:ApplicationState">
+    <DisplayName>ApplicationState</DisplayName>
     <References>
       <Reference ReferenceType="i=45" IsForward="false">i=29</Reference>
     </References>
-    <Definition Name="app::State">
+    <Definition Name="ApplicationState">
       <Field Name="Starting" Value="0" />
       <Field Name="Ready" Value="1" />
       <Field Name="Stopping" Value="2" />
@@ -30,12 +30,12 @@
       <Field Name="Fault" Value="4" />
     </Definition>
   </UADataType>
-  <UADataType NodeId="ns=1;s=Types/Enums/ui::services::Outcome::Phase" BrowseName="1:ui::services::Outcome::Phase">
-    <DisplayName>ui::services::Outcome::Phase</DisplayName>
+  <UADataType NodeId="ns=1;s=Types/Enums/ReceiptPhase" BrowseName="1:ReceiptPhase">
+    <DisplayName>ReceiptPhase</DisplayName>
     <References>
       <Reference ReferenceType="i=45" IsForward="false">i=29</Reference>
     </References>
-    <Definition Name="ui::services::Outcome::Phase">
+    <Definition Name="ReceiptPhase">
       <Field Name="Submitted" Value="0" />
       <Field Name="Completed" Value="1" />
       <Field Name="Rejected" Value="2" />
@@ -57,7 +57,7 @@
       <Field Name="submitted" DataType="i=1" ValueRank="-1">
         <Description>Submitted</Description>
       </Field>
-      <Field Name="phase" DataType="ns=1;s=Types/Enums/ui::services::Outcome::Phase" ValueRank="-1">
+      <Field Name="phase" DataType="ns=1;s=Types/Enums/ReceiptPhase" ValueRank="-1">
         <Description>Phase</Description>
       </Field>
       <Field Name="reason" DataType="i=12" ValueRank="-1" MaxStringLength="159">
@@ -106,7 +106,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/RotaryMove/Refinement" BrowseName="1:Types/RotaryMove/Refinement">
-    <DisplayName>Types/RotaryMove/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/RotaryMove</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -168,8 +168,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -232,7 +232,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -295,7 +295,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -352,7 +352,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -415,7 +415,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000000.0</uax:High>
+            <uax:High>1000000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -521,7 +521,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/RotaryJog/Refinement" BrowseName="1:Types/RotaryJog/Refinement">
-    <DisplayName>Types/RotaryJog/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/RotaryJog</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -577,8 +577,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -692,7 +692,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -749,7 +749,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -806,7 +806,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000000.0</uax:High>
+            <uax:High>1000000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -903,7 +903,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/LinearMove/Refinement" BrowseName="1:Types/LinearMove/Refinement">
-    <DisplayName>Types/LinearMove/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/LinearMove</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -965,8 +965,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1029,7 +1029,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1092,7 +1092,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1149,7 +1149,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1212,7 +1212,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000000.0</uax:High>
+            <uax:High>1000000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1312,7 +1312,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/LinearJog/Refinement" BrowseName="1:Types/LinearJog/Refinement">
-    <DisplayName>Types/LinearJog/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/LinearJog</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -1368,8 +1368,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1483,7 +1483,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1540,7 +1540,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1597,7 +1597,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000000.0</uax:High>
+            <uax:High>1000000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1685,7 +1685,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/JointPosition/Refinement" BrowseName="1:Types/JointPosition/Refinement">
-    <DisplayName>Types/JointPosition/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JointPosition</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -1741,8 +1741,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1798,8 +1798,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1855,8 +1855,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -1902,7 +1902,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/CartesianJog/Refinement" BrowseName="1:Types/CartesianJog/Refinement">
-    <DisplayName>Types/CartesianJog/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/CartesianJog</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -2347,7 +2347,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/JointMove/Refinement" BrowseName="1:Types/JointMove/Refinement">
-    <DisplayName>Types/JointMove/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JointMove</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -2672,7 +2672,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/CartesianPosition/Refinement" BrowseName="1:Types/CartesianPosition/Refinement">
-    <DisplayName>Types/CartesianPosition/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/CartesianPosition</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -2728,8 +2728,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -2785,8 +2785,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -2842,8 +2842,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -2883,7 +2883,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/CartesianMove/Refinement" BrowseName="1:Types/CartesianMove/Refinement">
-    <DisplayName>Types/CartesianMove/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/CartesianMove</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -3211,7 +3211,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/MotorDefaults/Refinement" BrowseName="1:Types/MotorDefaults/Refinement">
-    <DisplayName>Types/MotorDefaults/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MotorDefaults</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -3340,12 +3340,12 @@
       <Reference ReferenceType="i=40">i=32439</Reference>
     </References>
   </UAObject>
-  <UADataType NodeId="ns=1;s=Types/Enums/motion::MotorBuffer" BrowseName="1:motion::MotorBuffer">
-    <DisplayName>motion::MotorBuffer</DisplayName>
+  <UADataType NodeId="ns=1;s=Types/Enums/MotorBuffer" BrowseName="1:MotorBuffer">
+    <DisplayName>MotorBuffer</DisplayName>
     <References>
       <Reference ReferenceType="i=45" IsForward="false">i=29</Reference>
     </References>
-    <Definition Name="motion::MotorBuffer">
+    <Definition Name="MotorBuffer">
       <Field Name="Aborting" Value="0" />
       <Field Name="Buffered" Value="1" />
       <Field Name="BlendingLow" Value="2" />
@@ -3378,7 +3378,7 @@
       <Field Name="timeout" DataType="i=11" ValueRank="-1">
         <Description>Zero selects configured timeout</Description>
       </Field>
-      <Field Name="buffer" DataType="ns=1;s=Types/Enums/motion::MotorBuffer" ValueRank="-1">
+      <Field Name="buffer" DataType="ns=1;s=Types/Enums/MotorBuffer" ValueRank="-1">
         <Description>Raw queue buffering mode</Description>
       </Field>
       <Field Name="confirm_replacement" DataType="i=1" ValueRank="-1">
@@ -3394,7 +3394,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/MotorMove/Refinement" BrowseName="1:Types/MotorMove/Refinement">
-    <DisplayName>Types/MotorMove/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MotorMove</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -3450,8 +3450,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000000.0</uax:Low>
-            <uax:High>1000000000.0</uax:High>
+            <uax:Low>-1000000000</uax:Low>
+            <uax:High>1000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -3513,8 +3513,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -3571,7 +3571,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -3628,7 +3628,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -3685,7 +3685,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000000.0</uax:High>
+            <uax:High>1000000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -3785,7 +3785,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/MotorHome/Refinement" BrowseName="1:Types/MotorHome/Refinement">
-    <DisplayName>Types/MotorHome/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MotorHome</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -3841,8 +3841,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -3899,7 +3899,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -3956,7 +3956,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -4013,7 +4013,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -4070,7 +4070,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000000.0</uax:High>
+            <uax:High>1000000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -4152,7 +4152,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/MotorSpeed/Refinement" BrowseName="1:Types/MotorSpeed/Refinement">
-    <DisplayName>Types/MotorSpeed/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MotorSpeed</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -4208,8 +4208,8 @@
         </uax:TypeId>
         <uax:Body>
           <uax:Range>
-            <uax:Low>-1000000.0</uax:Low>
-            <uax:High>1000000.0</uax:High>
+            <uax:Low>-1000000</uax:Low>
+            <uax:High>1000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -4240,7 +4240,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/MotorDynamics/Refinement" BrowseName="1:Types/MotorDynamics/Refinement">
-    <DisplayName>Types/MotorDynamics/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MotorDynamics</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -4297,7 +4297,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -4354,7 +4354,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000.0</uax:High>
+            <uax:High>1000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -4411,18 +4411,18 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>1000000000000000.0</uax:High>
+            <uax:High>1000000000000000</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
-  <UADataType NodeId="ns=1;s=Types/Enums/ui::opcua::catalog::CoordinateKind" BrowseName="1:ui::opcua::catalog::CoordinateKind">
-    <DisplayName>ui::opcua::catalog::CoordinateKind</DisplayName>
+  <UADataType NodeId="ns=1;s=Types/Enums/CoordinateKind" BrowseName="1:CoordinateKind">
+    <DisplayName>CoordinateKind</DisplayName>
     <References>
       <Reference ReferenceType="i=45" IsForward="false">i=29</Reference>
     </References>
-    <Definition Name="ui::opcua::catalog::CoordinateKind">
+    <Definition Name="CoordinateKind">
       <Field Name="None" Value="0" />
       <Field Name="Motor" Value="1" />
       <Field Name="Joints" Value="2" />
@@ -4457,7 +4457,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/JointVelocity/Refinement" BrowseName="1:Types/JointVelocity/Refinement">
-    <DisplayName>Types/JointVelocity/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JointVelocity</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -4580,7 +4580,7 @@
       <Reference ReferenceType="i=45" IsForward="false">i=22</Reference>
     </References>
     <Definition Name="JobTarget">
-      <Field Name="kind" DataType="ns=1;s=Types/Enums/ui::opcua::catalog::CoordinateKind" ValueRank="-1">
+      <Field Name="kind" DataType="ns=1;s=Types/Enums/CoordinateKind" ValueRank="-1">
         <Description>Only the selected coordinate payload is valid</Description>
       </Field>
       <Field Name="motor" DataType="i=11" ValueRank="1" ArrayDimensions="3">
@@ -4614,7 +4614,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/JobTarget/Refinement" BrowseName="1:Types/JobTarget/Refinement">
-    <DisplayName>Types/JobTarget/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JobTarget</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -4813,7 +4813,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/Job/Refinement" BrowseName="1:Types/Job/Refinement">
-    <DisplayName>Types/Job/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/Job</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -4887,7 +4887,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/JobPage/Refinement" BrowseName="1:Types/JobPage/Refinement">
-    <DisplayName>Types/JobPage/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JobPage</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -4960,7 +4960,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/PreviewResult/Refinement" BrowseName="1:Types/PreviewResult/Refinement">
-    <DisplayName>Types/PreviewResult/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/PreviewResult</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -5252,12 +5252,12 @@
       <Reference ReferenceType="i=40">i=32439</Reference>
     </References>
   </UAObject>
-  <UADataType NodeId="ns=1;s=Types/Enums/ui::services::Severity" BrowseName="1:ui::services::Severity">
-    <DisplayName>ui::services::Severity</DisplayName>
+  <UADataType NodeId="ns=1;s=Types/Enums/Severity" BrowseName="1:Severity">
+    <DisplayName>Severity</DisplayName>
     <References>
       <Reference ReferenceType="i=45" IsForward="false">i=29</Reference>
     </References>
-    <Definition Name="ui::services::Severity">
+    <Definition Name="Severity">
       <Field Name="Info" Value="0" />
       <Field Name="Warning" Value="1" />
       <Field Name="Error" Value="2" />
@@ -5278,7 +5278,7 @@
       <Field Name="operation" DataType="i=9" ValueRank="-1">
         <Description>Related operation</Description>
       </Field>
-      <Field Name="severity" DataType="ns=1;s=Types/Enums/ui::services::Severity" ValueRank="-1">
+      <Field Name="severity" DataType="ns=1;s=Types/Enums/Severity" ValueRank="-1">
         <Description>Severity</Description>
       </Field>
       <Field Name="acknowledged" DataType="i=1" ValueRank="-1">
@@ -5297,7 +5297,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/ApplicationMessage/Refinement" BrowseName="1:Types/ApplicationMessage/Refinement">
-    <DisplayName>Types/ApplicationMessage/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/ApplicationMessage</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -5368,7 +5368,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/MessagePage/Refinement" BrowseName="1:Types/MessagePage/Refinement">
-    <DisplayName>Types/MessagePage/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MessagePage</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -5408,7 +5408,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/JointAcceleration/Refinement" BrowseName="1:Types/JointAcceleration/Refinement">
-    <DisplayName>Types/JointAcceleration/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JointAcceleration</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -5550,7 +5550,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/JointJerk/Refinement" BrowseName="1:Types/JointJerk/Refinement">
-    <DisplayName>Types/JointJerk/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/JointJerk</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -5791,7 +5791,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/MechanicalConfiguration/Refinement" BrowseName="1:Types/MechanicalConfiguration/Refinement">
-    <DisplayName>Types/MechanicalConfiguration/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/MechanicalConfiguration</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -6573,7 +6573,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/NetworkDiagnostics/Refinement" BrowseName="1:Types/NetworkDiagnostics/Refinement">
-    <DisplayName>Types/NetworkDiagnostics/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/NetworkDiagnostics</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -6745,7 +6745,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/Graphics/Refinement" BrowseName="1:Types/Graphics/Refinement">
-    <DisplayName>Types/Graphics/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/Graphics</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -6938,7 +6938,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/HeapSnapshot/Refinement" BrowseName="1:Types/HeapSnapshot/Refinement">
-    <DisplayName>Types/HeapSnapshot/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/HeapSnapshot</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -7271,7 +7271,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/StackRow/Refinement" BrowseName="1:Types/StackRow/Refinement">
-    <DisplayName>Types/StackRow/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/StackRow</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -7434,7 +7434,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/StackPage/Refinement" BrowseName="1:Types/StackPage/Refinement">
-    <DisplayName>Types/StackPage/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/StackPage</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -7535,7 +7535,7 @@
     </References>
   </UAObject>
   <UAObject NodeId="ns=1;s=Types/ResourceLimits/Refinement" BrowseName="1:Types/ResourceLimits/Refinement">
-    <DisplayName>Types/ResourceLimits/Refinement</DisplayName>
+    <DisplayName>Refinement</DisplayName>
     <References>
       <Reference ReferenceType="i=19846" IsForward="false">ns=1;s=Types/ResourceLimits</Reference>
       <Reference ReferenceType="i=40">i=19820</Reference>
@@ -7704,7 +7704,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/UIState" BrowseName="1:UIState" DataType="ns=1;s=Types/Enums/app::State" ValueRank="-1" AccessLevel="1" MinimumSamplingInterval="50">
+  <UAVariable NodeId="ns=1;s=ProtoMate/System/UIState" BrowseName="1:UIState" DataType="ns=1;s=Types/Enums/ApplicationState" ValueRank="-1" AccessLevel="1" MinimumSamplingInterval="50">
     <DisplayName>UIState</DisplayName>
     <Description>UI controller state</Description>
     <References>
@@ -7712,7 +7712,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/IOState" BrowseName="1:IOState" DataType="ns=1;s=Types/Enums/app::State" ValueRank="-1" AccessLevel="1" MinimumSamplingInterval="50">
+  <UAVariable NodeId="ns=1;s=ProtoMate/System/IOState" BrowseName="1:IOState" DataType="ns=1;s=Types/Enums/ApplicationState" ValueRank="-1" AccessLevel="1" MinimumSamplingInterval="50">
     <DisplayName>IOState</DisplayName>
     <Description>Last reported IO controller state</Description>
     <References>
@@ -7720,7 +7720,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAVariable NodeId="ns=1;s=ProtoMate/System/CombinedState" BrowseName="1:CombinedState" DataType="ns=1;s=Types/Enums/app::State" ValueRank="-1" AccessLevel="1" MinimumSamplingInterval="50">
+  <UAVariable NodeId="ns=1;s=ProtoMate/System/CombinedState" BrowseName="1:CombinedState" DataType="ns=1;s=Types/Enums/ApplicationState" ValueRank="-1" AccessLevel="1" MinimumSamplingInterval="50">
     <DisplayName>CombinedState</DisplayName>
     <Description>Combined application state</Description>
     <References>
@@ -7847,7 +7847,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/System/BeginControl" BrowseName="1:BeginControl" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/System/BeginControl" BrowseName="1:BeginControl" Executable="true">
     <DisplayName>BeginControl</DisplayName>
     <Description>Explicitly begin a new supervised control generation; local permission must be ON</Description>
     <References>
@@ -7884,7 +7884,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/System/Heartbeat" BrowseName="1:Heartbeat" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/System/Heartbeat" BrowseName="1:Heartbeat" Executable="true">
     <DisplayName>Heartbeat</DisplayName>
     <Description>Renew control every 100 ms; list held jobs, pad unused entries with zero</Description>
     <References>
@@ -7972,7 +7972,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/System/GetOperation" BrowseName="1:GetOperation" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/System/GetOperation" BrowseName="1:GetOperation" Executable="true">
     <DisplayName>GetOperation</DisplayName>
     <Description>Read the correlated outcome for this session</Description>
     <References>
@@ -8039,7 +8039,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/System/Initialize" BrowseName="1:Initialize" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/System/Initialize" BrowseName="1:Initialize" Executable="true">
     <DisplayName>Initialize</DisplayName>
     <Description>Initialize disabled drivers; never enables automatically</Description>
     <References>
@@ -8125,7 +8125,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/System/Enable" BrowseName="1:Enable" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/System/Enable" BrowseName="1:Enable" Executable="true">
     <DisplayName>Enable</DisplayName>
     <Description>Explicitly enable initialized drivers</Description>
     <References>
@@ -8211,7 +8211,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/System/Disable" BrowseName="1:Disable" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/System/Disable" BrowseName="1:Disable" Executable="true">
     <DisplayName>Disable</DisplayName>
     <Description>Abort and disable through the reserved urgent path</Description>
     <References>
@@ -8297,7 +8297,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/System/Stop" BrowseName="1:Stop" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/System/Stop" BrowseName="1:Stop" Executable="true">
     <DisplayName>Stop</DisplayName>
     <Description>Controlled axis/robot stop; raw motor stop keeps its existing abort semantics</Description>
     <References>
@@ -8383,7 +8383,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/System/Abort" BrowseName="1:Abort" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/System/Abort" BrowseName="1:Abort" Executable="true">
     <DisplayName>Abort</DisplayName>
     <Description>Immediate cessation; invalidate references as defined by the existing API</Description>
     <References>
@@ -8738,7 +8738,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveRelative" BrowseName="1:MoveRelative" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveRelative" BrowseName="1:MoveRelative" Executable="true">
     <DisplayName>MoveRelative</DisplayName>
     <Description>Relative axis move; native axis units and configured defaults</Description>
     <References>
@@ -8852,7 +8852,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true">
     <DisplayName>MoveAbsolute</DisplayName>
     <Description>Absolute axis move; requires reference</Description>
     <References>
@@ -8966,7 +8966,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/Jog" BrowseName="1:Jog" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/Jog" BrowseName="1:Jog" Executable="true">
     <DisplayName>Jog</DisplayName>
     <Description>Timed or supervised held axis jog</Description>
     <References>
@@ -9080,7 +9080,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryJog/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/Home" BrowseName="1:Home" Executable="true">
     <DisplayName>Home</DisplayName>
     <Description>Existing axis reference procedure</Description>
     <References>
@@ -9166,7 +9166,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/Stop" BrowseName="1:Stop" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis1/Stop" BrowseName="1:Stop" Executable="true">
     <DisplayName>Stop</DisplayName>
     <Description>Controlled stop of axis or owning coordinated group</Description>
     <References>
@@ -9514,7 +9514,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveRelative" BrowseName="1:MoveRelative" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveRelative" BrowseName="1:MoveRelative" Executable="true">
     <DisplayName>MoveRelative</DisplayName>
     <Description>Relative axis move; native axis units and configured defaults</Description>
     <References>
@@ -9628,7 +9628,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true">
     <DisplayName>MoveAbsolute</DisplayName>
     <Description>Absolute axis move; requires reference</Description>
     <References>
@@ -9742,7 +9742,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/Jog" BrowseName="1:Jog" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/Jog" BrowseName="1:Jog" Executable="true">
     <DisplayName>Jog</DisplayName>
     <Description>Timed or supervised held axis jog</Description>
     <References>
@@ -9856,7 +9856,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/RotaryJog/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/Home" BrowseName="1:Home" Executable="true">
     <DisplayName>Home</DisplayName>
     <Description>Existing axis reference procedure</Description>
     <References>
@@ -9942,7 +9942,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/Stop" BrowseName="1:Stop" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis2/Stop" BrowseName="1:Stop" Executable="true">
     <DisplayName>Stop</DisplayName>
     <Description>Controlled stop of axis or owning coordinated group</Description>
     <References>
@@ -10290,7 +10290,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveRelative" BrowseName="1:MoveRelative" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveRelative" BrowseName="1:MoveRelative" Executable="true">
     <DisplayName>MoveRelative</DisplayName>
     <Description>Relative axis move; native axis units and configured defaults</Description>
     <References>
@@ -10404,7 +10404,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/LinearMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true">
     <DisplayName>MoveAbsolute</DisplayName>
     <Description>Absolute axis move; requires reference</Description>
     <References>
@@ -10518,7 +10518,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/LinearMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/Jog" BrowseName="1:Jog" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/Jog" BrowseName="1:Jog" Executable="true">
     <DisplayName>Jog</DisplayName>
     <Description>Timed or supervised held axis jog</Description>
     <References>
@@ -10632,7 +10632,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/LinearJog/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/Home" BrowseName="1:Home" Executable="true">
     <DisplayName>Home</DisplayName>
     <Description>Existing axis reference procedure</Description>
     <References>
@@ -10718,7 +10718,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/Stop" BrowseName="1:Stop" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Axes/Axis3/Stop" BrowseName="1:Stop" Executable="true">
     <DisplayName>Stop</DisplayName>
     <Description>Controlled stop of axis or owning coordinated group</Description>
     <References>
@@ -10910,7 +10910,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/Jog" BrowseName="1:Jog" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/Jog" BrowseName="1:Jog" Executable="true">
     <DisplayName>Jog</DisplayName>
     <Description>Existing Cartesian velocity jog; timed or supervised held motion</Description>
     <References>
@@ -11024,7 +11024,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/CartesianJog/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/Home" BrowseName="1:Home" Executable="true">
     <DisplayName>Home</DisplayName>
     <Description>Reference all axes in the configured sequence</Description>
     <References>
@@ -11110,7 +11110,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/Stop" BrowseName="1:Stop" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/Stop" BrowseName="1:Stop" Executable="true">
     <DisplayName>Stop</DisplayName>
     <Description>Stop the owning robot job</Description>
     <References>
@@ -11196,7 +11196,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MoveJointsRelative" BrowseName="1:MoveJointsRelative" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MoveJointsRelative" BrowseName="1:MoveJointsRelative" Executable="true">
     <DisplayName>MoveJointsRelative</DisplayName>
     <Description>Existing application JointRelative operation; no automatic preemption</Description>
     <References>
@@ -11310,7 +11310,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/JointMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MoveJointsAbsolute" BrowseName="1:MoveJointsAbsolute" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MoveJointsAbsolute" BrowseName="1:MoveJointsAbsolute" Executable="true">
     <DisplayName>MoveJointsAbsolute</DisplayName>
     <Description>Existing application JointAbsolute operation; no automatic preemption</Description>
     <References>
@@ -11424,7 +11424,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/JointMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MovePointRelative" BrowseName="1:MovePointRelative" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MovePointRelative" BrowseName="1:MovePointRelative" Executable="true">
     <DisplayName>MovePointRelative</DisplayName>
     <Description>Existing application PointRelative operation; no automatic preemption</Description>
     <References>
@@ -11538,7 +11538,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/CartesianMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MovePointAbsolute" BrowseName="1:MovePointAbsolute" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Robot/MovePointAbsolute" BrowseName="1:MovePointAbsolute" Executable="true">
     <DisplayName>MovePointAbsolute</DisplayName>
     <Description>Existing application PointAbsolute operation; no automatic preemption</Description>
     <References>
@@ -11859,7 +11859,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/ReadDefaults" BrowseName="1:ReadDefaults" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/ReadDefaults" BrowseName="1:ReadDefaults" Executable="true">
     <DisplayName>ReadDefaults</DisplayName>
     <Description>Cached raw motor dynamics; no IO request</Description>
     <References>
@@ -11905,7 +11905,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorDefaults/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/MoveRelative" BrowseName="1:MoveRelative" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/MoveRelative" BrowseName="1:MoveRelative" Executable="true">
     <DisplayName>MoveRelative</DisplayName>
     <Description>Existing raw motor MotorRelative semantics; shaft units</Description>
     <References>
@@ -12019,7 +12019,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true">
     <DisplayName>MoveAbsolute</DisplayName>
     <Description>Existing raw motor MotorAbsolute semantics; shaft units</Description>
     <References>
@@ -12133,7 +12133,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/Home" BrowseName="1:Home" Executable="true">
     <DisplayName>Home</DisplayName>
     <Description>Existing raw motor MotorHome semantics; shaft units</Description>
     <References>
@@ -12247,7 +12247,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorHome/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/SetSpeed" BrowseName="1:SetSpeed" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/SetSpeed" BrowseName="1:SetSpeed" Executable="true">
     <DisplayName>SetSpeed</DisplayName>
     <Description>Existing raw motor MotorSpeed semantics; shaft units</Description>
     <References>
@@ -12361,7 +12361,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorSpeed/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/SetDefaults" BrowseName="1:SetDefaults" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/SetDefaults" BrowseName="1:SetDefaults" Executable="true">
     <DisplayName>SetDefaults</DisplayName>
     <Description>Existing raw motor MotorDefaults semantics; shaft units</Description>
     <References>
@@ -12475,7 +12475,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorDynamics/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/Abort" BrowseName="1:Abort" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M1/Abort" BrowseName="1:Abort" Executable="true">
     <DisplayName>Abort</DisplayName>
     <Description>Immediate raw motor abort and existing reference invalidation</Description>
     <References>
@@ -12761,7 +12761,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/ReadDefaults" BrowseName="1:ReadDefaults" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/ReadDefaults" BrowseName="1:ReadDefaults" Executable="true">
     <DisplayName>ReadDefaults</DisplayName>
     <Description>Cached raw motor dynamics; no IO request</Description>
     <References>
@@ -12807,7 +12807,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorDefaults/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/MoveRelative" BrowseName="1:MoveRelative" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/MoveRelative" BrowseName="1:MoveRelative" Executable="true">
     <DisplayName>MoveRelative</DisplayName>
     <Description>Existing raw motor MotorRelative semantics; shaft units</Description>
     <References>
@@ -12921,7 +12921,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true">
     <DisplayName>MoveAbsolute</DisplayName>
     <Description>Existing raw motor MotorAbsolute semantics; shaft units</Description>
     <References>
@@ -13035,7 +13035,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/Home" BrowseName="1:Home" Executable="true">
     <DisplayName>Home</DisplayName>
     <Description>Existing raw motor MotorHome semantics; shaft units</Description>
     <References>
@@ -13149,7 +13149,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorHome/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/SetSpeed" BrowseName="1:SetSpeed" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/SetSpeed" BrowseName="1:SetSpeed" Executable="true">
     <DisplayName>SetSpeed</DisplayName>
     <Description>Existing raw motor MotorSpeed semantics; shaft units</Description>
     <References>
@@ -13263,7 +13263,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorSpeed/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/SetDefaults" BrowseName="1:SetDefaults" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/SetDefaults" BrowseName="1:SetDefaults" Executable="true">
     <DisplayName>SetDefaults</DisplayName>
     <Description>Existing raw motor MotorDefaults semantics; shaft units</Description>
     <References>
@@ -13377,7 +13377,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorDynamics/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/Abort" BrowseName="1:Abort" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M2/Abort" BrowseName="1:Abort" Executable="true">
     <DisplayName>Abort</DisplayName>
     <Description>Immediate raw motor abort and existing reference invalidation</Description>
     <References>
@@ -13663,7 +13663,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/ReadDefaults" BrowseName="1:ReadDefaults" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/ReadDefaults" BrowseName="1:ReadDefaults" Executable="true">
     <DisplayName>ReadDefaults</DisplayName>
     <Description>Cached raw motor dynamics; no IO request</Description>
     <References>
@@ -13709,7 +13709,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorDefaults/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/MoveRelative" BrowseName="1:MoveRelative" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/MoveRelative" BrowseName="1:MoveRelative" Executable="true">
     <DisplayName>MoveRelative</DisplayName>
     <Description>Existing raw motor MotorRelative semantics; shaft units</Description>
     <References>
@@ -13823,7 +13823,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/MoveAbsolute" BrowseName="1:MoveAbsolute" Executable="true">
     <DisplayName>MoveAbsolute</DisplayName>
     <Description>Existing raw motor MotorAbsolute semantics; shaft units</Description>
     <References>
@@ -13937,7 +13937,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/Home" BrowseName="1:Home" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/Home" BrowseName="1:Home" Executable="true">
     <DisplayName>Home</DisplayName>
     <Description>Existing raw motor MotorHome semantics; shaft units</Description>
     <References>
@@ -14051,7 +14051,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorHome/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/SetSpeed" BrowseName="1:SetSpeed" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/SetSpeed" BrowseName="1:SetSpeed" Executable="true">
     <DisplayName>SetSpeed</DisplayName>
     <Description>Existing raw motor MotorSpeed semantics; shaft units</Description>
     <References>
@@ -14165,7 +14165,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorSpeed/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/SetDefaults" BrowseName="1:SetDefaults" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/SetDefaults" BrowseName="1:SetDefaults" Executable="true">
     <DisplayName>SetDefaults</DisplayName>
     <Description>Existing raw motor MotorDefaults semantics; shaft units</Description>
     <References>
@@ -14279,7 +14279,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MotorDynamics/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/Abort" BrowseName="1:Abort" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Motors/M3/Abort" BrowseName="1:Abort" Executable="true">
     <DisplayName>Abort</DisplayName>
     <Description>Immediate raw motor abort and existing reference invalidation</Description>
     <References>
@@ -14372,7 +14372,7 @@
       <Reference ReferenceType="i=40">i=58</Reference>
     </References>
   </UAObject>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/PreviewJoints" BrowseName="1:PreviewJoints" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/PreviewJoints" BrowseName="1:PreviewJoints" Executable="true">
     <DisplayName>PreviewJoints</DisplayName>
     <Description>Existing application PreviewJoint operation; no automatic preemption</Description>
     <References>
@@ -14486,7 +14486,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/JointMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/PreviewPoint" BrowseName="1:PreviewPoint" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/PreviewPoint" BrowseName="1:PreviewPoint" Executable="true">
     <DisplayName>PreviewPoint</DisplayName>
     <Description>Existing application PreviewPoint operation; no automatic preemption</Description>
     <References>
@@ -14600,7 +14600,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/CartesianMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/PreviewLine" BrowseName="1:PreviewLine" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/PreviewLine" BrowseName="1:PreviewLine" Executable="true">
     <DisplayName>PreviewLine</DisplayName>
     <Description>Existing application PreviewLine operation; no automatic preemption</Description>
     <References>
@@ -14714,7 +14714,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/CartesianMove/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/ReadPage" BrowseName="1:ReadPage" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/ReadPage" BrowseName="1:ReadPage" Executable="true">
     <DisplayName>ReadPage</DisplayName>
     <Description>At most eight preview records; previews are not execution jobs</Description>
     <References>
@@ -14803,7 +14803,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>64</uax:High>
+            <uax:High>32</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -14818,7 +14818,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/JobPage/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/ReadResult" BrowseName="1:ReadResult" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/ReadResult" BrowseName="1:ReadResult" Executable="true">
     <DisplayName>ReadResult</DisplayName>
     <Description>Preview endpoints and certified bounds; never executable, motor peaks in pulse units</Description>
     <References>
@@ -14894,7 +14894,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/PreviewResult/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/Cancel" BrowseName="1:Cancel" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Planning/Cancel" BrowseName="1:Cancel" Executable="true">
     <DisplayName>Cancel</DisplayName>
     <Description>Cancel an existing preview</Description>
     <References>
@@ -15006,7 +15006,7 @@
       <Reference ReferenceType="i=40">i=58</Reference>
     </References>
   </UAObject>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Jobs/ReadPage" BrowseName="1:ReadPage" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Jobs/ReadPage" BrowseName="1:ReadPage" Executable="true">
     <DisplayName>ReadPage</DisplayName>
     <Description>At most eight existing execution jobs per page</Description>
     <References>
@@ -15095,7 +15095,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>64</uax:High>
+            <uax:High>32</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -15110,7 +15110,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/JobPage/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Jobs/Cancel" BrowseName="1:Cancel" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Jobs/Cancel" BrowseName="1:Cancel" Executable="true">
     <DisplayName>Cancel</DisplayName>
     <Description>Cancel preparation or request the owning job's existing stop behavior</Description>
     <References>
@@ -15277,7 +15277,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Messages/ReadPage" BrowseName="1:ReadPage" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Messages/ReadPage" BrowseName="1:ReadPage" Executable="true">
     <DisplayName>ReadPage</DisplayName>
     <Description>Latest eight shared application messages, newest first; times are monotonic</Description>
     <References>
@@ -15366,7 +15366,7 @@
         <uax:Body>
           <uax:Range>
             <uax:Low>0</uax:Low>
-            <uax:High>64</uax:High>
+            <uax:High>8</uax:High>
           </uax:Range>
         </uax:Body>
       </uax:ExtensionObject>
@@ -15381,7 +15381,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MessagePage/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Messages/Acknowledge" BrowseName="1:Acknowledge" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Messages/Acknowledge" BrowseName="1:Acknowledge" Executable="true">
     <DisplayName>Acknowledge</DisplayName>
     <Description>Acknowledge history through sequence; never clears underlying hardware faults</Description>
     <References>
@@ -15530,7 +15530,7 @@
       </uax:ExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Settings/ReadConfiguration" BrowseName="1:ReadConfiguration" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Settings/ReadConfiguration" BrowseName="1:ReadConfiguration" Executable="true">
     <DisplayName>ReadConfiguration</DisplayName>
     <Description>Cached mechanical configuration and calibration; unavailable when unconfigured</Description>
     <References>
@@ -15576,7 +15576,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/MechanicalConfiguration/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Settings/SetBrightness" BrowseName="1:SetBrightness" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Settings/SetBrightness" BrowseName="1:SetBrightness" Executable="true">
     <DisplayName>SetBrightness</DisplayName>
     <Description>Enqueue display brightness 0–100 percent; readback reports applied value</Description>
     <References>
@@ -15864,7 +15864,7 @@
       <Reference ReferenceType="i=40">i=63</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadQueues" BrowseName="1:ReadQueues" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadQueues" BrowseName="1:ReadQueues" Executable="true">
     <DisplayName>ReadQueues</DisplayName>
     <Description>Bounded ordinary/urgent application admission; full queues return explicit rejection</Description>
     <References>
@@ -15901,7 +15901,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadNetwork" BrowseName="1:ReadNetwork" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadNetwork" BrowseName="1:ReadNetwork" Executable="true">
     <DisplayName>ReadNetwork</DisplayName>
     <Description>Cached network state and bounded allocator/packet-pool diagnostics; excludes credentials</Description>
     <References>
@@ -15947,7 +15947,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/NetworkDiagnostics/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/RefreshMemory" BrowseName="1:RefreshMemory" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/RefreshMemory" BrowseName="1:RefreshMemory" Executable="true">
     <DisplayName>RefreshMemory</DisplayName>
     <Description>Queue an asynchronous UI/IO heap or stack snapshot; false means another query is pending</Description>
     <References>
@@ -16033,7 +16033,7 @@
       </uax:ListOfExtensionObject>
     </Value>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadGraphics" BrowseName="1:ReadGraphics" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadGraphics" BrowseName="1:ReadGraphics" Executable="true">
     <DisplayName>ReadGraphics</DisplayName>
     <Description>Read cached GUI and renderer counters; no rendering work</Description>
     <References>
@@ -16079,7 +16079,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/Graphics/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadHeap" BrowseName="1:ReadHeap" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadHeap" BrowseName="1:ReadHeap" Executable="true">
     <DisplayName>ReadHeap</DisplayName>
     <Description>Cached typed heap snapshot; no implicit IO query</Description>
     <References>
@@ -16125,7 +16125,7 @@
       <Reference ReferenceType="i=19814">ns=1;s=Types/HeapSnapshot/Refinement</Reference>
     </References>
   </UAVariable>
-  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadStacks" BrowseName="1:ReadStacks" Executable="true" UserExecutable="true">
+  <UAMethod NodeId="ns=1;s=ProtoMate/Diagnostics/ReadStacks" BrowseName="1:ReadStacks" Executable="true">
     <DisplayName>ReadStacks</DisplayName>
     <Description>Cached typed stack records; at most six per page</Description>
     <References>

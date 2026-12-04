@@ -1,5 +1,6 @@
 #pragma once
-#include "Values.hpp"
+#include "Contract.hpp"
+#include "ValueShape.hpp"
 #include <algorithm>
 #include <array>
 #include <limits>
@@ -10,6 +11,7 @@
 namespace ui::opcua::catalog
 {
     class Call;
+    class CommandCall;
     template<class>
     struct Signature;
     template<class R, class... A>
@@ -18,10 +20,63 @@ namespace ui::opcua::catalog
         using Return = R;
         using Arguments = std::tuple<A...>;
         static constexpr std::size_t count{ sizeof...(A) };
+        static constexpr bool controlled{ false };
     };
+    template<class R, class... A>
+    struct Signature<R (*)(CommandCall&, A...)>
+    {
+        using Return = R;
+        using Arguments = std::tuple<std::uint64_t, std::uint64_t, A...>;
+        static constexpr std::size_t count{ sizeof...(A) + 2 };
+        static constexpr bool controlled{ true };
+    };
+    void controlled_prefix(
+      [[= Field{ "Supervised control generation", Role::Identifier }]] std::uint64_t generation,
+      [[= Field{ "Monotonically increasing request identity", Role::Identifier }]] std::uint64_t request);
+
+    template<std::meta::info Function>
+    consteval auto wire_parameters()
+    {
+        using S = Signature<decltype(&[:Function:])>;
+        std::vector<std::meta::info> result;
+        if constexpr (S::controlled)
+            result = std::meta::parameters_of(^^controlled_prefix);
+        auto parameters = std::meta::parameters_of(Function);
+        result.insert(result.end(), parameters.begin() + 1, parameters.end());
+        return std::define_static_array(result);
+    }
+
+    template<std::meta::info Member>
+    consteval auto public_name()
+    {
+        constexpr auto tag = [] {
+            if constexpr (annotation<Object>(Member))
+                return annotation<Object>(Member)->id;
+            else if constexpr (annotation<Variable>(Member))
+                return annotation<Variable>(Member)->id;
+            else
+                return annotation<Method>(Member)->id;
+        }();
+        if constexpr (!tag.empty())
+            return std::define_static_string(std::string_view(tag));
+        std::string name;
+        bool capitalize = true;
+        for (char c : std::meta::identifier_of(Member)) {
+            if (c == '_') {
+                capitalize = true;
+                continue;
+            }
+            if (capitalize && c >= 'a' && c <= 'z')
+                c -= 'a' - 'A';
+            name.push_back(c);
+            capitalize = false;
+        }
+        return std::define_static_string(name);
+    }
     template<class T>
     inline constexpr bool numeric =
-      (std::is_arithmetic_v<T> && !std::same_as<T, bool> && !std::same_as<T, char>) || IsMeasure<T>::value;
+      (std::is_arithmetic_v<T> && !std::same_as<T, bool> && !std::same_as<T, char>) ||
+      pnm::units::IsQuantity<T>;
 
     template<class T>
     consteval bool has_refinement();
@@ -32,15 +87,14 @@ namespace ui::opcua::catalog
     template<class T>
     constexpr bool needs_metadata(Field field, std::optional<Bounds> bounds = {}, bool structureField = false)
     {
+        field = metadata_for<T>(field);
         if (field.role == Role::Quantity || bounds)
             return true;
-        if constexpr (Array<T>::value) {
-            using E = typename Array<T>::Element;
-            if constexpr (std::same_as<E, char>)
-                return !structureField;
-            else
-                return (!structureField && Array<T>::bounded) || has_refinement<E>();
-        }
+        constexpr auto shape = value_shape<T>();
+        if constexpr (shape.string)
+            return !structureField;
+        else if constexpr (shape.array)
+            return (!structureField && shape.bounded) || has_refinement<typename Array<T>::Element>();
         else
             return has_refinement<T>();
     }
@@ -86,49 +140,27 @@ namespace ui::opcua::catalog
                 result.push_back(member);
         return std::define_static_array(result);
     }
-    template<class T>
-    consteval void identities(std::string parent, std::vector<std::string>& result)
-    {
-        static constexpr auto members{ fields<T>() };
-        static_assert(members.size() == pnm::meta::structural::field_count<T>());
-        template for (constexpr auto member : members)
-        {
-            constexpr auto object{ annotation<Object>(member) };
-            constexpr auto variable{ annotation<Variable>(member) };
-            static_assert(!(object && variable), "Member cannot be both object and variable");
-            if constexpr (object || variable) {
-                constexpr auto name{ object ? object->id : variable->id };
-                static_assert(!name.empty() && name.find('/') == std::string_view::npos,
-                              "Export needs a stable local ID without '/'");
-                const auto id{ parent + '/' + std::string(name) };
-                if (std::ranges::find(result, id) != result.end())
-                    throw "Duplicate OPC UA node identity";
-                result.push_back(id);
-                if constexpr (object)
-                    identities<typename[:std::meta::type_of(member):]>(id, result);
-                else
-                    static_assert(variable->access == Access::ReadOnly,
-                                  "Configuration/motion changes must be methods");
-            }
-        }
-        template for (constexpr auto member : methods<T>())
-        {
-            if constexpr (constexpr auto method = annotation<Method>(member); method) {
-                static_assert(std::meta::is_static_member(member), "Catalog methods are stateless adapters");
-                static_assert(!method->id.empty() && method->id.find('/') == std::string_view::npos);
-                const auto id{ parent + '/' + std::string(method->id) };
-                if (std::ranges::find(result, id) != result.end())
-                    throw "Duplicate OPC UA node identity";
-                result.push_back(id);
-            }
-        }
-    }
     // This is the canonical reachable-type graph. Registration, validation and
     // artifact generation consume it; internal members never become exports.
     struct TypeGraph
     {
         std::vector<std::meta::info> types;
         std::vector<Units> units;
+        std::vector<std::string> identities;
+        std::vector<std::string_view> enum_names;
+        std::size_t variables{}, methods{};
+        consteval std::string add_node(std::string_view parent, std::string_view name)
+        {
+            if (name.empty() || name.find('/') != std::string_view::npos)
+                throw "Export needs a stable local ID without '/'";
+            auto id = std::string(parent) + '/' + std::string(name);
+            if (id.size() + 1 > Path{}.size())
+                throw "OPC UA node ID exceeds bound";
+            if (std::ranges::find(identities, id) != identities.end())
+                throw "Duplicate OPC UA node identity";
+            identities.push_back(id);
+            return id;
+        }
     };
     consteval void require_identity(std::string_view id)
     {
@@ -140,26 +172,34 @@ namespace ui::opcua::catalog
     template<class T>
     consteval void collect_value(TypeGraph& graph, Field field, std::optional<Bounds> bounds, bool input)
     {
+        field = metadata_for<T>(field);
+        constexpr auto shape = value_shape<T>();
         if (field.description.empty())
             throw "Every exported field/argument requires a description";
-        if constexpr (Array<T>::value) {
-            static_assert(Array<T>::extent > 0);
-            using E = typename Array<T>::Element;
-            if constexpr (!std::same_as<E, char>)
-                collect_value<E>(graph, field, bounds, input);
+        if constexpr (shape.string) {
+            if (field.role == Role::Quantity || bounds)
+                throw "Units and bounds may only describe numeric leaves";
         }
+        else if constexpr (shape.array)
+            collect_value<typename Array<T>::Element>(graph, field, bounds, input);
         else if constexpr (numeric<T>) {
             if (field.role == Role::Unspecified)
                 throw "Numeric leaf requires quantity/identifier/count/index/flags semantics";
             if (field.role == Role::Quantity) {
-                if constexpr (IsMeasure<T>::value) {
-                    if (field.unit != T::UNIT)
+                if constexpr (pnm::units::IsQuantity<T>) {
+                    bool compatible = false;
+                    template for (constexpr auto unit : pnm::meta::enumeration::enumerators<Units>())
+                    {
+                        if constexpr (std::same_as<T, typename pnm::units::UnitTraits<unit>::Quantity>)
+                            compatible |= field.unit == unit;
+                    }
+                    if (!compatible)
                         throw "Quantity type and engineering unit disagree";
                 }
                 if (std::ranges::find(graph.units, field.unit) == graph.units.end())
                     graph.units.push_back(field.unit);
             }
-            else if constexpr (IsMeasure<T>::value)
+            else if constexpr (pnm::units::IsQuantity<T>)
                 throw "Quantity cannot be exported as a nonphysical identifier";
             if (input && (field.role == Role::Quantity || field.role == Role::Index) && !bounds)
                 throw "Numeric command input requires bounds";
@@ -168,8 +208,8 @@ namespace ui::opcua::catalog
                            bounds->maximum > std::numeric_limits<double>::max()))
                 throw "Invalid finite numeric bounds";
         }
-        else if (field.role == Role::Quantity)
-            throw "Units may only describe numeric leaves";
+        else if (field.role == Role::Quantity || bounds)
+            throw "Units and bounds may only describe numeric leaves";
         collect_type<T>(graph, input);
     }
     template<class T>
@@ -204,31 +244,50 @@ namespace ui::opcua::catalog
             for (auto value : values)
                 if (!std::in_range<std::int32_t>(value))
                     throw "UA enum value exceeds Int32";
-            if (std::ranges::find(graph.types, ^^T) == graph.types.end())
+            if (std::ranges::find(graph.types, ^^T) == graph.types.end()) {
+                require_identity(ENUM_NAME<T>);
+                if (std::ranges::find(graph.enum_names, ENUM_NAME<T>) != graph.enum_names.end())
+                    throw "Distinct C++ types share a public DataType identity";
+                graph.enum_names.push_back(ENUM_NAME<T>);
                 graph.types.push_back(^^T);
+            }
         }
         else
             static_assert(numeric<T> || std::same_as<T, bool>, "Unsupported OPC UA type");
     }
     template<class T>
-    consteval void collect_model(TypeGraph& graph)
+    consteval void collect_model(TypeGraph& graph, std::string_view parent)
     {
         template for (constexpr auto member : fields<T>())
         {
             using V = typename[:std::meta::type_of(member):];
-            if constexpr (annotation<Object>(member))
-                collect_model<V>(graph);
-            else if constexpr (constexpr auto a = annotation<Variable>(member); a)
-                collect_value<V>(graph, variable_field<V>(*a), annotation<Bounds>(member), false);
+            constexpr auto object = annotation<Object>(member);
+            constexpr auto variable = annotation<Variable>(member);
+            static_assert(!(object && variable), "Member cannot be both object and variable");
+            if constexpr (object) {
+                const auto id = graph.add_node(parent, public_name<member>());
+                collect_model<V>(graph, id);
+            }
+            else if constexpr (variable) {
+                static_assert(variable->access == Access::ReadOnly,
+                              "Configuration/motion changes must be methods");
+                graph.add_node(parent, public_name<member>());
+                ++graph.variables;
+                collect_value<V>(graph, variable_field<V>(*variable), annotation<Bounds>(member), false);
+            }
         }
         template for (constexpr auto method : methods<T>())
         {
+            static_assert(std::meta::is_static_member(method), "Catalog methods are stateless adapters");
+            graph.add_node(parent, public_name<method>());
+            ++graph.methods;
             using S = Signature<decltype(&[:method:])>;
             constexpr auto result = annotation<Result>(method);
             collect_value<typename S::Return>(
               graph, result ? result->field : Field{ "Operation result" }, {}, false);
-            constexpr auto parameters = std::define_static_array(std::meta::parameters_of(method));
-            template for (constexpr auto i : std::views::iota(1UZ, parameters.size()))
+            constexpr auto parameters = wire_parameters<method>();
+            std::vector<std::string_view> input_names;
+            template for (constexpr auto i : std::views::iota(0UZ, parameters.size()))
             {
                 constexpr auto a = annotation<Field>(parameters[i]);
                 static_assert(a.has_value());
@@ -239,83 +298,72 @@ namespace ui::opcua::catalog
                                         : std::string_view{};
                 static_assert(name != "result" && name != "InputArguments" && name != "OutputArguments",
                               "Method argument collides with generated metadata identity");
+                if (std::ranges::find(input_names, name) != input_names.end())
+                    throw "Duplicate OPC UA method argument identity";
+                input_names.push_back(name);
                 collect_value<typename[:std::meta::type_of(parameters[i]):]>(
                   graph, *a, annotation<Bounds>(parameters[i]), true);
             }
         }
     }
+    struct Schema
+    {
+        std::span<const std::meta::info> types;
+        std::span<const Units> units;
+        std::size_t variables{}, methods{};
+    };
+    template<class T>
+    inline constexpr Schema MODEL_SCHEMA = [] consteval {
+        TypeGraph graph;
+        collect_model<T>(graph, MODEL_ROOT);
+        return Schema{ std::define_static_array(graph.types),
+                       std::define_static_array(graph.units),
+                       graph.variables,
+                       graph.methods };
+    }();
     template<class T>
     consteval auto reachable_types()
     {
-        TypeGraph graph;
-        collect_model<T>(graph);
-        return std::define_static_array(graph.types);
+        return MODEL_SCHEMA<T>.types;
     }
     template<class T>
     consteval auto used_units()
     {
-        TypeGraph graph;
-        collect_model<T>(graph);
-        return std::define_static_array(graph.units);
+        return MODEL_SCHEMA<T>.units;
     }
     template<class T>
     consteval bool valid_schema()
     {
-        std::vector<std::string> ids;
-        identities<T>("ProtoMate", ids);
-        TypeGraph graph;
-        collect_model<T>(graph);
+        (void)MODEL_SCHEMA<T>;
         return true;
     }
-    struct SchemaSize
+    template<const char* Parent = MODEL_ROOT, class T, class Visitor>
+    void visit(T& value, Visitor& visitor)
     {
-        std::size_t variables{}, methods{};
-    };
-    template<class T>
-    consteval SchemaSize schema_size()
-    {
-        SchemaSize size{ .methods = methods<T>().size() };
         template for (constexpr auto member : fields<T>())
         {
-            if constexpr (annotation<Object>(member)) {
-                constexpr auto child{ schema_size<typename[:std::meta::type_of(member):]>() };
-                size.variables += child.variables;
-                size.methods += child.methods;
-            }
-            else if constexpr (annotation<Variable>(member))
-                ++size.variables;
-        }
-        return size;
-    }
-    template<class T, class Visitor>
-    void visit(T& value, std::string_view parent, Visitor& visitor)
-    {
-        static constexpr auto members{ fields<T>() };
-        [&]<std::size_t... I>(std::index_sequence<I...>) {
-            ([&] {
-                constexpr auto member{ members[I] };
-                constexpr auto object{ annotation<Object>(member) };
-                constexpr auto variable{ annotation<Variable>(member) };
-                if constexpr (object || variable) {
-                    constexpr auto name{ object ? object->id : variable->id };
-                    constexpr auto fallback{ pnm::meta::structural::field_name<I, T>() };
-                    const auto id{ path(parent, name) };
-                    if constexpr (object) {
-                        visitor.object(id.data(), parent, name.empty() ? fallback : name, *object);
-                        visit(value.[:member:], id.data(), visitor);
-                    }
-                    else
-                        visitor.variable(
-                          value.[:member:], id.data(), parent, name.empty() ? fallback : name, *variable);
+            if constexpr (annotation<Object>(member) || annotation<Variable>(member)) {
+                constexpr auto name = public_name<member>();
+                constexpr auto id = std::define_static_string(std::string(Parent) + '/' + name);
+                if constexpr (annotation<Object>(member)) {
+                    static constexpr auto metadata = *annotation<Object>(member);
+                    visitor.object(id, Parent, name, metadata);
+                    visit<id>(value.[:member:], visitor);
                 }
-            }(), ...);
-        }(std::make_index_sequence<members.size()>{});
+                else {
+                    using Value = typename[:std::meta::type_of(member):];
+                    static constexpr auto metadata = metadata_for<Value>(*annotation<Variable>(member));
+                    visitor.template variable<metadata.unit>(
+                      value.[:member:], id, Parent, name, metadata, annotation<Bounds>(member));
+                }
+            }
+        }
         template for (constexpr auto member : methods<T>())
         {
-            if constexpr (constexpr auto method = annotation<Method>(member); method) {
-                const auto id{ path(parent, method->id) };
-                visitor.template method<member>(id.data(), parent, method->id, *method);
-            }
+            constexpr auto name = public_name<member>();
+            constexpr auto id = std::define_static_string(std::string(Parent) + '/' + name);
+            static constexpr auto metadata = *annotation<Method>(member);
+            visitor.template method<member>(id, Parent, name, metadata);
         }
     }
 }

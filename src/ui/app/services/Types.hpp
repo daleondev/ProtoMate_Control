@@ -1,5 +1,6 @@
 #pragma once
 #include "Text.hpp"
+#include "Limits.hpp"
 #include "common/diagnostics/Memory.hpp"
 #include <array>
 #include <cstdint>
@@ -16,7 +17,7 @@ namespace ui::services
     };
     struct QueueDiagnostics
     {
-        unsigned pending{}, urgent{}, capacity{ 16 }, urgent_capacity{ 4 }, peak{};
+        unsigned pending{}, urgent{}, capacity{ limits::PENDING_OPERATIONS }, urgent_capacity{ limits::URGENT_OPERATIONS }, peak{};
         std::uint64_t rejected{};
     };
     enum class Kind : std::uint8_t
@@ -103,7 +104,7 @@ namespace ui::services
         std::array<double, 3> commanded{}, feedback{}, tcp{}, feedback_tcp{}; // SI poses, TCP mm
         double yaw{}, feedback_yaw{};
         bool simulation{}, connected{}, failed{}, fresh{}, configured{}, robot_configured{}, initialized{},
-          enabled{}, pose_valid{}, feedback_valid{};
+          enabled{}, pose_valid{}, feedback_valid{}, cartesian_feedback_valid{};
         unsigned family{};
         std::uint64_t sequence{}, boot{}, configuration{}, age_ms{}, received_us{};
         Text<text_capacity::MESSAGE> condition{};

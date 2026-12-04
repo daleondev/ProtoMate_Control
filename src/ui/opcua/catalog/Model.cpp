@@ -1,5 +1,5 @@
 #include "Model.hpp"
-#include <numbers>
+#include "Quantity.hpp"
 namespace ui::opcua::catalog
 {
     namespace
@@ -7,12 +7,14 @@ namespace ui::opcua::catalog
         template<unsigned I>
         void axis(Axis<I>& out, const services::Axis& in)
         {
-            out.commanded = in.commanded;
-            out.feedback = in.feedback;
-            out.velocity = in.velocity;
-            out.minimum = in.minimum;
-            out.maximum = in.maximum;
-            out.max_speed = in.max_speed;
+            constexpr auto position_unit = default_wire_unit<typename Axis<I>::Position>();
+            constexpr auto velocity_unit = default_wire_unit<typename Axis<I>::Velocity>();
+            out.commanded = from_wire<position_unit>(in.commanded);
+            out.feedback = from_wire<position_unit>(in.feedback);
+            out.velocity = from_wire<velocity_unit>(in.velocity);
+            out.minimum = from_wire<position_unit>(in.minimum);
+            out.maximum = from_wire<position_unit>(in.maximum);
+            out.max_speed = from_wire<velocity_unit>(in.max_speed);
             out.referenced = in.referenced;
             out.feedback_valid = in.valid;
             out.encoder = in.encoder;
@@ -21,9 +23,9 @@ namespace ui::opcua::catalog
         template<unsigned I>
         void motor(Motor<I>& out, const services::Axis& in)
         {
-            out.commanded = in.shaft;
-            out.feedback = in.shaft_feedback;
-            out.velocity = in.rpm;
+            out.commanded = from_wire<Units::deg>(in.shaft);
+            out.feedback = from_wire<Units::deg>(in.shaft_feedback);
+            out.velocity = from_wire<Units::rpm>(in.rpm);
             out.driver = in.driver;
             out.ready = in.ready;
             out.fault = in.fault;
@@ -62,14 +64,6 @@ namespace ui::opcua::catalog
             io.ready[i] = state.motor(i).ready;
         }
         io.enabled = state.enabled;
-        robot.valid = state.feedback_valid;
-        robot.configured = state.robot_configured;
-        if (state.feedback_valid) {
-            robot.joints = std::array{ state.feedback[0] * 180 / std::numbers::pi,
-                                       state.feedback[1] * 180 / std::numbers::pi,
-                                       state.feedback[2] * 1000 };
-            robot.tcp = state.feedback_tcp;
-            robot.yaw = state.feedback_yaw;
-        }
+        robot.updateFeedback(state);
     }
 }

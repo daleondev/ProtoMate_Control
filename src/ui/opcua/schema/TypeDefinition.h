@@ -1,6 +1,6 @@
 #pragma once
 #include <open62541/server.h>
-/* Only installed on ProtoMate v2 DataType nodes. Static lifetime; no owned UA
+/* Only installed on ProtoMate application DataType nodes. Static lifetime; no owned UA
  * memory. The generated reader returns an owned variant to the SDK. */
 typedef struct
 {

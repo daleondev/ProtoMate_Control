@@ -69,7 +69,7 @@ namespace ui::opcua::catalog
                                 std::string_view id,
                                 std::string_view parent,
                                 std::string_view name,
-                                Method annotation,
+                                const Method& annotation,
                                 std::span<const UA_Argument> input,
                                 const UA_Argument& output)
     {
@@ -102,6 +102,13 @@ namespace ui::opcua::catalog
                                             nullptr,
                                             &stored,
                                             nullptr);
+        // The SDK defaults argument properties to writable timestamp/status bits.
+        if (!m_error && !input.empty())
+            m_error = UA_Server_writeAccessLevel(
+              m_server, ua_id(m_namespace, inputId.data()), UA_ACCESSLEVELMASK_READ);
+        if (!m_error)
+            m_error = UA_Server_writeAccessLevel(
+              m_server, ua_id(m_namespace, outputId.data()), UA_ACCESSLEVELMASK_READ);
         if (m_error)
             pnm::log::error("OPC UA method {}: {}", id, UA_StatusCode_name(m_error));
     }

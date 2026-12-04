@@ -1,4 +1,5 @@
 #pragma once
+#include "../Limits.hpp"
 #include "Model.hpp"
 #include "Schema.hpp"
 #include "Wire.hpp"
@@ -19,7 +20,7 @@ namespace ui::opcua::catalog
         Runtime(UA_Server* server, UA_UInt16 ns, Services& services)
           : m_server{ server }
           , m_namespace{ ns }
-          , m_types{ server, ns, MODEL_ENGINEERING_UNITS }
+          , m_types{ server, ns, MODEL_ENGINEERING_UNITS, m_typeCache }
           , m_services{ services }
         {
         }
@@ -34,18 +35,19 @@ namespace ui::opcua::catalog
             return result;
         }
         template<std::meta::info Function>
-        void method(std::string_view id, std::string_view parent, std::string_view name, Method annotation);
+        void method(std::string_view id, std::string_view parent, std::string_view name, const Method& annotation);
         Model& model() { return m_model; }
-        void object(std::string_view id, std::string_view parent, std::string_view name, Object annotation);
-        template<class T>
+        void object(std::string_view id, std::string_view parent, std::string_view name, const Object& annotation);
+        template<Units Unit, class T>
         void variable(T& value,
                       std::string_view id,
                       std::string_view parent,
                       std::string_view name,
-                      Variable annotation);
+                      const Variable& annotation,
+                      std::optional<Bounds> bounds);
 
       private:
-        static constexpr auto CAPACITY{ schema_size<Model>() };
+        static constexpr auto CAPACITY{ MODEL_SCHEMA<Model> };
         struct Binding
         {
             Runtime* owner{};
@@ -69,7 +71,7 @@ namespace ui::opcua::catalog
                              std::string_view id,
                              std::string_view parent,
                              std::string_view name,
-                             Variable annotation);
+                             const Variable& annotation);
         struct MethodBinding
         {
             Runtime* owner{};
@@ -80,7 +82,7 @@ namespace ui::opcua::catalog
                            std::string_view id,
                            std::string_view parent,
                            std::string_view name,
-                           Method annotation,
+                           const Method& annotation,
                            std::span<const UA_Argument> input,
                            const UA_Argument& output);
         static UA_StatusCode dispatch(UA_Server*,
@@ -110,10 +112,11 @@ namespace ui::opcua::catalog
                                      void*);
         UA_Server* m_server;
         UA_UInt16 m_namespace;
+        std::array<RegisteredType, CAPACITY.types.size()> m_typeCache{};
         Types m_types;
         Services& m_services;
         decltype(UA_AccessControl::activateSession) m_defaultActivate{};
-        std::array<Session, 2> m_sessions;
+        std::array<Session, opcua::limits::MAX_SESSIONS> m_sessions;
         std::array<MethodBinding, CAPACITY.methods> m_methods;
         unsigned m_methodCount{};
         Model m_model{};
@@ -123,7 +126,7 @@ namespace ui::opcua::catalog
         bool m_connected{}, m_fresh{};
         std::uint64_t m_sequence{};
         std::array<bool, 3> m_feedback{};
-        bool m_robotFeedback{}, m_configured{}, m_robotConfigured{};
+        bool m_robotFeedback{}, m_cartesianFeedback{}, m_configured{}, m_robotConfigured{};
         std::array<bool, 3> m_motorFeedback{};
     };
 }

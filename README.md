@@ -33,17 +33,16 @@ motor-disconnected electrical tests.
 
 ### OPC UA interface on M7 using open62541
 
-**Remote-motion endurance is not yet qualified:** intermittent network/server latency
-can exceed the unchanged 500 ms control-source deadline. Read-only monitoring and
-short electrical workflows pass; normal firmware starts with remote permission OFF.
-The latest cold-start follow-up also required a Wi-Fi reconnect to make the
-reported endpoint reachable. See both unresolved items in the qualification report
-linked below.
+Remote permission starts OFF. On the motor-disconnected GIGA, the v1 Qt client
+completed initialization, structured reads and monitoring. The firmware accepted
+100 heartbeats at 100 ms intervals and rejected renewal after expiry. Earlier
+endurance tests observed network delays exceeding the 500 ms control deadline.
+Long-duration remote-motion qualification remains open. [Earlier motion measurements](docs/opcua/verification.md)
 
 The server uses the existing motion client, planner, source-aware execution jobs
-and M4 admission. Its explicit reflection catalog publishes 187 application nodes
-(69 methods), with stable string NodeIds and bounded typed records. The namespace
-is `urn:protomate:control:v2`; default subscriptions publish at 100 ms (50 ms minimum).
+and M4 admission. Its explicit reflection catalog publishes 188 catalog entries
+(17 objects, 102 process variables and 69 methods), with stable string NodeIds and bounded typed records. The namespace
+is `urn:protomate:control:v1` and the model version is `1.0`. Default subscriptions publish at 100 ms (50 ms minimum).
 No network read requests fresh IO work.
 
 - `src/ui/opcua` (`proto::ui::opcua`) owns the catalog, server, NetX/POSIX ports and
@@ -62,16 +61,16 @@ No network read requests fresh IO work.
 - Packed SDRAM framebuffers leave one contiguous cacheable UI area: **1 MiB for
   OPC UA**, 256 KiB for networking, 128 KiB for snapshots/USB rings and 128 KiB
   unassigned. M4, profiling and ICC SRAM4 reservations remain unchanged.
-- Model 2.1.0 retains all 188 public entries and field units while reducing the
-  application NodeSet from 1,129 to **843 nodes**. Standard type/argument metadata
-  carries ordinary descriptions and size limits; extra nodes carry only additional
-  semantics. See the [memory and verification results](docs/opcua/v2-verification.md).
+- The v1 NodeSet contains **864 stable nodes**, including 21 shared UCUM dictionary
+  entries. Native pneumo quantities in the catalog determine each public engineering
+  unit. Records and method arguments describe their wire types and bounds through
+  the same reflection code that registers the live server.
   Boot layout **3** requires updating both bootstraps and the image pair together.
 
 See the [integration guide](docs/opcua/README.md),
 [generated node reference](docs/opcua/nodes.md),
 [architecture and memory diagrams](docs/opcua/architecture.md), and
-[measured qualification status](docs/opcua/verification.md).
+[v1 measurements and qualification results](docs/opcua/v1-verification.md).
 The [standalone Wi-Fi sample](examples/opcua_sample/README.md) remains buildable.
 
 ### LAN9255 SAM E53 supervisor with FSoE

@@ -40,6 +40,7 @@ namespace ui::opcua::catalog
         Axis2Feedback,
         Axis3Feedback,
         RobotFeedback,
+        CartesianFeedback,
         Motor1Feedback,
         Motor2Feedback,
         Motor3Feedback
@@ -52,7 +53,7 @@ namespace ui::opcua::catalog
     };
     struct Object
     {
-        Identity id;
+        Identity id{};
         Description description{};
     };
     enum class Role
@@ -66,14 +67,30 @@ namespace ui::opcua::catalog
     };
     struct Variable
     {
-        Identity id;
+        Identity id{};
         Description description{};
         Units unit{ Units::unitless };
         Quality quality{ Quality::Telemetry };
         Access access{ Access::ReadOnly };
         Role role{ Role::Unspecified };
+        constexpr Variable(Description text, Quality q)
+          : Variable(text, Units::unitless, q)
+        {
+        }
+        constexpr Variable(Identity id, Description text, Quality q)
+          : Variable(id, text, Units::unitless, q)
+        {
+        }
+        constexpr Variable(Description text, Units units = Units::unitless, Quality q = Quality::Telemetry)
+          : Variable(Identity{}, text, units, q)
+        {
+        }
+        constexpr Variable(Description text, Role role, Quality q = Quality::Telemetry)
+          : Variable(Identity{}, text, role, q)
+        {
+        }
         constexpr Variable(Identity name,
-                           Description text = {},
+                           Description text,
                            Units units = Units::unitless,
                            Quality q = Quality::Telemetry,
                            Access a = Access::ReadOnly)
@@ -95,9 +112,20 @@ namespace ui::opcua::catalog
     };
     struct Method
     {
-        Identity id;
+        Identity id{};
         Description description;
         Access access{ Access::Command };
+        constexpr Method(Description text, Access policy = Access::Command)
+          : description{ text }
+          , access{ policy }
+        {
+        }
+        constexpr Method(Identity name, Description text, Access policy = Access::Command)
+          : id{ name }
+          , description{ text }
+          , access{ policy }
+        {
+        }
     };
     struct Record
     {

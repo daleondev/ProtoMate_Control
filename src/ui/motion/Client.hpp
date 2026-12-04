@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/motion/Motor.hpp"
+#include "ui/app/services/Limits.hpp"
 #include "common/motion/Trajectory.hpp"
 #include "runtime/synchronization/Notification.hpp"
 #include <condition_variable>
@@ -139,7 +140,7 @@ namespace ui::motion
         void run(const std::stop_token& stop);
 
       private:
-        static constexpr std::size_t MAX_JOBS{ 8 }, HISTORY_CAPACITY{ 32 }, CONTROL_CAPACITY{ 4 },
+        static constexpr std::size_t MAX_JOBS{ 8 }, HISTORY_CAPACITY{ services::limits::JOB_HISTORY }, CONTROL_CAPACITY{ 4 },
           COMPLETION_CAPACITY{ CONTROL_CAPACITY + 1 };
         static constexpr std::uint8_t ALL_AXES{ 7 };
         static constexpr auto INPUT_TIMEOUT{ std::chrono::milliseconds{ 200 } },
@@ -184,7 +185,7 @@ namespace ui::motion
             std::chrono::steady_clock::time_point deadline{};
             bool active{};
         };
-        static constexpr auto REMOTE_TIMEOUT{ std::chrono::milliseconds{ 500 } };
+        static constexpr auto REMOTE_TIMEOUT{ services::limits::REMOTE_EXPIRY };
         std::array<Remote, 2> m_remote;
         std::uint64_t m_nextRemote{ 1 };
         bool m_remotePermission{};

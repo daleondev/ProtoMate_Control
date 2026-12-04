@@ -26,34 +26,24 @@ namespace ui::opcua::catalog
         UA_QualifiedName name(UA_UInt16 ns, std::string_view s) { return { ns, view(s) }; }
         UA_LocalizedText label(std::string_view s) { return { UA_STRING(const_cast<char*>("en")), view(s) }; }
     }
-    template<class T>
+    template<Units Unit, class T>
     void Runtime::variable(T& value,
                            std::string_view id,
                            std::string_view parent,
                            std::string_view title,
-                           Variable annotation)
+                           const Variable& annotation,
+                           std::optional<Bounds> bounds)
     {
-        constexpr bool array{ [] {
-            if constexpr (Array<T>::value)
-                return !std::same_as<typename Array<T>::Element, char>;
-            else
-                return false;
-        }() };
-        constexpr std::size_t extent{ [] {
-            if constexpr (Array<T>::value)
-                return Array<T>::extent;
-            else
-                return 0UZ;
-        }() };
+        constexpr auto shape = value_shape<T>();
         installVariable({ this,
                           &value,
                           [](Types& types, const void* source, UA_Variant* out) {
-            return types.variant(*static_cast<const T*>(source), *out);
+            return types.variant<T, Unit>(*static_cast<const T*>(source), *out);
         },
                           annotation.quality },
                         m_types.type<T>(),
-                        array,
-                        extent,
+                        shape.array,
+                        shape.dimension(),
                         id,
                         parent,
                         title,
@@ -62,22 +52,23 @@ namespace ui::opcua::catalog
         Field field{ annotation.description };
         field.unit = annotation.unit;
         field.role = annotation.role;
-        m_types.describe<T>(id, field);
+        m_types.describe<T>(id, field, bounds);
         check(UA_Server_addNode_finish(m_server, node(m_namespace, id)));
     }
     UA_StatusCode Runtime::install()
     {
         static_assert(valid_schema<Model>());
-        m_error = schema::install_standard_metadata(m_server);
+        m_error = ui::opcua::schema::install_standard_metadata(m_server);
         if (m_error)
             return m_error;
         auto attributes{ UA_ObjectAttributes_default };
-        attributes.displayName = label("ProtoMate");
+        attributes.displayName = label(MODEL_ROOT);
+        attributes.description = label("ProtoMate control v1");
         m_error = UA_Server_addObjectNode(m_server,
-                                          node(m_namespace, "ProtoMate"),
+                                          node(m_namespace, MODEL_ROOT),
                                           UA_NODEID_NUMERIC(0, UA_NS0ID_OBJECTSFOLDER),
                                           UA_NODEID_NUMERIC(0, UA_NS0ID_ORGANIZES),
-                                          name(m_namespace, "ProtoMate"),
+                                          name(m_namespace, MODEL_ROOT),
                                           UA_NODEID_NUMERIC(0, UA_NS0ID_BASEOBJECTTYPE),
                                           attributes,
                                           nullptr,
@@ -93,7 +84,7 @@ namespace ui::opcua::catalog
                         m_types.refinement<typename[:type:]>();
                 }
                 stage = "objects and methods";
-                visit(m_model, "ProtoMate", *this);
+                visit(m_model, *this);
             } catch (const StatusError& error) {
                 m_error = error.code;
             } catch (const std::bad_alloc&) {
@@ -116,7 +107,7 @@ namespace ui::opcua::catalog
     void Runtime::object(std::string_view id,
                          std::string_view parent,
                          std::string_view title,
-                         Object annotation)
+                         const Object& annotation)
     {
         if (m_error)
             return;
@@ -140,7 +131,7 @@ namespace ui::opcua::catalog
                                   std::string_view id,
                                   std::string_view parent,
                                   std::string_view title,
-                                  Variable annotation)
+                                  const Variable& annotation)
     {
         if (m_error)
             return;
@@ -155,7 +146,7 @@ namespace ui::opcua::catalog
         attributes.description = label(annotation.description);
         attributes.dataType = datatype->typeId;
         attributes.accessLevel = UA_ACCESSLEVELMASK_READ;
-        attributes.minimumSamplingInterval = 50;
+        attributes.minimumSamplingInterval = opcua::limits::MIN_SAMPLING_INTERVAL.count();
         attributes.valueRank = array ? 1 : UA_VALUERANK_SCALAR;
         UA_UInt32 dimension{ static_cast<UA_UInt32>(extent) };
         if (array) {
@@ -163,8 +154,8 @@ namespace ui::opcua::catalog
             attributes.arrayDimensionsSize = 1;
         }
         const UA_DataSource source{ read, nullptr };
-        const auto definition =
-          annotation.unit != Units::unitless ? schema::ANALOGUNITTYPE : UA_NS0ID_BASEDATAVARIABLETYPE;
+        const auto definition = annotation.role == Role::Quantity ? ui::opcua::schema::ANALOGUNITTYPE
+                                                                  : UA_NS0ID_BASEDATAVARIABLETYPE;
         m_error = UA_Server_addNode_begin(m_server,
                                           UA_NODECLASS_VARIABLE,
                                           node(m_namespace, id),
@@ -227,14 +218,15 @@ namespace ui::opcua::catalog
         if ((policy == Quality::Configured && !m_configured) ||
             (policy == Quality::RobotConfigured && !m_robotConfigured))
             return UA_STATUSCODE_BADCONFIGURATIONERROR;
-        const bool valid{ policy == Quality::Axis1Feedback    ? m_feedback[0]
-                          : policy == Quality::Axis2Feedback  ? m_feedback[1]
-                          : policy == Quality::Axis3Feedback  ? m_feedback[2]
-                          : policy == Quality::RobotFeedback  ? m_robotFeedback
-                          : policy == Quality::Motor1Feedback ? m_motorFeedback[0]
-                          : policy == Quality::Motor2Feedback ? m_motorFeedback[1]
-                          : policy == Quality::Motor3Feedback ? m_motorFeedback[2]
-                                                              : true };
+        const bool valid{ policy == Quality::Axis1Feedback       ? m_feedback[0]
+                          : policy == Quality::Axis2Feedback     ? m_feedback[1]
+                          : policy == Quality::Axis3Feedback     ? m_feedback[2]
+                          : policy == Quality::RobotFeedback     ? m_robotFeedback
+                          : policy == Quality::CartesianFeedback ? m_cartesianFeedback
+                          : policy == Quality::Motor1Feedback    ? m_motorFeedback[0]
+                          : policy == Quality::Motor2Feedback    ? m_motorFeedback[1]
+                          : policy == Quality::Motor3Feedback    ? m_motorFeedback[2]
+                                                                 : true };
         return valid ? UA_STATUSCODE_GOOD : UA_STATUSCODE_BADNODATA;
     }
     void Runtime::update(const services::Snapshot& state)
@@ -246,6 +238,7 @@ namespace ui::opcua::catalog
         for (unsigned i{}; i < 3; ++i)
             m_feedback[i] = state.axes[i].valid && state.configured && state.axes[i].referenced;
         m_robotFeedback = state.feedback_valid;
+        m_cartesianFeedback = state.cartesian_feedback_valid;
         m_configured = state.configured;
         m_robotConfigured = state.robot_configured;
         for (unsigned i{}; i < 3; ++i)

@@ -27,8 +27,8 @@ namespace ui::opcua::catalog
     {
         using Type = std::conditional_t<std::is_enum_v<T>, UA_Int32, T>;
     };
-    template<Units U>
-    struct Wire<Measure<U>>
+    template<pnm::units::IsQuantity T>
+    struct Wire<T>
     {
         using Type = UA_Double;
     };
@@ -65,9 +65,9 @@ namespace ui::opcua::catalog
                 constexpr bool numeric{ [] {
                     if constexpr (Array<Value>::value)
                         return std::is_floating_point_v<typename Array<Value>::Element> ||
-                               IsMeasure<typename Array<Value>::Element>::value;
+                               pnm::units::IsQuantity<typename Array<Value>::Element>;
                     else
-                        return (std::is_floating_point_v<Value> || IsMeasure<Value>::value);
+                        return (std::is_floating_point_v<Value> || pnm::units::IsQuantity<Value>);
                 }() };
                 static_assert(!annotation<Record>(^^T)->input || !numeric ||
                                 annotation<Bounds>(field).has_value(),
@@ -110,46 +110,70 @@ namespace ui::opcua::catalog
 
     // Separate generated UA layouts are populated field by field. Native
     // application records, pointers and std::array layouts never go on the wire.
+    struct RegisteredType
+    {
+        const void* key{};
+        const UA_DataType* descriptor{};
+        bool refinement{};
+    };
+
     class Types
     {
       public:
-        Types(UA_Server* server, UA_UInt16 ns, std::span<const EngineeringUnit> units = ENGINEERING_UNITS)
+        Types(UA_Server* server,
+              UA_UInt16 ns,
+              std::span<const EngineeringUnit> units = ENGINEERING_UNITS,
+              std::span<RegisteredType> cache = {})
           : m_server{ server }
           , m_namespace{ ns }
           , m_units{ units }
+          , m_cache{ cache }
         {
         }
         template<class T>
         const UA_DataType* type()
         {
-            if constexpr (IsMeasure<T>::value)
+            constexpr auto shape = value_shape<T>();
+            if constexpr (shape.array)
+                return type<typename Array<T>::Element>();
+            else if constexpr (shape.scalar == Scalar::Double)
                 return &UA_TYPES[UA_TYPES_DOUBLE];
-            else if constexpr (std::same_as<T, bool>)
+            else if constexpr (shape.scalar == Scalar::Boolean)
                 return &UA_TYPES[UA_TYPES_BOOLEAN];
-            else if constexpr (std::same_as<T, double>)
-                return &UA_TYPES[UA_TYPES_DOUBLE];
-            else if constexpr (std::same_as<T, std::uint64_t>)
+            else if constexpr (shape.scalar == Scalar::UInt64)
                 return &UA_TYPES[UA_TYPES_UINT64];
-            else if constexpr (std::same_as<T, std::uint32_t>)
+            else if constexpr (shape.scalar == Scalar::UInt32)
                 return &UA_TYPES[UA_TYPES_UINT32];
-            else if constexpr (std::same_as<T, std::int32_t>)
+            else if constexpr (shape.scalar == Scalar::Int32)
                 return &UA_TYPES[UA_TYPES_INT32];
-            else if constexpr (std::is_enum_v<T>)
-                return enumeration<T>();
-            else if constexpr (Array<T>::value) {
-                if constexpr (std::same_as<typename Array<T>::Element, char>)
-                    return &UA_TYPES[UA_TYPES_STRING];
-                else
-                    return type<typename Array<T>::Element>();
+            else if constexpr (shape.scalar == Scalar::String)
+                return &UA_TYPES[UA_TYPES_STRING];
+            else {
+                auto* slot = cacheSlot<T>();
+                if (slot && slot->descriptor)
+                    return slot->descriptor;
+                // DataTypeDefinition readers have no application cache. Resolve their installed
+                // descriptors here so a normal read never enters the larger registration frame.
+                const auto id = ua_id(m_namespace, public_type_id<T>());
+                const auto* descriptor = UA_Server_findDataType(m_server, &id);
+                if (!descriptor) {
+                    if constexpr (shape.scalar == Scalar::Enumeration)
+                        descriptor = enumeration<T>();
+                    else
+                        descriptor = record<T>();
+                }
+                if (!descriptor)
+                    throw StatusError(UA_STATUSCODE_BADDATATYPEIDUNKNOWN);
+                if (slot)
+                    slot->descriptor = descriptor;
+                return descriptor;
             }
-            else
-                return record<T>();
         }
-        template<class T>
+        template<class T, Units Unit = value_unit<T>()>
         UA_StatusCode encode(const T& from, typename Wire<T>::Type& to)
         {
-            if constexpr (IsMeasure<T>::value)
-                to = from.value();
+            if constexpr (pnm::units::IsQuantity<T>)
+                to = to_wire<Unit>(from);
             else if constexpr (std::is_enum_v<T>)
                 to = static_cast<UA_Int32>(from);
             else if constexpr (std::is_arithmetic_v<T>)
@@ -175,7 +199,7 @@ namespace ui::opcua::catalog
                         return UA_STATUSCODE_BADOUTOFMEMORY;
                     to.size = from.size();
                     for (unsigned i{}; i < from.size(); ++i)
-                        if (auto code{ encode(from[i], to.data[i]) }; code)
+                        if (auto code{ encode<Element, Unit>(from[i], to.data[i]) }; code)
                             return code;
                 }
             }
@@ -184,19 +208,21 @@ namespace ui::opcua::catalog
                 static constexpr auto target{ fields<typename Wire<T>::Type>() };
                 template for (constexpr auto i : std::views::iota(0UZ, source.size()))
                 {
-                    if (auto code{ encode(from.[:source[i]:], to.[:target[i]:]) }; code)
+                    using Value = typename[:std::meta::type_of(source[i]):];
+                    constexpr auto field = field_metadata<source[i]>();
+                    if (auto code{ encode<Value, field.unit>(from.[:source[i]:], to.[:target[i]:]) }; code)
                         return code;
                 }
             }
             return UA_STATUSCODE_GOOD;
         }
-        template<class T>
+        template<class T, Units Unit = value_unit<T>()>
         UA_StatusCode variant(const T& value, UA_Variant& output)
         {
             if constexpr (Array<T>::value) {
                 if constexpr (!std::same_as<typename Array<T>::Element, char>) {
                     typename Wire<T>::Type wire{};
-                    const auto code{ encode(value, wire) };
+                    const auto code{ encode<T, Unit>(value, wire) };
                     if (code) {
                         UA_Array_delete(wire.data, wire.size, type<T>());
                         return code;
@@ -209,7 +235,7 @@ namespace ui::opcua::catalog
             auto* wire{ static_cast<typename Wire<T>::Type*>(UA_new(descriptor)) };
             if (!wire)
                 return UA_STATUSCODE_BADOUTOFMEMORY;
-            const auto code{ encode(value, *wire) };
+            const auto code{ encode<T, Unit>(value, *wire) };
             if (code) {
                 UA_delete(wire, descriptor);
                 return code;
@@ -217,13 +243,18 @@ namespace ui::opcua::catalog
             UA_Variant_setScalar(&output, wire, descriptor);
             return UA_STATUSCODE_GOOD;
         }
-        template<class T>
-        UA_StatusCode decodeInto(const typename Wire<T>::Type& from, T& to)
+        template<class T, Units Unit = value_unit<T>()>
+        UA_StatusCode decodeInto(const typename Wire<T>::Type& from, T& to, std::optional<Bounds> bounds = {})
         {
-            if constexpr (IsMeasure<T>::value) {
+            // Validate the received public number before any change of physical unit.
+            if constexpr (numeric<T>) {
+                if (bounds && (from < bounds->minimum || from > bounds->maximum))
+                    return UA_STATUSCODE_BADOUTOFRANGE;
+            }
+            if constexpr (pnm::units::IsQuantity<T>) {
                 if (!std::isfinite(from))
                     return UA_STATUSCODE_BADOUTOFRANGE;
-                to = from;
+                to = from_wire<Unit>(from);
             }
             else if constexpr (std::is_enum_v<T>) {
                 constexpr auto values{ pnm::meta::enumeration::underlying_enumerators<T>() };
@@ -262,7 +293,7 @@ namespace ui::opcua::catalog
                     if (from.size && (!from.data || from.data == UA_EMPTY_ARRAY_SENTINEL))
                         return UA_STATUSCODE_BADOUTOFRANGE;
                     for (unsigned i{}; i < to.size(); ++i)
-                        if (auto code{ decodeInto(from.data[i], to[i]) }; code)
+                        if (auto code{ decodeInto<Element, Unit>(from.data[i], to[i], bounds) }; code)
                             return code;
                 }
             }
@@ -271,34 +302,27 @@ namespace ui::opcua::catalog
                 static constexpr auto target{ fields<T>() };
                 template for (constexpr auto i : std::views::iota(0UZ, target.size()))
                 {
-                    if (auto code{ decodeInto(from.[:source[i]:], to.[:target[i]:]) }; code)
+                    using Value = typename[:std::meta::type_of(target[i]):];
+                    constexpr auto field = field_metadata<target[i]>();
+                    if (auto code{ decodeInto<Value, field.unit>(
+                          from.[:source[i]:], to.[:target[i]:], annotation<Bounds>(target[i])) };
+                        code)
                         return code;
-                    if constexpr (constexpr auto bounds = annotation<Bounds>(target[i]); bounds) {
-                        const auto valid{ [&](auto value) {
-                            return value >= bounds->minimum && value <= bounds->maximum;
-                        } };
-                        if constexpr (Array<std::remove_cvref_t<decltype(to.[:target[i]:])>>::value) {
-                            if (!std::ranges::all_of(to.[:target[i]:], valid))
-                                return UA_STATUSCODE_BADOUTOFRANGE;
-                        }
-                        else if (!valid(to.[:target[i]:]))
-                            return UA_STATUSCODE_BADOUTOFRANGE;
-                    }
                 }
             }
             return UA_STATUSCODE_GOOD;
         }
-        template<class T>
-        UA_StatusCode decode(const typename Wire<T>::Type& from, T& result)
+        template<class T, Units Unit = value_unit<T>()>
+        UA_StatusCode decode(const typename Wire<T>::Type& from, T& result, std::optional<Bounds> bounds = {})
         {
             T candidate{};
-            const auto status{ decodeInto(from, candidate) };
+            const auto status{ decodeInto<T, Unit>(from, candidate, bounds) };
             if (!status)
                 result = candidate;
             return status;
         }
-        template<class T>
-        UA_StatusCode extract(const UA_Variant& input, T& result)
+        template<class T, Units Unit = value_unit<T>()>
+        UA_StatusCode extract(const UA_Variant& input, T& result, std::optional<Bounds> bounds = {})
         {
             const auto* descriptor{ type<T>() };
             if (input.arrayDimensionsSize > 1 ||
@@ -313,12 +337,12 @@ namespace ui::opcua::catalog
                         input.arrayLength,
                         static_cast<typename Wire<typename Array<T>::Element>::Type*>(input.data)
                     };
-                    return decode(array, result);
+                    return decode<T, Unit>(array, result, bounds);
                 }
             }
             if (input.arrayDimensionsSize || !UA_Variant_hasScalarType(&input, descriptor) || !input.data)
                 return UA_STATUSCODE_BADTYPEMISMATCH;
-            return decode(*static_cast<const typename Wire<T>::Type*>(input.data), result);
+            return decode<T, Unit>(*static_cast<const typename Wire<T>::Type*>(input.data), result, bounds);
         }
         template<class T>
         void describe(std::string_view id,
@@ -340,6 +364,19 @@ namespace ui::opcua::catalog
                       bool standard = true);
 
       private:
+        template<class T>
+        static constexpr std::byte TYPE_KEY{};
+        template<class T>
+        RegisteredType* cacheSlot()
+        {
+            for (auto& entry : m_cache) {
+                if (!entry.key)
+                    entry.key = &TYPE_KEY<T>;
+                if (entry.key == &TYPE_KEY<T>)
+                    return &entry;
+            }
+            return nullptr;
+        }
         template<std::meta::info Member>
         void fieldDescription(std::string_view parent, const UA_NodeId& refId);
         template<class T>
@@ -351,10 +388,8 @@ namespace ui::opcua::catalog
         {
             constexpr auto annotationValue{ annotation<Record>(^^T) };
             static_assert(annotationValue.has_value(), "Unsupported unannotated OPC UA record");
-            const auto idText{ path("Types", annotationValue->id) };
-            const auto id{ ua_id(m_namespace, idText.data()) };
-            if (const auto* existing{ UA_Server_findDataType(m_server, &id) })
-                return existing;
+            constexpr auto idText = public_type_id<T>();
+            const auto id = ua_id(m_namespace, idText);
             using Representation = typename Wire<T>::Type;
             static_assert(sizeof(Representation) < 65536);
             static constexpr auto native{ fields<T>() }, wire{ fields<Representation>() };
@@ -371,15 +406,14 @@ namespace ui::opcua::catalog
                 if (offset - preceding >= 64)
                     throw std::logic_error("Unsupported UA member alignment");
                 member.padding = offset - preceding;
-                if constexpr (Array<Value>::value)
-                    member.isArray = !std::same_as<typename Array<Value>::Element, char>;
+                member.isArray = value_shape<Value>().array;
                 preceding = offset + sizeof(typename Wire<Value>::Type);
             }
-            const auto binaryText{ path(idText.data(), "DefaultBinary") };
+            constexpr auto binaryText = std::define_static_string(std::string(idText) + "/DefaultBinary");
             UA_DataType descriptor{};
             descriptor.typeName = std::define_static_string(std::string_view(annotationValue->id));
             descriptor.typeId = id;
-            descriptor.binaryEncodingId = ua_id(m_namespace, binaryText.data());
+            descriptor.binaryEncodingId = ua_id(m_namespace, binaryText);
             descriptor.memSize = sizeof(Representation);
             descriptor.typeKind = UA_DATATYPEKIND_STRUCTURE;
             descriptor.membersSize = members.size();
@@ -416,6 +450,7 @@ namespace ui::opcua::catalog
         UA_Server* m_server;
         UA_UInt16 m_namespace;
         std::span<const EngineeringUnit> m_units;
+        std::span<RegisteredType> m_cache;
         UA_UInt16 m_unit_namespace{};
     };
 }

@@ -1,8 +1,8 @@
 # Integrated OPC UA frontend
 
-The v2 catalog uses **`urn:protomate:control:v2`**, model version **2.3.0**. It retains anonymous access and SecurityPolicy None on the trusted LAN, with remote command permission OFF after boot.
+The stable catalog uses `urn:protomate:control:v1` and model version `1.0`. Clients resolve that namespace URI when they connect. It serves anonymous clients using SecurityPolicy None on the trusted LAN. Remote command permission starts OFF.
 
-**Current status: the full model starts within the new contiguous 1 MiB GIGA arena.** The redundant metadata nodes have been removed without dropping field engineering units or validation. Linux and motor-disconnected GIGA capacity checks cover two sessions, four subscriptions and 64 monitored items. See [current measurements and their scope](v2-verification.md). The earlier sustained Wi-Fi heartbeat issue remains separate. The reachability failure during this check was traced to a stale host neighbor entry and resolved; broader DHCP/reassociation qualification and remote-motion testing are not replaced by these memory checks or the [v1 report](verification.md).
+The application has 102 read-only process variables and 69 methods. The Linux and STM32 servers use the same reflected catalog. The capacity test exercises two sessions, four subscriptions and 64 monitored items. [v1 measurements and qualification results](v1-verification.md)
 
 The GUI, CLI and OPC UA use one motion client, planner and execution-job history. The server neither implements a second motion engine nor executes CLI text. The standalone [sample](../../examples/opcua_sample/README.md) remains separate and buildable.
 
@@ -10,16 +10,19 @@ The GUI, CLI and OPC UA use one motion client, planner and execution-job history
 - [Frozen machine-readable interface](interface.json)
 - [Generated NodeSet2](ProtoMate.NodeSet2.xml)
 - [Architecture, ownership and memory](architecture.md)
-- [Qualification results and limitations](verification.md)
+- [Current qualification results](v1-verification.md)
+- [Earlier electrical motion and cold-start results](verification.md)
 - [Python client](../../scripts/opcua/client.py)
 
 ## Engineering units
 
-One canonical reflected type graph drives codecs, recursive validation, runtime node metadata, the manifest, reference and NodeSet2. Catalog `Variable`, `Field` and `Result` annotations use `pnm::units::Units` directly. Every exported numeric leaf declares quantity, identifier, count, index or flags semantics. Input quantities require finite bounds, including nested fields. `Measure<Unit>` couples the native pneumo quantity with its public wire unit; the UA representation remains a Double.
+One reflected type graph drives codecs, recursive validation, runtime metadata, the manifest, node reference and NodeSet2. Object modules, command inputs and structured records use native pneumo dimensions such as `Angle`, `Time`, `Velocity` and `Ratio`. Reflection selects the default public unit for the dimension. A same-dimension override gives motor velocity rpm, a brightness value percent or an elapsed time microseconds. The serializers convert these quantities to OPC UA Double. Integer diagnostics specify their integer wire type and unit explicitly to preserve their range and exact representation. Every numeric leaf carries a physical unit or an identifier, count, index or flags role. Command inputs retain their bounds in the declared wire unit.
+
+At the application boundary, `from_wire<Unit>` constructs a quantity from a numeric snapshot and `to_wire<Unit>` converts a typed request to the units expected by the existing application service. For example, 180 degrees per second becomes 30 rpm for a raw motor command. The wire unit choices, array shapes and UCUM dictionary references are part of the stable model.
 
 The compile-time [generator](../../src/ui/opcua/catalog/EngineeringUnits.hpp) reflects over `pnm::units::Units` and `UnitTraits`; there is no hand-maintained unit table or description list. **Only units reached by the public catalog are retained in the application table.** The string identity comes from `ucumCode()`, the display symbol from the quantity's `suffix()`, and the description from reflected names: `DistanceUnits::mm` produces **`Distance in mm`**. This works for every current and future pneumo unit without a server-side mapping change.
 
-**Model 2.3.0 migration:** all unit identities are case-sensitive UCUM expressions under **`https://ucum.org`**. Examples: `mm`, `mm/s3`, `circ/(min.s2)`, `By`, `KiBy`, `kBy/s`. The manifest's unit `id` is now a string. Existing application NodeIds, command signatures and physical scales are unchanged. Memory diagnostics still report bytes; decimal and binary byte units remain distinct.
+Unit identities are case-sensitive UCUM expressions under `https://ucum.org`, including `mm`, `mm/s3`, `circ/(min.s2)`, `By`, `KiBy` and `kBy/s`. Memory diagnostics report bytes. Decimal and binary byte units have distinct identities.
 
 `EUInformation.unitId` is constrained by OPC UA to Int32, so it is **-1** (no numeric ID). It never contains a hash or truncated UCUM expression. Each `EngineeringUnits` property has a standard **HasDictionaryEntry** reference to `nsu=https://ucum.org;s=<UCUM code>`, an instance of **SyntaxReferenceEntryType**. Clients resolve that namespace dynamically and read the string NodeId. The existing human-readable symbol and generated description remain in `EUInformation`.
 
@@ -27,11 +30,10 @@ The 21 used UCUM expressions share 21 dictionary objects, bringing the exported 
 
 This follows [EUInformation's integer-ID contract](https://reference.opcfoundation.org/specs/OPC-10000-8/5.6.4.3), [UCUM string syntax-reference identities](https://reference.opcfoundation.org/specs/OPC-10000-8/6.3.2) and [HasDictionaryEntry on arbitrary source nodes](https://reference.opcfoundation.org/specs/OPC-10000-19/6.1). Ordinary clients can still display the EngineeringUnits value; clients doing unit conversion should follow the dictionary reference.
 
-The installed hardware's [2.1.0 measurements](v2-verification.md) remain historical evidence, not qualification of this metadata update. Verification: 132 pneumo unit tests, 17 catalog tests, 13 schema/compile checks and 7 live Linux server tests pass, including full-capacity and restart cleanup checks. Linux and GIGA M4/M7 Debug builds pass. Hardware was not flashed; motion and radio were not requalified.
-
 Nested record types have one shared `DataTypeRefinement` with `HasFieldDescription` variables. Method input/output descriptions and record-valued variables use `UsesDataTypeRefinement`; arrays link to their element refinement. Numeric quantities expose readonly `EngineeringUnits`; hard input limits use `AllowedRange`, not the percent-deadband semantics of `EURange`. String/array capacities and exact fixed dimensions are published. Descriptions carry metadata, not live field values.
 
-The v2 migration is intentionally breaking:
+Clients using the development namespace must switch to `urn:protomate:control:v1`. Its five public enum NodeIds under `Types/Enums/` use `ApplicationState`, `ReceiptPhase`, `CoordinateKind`, `MotorBuffer` and `Severity`. The process models use the following conventions.
+
 
 - Joint coordinates are named `axis1`/`axis2` in degrees and `axis3` in millimetres; Cartesian records name `x/y/z`, all millimetres.
 - Separate `MotorMove`, `MotorHome`, `MotorSpeed` and `MotorDynamics` records avoid fields whose meaning changes by operation. Motor acceleration/jerk use rpm/s and rpm/s².
@@ -101,7 +103,7 @@ Use the address reported by your board. The example only reads by default. With 
 
 The project [asyncua adapter](../../scripts/opcua/sdk_client.py) reads DataTypeDefinition attributes individually. Bulk SDK discovery exceeds the unchanged 16 KiB message limit; ordinary attribute reads are batched to the 32-node limit. This adapter does not retry commands.
 
-1. Resolve the v2 namespace by URI, not a hardcoded namespace index. Stable NodeIds are strings, such as `ProtoMate/Axes/Axis1/MoveRelative`.
+1. Resolve the stable application namespace by URI. Stable NodeIds are strings, such as `ProtoMate/Axes/Axis1/MoveRelative`.
 2. Read readiness, configuration identity, quality and freshness. A successful variable read is not proof of valid physical feedback. Check its OPC UA quality and the accompanying validity/provenance fields.
 3. Obtain local permission, then call `System/BeginControl` to get a control generation.
 4. Send `System/Heartbeat(generation, held_jobs)` every 100 ms. Send periodically without waiting indefinitely for each reply; the example bounds outstanding replies to eight and fails closed if they stall. This does not overcome a real network outage. The eight-entry array contains supervised held-jog job IDs and zero padding. Expiry is 500 ms, checked by the motion-client worker independently of the server and GUI.
@@ -118,11 +120,11 @@ Programs, presets, remote filesystem/shell, firmware updates and credential acce
 
 ## Extending the reflected interface
 
-Edit explicit annotations in `src/ui/opcua/catalog/Model.hpp`, bounded input records in `Requests.hpp`, and output records in `Records.hpp`. Bind application behavior through `Call` and `ui::Services`; keep worker ownership unchanged.
+Add or edit an annotated member in the corresponding catalog module, such as `modules/Motors.hpp`. The top-level `Model` groups these modules into the public object tree. Input records live in `Requests.hpp` and output records in `Records.hpp`. A controlled method receives a `CommandCall&` and its domain arguments. Reflection adds the generation and request prefix to the wire signature. Methods delegate to the existing services through the call context.
 
-`std::meta` discovers annotated members, while `pnm::meta` handles structural/signature/enum metadata. `Schema` checks published identities and supported/bounded types. `Wire` generates separate UA structures, type descriptors, argument metadata and conversions. open62541 encodes the wire; native C++ layouts are never sent.
+The generator derives each public member name from its C++ spelling. Supply an explicit annotation ID for acronyms, legacy names or a source rename that must preserve the stable wire identity. Enums use independent wire names. The compile-time graph drives type and node registration, method argument metadata, validation, codecs and export. Only open62541's wire structures take part in binary serialization.
 
-Published annotation IDs are independent of C++ member spelling. Review generated identities and all three artifacts after a change:
+Review the generated JSON, NodeSet and readable reference together.
 
 ```sh
 cmake --build build/debug-linux --target opcua-interface
@@ -134,12 +136,12 @@ Breaking identity/type changes require a model-version decision. Compile-time ch
 
 ## Reproducing verification
 
-The current model uses the default 1 MiB GIGA / 2 MiB Linux arena, with no host measurement override. See [the verification report](v2-verification.md) for the exact tested images, memory peaks and remaining qualification. Hardware tests require the running server and keep remote motion permission OFF.
+The current model uses the default 1 MiB GIGA and 2 MiB Linux arenas. The board tests below use a running integrated server with remote permission OFF. The v1 report identifies the tested firmware, memory peaks and supervision checks. [Verification report](v1-verification.md)
 
 ```sh
 ctest --test-dir build/debug-linux --output-on-failure
 build/opcua-venv/bin/python -m pytest -q scripts/tests/opcua/test_schema.py \
-  scripts/tests/opcua/test_coexistence.py scripts/tests/opcua/test_motion.py
+  scripts/tests/opcua/test_metadata.py scripts/tests/opcua/test_coexistence.py scripts/tests/opcua/test_motion.py
 OPCUA_ENDPOINT=opc.tcp://192.168.2.106:4840 build/opcua-venv/bin/python -m pytest -q -s \
   scripts/tests/opcua/test_transport.py scripts/tests/opcua/test_capacity.py \
   scripts/tests/opcua/test_monitoring.py

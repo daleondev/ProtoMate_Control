@@ -1,4 +1,4 @@
-"""Preserve generated v2 DataTypeDefinition metadata in open62541 1.5.10.
+"""Preserve generated application DataTypeDefinition metadata in open62541 1.5.10.
 
 The upstream layout descriptor cannot retain descriptions, fixed dimensions or
 string bounds. On our namespace's types only, use the application-generated
@@ -17,10 +17,10 @@ anchor = '''    case UA_ATTRIBUTEID_DATATYPEDEFINITION: {
 #ifdef UA_ENABLE_TYPEDESCRIPTION
 '''
 if text.count(anchor) != 1:
-    raise SystemExit('open62541 attribute reader changed; review the v2 definition adapter')
+    raise SystemExit('open62541 attribute reader changed; review the application definition adapter')
 replacement = anchor + '''        if(node->head.context && node->head.nodeId.namespaceIndex > 0) {
             size_t protoNamespace = 0;
-            UA_String uri = UA_STRING("urn:protomate:control:v2");
+            UA_String uri = UA_STRING("urn:protomate:control:v1");
             if(UA_Server_getNamespaceByName(server, uri, &protoNamespace) == UA_STATUSCODE_GOOD &&
                protoNamespace == node->head.nodeId.namespaceIndex) {
                 const ProtoMateTypeDefinition *definition =

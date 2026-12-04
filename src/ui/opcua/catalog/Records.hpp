@@ -1,4 +1,5 @@
 #pragma once
+#include "../Limits.hpp"
 #include "Values.hpp"
 #include "ui/app/services/Types.hpp"
 
@@ -7,17 +8,27 @@ namespace ui::opcua::catalog
     struct[[= Record{ "ResourceLimits" }]] ResourceLimits
     {
         [[= Field{ "Maximum nodes in one Read request",
-                   Role::Count }]] std::uint32_t max_nodes_per_read{ 32 };
-        [[= Field{ "TCP channels including discovery", Role::Count }]] std::uint32_t channels{ 4 };
-        [[= Field{ "Subscriptions", Role::Count }]] std::uint32_t subscriptions{ 4 };
-        [[= Field{ "Monitored items", Role::Count }]] std::uint32_t monitored_items{ 64 };
-        [[= Field{ "Pending frontend commands", Role::Count }]] std::uint32_t pending_commands{ 16 };
-        [[= Field{ "Retained execution jobs", Role::Count }]] std::uint32_t job_history{ 32 };
-        [[= Field{ "Maximum history response rows", Role::Count }]] std::uint32_t page_rows{ 8 };
-        [[= Field{ "TCP chunk capacity", Units::bytes }]] std::uint32_t chunk_bytes{ 8192 };
-        [[= Field{ "UA message capacity", Units::bytes }]] std::uint32_t message_bytes{ 16384 };
-        [[= Field{ "Client renewal interval", Units::ms }]] std::uint32_t heartbeat{ 100 };
-        [[= Field{ "Application control lease", Units::ms }]] std::uint32_t expiry{ 500 };
+                   Role::Count }]] std::uint32_t max_nodes_per_read{ opcua::limits::MAX_NODES_PER_READ };
+        [[= Field{ "TCP channels including discovery",
+                   Role::Count }]] std::uint32_t channels{ opcua::limits::MAX_SECURE_CHANNELS };
+        [[= Field{ "Subscriptions",
+                   Role::Count }]] std::uint32_t subscriptions{ opcua::limits::MAX_SUBSCRIPTIONS };
+        [[= Field{ "Monitored items",
+                   Role::Count }]] std::uint32_t monitored_items{ opcua::limits::MAX_MONITORED_ITEMS };
+        [[= Field{ "Pending frontend commands",
+                   Role::Count }]] std::uint32_t pending_commands{ services::limits::PENDING_OPERATIONS };
+        [[= Field{ "Retained execution jobs",
+                   Role::Count }]] std::uint32_t job_history{ services::limits::JOB_HISTORY };
+        [[= Field{ "Maximum history response rows",
+                   Role::Count }]] std::uint32_t page_rows{ opcua::limits::PAGE_ROWS };
+        [[= Field{ "TCP chunk capacity",
+                   Units::bytes }]] std::uint32_t chunk_bytes{ opcua::limits::TCP_CHUNK_BYTES };
+        [[= Field{ "UA message capacity",
+                   Units::bytes }]] std::uint32_t message_bytes{ opcua::limits::MAX_MESSAGE_BYTES };
+        [[= Field{ "Client renewal interval",
+                   Units::ms }]] std::uint32_t heartbeat{ services::limits::HEARTBEAT_INTERVAL.count() };
+        [[= Field{ "Application control lease",
+                   Units::ms }]] std::uint32_t expiry{ services::limits::REMOTE_EXPIRY.count() };
     };
     struct[[= Record{ "PreviewResult" }]] PreviewResult
     {
@@ -27,16 +38,17 @@ namespace ui::opcua::catalog
         [[= Field{ "Certified segment count", Role::Count }]] std::uint32_t segments{};
         [[= Field{ "Id", Role::Identifier }]] std::uint64_t id{};
         [[= Field{ "Source", Role::Identifier }]] std::uint64_t source{};
-        [[= Field{ "Duration", Units::s }]] double duration{};
-        [[= Field{ "Separate approximation and step-quantization bounds",
-                   Units::mm }]] double approximation_mm{},
+        [[= Field{ "Duration" }]] pnm::units::Time duration{};
+        [[= Field{
+          "Separate approximation and step-quantization bounds" }]] pnm::units::Distance approximation_mm{},
           quantization_mm{};
         [[= Field{ "Joint endpoint" }]] JointPosition endpoint_joints{};
-        [[= Field{ "Work-frame TCP", Units::mm }]] std::array<double, 3> endpoint_tcp{};
-        [[= Field{ "M1/M2/M3 STEP event frequency", Units::Hz }]] std::array<double, 3> peak_velocity{};
-        [[= Field{ "Rate of change of STEP event frequency", Units::Hz_s }]] std::array<double, 3>
+        [[= Field{ "Work-frame TCP" }]] std::array<pnm::units::Distance, 3> endpoint_tcp{};
+        [[= Field{ "M1/M2/M3 STEP event frequency" }]] std::array<pnm::units::Frequency, 3> peak_velocity{};
+        [[= Field{ "Rate of change of STEP event frequency" }]] std::array<pnm::units::FrequencyRate, 3>
           peak_acceleration{};
-        [[= Field{ "Second derivative of STEP event frequency", Units::Hz_s2 }]] std::array<double, 3>
+        [[= Field{
+          "Second derivative of STEP event frequency" }]] std::array<pnm::units::FrequencyAcceleration, 3>
           peak_jerk{};
     };
     struct[[= Record{ "FrontendQueues" }]] FrontendQueues
@@ -81,7 +93,7 @@ namespace ui::opcua::catalog
     struct[[= Record{ "MessagePage" }]] MessagePage
     {
         [[= Field{ "Revision", Role::Identifier }]] std::uint64_t revision{};
-        [[= Field{ "Records" }]] BoundedSequence<Message, 8> records{};
+        [[= Field{ "Records" }]] BoundedSequence<Message, opcua::limits::PAGE_ROWS> records{};
     };
     struct[[= Record{ "Graphics" }]] Graphics
     {
@@ -110,29 +122,31 @@ namespace ui::opcua::catalog
           motor_for_axis{}, home_order{};
         [[= Field{ "Axis polarity and homing configuration" }]] std::array<bool, 3> opposite{},
           home_configured{}, home_positive{};
-        [[= Field{ "Motor revolutions per output revolution", Units::fraction }]] std::array<double, 3>
-          reduction{};
+        [[= Field{ "Motor revolutions per output revolution" }]] std::array<pnm::units::Ratio, 3> reduction{};
         [[= Field{ "Joint coordinates" }]] JointPosition reference{}, minimum{}, maximum{}, neutral{};
         [[= Field{ "Joint velocity limits" }]] JointVelocity velocity{};
         [[= Field{ "Joint acceleration limits" }]] JointAcceleration acceleration{}, deceleration{};
         [[= Field{ "Joint jerk limits" }]] JointJerk jerk{};
-        [[= Field{ "M1/M2/M3 electrical step angles", Units::deg }]] std::array<double, 3>
+        [[= Field{ "M1/M2/M3 electrical step angles" }]] std::array<pnm::units::Angle, 3>
           motor_step_degrees{};
-        [[= Field{ "Millimetres", Units::mm }]] std::array<double, 3> base_mm{}, tool_mm{}, work_mm{},
+        [[= Field{ "Millimetres" }]] std::array<pnm::units::Distance, 3> base_mm{}, tool_mm{}, work_mm{},
           workspace_min_mm{}, workspace_max_mm{};
-        [[= Field{ "Shaft rpm", Units::rpm }]] std::array<double, 3> home_seek_rpm{}, home_latch_rpm{};
-        [[= Field{ "Duration", Units::s }]] std::array<double, 3> home_timeout_s{};
-        [[= Field{ "Arm lengths", Units::mm }]] std::array<double, 2> links_mm{};
-        [[= Field{ "Linear travel per screw revolution", Units::mm_rev }]] double screw_lead_mm{};
-        [[= Field{ "Degrees", Units::deg }]] double base_yaw_deg{}, tool_yaw_deg{}, work_yaw_deg{};
-        [[= Field{ "Numerical approximation budget; excludes quantization and mechanics",
-                   Units::mm }]] double approximation_mm{};
+        [[= Field{ "Shaft rpm", Units::rpm }]] std::array<pnm::units::AngularVelocity, 3> home_seek_rpm{},
+          home_latch_rpm{};
+        [[= Field{ "Duration" }]] std::array<pnm::units::Time, 3> home_timeout_s{};
+        [[= Field{ "Arm lengths" }]] std::array<pnm::units::Distance, 2> links_mm{};
+        [[= Field{ "Linear travel per screw revolution" }]] pnm::units::TransmissionLead screw_lead_mm{};
+        [[= Field{ "Degrees" }]] pnm::units::Angle base_yaw_deg{}, tool_yaw_deg{}, work_yaw_deg{};
+        [[= Field{
+          "Numerical approximation budget; excludes quantization and mechanics" }]] pnm::units::Distance
+          approximation_mm{};
     };
     struct[[= Record{ "MotorDefaults" }]] MotorDefaults
     {
         [[= Field{ "Available" }]] bool available{};
-        [[= Field{ "Shaft acceleration", Units::rpm_s }]] double acceleration{}, deceleration{};
-        [[= Field{ "Shaft jerk", Units::rpm_s2 }]] double jerk{};
+        [[= Field{ "Shaft acceleration", Units::rpm_s }]] pnm::units::AngularAcceleration acceleration{},
+          deceleration{};
+        [[= Field{ "Shaft jerk", Units::rpm_s2 }]] pnm::units::AngularJerk jerk{};
     };
     struct[[= Record{ "Receipt" }]] Receipt
     {
@@ -159,12 +173,12 @@ namespace ui::opcua::catalog
     struct[[= Record{ "JobTarget" }]] JobTarget
     {
         [[= Field{ "Only the selected coordinate payload is valid" }]] CoordinateKind kind{};
-        [[= Field{ "Raw motor shaft target", Units::deg }]] std::array<double, 3> motor{};
+        [[= Field{ "Raw motor shaft target" }]] std::array<pnm::units::Angle, 3> motor{};
         [[= Field{ "Joint target" }]] JointPosition joints{};
         [[= Field{ "Cartesian target" }]] CartesianPosition cartesian{};
         [[= Field{ "Joint jog speed" }]] JointVelocity velocity{};
-        [[= Field{ "Cartesian jog direction", Units::fraction }]] std::array<double, 3> direction{};
-        [[= Field{ "Jog duration before stopping is requested", Units::s }]] double duration{};
+        [[= Field{ "Cartesian jog direction" }]] std::array<pnm::units::Ratio, 3> direction{};
+        [[= Field{ "Jog duration before stopping is requested" }]] pnm::units::Time duration{};
         [[= Field{ "Jog requires held-input supervision" }]] bool held{};
     };
     struct[[= Record{ "Job" }]] Job
@@ -177,7 +191,7 @@ namespace ui::opcua::catalog
         [[= Field{ "Terminal" }]] bool terminal{};
         [[= Field{ "Preview" }]] bool preview{};
         [[= Field{ "Busy owner", Role::Identifier }]] std::uint64_t busy_owner{};
-        [[= Field{ "Execution duration", Units::s }]] double duration{};
+        [[= Field{ "Execution duration" }]] pnm::units::Time duration{};
         [[= Field{ "Quantized M1/M2/M3 pulse positions", Role::Count }]] std::array<double, 3>
           endpoint_steps{};
         [[= Field{ "Requested target with explicit coordinate space" }]] JobTarget requested{};
@@ -187,7 +201,7 @@ namespace ui::opcua::catalog
     struct[[= Record{ "JobPage" }]] JobPage
     {
         [[= Field{ "Offset", Role::Index }]] std::uint32_t offset{};
-        [[= Field{ "Records" }]] BoundedSequence<Job, 8> records{};
+        [[= Field{ "Records" }]] BoundedSequence<Job, opcua::limits::PAGE_ROWS> records{};
     };
     struct[[= Record{ "HeapSnapshot" }]] HeapSnapshot
     {
@@ -201,7 +215,7 @@ namespace ui::opcua::catalog
           available_bytes{}, releasable{}, mapped_bytes{};
         [[= Field{ "Free block count", Role::Count }]] std::uint64_t free_blocks{};
         [[= Field{ "Mapped region count", Role::Count }]] std::uint64_t mapped_regions{};
-        [[= Field{ "Used capacity", Units::percent }]] double usage{};
+        [[= Field{ "Used capacity", Units::percent }]] pnm::units::Ratio usage{};
         [[= Field{ "Query error" }]] std::array<char, 48> error{};
     };
     struct[[= Record{ "StackRow" }]] StackRow

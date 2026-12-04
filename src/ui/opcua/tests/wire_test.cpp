@@ -4,6 +4,7 @@
 #include <open62541/server_config_default.h>
 
 namespace c = ui::opcua::catalog;
+using namespace pnm::units::literals;
 namespace
 {
     enum class Example : std::uint8_t
@@ -24,6 +25,8 @@ namespace
         [[ = c::Field{}, = c::Bounds{ -100, 100 } ]] double limited{};
     };
 }
+template<> inline constexpr std::string_view c::ENUM_NAME<Example>{ "Example" };
+
 TEST(OpcUaWire, ReflectedRecordsHaveSeparateWireLayoutsAndRoundTrip)
 {
     auto* server = UA_Server_new();
@@ -54,7 +57,7 @@ TEST(OpcUaWire, CatalogRecordsAreBoundedAndDescribeTheirFields)
 {
     auto* server = UA_Server_new();
     ASSERT_NE(server, nullptr);
-    c::Types types(server, UA_Server_addNamespace(server, "urn:protomate:control:v2"));
+    c::Types types(server, UA_Server_addNamespace(server, "urn:protomate:control:v1"));
     const auto* receipt = types.type<c::Receipt>();
     const auto* page = types.type<c::JobPage>();
     EXPECT_EQ(receipt->membersSize, 5);
@@ -87,7 +90,7 @@ TEST(OpcUaMetadata, NestedFieldUnitsAreBrowsableFromMethodArguments)
     auto* server = UA_Server_new();
     ASSERT_NE(server, nullptr);
     ASSERT_EQ(ui::opcua::schema::install_standard_metadata(server), UA_STATUSCODE_GOOD);
-    const auto ns = UA_Server_addNamespace(server, "urn:protomate:control:v2");
+    const auto ns = UA_Server_addNamespace(server, "urn:protomate:control:v1");
     c::Types types(server, ns);
     auto a = UA_MethodAttributes_default;
     a.displayName = c::ua_text("Move");
@@ -131,7 +134,7 @@ TEST(OpcUaWire, VariableLengthPagesEncodeOnlyPopulatedRecords)
 {
     auto* server = UA_Server_new();
     ASSERT_NE(server, nullptr);
-    c::Types types(server, UA_Server_addNamespace(server, "urn:protomate:control:v2"));
+    c::Types types(server, UA_Server_addNamespace(server, "urn:protomate:control:v1"));
     c::BoundedSequence<std::uint32_t, 8> page{};
     UA_Variant value{};
     ASSERT_EQ(types.variant(page, value), UA_STATUSCODE_GOOD);
@@ -163,7 +166,7 @@ TEST(OpcUaWire, RejectsMalformedUtf8AndNeverPartiallyUpdatesOutput)
 {
     auto* server = UA_Server_new();
     ASSERT_NE(server, nullptr);
-    c::Types types(server, UA_Server_addNamespace(server, "urn:protomate:control:v2"));
+    c::Types types(server, UA_Server_addNamespace(server, "urn:protomate:control:v1"));
     std::array<char, 16> result{ 'o', 'k' };
     const std::array invalid{ std::string("\xC0\xAF"),
                               std::string("\xED\xA0\x80"),
@@ -182,11 +185,11 @@ TEST(OpcUaWire, RejectsMalformedUtf8AndNeverPartiallyUpdatesOutput)
     wire.position = 123;
     wire.jerk = -1;
     c::AxisMove<false> move{};
-    move.position = 42;
-    move.jerk = 7;
+    move.position = 42_deg;
+    move.jerk = 7_deg_s3;
     EXPECT_EQ(types.decode(wire, move), UA_STATUSCODE_BADOUTOFRANGE);
-    EXPECT_DOUBLE_EQ(move.position.value(), 42);
-    EXPECT_DOUBLE_EQ(move.jerk.value(), 7);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::deg>(move.position), 42);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::deg_s3>(move.jerk), 7);
     wire.jerk = 0;
     wire.speed = std::numeric_limits<double>::infinity();
     EXPECT_EQ(types.decode(wire, move), UA_STATUSCODE_BADOUTOFRANGE);
@@ -196,7 +199,7 @@ TEST(OpcUaMetadata, LiveDefinitionPreservesFixedArrayAndStringBounds)
 {
     auto* server = UA_Server_new();
     ASSERT_NE(server, nullptr);
-    const auto ns = UA_Server_addNamespace(server, "urn:protomate:control:v2");
+    const auto ns = UA_Server_addNamespace(server, "urn:protomate:control:v1");
     c::Types types(server, ns);
     const auto* type = types.type<c::Job>();
     UA_ReadValueId request{};
@@ -240,7 +243,7 @@ TEST(OpcUaMetadata, ArrayElementsRetainTheirRecordRefinement)
     auto* server = UA_Server_new();
     ASSERT_NE(server, nullptr);
     ASSERT_EQ(ui::opcua::schema::install_standard_metadata(server), UA_STATUSCODE_GOOD);
-    const auto ns = UA_Server_addNamespace(server, "urn:protomate:control:v2");
+    const auto ns = UA_Server_addNamespace(server, "urn:protomate:control:v1");
     c::Types types(server, ns);
     types.refinement<c::JobPage>();
     UA_BrowseDescription query{};
@@ -258,12 +261,14 @@ TEST(OpcUaMetadata, ArrayElementsRetainTheirRecordRefinement)
 }
 TEST(OpcUaRequests, PublicUnitsConvertWithoutChangingMotorSemantics)
 {
+    static_assert(std::same_as<decltype(c::AxisMove<false>::position), pnm::units::Angle>);
+    static_assert(std::same_as<decltype(c::AxisMove<true>::position), pnm::units::Distance>);
     c::MotorMove m{};
-    m.position = 90;
-    m.speed = 12;
-    m.acceleration = 24;
-    m.deceleration = 36;
-    m.jerk = 48;
+    m.position = 90_deg;
+    m.speed = 72_deg_s;
+    m.acceleration = 24_rpm_s;
+    m.deceleration = 36_rpm_s;
+    m.jerk = 48_rpm_s2;
     m.buffer = motion::MotorBuffer::Buffered;
     const auto command = m.command(ui::services::Kind::MotorRelative, 1);
     EXPECT_DOUBLE_EQ(command.position[0], 90);
@@ -273,20 +278,63 @@ TEST(OpcUaRequests, PublicUnitsConvertWithoutChangingMotorSemantics)
     EXPECT_DOUBLE_EQ(command.jerk, 48);
     EXPECT_EQ(command.buffer, 1u);
     c::RobotMove<false> joints{};
-    joints.position.axis1 = 30;
-    joints.position.axis2 = -60;
-    joints.position.axis3 = 7;
+    joints.position.axis1 = 30_deg;
+    joints.position.axis2 = -60_deg;
+    joints.position.axis3 = 7_mm;
     const auto jointCommand = joints.command(ui::services::Kind::JointAbsolute);
     EXPECT_DOUBLE_EQ(jointCommand.position[0], 30);
     EXPECT_DOUBLE_EQ(jointCommand.position[1], -60);
     EXPECT_DOUBLE_EQ(jointCommand.position[2], 7);
     c::RobotMove<true> cartesian{};
-    cartesian.position.x = 30;
-    cartesian.position.y = -60;
-    cartesian.position.z = 7;
+    cartesian.position.x = 30_mm;
+    cartesian.position.y = -60_mm;
+    cartesian.position.z = 7_mm;
     for (unsigned i{}; i < 3; ++i)
         EXPECT_DOUBLE_EQ(cartesian.command(ui::services::Kind::PointAbsolute).position[i],
                          jointCommand.position[i]);
+}
+
+TEST(OpcUaRequests, NativeQuantitiesPreserveWireAndServiceScales)
+{
+    auto* server = UA_Server_new();
+    ASSERT_NE(server, nullptr);
+    c::Types types{ server, UA_Server_addNamespace(server, c::MODEL_NAMESPACE.data()) };
+    c::Wire<c::MotorHome>::Type raw{};
+    raw.speed = -60;
+    raw.latch = 1.5;
+    raw.timeout = .25;
+    c::MotorHome home{};
+    ASSERT_EQ(types.decode(raw, home), UA_STATUSCODE_GOOD);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::deg_s>(home.speed), -360.);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::ms>(home.timeout), 250.);
+    const auto command = home.command(0);
+    EXPECT_DOUBLE_EQ(command.speed, -60.);
+    EXPECT_DOUBLE_EQ(command.latch, 1.5);
+    EXPECT_DOUBLE_EQ(command.timeout, .25);
+    home.speed = 180_deg_s;
+    ASSERT_EQ(types.encode(home, raw), UA_STATUSCODE_GOOD);
+    EXPECT_DOUBLE_EQ(raw.speed, 30.);
+    raw.speed = 1e6;
+    ASSERT_EQ(types.decode(raw, home), UA_STATUSCODE_GOOD);
+    raw.speed += 1;
+    EXPECT_EQ(types.decode(raw, home), UA_STATUSCODE_BADOUTOFRANGE);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::rpm>(home.speed), 1e6);
+
+    c::CartesianJog jog{};
+    jog.direction = { -25_percent, 0_fraction, 1_fraction };
+    jog.speed = 50_percent;
+    UA_Variant encoded{};
+    ASSERT_EQ(types.variant(jog, encoded), UA_STATUSCODE_GOOD);
+    const auto& wire = *static_cast<const c::Wire<c::CartesianJog>::Type*>(encoded.data);
+    EXPECT_DOUBLE_EQ(wire.speed, .5);
+    ASSERT_EQ(wire.direction.size, 3U);
+    EXPECT_DOUBLE_EQ(wire.direction.data[0], -.25);
+    c::CartesianJog decoded{};
+    ASSERT_EQ(types.extract(encoded, decoded), UA_STATUSCODE_GOOD);
+    EXPECT_DOUBLE_EQ(decoded.command().position[0], -.25);
+    EXPECT_DOUBLE_EQ(decoded.command().speed, .5);
+    UA_Variant_clear(&encoded);
+    UA_Server_delete(server);
 }
 
 TEST(OpcUaMetadata, SparseRefinementsKeepUnitsWithoutRepeatingOrdinaryFields)
@@ -294,7 +342,7 @@ TEST(OpcUaMetadata, SparseRefinementsKeepUnitsWithoutRepeatingOrdinaryFields)
     auto* server = UA_Server_new();
     ASSERT_NE(server, nullptr);
     ASSERT_EQ(ui::opcua::schema::install_standard_metadata(server), UA_STATUSCODE_GOOD);
-    const auto ns = UA_Server_addNamespace(server, "urn:protomate:control:v2");
+    const auto ns = UA_Server_addNamespace(server, "urn:protomate:control:v1");
     c::Types types(server, ns);
     types.type<c::Receipt>();
     types.refinement<c::Receipt>();
@@ -329,7 +377,7 @@ TEST(OpcUaMetadata, BoundedArraysPublishMaximumInStandardTypeDefinition)
 {
     auto* server = UA_Server_new();
     ASSERT_NE(server, nullptr);
-    c::Types types(server, UA_Server_addNamespace(server, "urn:protomate:control:v2"));
+    c::Types types(server, UA_Server_addNamespace(server, "urn:protomate:control:v1"));
     UA_ReadValueId request{};
     request.nodeId = types.type<c::JobPage>()->typeId;
     request.attributeId = UA_ATTRIBUTEID_DATATYPEDEFINITION;
@@ -341,5 +389,110 @@ TEST(OpcUaMetadata, BoundedArraysPublishMaximumInStandardTypeDefinition)
     ASSERT_EQ(definition.fields[1].arrayDimensionsSize, 1U);
     EXPECT_EQ(definition.fields[1].arrayDimensions[0], 8U);
     UA_DataValue_clear(&value);
+    UA_Server_delete(server);
+}
+
+#include "ui/opcua/catalog/modules/Settings.hpp"
+
+TEST(OpcUaContract, InfersControlNamesAndAddsOnlyTheControlledWirePrefix)
+{
+    struct Model
+    {
+        [[= c::Variable{ "Readiness" }]] bool motor_ready{};
+        [[= c::Variable{ "UIState", "UI is ready" }]] bool ui_state{};
+    };
+    constexpr auto members = c::fields<Model>();
+    EXPECT_EQ(std::string_view(c::public_name<members[0]>()), "MotorReady");
+    EXPECT_EQ(std::string_view(c::public_name<members[1]>()), "UIState");
+    constexpr auto args = c::wire_parameters<^^c::Settings::setBrightness>();
+    static_assert(args.size() == 3 && c::wire_parameters<^^c::Settings::readConfiguration>().empty());
+    EXPECT_EQ(std::meta::identifier_of(args[0]), "generation");
+    EXPECT_EQ(std::meta::identifier_of(args[1]), "request");
+    EXPECT_EQ(std::meta::identifier_of(args[2]), "percent");
+    using U64 = std::uint64_t;
+    static_assert(std::meta::is_same_type(std::meta::type_of(args[0]), ^^U64));
+    static_assert(std::meta::is_same_type(std::meta::type_of(args[1]), ^^U64));
+}
+
+TEST(OpcUaContract, RegisteredDescriptorsBelongToTheirServerNamespace)
+{
+    auto* a = UA_Server_new();
+    auto* b = UA_Server_new();
+    ASSERT_NE(a, nullptr);
+    ASSERT_NE(b, nullptr);
+    UA_Server_addNamespace(b, "urn:test:extra");
+    const auto ns_a = UA_Server_addNamespace(a, c::MODEL_NAMESPACE.data());
+    const auto ns_b = UA_Server_addNamespace(b, c::MODEL_NAMESPACE.data());
+    ASSERT_NE(ns_a, ns_b);
+    std::array<c::RegisteredType, 2> cache_a{}, cache_b{};
+    c::Types types_a{ a, ns_a, {}, cache_a }, types_b{ b, ns_b, {}, cache_b };
+    const auto* enum_a = types_a.type<app::State>();
+    const auto* enum_b = types_b.type<app::State>();
+    EXPECT_NE(enum_a, enum_b);
+    EXPECT_EQ(enum_a, types_a.type<app::State>());
+    EXPECT_EQ(enum_b, types_b.type<app::State>());
+    EXPECT_EQ(enum_a, cache_a[0].descriptor);
+    EXPECT_EQ(enum_b, cache_b[0].descriptor);
+    EXPECT_EQ(enum_a->typeId.namespaceIndex, ns_a);
+    EXPECT_EQ(enum_b->typeId.namespaceIndex, ns_b);
+    auto id = c::ua_id(ns_b, "Types/Enums/ApplicationState");
+    EXPECT_TRUE(UA_NodeId_equal(&enum_b->typeId, &id));
+    UA_Server_delete(a);
+    UA_Server_delete(b);
+}
+
+#include "ui/opcua/catalog/modules/Robot.hpp"
+
+TEST(OpcUaContract, JointFeedbackCanAdvanceWithoutACartesianSolution)
+{
+    c::Robot robot{};
+    ui::services::Snapshot sample{};
+    sample.feedback_valid = sample.cartesian_feedback_valid = true;
+    sample.feedback_tcp = { 12, 23, 34 };
+    sample.feedback_yaw = 45;
+    robot.updateFeedback(sample);
+    sample.feedback[2] = .25;
+    sample.feedback_tcp = {};
+    sample.feedback_yaw = 0;
+    sample.cartesian_feedback_valid = false;
+    robot.updateFeedback(sample);
+    EXPECT_TRUE(robot.valid);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::mm>(robot.joints.axis3), 250.);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::mm>(robot.tcp[0]), 12.);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::deg>(robot.yaw), 45.);
+    EXPECT_TRUE(c::annotation<c::Variable>(^^c::Robot::tcp)->quality == c::Quality::CartesianFeedback);
+    EXPECT_TRUE(c::annotation<c::Variable>(^^c::Robot::yaw)->quality == c::Quality::CartesianFeedback);
+    EXPECT_TRUE(c::annotation<c::Variable>(^^c::Robot::joints)->quality == c::Quality::RobotFeedback);
+}
+
+#include "ui/opcua/catalog/modules/Axes.hpp"
+#include "ui/opcua/catalog/modules/Motors.hpp"
+
+TEST(OpcUaContract, NativeTelemetryQuantitiesUseTheCatalogUnitForEachVariable)
+{
+    using namespace pnm::units;
+    static_assert(std::same_as<decltype(c::Axis<0>::velocity), AngularVelocity>);
+    static_assert(std::same_as<decltype(c::Axis<2>::velocity), Velocity>);
+    static_assert(std::same_as<decltype(c::Motor<0>::velocity), AngularVelocity>);
+    static_assert(std::same_as<decltype(c::Robot::tcp), std::array<Distance, 3>>);
+
+    auto* server = UA_Server_new();
+    ASSERT_NE(server, nullptr);
+    c::Types types{ server, UA_Server_addNamespace(server, c::MODEL_NAMESPACE.data()) };
+    auto check = [&]<std::meta::info Member>(const auto& value, double expected) {
+        using T = typename[:std::meta::type_of(Member):];
+        constexpr auto metadata = c::metadata_for<T>(*c::annotation<c::Variable>(Member));
+        static_assert(metadata.role == c::Role::Quantity);
+        UA_Variant encoded{};
+        ASSERT_EQ((types.variant<T, metadata.unit>(value, encoded)), UA_STATUSCODE_GOOD);
+        ASSERT_TRUE(UA_Variant_hasScalarType(&encoded, &UA_TYPES[UA_TYPES_DOUBLE]));
+        EXPECT_NEAR(*static_cast<double*>(encoded.data), expected, 1e-10);
+        UA_Variant_clear(&encoded);
+    };
+    const auto speed = c::from_wire<Units::rpm>(45.);
+    check.template operator()<^^c::Motor<0>::velocity>(speed, 45.);
+    check.template operator()<^^c::Axis<0>::velocity>(speed, 270.);
+    check.template operator()<^^c::Axis<2>::velocity>(c::from_wire<Units::m_s>(.25), 250.);
+    check.template operator()<^^c::Motor<1>::feedback>(c::from_wire<Units::rad>(std::numbers::pi / 2), 90.);
     UA_Server_delete(server);
 }

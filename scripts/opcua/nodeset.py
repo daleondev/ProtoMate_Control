@@ -97,7 +97,7 @@ def generate(schema, destination):
             reference(v,19814,elem['type']+'/Refinement')
         metadata(key,value,info,structure_field)
         return v
-    root_node = node('UAObject', 'ProtoMate', description='ProtoMate control v2')
+    root_node = node('UAObject', 'ProtoMate', description='ProtoMate control v1')
     reference(root_node,35,85,False);reference(root_node,40,58)
     for t in schema['types']:
         d = node('UADataType',t['id'])
@@ -110,6 +110,7 @@ def generate(schema, destination):
         reference(encoding,38,t['id'],False);reference(encoding,40,76)
         if t['refinement']:
             refinement=node('UAObject',t['id']+'/Refinement',t['id']+'/Refinement')
+            refinement.find(f'{{{NS}}}DisplayName').text = 'Refinement'
             reference(refinement,19846,t['id'],False);reference(refinement,40,19820)
         for f in t['fields']:
             dtype,rank,dimensions=shape(f['value'])
@@ -137,7 +138,7 @@ def generate(schema, destination):
             o=node('UAObject',key,description=n['description']);reference(o,47,parent,False);reference(o,40,58)
         elif n['kind']=='variable':variable(key,parent,47,n['value'],n,True)
         else:
-            m=node('UAMethod',key,description=n['description'],Executable='true',UserExecutable='true');reference(m,47,parent,False)
+            m=node('UAMethod',key,description=n['description'],Executable='true');reference(m,47,parent,False)
             outputs=[{**n['output_metadata'],'value':n['output']}]
             arguments(key,'InputArguments',n['inputs']);arguments(key,'OutputArguments',outputs)
             for arg in n['inputs']+outputs:

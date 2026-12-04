@@ -24,7 +24,12 @@ if(NOT PROTOMATE_OPCUA_SAMPLE)
     add_library(proto_ui_opcua_runtime STATIC Server.cpp Server.hpp Network.cpp Network.hpp util/Storage.cpp util/Storage.hpp util/WifiProfile.cpp util/WifiProfile.hpp
         catalog/Model.cpp catalog/Model.hpp catalog/Runtime.cpp catalog/Runtime.hpp catalog/Annotations.hpp catalog/EngineeringUnits.hpp catalog/Schema.hpp
         catalog/Call.cpp catalog/Call.hpp catalog/Methods.cpp catalog/Methods.hpp catalog/Records.hpp catalog/Wire.hpp
-        catalog/Metadata.hpp catalog/Values.hpp catalog/Requests.hpp util/Utf8.hpp schema/TypeDefinition.h)
+        Limits.hpp catalog/Contract.hpp catalog/Metadata.hpp catalog/Quantity.hpp catalog/Requests.hpp
+        catalog/Values.hpp catalog/ValueShape.hpp
+        catalog/modules/Axes.hpp catalog/modules/Capabilities.hpp catalog/modules/Diagnostics.hpp
+        catalog/modules/IO.hpp catalog/modules/Jobs.hpp catalog/modules/Messages.hpp catalog/modules/Motors.hpp
+        catalog/modules/Planning.hpp catalog/modules/Robot.hpp catalog/modules/Settings.hpp catalog/modules/System.hpp
+        util/Utf8.hpp schema/TypeDefinition.h)
     set(PROTOMATE_OPCUA_HOST_MEASURE_BYTES "" CACHE STRING "Host-only arena characterization; empty preserves qualified limits")
     if(PROTOMATE_OPCUA_HOST_MEASURE_BYTES)
         if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")

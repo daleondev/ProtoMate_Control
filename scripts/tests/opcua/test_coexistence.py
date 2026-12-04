@@ -45,7 +45,7 @@ def test_read_subscribe_and_reconnect_with_gui_and_icc(application):
     async def scenario():
         for _ in range(3):
             async with Client("opc.tcp://127.0.0.1:4840") as client:
-                ns = await client.get_namespace_index("urn:protomate:control:v2")
+                ns = await client.get_namespace_index("urn:protomate:control:v1")
                 node = client.get_node(ua.NodeId("ProtoMate/System/Simulation", ns))
                 assert await node.read_value() is True
                 value = await node.read_data_value()
@@ -86,7 +86,7 @@ def test_read_subscribe_and_reconnect_with_gui_and_icc(application):
 def test_shared_diagnostics_are_read_only_and_async(application):
     async def scenario():
         async with Client("opc.tcp://127.0.0.1:4840") as client:
-            ns = await client.get_namespace_index("urn:protomate:control:v2")
+            ns = await client.get_namespace_index("urn:protomate:control:v1")
             def node(path): return client.get_node(ua.NodeId("ProtoMate/" + path, ns))
             await client.load_data_type_definitions()
             assert not await node("System/RemotePermission").read_value()
@@ -130,7 +130,7 @@ def test_typed_methods_permission_and_duplicate_requests(application):
 
     async def scenario():
         async with Client("opc.tcp://127.0.0.1:4840") as client:
-            ns = await client.get_namespace_index("urn:protomate:control:v2")
+            ns = await client.get_namespace_index("urn:protomate:control:v1")
             def node(path): return client.get_node(ua.NodeId("ProtoMate/" + path, ns))
             system = node("System")
             with pytest.raises(ua.UaStatusCodeError):

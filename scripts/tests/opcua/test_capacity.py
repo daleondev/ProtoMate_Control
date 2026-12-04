@@ -18,7 +18,7 @@ def test_two_sessions_four_subscriptions_sixty_four_items():
         endpoint = os.environ["OPCUA_ENDPOINT"]
         async with contextlib.AsyncExitStack() as stack:
             clients = [await stack.enter_async_context(Client(endpoint, timeout=10)) for _ in range(2)]
-            ns = await clients[0].get_namespace_index("urn:protomate:control:v2")
+            ns = await clients[0].get_namespace_index("urn:protomate:control:v1")
 
             def node(client, path):
                 return client.get_node(ua.NodeId("ProtoMate/" + path, ns))
