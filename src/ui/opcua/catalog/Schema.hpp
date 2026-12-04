@@ -423,15 +423,15 @@ namespace ui::opcua::catalog
     {
         std::string_view id, parent, name;
     };
-    template<const char* Parent = MODEL_ROOT, class T, class Visitor>
+    template<const char* const& Parent = MODEL_ROOT, class T, class Visitor>
     void visit(T& value, Visitor& visitor)
     {
-        constexpr std::string_view parent{ static_cast<const char*>(Parent) };
+        constexpr std::string_view parent{ Parent };
         template for (constexpr auto member : object_fields<T>())
         {
             if constexpr (annotation<Object>(member) || annotation<Variable>(member)) {
                 constexpr auto name{ public_name<member>() };
-                constexpr auto id{ std::define_static_string(node_path(parent, name)) };
+                static constexpr auto id{ std::define_static_string(node_path(parent, name)) };
                 constexpr NodeLocation location{ .id = id, .parent = parent, .name = name };
                 if constexpr (annotation<Object>(member)) {
                     static constexpr auto metadata{ required_annotation<Object>(member) };
