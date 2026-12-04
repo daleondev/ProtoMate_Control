@@ -1,6 +1,6 @@
 {
   "shoulder": {
-    "sha256": "fac69b38c90e177ccd6b182274128127035b3507f8a7ed27aa74adc4fa132eaa",
+    "sha256": "1c6787e728efd42216bae930d21b8db411ebeb6565decd342f73e11d8e8024b1",
     "size": [
       304,
       190
@@ -22,7 +22,7 @@
     ]
   },
   "elbow": {
-    "sha256": "14027d0a0ff1ddfd575026eeb30165d0bd3aea1f851f9ba9a7348286af218a47",
+    "sha256": "9c6d3b8bf3af9358534e221a32773799ff0ae8195dc522a70d21387ac83e0813",
     "size": [
       304,
       190
@@ -44,7 +44,7 @@
     ]
   },
   "z": {
-    "sha256": "574d31eb3615dbf023c4d11359ace3df9efb1dea5c36ce68a85c31d7e1a90618",
+    "sha256": "67bb7b14abb1bd69b38477f9e11aef2b2abd9c5e707b92ad9a8e713fe325ded1",
     "size": [
       304,
       190

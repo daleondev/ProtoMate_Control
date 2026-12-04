@@ -837,9 +837,11 @@ namespace ui
         publishOutcome(reply, pending);
         return reply;
     }
-    unsigned Services::previewJobs(unsigned offset, std::span<hmi::Job> output)
+    unsigned Services::previewJobs(unsigned offset, std::span<hmi::Job> output, unsigned* total)
     {
         const auto ids{ m_robot.jobs() };
+        if (total)
+            *total = static_cast<unsigned>(std::ranges::count_if(ids, [](auto id) { return id != 0; }));
         unsigned n{};
         unsigned skip{};
         for (auto id : ids) {
@@ -959,14 +961,14 @@ namespace ui
             }
         }
     }
-    unsigned Services::jobs(unsigned offset, std::span<hmi::Job> output, bool previews)
+    unsigned Services::jobs(unsigned offset, std::span<hmi::Job> output, bool previews, unsigned* total)
     {
         if (previews) {
-            return previewJobs(offset, output);
+            return previewJobs(offset, output, total);
         }
         std::array<motion::Client::JobInfo, JOB_PAGE_SIZE> jobs{};
         const auto count{ m_client.copyJobs(offset,
-                                            std::span(jobs).first(std::min(output.size(), jobs.size()))) };
+                                            std::span(jobs).first(std::min(output.size(), jobs.size())), total) };
         for (unsigned i{ 0 }; i < count; ++i) {
             const auto& j{ jobs[i] };
             auto& out{ output[i] };

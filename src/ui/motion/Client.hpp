@@ -93,7 +93,7 @@ namespace ui::motion
                              const std::stop_token& stop = {},
                              std::uint64_t source = 0);
         std::vector<JobInfo> jobs() const;
-        unsigned copyJobs(unsigned offset, std::span<JobInfo> output) const;
+        unsigned copyJobs(unsigned offset, std::span<JobInfo> output, unsigned* total = nullptr) const;
         using Completion =
           std::function<void(std::expected<::motion::MotorResponse, pnm::msg::ServiceError>)>;
         // Bounded normal requests; completion runs on run(), never the caller or ICC.

@@ -41,7 +41,7 @@ namespace ui::gui::hmi
         virtual ~Backend() = default;
         virtual void read(Snapshot& result) = 0;
         virtual Outcome submit(const Command& command) = 0;
-        virtual unsigned jobs(unsigned offset, std::span<Job> output, bool previews) = 0;
+        virtual unsigned jobs(unsigned offset, std::span<Job> output, bool previews, unsigned* total = nullptr) = 0;
         // Begin from the GUI, supervise from the acquisition/client workers.
         virtual Outcome hold(const Command& command, layout::Bounds bounds) = 0;
         virtual void input(const Input& input) = 0;

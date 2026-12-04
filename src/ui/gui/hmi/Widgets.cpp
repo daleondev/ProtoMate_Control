@@ -26,6 +26,40 @@ namespace ui::gui::hmi
             }
             return 2;
         }
+        constexpr bool primary_action(Action id)
+        {
+            switch (id) {
+                case Execute:
+                case Initialize:
+                case Enable:
+                case RunPreview:
+                case ApplyDefaults:
+                case NetworkConnect:
+                case TextApply:
+                case KeyApply:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+        constexpr bool section_tab(Action id)
+        {
+            switch (id) {
+                case Axes:
+                case Cartesian:
+                case More:
+                case IODigital:
+                case IODrivers:
+                case SettingsGeneral:
+                case SettingsRobot:
+                case SettingsDiagnostics:
+                case SettingsNetwork:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+        constexpr bool danger_action(Action id) { return id == GlobalStop || id == Abort || id == Confirm; }
         int measure_line(const touchgfx::Font& font,
                          std::span<const touchgfx::Unicode::UnicodeChar> line,
                          touchgfx::Unicode::UnicodeChar& previous)
@@ -64,7 +98,7 @@ namespace ui::gui::hmi
             paint({ .x = inset, .y = y, .width = getWidth() - (2 * inset), .height = 1 }, border);
             paint({ .x = inset, .y = getHeight() - y - 1, .width = getWidth() - (2 * inset), .height = 1 },
                   border);
-            if (y > 0) {
+            if (y > 0 && color != border) {
                 paint({ .x = inset + 1, .y = y, .width = getWidth() - (2 * inset) - 2, .height = 1 }, color);
                 paint({ .x = inset + 1,
                         .y = getHeight() - y - 1,
@@ -75,9 +109,23 @@ namespace ui::gui::hmi
         }
         paint({ .x = 0, .y = radius_value, .width = getWidth(), .height = getHeight() - (2 * radius_value) },
               border);
-        paint(
-          { .x = 1, .y = radius_value, .width = getWidth() - 2, .height = getHeight() - (2 * radius_value) },
-          color);
+        if (color != border) {
+            paint({ .x = 1,
+                    .y = radius_value,
+                    .width = getWidth() - 2,
+                    .height = getHeight() - 2 * radius_value },
+                  color);
+        }
+        if (active_tab) {
+            paint({ .x = radius_value,
+                    .y = getHeight() - 3,
+                    .width = getWidth() - 2 * radius_value,
+                    .height = 2 },
+                  theme::ACCENT);
+        }
+        if (active_rail) {
+            paint({ .x = 0, .y = getHeight() / 6, .width = 3, .height = getHeight() / 3 }, theme::ACCENT);
+        }
     }
     template<std::size_t Capacity>
     BasicLabel<Capacity>::BasicLabel(bool paint_only)
@@ -235,12 +283,15 @@ namespace ui::gui::hmi
     }
     void Control::alignLabel()
     {
-        const int icon_group{ m_icon.isVisible() ? ICON_GROUP_HEIGHT : 0 }; // 26 px icon + 8 px gap
-        const int height{ std::min<int>(m_label.getTextHeight(), getHeight() - icon_group - 4) };
-        const int top{ (getHeight() - icon_group - height) / 2 };
+        const bool numeric_field{ m_id >= Field0 && m_id <= FieldLast };
+        const int inset{ m_icon.isVisible() ? ICON_GROUP_HEIGHT
+                         : numeric_field    ? layout::shell::FIELD_CAPTION_HEIGHT
+                                            : 0 };
+        const int height{ std::min<int>(m_label.getTextHeight(), getHeight() - inset - 2) };
+        const int top{ (getHeight() - inset - height) / 2 };
         m_label.setPosition(
           static_cast<std::int16_t>(m_icon.isVisible() ? 2 : CONTROL_PADDING),
-          static_cast<std::int16_t>(top + icon_group),
+          static_cast<std::int16_t>(top + inset),
           static_cast<std::int16_t>(getWidth() - (m_icon.isVisible() ? 4 : 2 * CONTROL_PADDING)),
           static_cast<std::int16_t>(height));
         m_icon.setPosition(static_cast<std::int16_t>((getWidth() - ICON_SIZE) / 2),
@@ -253,6 +304,7 @@ namespace ui::gui::hmi
         m_icon.kind = kind;
         m_icon.setVisible(true);
         m_label.small();
+        refresh();
         alignLabel();
     }
     void Control::layout(int x, int y, int width, int height)
@@ -272,22 +324,22 @@ namespace ui::gui::hmi
     }
     void Control::configure(const char* label, Action id, Callback cb, void* context)
     {
-        if (id != m_id && m_pressed) {
+        if (id != m_id) {
+            m_id = id;
             m_pressed = false;
             refresh();
         }
         m_label.text(label);
         alignLabel();
-        m_id = id;
         m_callback = cb;
         m_context = context;
     }
     void Control::appearance(Appearance style)
     {
-        const auto [color, radius, large]{ style };
+        const auto [color, radius, size]{ style };
         tint(color);
         rounded(radius);
-        m_label.style(large ? Typography::Heading : Typography::Caption, touchgfx::CENTER);
+        m_label.style(size, touchgfx::CENTER);
     }
     void Control::tint(std::uint32_t color)
     {
@@ -321,14 +373,6 @@ namespace ui::gui::hmi
         m_selected = v;
         refresh();
     }
-    void Control::danger(bool v)
-    {
-        if (v == m_danger) {
-            return;
-        }
-        m_danger = v;
-        refresh();
-    }
     std::uint32_t Control::panelColor() const
     {
         if (!m_enabled) {
@@ -337,21 +381,39 @@ namespace ui::gui::hmi
         if (m_pressed) {
             return theme::PRESSED;
         }
-        if (m_danger) {
+        if (danger_action(m_id)) {
             return theme::DANGER;
+        }
+        if (primary_action(m_id) || (m_id == Reference && m_selected)) {
+            return theme::PRIMARY;
         }
         if (m_selected) {
             return theme::SELECTED;
+        }
+        if (m_icon.isVisible()) {
+            return theme::SURFACE;
+        }
+        if (section_tab(m_id)) {
+            return theme::BACKGROUND;
+        }
+        if (m_id >= Field0 && m_id <= FieldLast) {
+            return theme::FIELD;
         }
         return m_tint ? m_tint : theme::CONTROL;
     }
     std::uint32_t Control::panelBorder() const
     {
-        if (m_selected) {
-            return theme::SELECTED_BORDER;
+        if (!m_enabled) {
+            return theme::BORDER;
         }
-        if (m_danger) {
+        if (danger_action(m_id)) {
             return theme::DANGER_BORDER;
+        }
+        if (m_icon.isVisible() || section_tab(m_id)) {
+            return panelColor();
+        }
+        if (m_selected || primary_action(m_id)) {
+            return theme::SELECTED_BORDER;
         }
         return theme::CONTROL_BORDER;
     }
@@ -359,6 +421,8 @@ namespace ui::gui::hmi
     {
         m_panel.color = panelColor();
         m_panel.border = panelBorder();
+        m_panel.active_tab = section_tab(m_id) && m_selected;
+        m_panel.active_rail = m_icon.isVisible() && m_selected;
         m_label.setColor(m_enabled ? theme::TEXT : theme::DISABLED_TEXT);
         invalidate();
     }

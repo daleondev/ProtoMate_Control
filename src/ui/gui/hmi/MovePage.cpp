@@ -1,3 +1,4 @@
+#include "NumericField.hpp"
 #include "Text.hpp"
 #include "View.hpp"
 #include "ui/gui/frontend/Theme.hpp"
@@ -22,11 +23,14 @@ namespace ui::gui::hmi
     }
     void View::movePage()
     {
-        control(Axes, "Axes", layout::move::CONTROL_AXES, true, m_model.page == Page::Axes);
-        control(
-          Cartesian, "Cartesian", layout::move::CONTROL_CARTESIAN, true, m_model.page == Page::Cartesian);
+        control(Axes, "Axes", layout::move::CONTROL_AXES, true, !m_model.more && m_model.page == Page::Axes);
+        control(Cartesian,
+                "Cartesian",
+                layout::move::CONTROL_CARTESIAN,
+                true,
+                !m_model.more && m_model.page == Page::Cartesian);
         control(More,
-                "More",
+                "Advanced",
                 layout::move::CONTROL_MORE,
                 true,
                 m_model.more || m_model.page == Page::Robot || m_model.page == Page::Preview ||
@@ -61,29 +65,49 @@ namespace ui::gui::hmi
             control(Axis1 + i, AXIS_NAMES[i], layout::axis::SELECTORS[i], true, m_model.axis == i);
         }
         Text<MOVE_TEXT_BYTES> text{};
+        const bool current{ s.connected && s.fresh && !s.failed };
+        const bool valid{ current && s.configured && axis.referenced && axis.valid };
         format(text, "{:.1f} {}", axis.feedback, m_model.axis == 2 ? "mm" : "°");
-        label(axis.referenced && axis.valid ? text.data() : "--",
+        label(valid ? text.data() : "--",
               layout::axis::CURRENT_POSITION,
               false,
               touchgfx::CENTER,
-              Typography::Heading);
+              Typography::Heading,
+              valid ? theme::TEXT : theme::MUTED);
         constexpr std::array<touchgfx::BitmapId, 3> illustrations{ BITMAP_AXIS_SHOULDER_ID,
                                                                    BITMAP_AXIS_ELBOW_ID,
                                                                    BITMAP_AXIS_Z_ID };
         m_axisImage.setBitmap(touchgfx::Bitmap(illustrations[m_model.axis]));
         m_axisImage.setXY(layout::axis::ILLUSTRATION_X, layout::axis::ILLUSTRATION_Y);
         m_axisImage.setVisible(true);
-        format(text,
-               "Soft limits   {:.1f} .. {:.1f} {}",
-               axis.minimum,
-               axis.maximum,
-               m_model.axis == 2 ? "mm" : "°");
-        label(text.data(), layout::axis::SOFT_LIMITS);
-        const char* reference{ "Reference required" };
-        if (axis.referenced) {
-            reference = axis.encoder ? "Referenced · encoder" : "Referenced · INDEX estimate";
+        if (current && s.configured) {
+            format(text,
+                   "Limits   {:.1f} to {:.1f} {}",
+                   axis.minimum,
+                   axis.maximum,
+                   m_model.axis == 2 ? "mm" : "°");
+            label(
+              text.data(), layout::axis::SOFT_LIMITS, false, touchgfx::LEFT, Typography::Small, theme::MUTED);
         }
-        label(reference, layout::axis::REFERENCE_STATUS);
+        const char* reference{ axis.encoder ? "Referenced · encoder" : "Referenced · INDEX estimate" };
+        if (!current) {
+            reference = "Feedback unavailable";
+        }
+        else if (!s.configured) {
+            reference = "Calibration required";
+        }
+        else if (!axis.referenced) {
+            reference = "Reference required";
+        }
+        else if (!axis.valid) {
+            reference = "Feedback unavailable";
+        }
+        label(reference,
+              layout::axis::REFERENCE_STATUS,
+              false,
+              touchgfx::LEFT,
+              Typography::Small,
+              valid ? theme::MUTED : theme::AMBER);
         control(AxisJogPage, "Jog", layout::axis::CONTROL_AXIS_JOG_PAGE, true, m_model.axis_tab == 0);
         control(AxisPosition, "Move To", layout::axis::CONTROL_AXIS_POSITION, true, m_model.axis_tab == 1);
         control(AxisDynamics, "Settings", layout::axis::CONTROL_AXIS_DYNAMICS, true, m_model.axis_tab == 2);
@@ -104,13 +128,14 @@ namespace ui::gui::hmi
         const auto& s{ m_model.state };
         const bool usable{ s.connected && s.fresh && !s.failed };
         const bool enabled{ usable && s.configured && s.enabled && s.initialized };
+        const bool can_jog{ enabled && s.axes[m_model.axis].referenced };
         control(StepMode, "Step", layout::axis::CONTROL_STEP_MODE, true, m_model.jog_mode == 0);
         control(Timed, "Timed", layout::axis::CONTROL_TIMED, true, m_model.jog_mode == 1);
         control(Continuous, "Hold", layout::axis::CONTROL_CONTINUOUS, true, m_model.jog_mode == 2);
         button(m_model.jog_mode == 0 ? Minus : JogMinus,
                "−",
                layout::axis::BUTTON_MINUS,
-               enabled,
+               can_jog,
                false,
                0,
                JOG_BUTTON_RADIUS,
@@ -118,7 +143,7 @@ namespace ui::gui::hmi
         button(m_model.jog_mode == 0 ? Plus : JogPlus,
                "+",
                layout::axis::BUTTON_PLUS,
-               enabled,
+               can_jog,
                false,
                0,
                JOG_BUTTON_RADIUS,
@@ -155,22 +180,35 @@ namespace ui::gui::hmi
     {
         const auto& s{ m_model.state };
         const bool usable{ s.connected && s.fresh && !s.failed };
-        const bool enabled{ usable && s.configured && s.enabled && s.initialized };
+        const bool enabled{ usable && s.configured && s.enabled && s.initialized &&
+                            s.axes[m_model.axis].referenced };
         control(Relative, "Relative", layout::axis::CONTROL_RELATIVE, true, !m_model.absolute);
         control(Absolute, "Absolute", layout::axis::CONTROL_ABSOLUTE, true, m_model.absolute);
-        field(fields::POSITION_1, m_model.absolute ? "Position" : "Distance", layout::axis::DESTINATION);
+        const bool linear{ m_model.axis == 2 };
+        field(fields::POSITION_1,
+              m_model.absolute ? (linear ? "Position mm" : "Position °")
+                               : (linear ? "Distance mm" : "Angle °"),
+              layout::axis::DESTINATION);
         field(fields::SPEED, m_model.axis == 2 ? "Speed mm/s" : "Speed °/s", layout::axis::SPEED);
         control(Execute, "Move", layout::axis::CONTROL_EXECUTE, enabled, true);
-        control(AxisStop, "Stop", layout::axis::CONTROL_AXIS_STOP_2, usable);
+        control(AxisStop, "Stop axis", layout::axis::CONTROL_AXIS_STOP_2, usable);
     }
     void View::axisSettingsPage()
     {
-        field(fields::ACCELERATION, "Acceleration", layout::axis::FIELD_ACCELERATION);
-        field(fields::DECELERATION, "Deceleration", layout::axis::FIELD_DECELERATION);
-        field(fields::JERK, "Jerk", layout::axis::FIELD_JERK);
+        constexpr std::array inputs{ layout::axis::FIELD_ACCELERATION,
+                                     layout::axis::FIELD_DECELERATION,
+                                     layout::axis::FIELD_JERK };
+        for (unsigned i{}; i < inputs.size(); ++i) {
+            const auto id{ fields::ACCELERATION + i };
+            field(id, NumericField::dynamicsName(Page::Axes, m_model.axis, id), inputs[i]);
+        }
         field(fields::TIMEOUT, "Timeout s", layout::axis::FIELD_TIMEOUT_S);
-        label(m_model.axis == 2 ? "mm/s² and mm/s³" : "°/s² and °/s³", layout::axis::DYNAMICS_UNITS);
-        label("0 uses configured defaults. Applies to the next move.", layout::axis::DYNAMICS_HELP);
+        label("0 uses the configured default for the next move.",
+              layout::axis::DYNAMICS_HELP,
+              false,
+              touchgfx::LEFT,
+              Typography::Small,
+              theme::MUTED);
     }
     void View::robotPage()
     {
@@ -201,10 +239,8 @@ namespace ui::gui::hmi
         }
         else {
             control(Advanced,
-                    m_model.advanced ? "Destination" : "Advanced",
-                    layout::robot::CONTROL_ADVANCED,
-                    true,
-                    m_model.advanced);
+                    m_model.advanced ? "Back to destination" : "Dynamics",
+                    layout::robot::CONTROL_ADVANCED);
         }
         if (m_model.advanced) {
             field(fields::ACCELERATION, "Acceleration factor", layout::robot::FIELD_ACCELERATION_FACTOR);
@@ -213,6 +249,9 @@ namespace ui::gui::hmi
             field(fields::TIMEOUT, "Timeout s", layout::robot::FIELD_TIMEOUT_S);
             label("Factors scale configured limits (0 = 1). They apply to the next move.",
                   layout::robot::DYNAMICS_HELP);
+            if (m_model.page == Page::Preview) {
+                control(Advanced, "Back to destination", layout::robot::PREVIEW_SECONDARY_ACTION);
+            }
             return;
         }
         field(fields::POSITION_1,
@@ -229,7 +268,8 @@ namespace ui::gui::hmi
             control(Relative, "Relative", layout::robot::CONTROL_RELATIVE, true, !m_model.absolute);
             control(Absolute, "Absolute", layout::robot::CONTROL_ABSOLUTE, true, m_model.absolute);
             control(Reference, "Reference robot", layout::robot::CONTROL_REFERENCE, enabled);
-            control(Execute, "Move to destination", layout::robot::CONTROL_EXECUTE, enabled, true);
+            control(
+              Execute, "Move to destination", layout::robot::CONTROL_EXECUTE, enabled && s.pose_valid, true);
             label("Joint interpolation · TCP path may curve", layout::robot::PATH_HELP);
         }
         else {
@@ -237,10 +277,10 @@ namespace ui::gui::hmi
             control(RunPreview,
                     "Calculate",
                     layout::robot::CONTROL_RUN_PREVIEW,
-                    s.connected && s.robot_configured,
+                    s.connected && s.fresh && !s.failed && s.robot_configured && s.pose_valid,
                     true);
             label("Preview only · no motor movement", layout::robot::LABEL_PREVIEW_ONLY_NO_MOTOR_MOVEMENT);
-            control(TogglePreviews, "Preview results", layout::robot::CONTROL_TOGGLE_PREVIEWS);
+            control(TogglePreviews, "Preview results", layout::robot::PREVIEW_SECONDARY_ACTION);
         }
     }
     void View::cartesianPage()
@@ -248,7 +288,7 @@ namespace ui::gui::hmi
         const auto& s{ m_model.state };
         const bool fresh{ s.connected && s.fresh && !s.failed };
         const bool enabled{ fresh && s.robot_configured && s.initialized && s.enabled && s.pose_valid };
-        const bool position_valid{ fresh && s.robot_configured && s.pose_valid && s.feedback_valid };
+        const bool position_valid{ fresh && s.cartesian_feedback_valid };
         card(0, layout::cartesian::POSITION_CARD);
         card(1, layout::cartesian::CONTROLS_CARD);
         label("Estimated TCP", layout::cartesian::LABEL_ESTIMATED_TCP, true, touchgfx::CENTER);
@@ -262,7 +302,12 @@ namespace ui::gui::hmi
             else {
                 format(text, "--");
             }
-            label(text.data(), layout::cartesian::POSITION_VALUES[i], true, touchgfx::RIGHT);
+            label(text.data(),
+                  layout::cartesian::POSITION_VALUES[i],
+                  true,
+                  touchgfx::RIGHT,
+                  Typography::Body,
+                  position_valid ? theme::TEXT : theme::MUTED);
         }
         const char* source{ "Encoder + INDEX estimate" };
         if (!fresh) {
@@ -274,10 +319,15 @@ namespace ui::gui::hmi
         else if (!s.pose_valid) {
             source = "Reference required";
         }
-        else if (!s.feedback_valid) {
-            source = "Feedback unavailable";
+        else if (!s.cartesian_feedback_valid) {
+            source = "TCP estimate unavailable";
         }
-        label(source, layout::cartesian::LABEL_SOURCE, false, touchgfx::LEFT, Typography::Small);
+        label(source,
+              layout::cartesian::LABEL_SOURCE,
+              false,
+              touchgfx::LEFT,
+              Typography::Small,
+              position_valid ? theme::MUTED : theme::AMBER);
         label(m_model.cartesian_tab == 0 && m_model.cartesian_jog_mode != 0
                 ? "Straight jog; stops at certified boundary."
                 : "Joint interpolation; TCP path may curve.",
@@ -311,7 +361,6 @@ namespace ui::gui::hmi
             field(fields::POSITION_3, "Z mm", layout::cartesian::FIELD_Z_MM);
             field(fields::SPEED_FACTOR, "Speed factor", layout::cartesian::FIELD_SPEED_FACTOR_2);
             control(Execute, "Move", layout::cartesian::CONTROL_EXECUTE, enabled, true);
-            control(GlobalStop, "Stop", layout::cartesian::CONTROL_GLOBAL_STOP, fresh);
         }
         else {
             field(fields::ACCELERATION, "Acceleration factor", layout::cartesian::FIELD_ACCELERATION_FACTOR);
@@ -328,7 +377,6 @@ namespace ui::gui::hmi
         const auto& s{ m_model.state };
         const bool enabled{ s.connected && s.fresh && !s.failed && s.robot_configured && s.initialized &&
                             s.enabled && s.pose_valid };
-        constexpr std::array colors{ theme::X_AXIS, theme::Y_AXIS, theme::Z_AXIS };
         control(
           StepMode, "Step", layout::cartesian::CONTROL_STEP_MODE, true, m_model.cartesian_jog_mode == 0);
         control(Timed, "Timed", layout::cartesian::CONTROL_TIMED, true, m_model.cartesian_jog_mode == 1);
@@ -336,7 +384,7 @@ namespace ui::gui::hmi
           Continuous, "Hold", layout::cartesian::CONTROL_CONTINUOUS, true, m_model.cartesian_jog_mode == 2);
         constexpr std::array names{ "X −", "X +", "Y −", "Y +", "Z −", "Z +" };
         for (unsigned i{ 0 }; i < CARTESIAN_BUTTONS; ++i) {
-            button(XMinus + i, names[i], layout::cartesian::JOG_BUTTONS[i], enabled, false, colors[i / 2]);
+            button(XMinus + i, names[i], layout::cartesian::JOG_BUTTONS[i], enabled);
         }
         if (m_model.cartesian_jog_mode == 0) {
             label("Step size", layout::cartesian::LABEL_STEP_SIZE);
@@ -383,12 +431,15 @@ namespace ui::gui::hmi
                 m_model.motor_tab == 2);
         Text<MOVE_TEXT_BYTES> text{};
         const auto& m{ s.motor(m_model.axis) };
-        format(text,
-               "Shaft {:.2f}°    Speed {:.2f} rpm    {}",
-               m.shaft,
-               m.rpm,
-               m.encoder ? "Encoder" : "INDEX estimate");
-        label(text.data(), layout::motor::MOTOR_STATE);
+        if (usable) {
+            format(text, "Shaft command  {:.2f}°     Speed  {:.2f} rpm", m.shaft, m.rpm);
+        }
+        label(usable ? text.data() : "Motor telemetry unavailable",
+              layout::motor::MOTOR_STATE,
+              false,
+              touchgfx::LEFT,
+              Typography::Caption,
+              usable ? theme::TEXT : theme::AMBER);
         if (m_model.motor_tab == 0) {
             if (m_model.advanced) {
                 field(fields::ACCELERATION, "Accel °/s²", layout::motor::FIELD_ACCEL_S);
@@ -397,18 +448,23 @@ namespace ui::gui::hmi
                 field(fields::TIMEOUT, "Timeout s", layout::motor::FIELD_TIMEOUT_S);
                 label("Applies to the next motor move.", layout::motor::LABEL_APPLIES_TO_THE_NEXT_MOTOR_MOVE);
                 control(Advanced, "Back to movement", layout::motor::CONTROL_ADVANCED);
-                control(Abort, "ABORT", layout::motor::CONTROL_ABORT, usable);
+                control(Abort, "Abort motor", layout::motor::CONTROL_ABORT, usable);
             }
             else {
                 field(fields::POSITION_1, "Shaft degrees", layout::motor::FIELD_SHAFT_DEGREES);
                 field(fields::SPEED, "Speed rpm", layout::motor::FIELD_SPEED_RPM);
-                control(NextBuffer, BUFFERS[m_model.buffer], layout::motor::CONTROL_NEXT_BUFFER);
+                format(text, "Buffer mode\n{}", BUFFERS[m_model.buffer]);
+                control(NextBuffer, text.data(), layout::motor::CONTROL_NEXT_BUFFER);
                 control(Relative, "Relative", layout::motor::CONTROL_RELATIVE, true, !m_model.absolute);
                 control(Absolute, "Absolute", layout::motor::CONTROL_ABSOLUTE, true, m_model.absolute);
                 control(ActiveSpeed, "Set active speed", layout::motor::CONTROL_ACTIVE_SPEED, usable);
                 control(Advanced, "Dynamics", layout::motor::CONTROL_ADVANCED_2);
-                control(Execute, "Move motor", layout::motor::CONTROL_EXECUTE, usable && s.enabled, true);
-                control(Abort, "ABORT", layout::motor::CONTROL_ABORT, usable);
+                control(Execute,
+                        "Move motor",
+                        layout::motor::CONTROL_EXECUTE,
+                        usable && s.enabled && (!m_model.absolute || m.referenced),
+                        true);
+                control(Abort, "Abort motor", layout::motor::CONTROL_ABORT, usable);
             }
         }
         else if (m_model.motor_tab == 1) {
@@ -418,7 +474,7 @@ namespace ui::gui::hmi
             label("Reference uses seek, release and slow re-latch.", layout::motor::HOMING_HELP);
             control(
               Reference, "Reference motor", layout::motor::CONTROL_REFERENCE, usable && s.enabled, true);
-            control(Abort, "ABORT", layout::motor::CONTROL_ABORT, usable);
+            control(Abort, "Abort motor", layout::motor::CONTROL_ABORT, usable);
         }
         else {
             field(fields::ACCELERATION, "Accel °/s²", layout::motor::FIELD_ACCEL_S_2);
@@ -431,7 +487,7 @@ namespace ui::gui::hmi
                     layout::motor::CONTROL_APPLY_DEFAULTS,
                     usable && !m.owner,
                     true);
-            control(Abort, "ABORT", layout::motor::CONTROL_ABORT, usable);
+            control(Abort, "Abort motor", layout::motor::CONTROL_ABORT, usable);
         }
     }
 }

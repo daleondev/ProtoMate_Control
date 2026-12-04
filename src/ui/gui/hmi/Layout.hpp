@@ -52,16 +52,21 @@ namespace ui::gui::hmi::layout
         inline constexpr unsigned NAV_COUNT{ 6 }, JOBS_INDEX{ 6 }, STOP_INDEX{ 7 }, PANEL_COUNT{ 4 };
         inline constexpr int CONTROL_HEIGHT{ 56 }, VALUE_HEIGHT{ 28 }, LARGE_VALUE_HEIGHT{ 44 },
           LAMP_SIZE{ 12 };
+        inline constexpr int FIELD_CAPTION_HEIGHT{ 21 };
         inline constexpr unsigned LAMP_RADIUS{ 6 };
     }
     namespace dialog
     {
+        inline constexpr Bounds CONFIRM_PANEL{ .x = 128, .y = 120, .width = 864, .height = 352 };
+        inline constexpr Bounds KEYPAD_PANEL{ .x = 128, .y = 88, .width = 864, .height = 428 };
         inline constexpr Bounds CONFIRM_TITLE{ .x = 160, .y = 160, .width = 800, .height = 44 };
         inline constexpr Bounds CONFIRM_HELP{ .x = 160, .y = 232, .width = 800, .height = 32 };
         inline constexpr Bounds REJECT{ .x = 240, .y = 352, .width = 280, .height = 56 };
         inline constexpr Bounds CONFIRM{ .x = 552, .y = 352, .width = 240, .height = 56 };
         inline constexpr Bounds FIELD_NAME{ .x = 160, .y = 98, .width = 800, .height = 32 };
-        inline constexpr Bounds VALUE{ .x = 200, .y = 145, .width = 660, .height = 44 };
+        inline constexpr Bounds ENTRY{ .x = 200, .y = 140, .width = 660, .height = 60 };
+        inline constexpr Bounds PLACEHOLDER{ .x = 208, .y = 157, .width = 644, .height = 32 };
+        inline constexpr Bounds VALUE{ .x = 208, .y = 144, .width = 644, .height = 52 };
         inline constexpr GridBounds DIGITS{ .first = { .x = 200, .y = 210, .width = 120, .height = 56 },
                                             .columns = 3,
                                             .dx = 136,
@@ -84,44 +89,46 @@ namespace ui::gui::hmi::layout
     }
     namespace home
     {
-        inline constexpr Bounds STATUS_LAMP{ .x = 768, .y = 104 };
+        inline constexpr Bounds STATUS_LAMP{ .x = 768, .y = 99 };
         inline constexpr RepeatedBounds AXIS_ROWS{
-            .first = { .x = 760, .y = 198, .width = 248, .height = 56 },
-            .dy = 56
+            .first = { .x = 760, .y = 181, .width = 248, .height = 56 },
+            .dy = 59
         };
         inline constexpr RepeatedBounds AXIS_NAMES{
-            .first = { .x = 792, .y = 212, .width = 80, .height = 28 },
-            .dy = 56
+            .first = { .x = 792, .y = 195, .width = 80, .height = 28 },
+            .dy = 59
         };
-        inline constexpr RepeatedBounds AXIS_LAMPS{ .first = { .x = 772, .y = 221 }, .dy = 56 };
-        inline constexpr RepeatedBounds AXIS_VALUES{ .first = { .x = 872, .y = 212, .width = 124 },
-                                                     .dy = 56 };
-        inline constexpr RepeatedBounds TCP_NAMES{ .first = { .x = 768, .y = 402, .width = 32, .height = 22 },
+        inline constexpr RepeatedBounds AXIS_LAMPS{ .first = { .x = 772, .y = 203 }, .dy = 59 };
+        inline constexpr RepeatedBounds AXIS_VALUES{
+            .first = { .x = 872, .y = 195, .width = 124, .height = 28 },
+            .dy = 59
+        };
+        inline constexpr RepeatedBounds TCP_NAMES{ .first = { .x = 768, .y = 391, .width = 32, .height = 22 },
                                                    .dy = 20 };
         inline constexpr RepeatedBounds TCP_VALUES{
-            .first = { .x = 810, .y = 402, .width = 186, .height = 22 },
+            .first = { .x = 810, .y = 391, .width = 186, .height = 22 },
             .dy = 20
         };
         inline constexpr Bounds STATUS_CARD{ .x = 752, .y = 80, .width = 264, .height = 444 };
-        inline constexpr Bounds LABEL_SYSTEM_STATUS{ .x = 792, .y = 96, .width = 208, .height = 32 };
-        inline constexpr Bounds LABEL_CONDITION{ .x = 768, .y = 126, .width = 232, .height = 36 };
-        inline constexpr Bounds LABEL_AXES_JOINTS{ .x = 768, .y = 170, .width = 232, .height = 32 };
-        inline constexpr Bounds LABEL_ESTIMATED_TCP{ .x = 768, .y = 374, .width = 232, .height = 32 };
+        inline constexpr Bounds LABEL_SYSTEM_STATUS{ .x = 790, .y = 92, .width = 208, .height = 26 };
+        inline constexpr Bounds LABEL_CONDITION{ .x = 768, .y = 119, .width = 232, .height = 32 };
+        inline constexpr Bounds LABEL_AXES_JOINTS{ .x = 768, .y = 152, .width = 232, .height = 28 };
+        inline constexpr Bounds LABEL_ESTIMATED_TCP{ .x = 768, .y = 362, .width = 232, .height = 28 };
         inline constexpr Bounds CONTROL_ACTION{ .x = 764, .y = 464, .width = 240, .height = 56 };
         inline constexpr Bounds CONTROL_DISABLE{ .x = 568, .y = 82, .width = 168, .height = 56 };
         inline constexpr Bounds CONTROL_RESET_VIEW{ .x = 568, .y = 460, .width = 168, .height = 56 };
-        inline constexpr Bounds SCENE_PROVENANCE{ .x = 120, .y = 494, .width = 620, .height = 28 };
+        inline constexpr Bounds SCENE_PROVENANCE{ .x = 120, .y = 494, .width = 440, .height = 28 };
     }
     namespace move
     {
         inline constexpr Bounds CONTROL_AXES{ .x = 112, .y = 84, .width = 324, .height = 56 };
         inline constexpr Bounds CONTROL_CARTESIAN{ .x = 448, .y = 84, .width = 324, .height = 56 };
         inline constexpr Bounds CONTROL_MORE{ .x = 784, .y = 84, .width = 224, .height = 56 };
-        inline constexpr Bounds MORE_CARD{ .x = 560, .y = 148, .width = 448, .height = 336 };
-        inline constexpr Bounds LABEL_ADVANCED_MOVEMENT{ .x = 584, .y = 168, .width = 400, .height = 36 };
-        inline constexpr Bounds CONTROL_ROBOT{ .x = 584, .y = 224, .width = 400, .height = 56 };
-        inline constexpr Bounds CONTROL_PREVIEW{ .x = 584, .y = 300, .width = 400, .height = 56 };
-        inline constexpr Bounds CONTROL_MOTORS{ .x = 584, .y = 376, .width = 400, .height = 56 };
+        inline constexpr Bounds MORE_CARD{ .x = 176, .y = 148, .width = 768, .height = 336 };
+        inline constexpr Bounds LABEL_ADVANCED_MOVEMENT{ .x = 208, .y = 168, .width = 704, .height = 36 };
+        inline constexpr Bounds CONTROL_ROBOT{ .x = 208, .y = 224, .width = 704, .height = 56 };
+        inline constexpr Bounds CONTROL_PREVIEW{ .x = 208, .y = 300, .width = 704, .height = 56 };
+        inline constexpr Bounds CONTROL_MOTORS{ .x = 208, .y = 376, .width = 704, .height = 56 };
     }
     namespace axis
     {
@@ -161,8 +168,7 @@ namespace ui::gui::hmi::layout
         inline constexpr Bounds FIELD_DECELERATION{ .x = 736, .y = 230, .width = 264, .height = 56 };
         inline constexpr Bounds FIELD_JERK{ .x = 456, .y = 310, .width = 264, .height = 56 };
         inline constexpr Bounds FIELD_TIMEOUT_S{ .x = 736, .y = 310, .width = 264, .height = 56 };
-        inline constexpr Bounds DYNAMICS_UNITS{ .x = 468, .y = 390, .width = 520, .height = 32 };
-        inline constexpr Bounds DYNAMICS_HELP{ .x = 468, .y = 432, .width = 520, .height = 72 };
+        inline constexpr Bounds DYNAMICS_HELP{ .x = 468, .y = 397, .width = 520, .height = 48 };
     }
     namespace robot
     {
@@ -191,7 +197,7 @@ namespace ui::gui::hmi::layout
                                                                       .y = 400,
                                                                       .width = 864,
                                                                       .height = 32 };
-        inline constexpr Bounds CONTROL_TOGGLE_PREVIEWS{ .x = 128, .y = 460, .width = 268, .height = 56 };
+        inline constexpr Bounds PREVIEW_SECONDARY_ACTION{ .x = 128, .y = 460, .width = 268, .height = 56 };
     }
     namespace cartesian
     {
@@ -235,7 +241,6 @@ namespace ui::gui::hmi::layout
         inline constexpr Bounds FIELD_Z_MM{ .x = 824, .y = 292, .width = 176, .height = 56 };
         inline constexpr Bounds FIELD_SPEED_FACTOR_2{ .x = 456, .y = 364, .width = 544, .height = 56 };
         inline constexpr Bounds CONTROL_EXECUTE{ .x = 456, .y = 460, .width = 360, .height = 56 };
-        inline constexpr Bounds CONTROL_GLOBAL_STOP{ .x = 832, .y = 460, .width = 168, .height = 56 };
         inline constexpr Bounds FIELD_ACCELERATION_FACTOR{ .x = 456, .y = 230, .width = 264, .height = 56 };
         inline constexpr Bounds FIELD_DECELERATION_FACTOR{ .x = 736, .y = 230, .width = 264, .height = 56 };
         inline constexpr Bounds FIELD_JERK_FACTOR{ .x = 456, .y = 302, .width = 264, .height = 56 };
@@ -332,20 +337,22 @@ namespace ui::gui::hmi::layout
             .dy = 84
         };
         inline constexpr RepeatedBounds MESSAGE_CARDS{
-            .first = { .x = 128, .y = 240, .width = 864, .height = 46 },
+            .first = { .x = 128, .y = 230, .width = 864, .height = 55 },
             .dx = 0,
-            .dy = 50
+            .dy = 56
         };
         inline constexpr RepeatedBounds MESSAGE_LEVELS{
-            .first = { .x = 140, .y = 242, .width = 72, .height = 42 },
+            .first = { .x = 140, .y = 240, .width = 72, .height = 40 },
             .dx = 0,
-            .dy = 50
+            .dy = 56
         };
         inline constexpr RepeatedBounds MESSAGE_TEXTS{
-            .first = { .x = 220, .y = 242, .width = 760, .height = 42 },
+            .first = { .x = 220, .y = 236, .width = 640, .height = 48 },
             .dx = 0,
-            .dy = 50
+            .dy = 56
         };
+        inline constexpr RepeatedBounds MESSAGE_OPEN{
+            .first = { .x = 880, .y = 230, .width = 112, .height = 56 }, .dy = 56 };
         inline constexpr Bounds ENABLE_LAMP{ .x = 584, .y = 234 };
         inline constexpr Bounds DRIVER_TABLE{ .x = 120, .y = 156, .width = 880, .height = 224 };
         inline constexpr Bounds CONTROL_IODIGITAL{ .x = 112, .y = 84, .width = 440, .height = 56 };
@@ -361,33 +368,35 @@ namespace ui::gui::hmi::layout
                                                                        .height = 0 };
         inline constexpr Bounds LABEL_T{ .x = 132, .y = 464, .width = 860, .height = 48 };
         inline constexpr Bounds DETAILS_CARD{ .x = 112, .y = 84, .width = 896, .height = 440 };
-        inline constexpr Bounds CONTROL_TOGGLE_PREVIEWS{ .x = 128, .y = 96, .width = 292, .height = 56 };
+        inline constexpr Bounds HISTORY_TITLE{ .x = 136, .y = 96, .width = 312, .height = 42 };
+        inline constexpr Bounds HISTORY_RANGE{ .x = 136, .y = 130, .width = 312, .height = 24 };
+        inline constexpr Bounds CONTROL_TOGGLE_PREVIEWS{ .x = 464, .y = 96, .width = 236, .height = 56 };
         inline constexpr Bounds CONTROL_PREV_JOBS{ .x = 712, .y = 96, .width = 132, .height = 56 };
         inline constexpr Bounds CONTROL_NEXT_JOBS{ .x = 856, .y = 96, .width = 136, .height = 56 };
         inline constexpr Bounds LABEL_NO_JOBS_YET{ .x = 160, .y = 244, .width = 800, .height = 44 };
-        inline constexpr Bounds JOBS_HELP{ .x = 160, .y = 306, .width = 800, .height = 32 };
-        inline constexpr Bounds LABEL_S_CONDITION_DATA{ .x = 136, .y = 104, .width = 856, .height = 68 };
+        inline constexpr Bounds CONDITION_CAPTION{ .x = 136, .y = 96, .width = 820, .height = 24 };
+        inline constexpr Bounds LABEL_S_CONDITION_DATA{ .x = 136, .y = 122, .width = 720, .height = 50 };
+        inline constexpr Bounds CONDITION_OPEN{ .x = 880, .y = 102, .width = 112, .height = 56 };
+        inline constexpr Bounds MESSAGE_BACK{ .x = 128, .y = 460, .width = 204, .height = 56 };
         inline constexpr Bounds CONTROL_TOGGLE_INFO{ .x = 768, .y = 176, .width = 224, .height = 56 };
         inline constexpr Bounds LABEL_RECENT_MESSAGES{ .x = 136, .y = 188, .width = 600, .height = 32 };
         inline constexpr Bounds EMPTY_MESSAGES{ .x = 136, .y = 290, .width = 832, .height = 32 };
-        inline constexpr Bounds CONTROL_ACKNOWLEDGE{ .x = 128, .y = 460, .width = 352, .height = 56 };
-        inline constexpr Bounds FAULTS_HELP{ .x = 500, .y = 468, .width = 488, .height = 48 };
+        inline constexpr Bounds CONTROL_ACKNOWLEDGE{ .x = 128, .y = 460, .width = 270, .height = 56 };
+        inline constexpr Bounds MESSAGES_PREVIOUS{ .x = 712, .y = 460, .width = 132, .height = 56 };
+        inline constexpr Bounds MESSAGES_NEXT{ .x = 856, .y = 460, .width = 136, .height = 56 };
         inline constexpr Bounds EMPTY_PAGE_TITLE{ .x = 160, .y = 228, .width = 800, .height = 48 };
-        inline constexpr Bounds LABEL_NOT_IMPLEMENTED_YET{ .x = 160, .y = 296, .width = 800, .height = 32 };
-        inline constexpr Bounds EMPTY_PAGE_HELP{ .x = 160, .y = 342, .width = 800, .height = 32 };
+        inline constexpr Bounds EMPTY_PAGE_HELP{ .x = 160, .y = 296, .width = 800, .height = 48 };
     }
     namespace settings
     {
         inline constexpr Bounds BRIGHTNESS_TRACK{ .x = 136, .y = 250, .width = 840, .height = 56 };
         inline constexpr Bounds CONFIGURATION_TABLE{ .x = 128, .y = 270, .width = 864, .height = 164 };
         inline constexpr Bounds DIAGNOSTIC_TABLE{ .x = 124, .y = 220, .width = 872, .height = 238 };
-        inline constexpr Bounds CONTROL_SETTINGS_GENERAL{ .x = 112, .y = 84, .width = 288, .height = 56 };
-        inline constexpr Bounds CONTROL_SETTINGS_ROBOT{ .x = 416, .y = 84, .width = 288, .height = 56 };
-        inline constexpr Bounds CONTROL_SETTINGS_DIAGNOSTICS{ .x = 720, .y = 84, .width = 288, .height = 56 };
+        inline constexpr RepeatedBounds TABS{
+            .first = { .x = 112, .y = 84, .width = 212, .height = 56 }, .dx = 228 };
         inline constexpr Bounds CONTENTS_CARD{ .x = 112, .y = 148, .width = 896, .height = 376 };
         inline constexpr Bounds LABEL_SCREEN_BRIGHTNESS{ .x = 136, .y = 184, .width = 500, .height = 36 };
         inline constexpr Bounds BRIGHTNESS_VALUE{ .x = 804, .y = 184, .width = 180, .height = 0 };
-        inline constexpr Bounds BRIGHTNESS_HELP{ .x = 136, .y = 344, .width = 832, .height = 32 };
         inline constexpr Bounds CONTROL_PRESETS{ .x = 136, .y = 444, .width = 300, .height = 56 };
         inline constexpr Bounds CONFIGURATION_STATE{ .x = 136, .y = 176, .width = 832, .height = 40 };
         inline constexpr Bounds CONFIGURATION_ID{ .x = 136, .y = 228, .width = 832, .height = 32 };
@@ -414,5 +423,7 @@ namespace ui::gui::hmi::layout
                                                                       .height = 40 };
         inline constexpr Bounds SNAPSHOT_ERROR{ .x = 136, .y = 248, .width = 832, .height = 72 };
         inline constexpr Bounds LABEL_NOTE{ .x = 136, .y = 472, .width = 544, .height = 44 };
+        inline constexpr Bounds STACK_NOTE{ .x = 136, .y = 462, .width = 350, .height = 56 };
+        inline constexpr Bounds THREAD_NAMES{ .x = 500, .y = 464, .width = 188, .height = 56 };
     }
 }

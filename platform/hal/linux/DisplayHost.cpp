@@ -73,7 +73,7 @@ namespace hal::linux::display
         std::uint32_t key_session{};
         // Native SDL/ThreadX handoff state: Lock serializes ordinary fields; shutdown flags are atomic.
         // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-        bool key_cancelled{};
+        bool key_cancelled{}, text_editor{};
         // Native SDL/ThreadX handoff state: Lock serializes ordinary fields; shutdown flags are atomic.
         // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
         bool enabled{}, leased{};
@@ -139,9 +139,9 @@ namespace hal::linux::display
                 input[0] = { .cancelled = true }; // fail released
             }
         }
-        void key_event(char key)
+        // The native mutex protects the complete input event and its session.
+        void enqueue_key(char key)
         {
-            Lock lock{};
             if (!key_session || key_cancelled) {
                 return;
             }
@@ -149,6 +149,7 @@ namespace hal::linux::display
                 if (key_count == keys.size()) {
                     ++drops;
                 }
+                keys.fill(0);
                 keys[0] = '\x1b';
                 key_count = 1;
                 key_cancelled = true;
@@ -156,6 +157,12 @@ namespace hal::linux::display
             else {
                 keys[key_count++] = key;
             }
+        }
+        void key_event(char key)
+        {
+            Lock lock{};
+            if (!text_editor || key < ' ' || key > '~')
+                enqueue_key(key);
         }
         void* kernel_entry(void* argument)
         {
@@ -215,7 +222,7 @@ namespace hal::linux::display
             }
             const auto key{ event.keysym.sym };
             const bool shifted{ (event.keysym.mod & KMOD_SHIFT) != 0 };
-            // ASCII keydown only: TEXTINPUT would duplicate numeric input.
+            // Numeric keypads work independently of the desktop's text layout.
             if (!shifted && key >= SDLK_0 && key <= SDLK_9) {
                 key_event(char('0' + key - SDLK_0));
             }
@@ -287,6 +294,11 @@ namespace hal::linux::display
         void dispatch_event(const SDL_Event& event, InputState& pointer, SDL_Point size)
         {
             switch (event.type) {
+                case SDL_TEXTINPUT:
+                    if (pointer.focused) {
+                        textInput(event.text.text);
+                    }
+                    break;
                 case SDL_KEYDOWN:
                     if (pointer.focused) {
                         keyboard_event(event.key);
@@ -346,6 +358,7 @@ namespace hal::linux::display
         state = {};
         head = count = drops = duty = 0;
         key_count = key_session = 0;
+        keys.fill(0);
         key_cancelled = false;
         last = {};
         for (auto& buffer : buffers) {
@@ -358,6 +371,7 @@ namespace hal::linux::display
         Lock lock{};
         leased = false;
         key_count = key_session = 0;
+        keys.fill(0);
         peripheral_clock = nullptr;
         state.pending.reset();
         duty = 0;
@@ -397,18 +411,31 @@ namespace hal::linux::display
         Lock lock{};
         return drops;
     }
-    unsigned keyboard(std::uint32_t session, std::span<char> output) noexcept
+    void textInput(std::string_view text) noexcept
+    {
+        Lock lock{};
+        if (text_editor) {
+            for (const char key : text) {
+                if (key >= ' ' && key <= '~')
+                    enqueue_key(key);
+            }
+        }
+    }
+    unsigned keyboard(std::uint32_t session, bool text, std::span<char> output) noexcept
     {
         Lock lock{};
         if (key_session != session) {
             key_session = session;
+            text_editor = text;
             key_count = 0;
+            keys.fill(0);
             key_cancelled = false;
         }
         const auto n{ std::min(key_count, unsigned(output.size())) };
         std::copy_n(keys.begin(), n, output.begin());
         std::move(keys.begin() + n, keys.begin() + key_count, keys.begin());
         key_count -= n;
+        std::fill_n(keys.begin() + key_count, n, '\0');
         return n;
     }
     void brightness(unsigned percent) noexcept
@@ -455,6 +482,7 @@ namespace hal::linux::display
             return EXIT_FAILURE;
         }
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
+        SDL_StartTextInput();
         {
             Lock lock{};
             enabled = true;

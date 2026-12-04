@@ -33,7 +33,8 @@ TEST(Scene3D, ShadedDeterministicAndBounded)
     ASSERT_TRUE(a.draw(benchmark_scene(2000), pose));
     ASSERT_TRUE(b.draw(benchmark_scene(2000), pose));
     EXPECT_EQ(a.color, b.color);
-    EXPECT_GT(std::count_if(a.color.begin(), a.color.end(), [](auto c) { return c != 0x10c4; }), 60000);
+    EXPECT_GT(std::count_if(a.color.begin() + 1, a.color.end() - 1, [](auto c) { return c != CLEAR_COLOR; }),
+              60000);
     EXPECT_GT(std::set(a.color.begin(), a.color.end()).size(), 128U);
     a.guards();
     b.guards();

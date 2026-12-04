@@ -9,8 +9,7 @@ namespace ui::gui::hmi
 {
     namespace
     {
-        constexpr unsigned MESSAGE_BYTES{ 160 }, DIAGNOSTIC_PAGE_ROWS{ 6 }, DIAGNOSTIC_LAST_PAGE{ 30 },
-          BUFFER_MODES{ 6 };
+        constexpr unsigned MESSAGE_BYTES{ 160 }, BUFFER_MODES{ 6 };
         constexpr double RAW_DEFAULT_SPEED{ 10 }, SMALL_STEP{ .1 }, LARGE_STEP{ 10 },
           DEFAULT_JOG_FACTOR{ .1 };
         Kind reference_kind(Page page)
@@ -60,8 +59,10 @@ namespace ui::gui::hmi
             m_model.last_operation = outcomeRevision;
             m_model.report(m_model.state.outcome.message.data(), m_model.state.outcome.severity);
         }
-        if (m_model.watched_job && !m_model.previews) {
-            m_model.job_count = m_model.backend->jobs(0, m_model.jobs, false);
+        unsigned total{};
+        const bool watched{ m_model.watched_job != 0 };
+        if (watched) {
+            m_model.job_count = m_model.backend->jobs(0, m_model.jobs, false, &total);
             for (const auto& job : std::span(m_model.jobs).first(m_model.job_count)) {
                 if (job.id == m_model.watched_job && job.state != m_model.watched_state) {
                     m_model.watched_state = job.state;
@@ -75,10 +76,18 @@ namespace ui::gui::hmi
             }
         }
         if (m_model.page == Page::Jobs) {
-            m_model.job_count = m_model.backend->jobs(m_model.job_offset, m_model.jobs, m_model.previews);
+            if (!watched || m_model.job_offset != 0 || m_model.previews) {
+                m_model.job_count = m_model.backend->jobs(m_model.job_offset, m_model.jobs, m_model.previews, &total);
+            }
+            if (!m_model.job_count && m_model.job_offset) {
+                m_model.job_offset = total ? (total - 1) / JOBS_PER_PAGE * JOBS_PER_PAGE : 0;
+                if (total)
+                    m_model.job_count = m_model.backend->jobs(m_model.job_offset, m_model.jobs, m_model.previews, &total);
+            }
+            m_model.job_has_next = m_model.job_offset + m_model.job_count < total;
         }
         const auto messagesRevision{ m_model.backend->messageRevision() };
-        if (messagesRevision != m_model.message_revision) {
+        if (messagesRevision != m_model.message_revision && m_model.message_detail >= NO_MESSAGE) {
             m_model.message_revision = messagesRevision;
             m_model.message_count = 0;
             services::Message item{};
@@ -89,6 +98,9 @@ namespace ui::gui::hmi
                     row.text = item.text;
                     row.severity = item.severity;
                 }
+            }
+            if (!m_model.visibleMessage(m_model.message_offset)) {
+                m_model.message_offset = 0;
             }
         }
     }
@@ -117,6 +129,10 @@ namespace ui::gui::hmi
         m_model.more = m_model.advanced = false;
         m_model.axis_tab = m_model.motor_tab = m_model.cartesian_tab = 0;
         m_model.job_offset = 0;
+        m_model.job_count = 0;
+        m_model.job_has_next = false;
+        m_model.message_offset = 0;
+        m_model.message_detail = NO_MESSAGE;
         m_pending.changed = true;
     }
     Command Presenter::command(Kind kind) const
@@ -461,6 +477,9 @@ namespace ui::gui::hmi
                 break;
             case DiagnosticUI:
             case DiagnosticIO:
+                if (m_model.diagnostic_tab == 2) {
+                    break;
+                }
                 m_model.diagnostic_io = a == DiagnosticIO;
                 m_model.diagnostic_offset = 0;
                 requestDiagnostics();
@@ -478,18 +497,40 @@ namespace ui::gui::hmi
                 m_pending.changed = true;
                 break;
             case DiagnosticRefresh:
-                requestDiagnostics();
-                m_pending.changed = true;
+                if (m_model.diagnostic_tab != 2) {
+                    m_model.diagnostic_offset = 0;
+                    requestDiagnostics();
+                    m_pending.changed = true;
+                }
                 break;
             case DiagnosticPrevious:
-                m_model.diagnostic_offset = m_model.diagnostic_offset >= DIAGNOSTIC_PAGE_ROWS
-                                              ? m_model.diagnostic_offset - DIAGNOSTIC_PAGE_ROWS
+                m_model.diagnostic_offset = m_model.diagnostic_offset >= DIAGNOSTIC_ROWS
+                                              ? m_model.diagnostic_offset - DIAGNOSTIC_ROWS
                                               : 0;
                 m_pending.changed = true;
                 break;
-            case DiagnosticNext:
-                if (m_model.diagnostic_offset < DIAGNOSTIC_LAST_PAGE) {
-                    m_model.diagnostic_offset += DIAGNOSTIC_PAGE_ROWS;
+            case DiagnosticNext: {
+                unsigned total{ GRAPHICS_METRICS };
+                if (m_model.diagnostic_tab != 2) {
+                    DiagnosticPage page{};
+                    if (m_model.backend) {
+                        m_model.backend->diagnostics(m_model.diagnostic_offset, page);
+                    }
+                    total = page.available && !page.busy && !page.error[0] &&
+                                page.io == m_model.diagnostic_io &&
+                                page.stacks == (m_model.diagnostic_tab == 1)
+                              ? page.total
+                              : 0;
+                }
+                if (m_model.diagnostic_offset + DIAGNOSTIC_ROWS < total) {
+                    m_model.diagnostic_offset += DIAGNOSTIC_ROWS;
+                }
+                m_pending.changed = true;
+                break;
+            }
+            case ThreadNames:
+                if (m_model.diagnostic_tab == 1) {
+                    m_model.thread_names = !m_model.thread_names;
                 }
                 m_pending.changed = true;
                 break;
@@ -591,7 +632,22 @@ namespace ui::gui::hmi
     }
     bool Presenter::historyActions(Action a)
     {
+        if (a >= Message0 && a <= Message3) {
+            if (const auto* row{ m_model.visibleMessage(m_model.message_offset + (a - Message0)) }) {
+                m_model.message_detail = static_cast<std::uint8_t>(row - m_model.messages.data());
+                m_pending.changed = true;
+            }
+            return true;
+        }
         switch (a) {
+            case ConditionDetail:
+                m_model.message_detail = CURRENT_CONDITION;
+                m_pending.changed = true;
+                break;
+            case CloseMessage:
+                m_model.message_detail = NO_MESSAGE;
+                m_pending.changed = true;
+                break;
             case ZoomIn:
                 m_pending.camera_in = true;
                 break;
@@ -602,12 +658,18 @@ namespace ui::gui::hmi
                 m_pending.camera_reset = true;
                 break;
             case PrevJobs:
-                m_model.job_offset = m_model.job_offset >= 4 ? m_model.job_offset - 4 : 0;
+                if (m_model.job_offset >= JOBS_PER_PAGE) {
+                    m_model.job_offset -= JOBS_PER_PAGE;
+                    m_model.job_count = 0;
+                    m_model.job_has_next = false;
+                }
                 m_pending.changed = true;
                 break;
             case NextJobs:
-                if (m_model.job_count == 4) {
-                    m_model.job_offset += 4;
+                if (m_model.job_has_next) {
+                    m_model.job_offset += JOBS_PER_PAGE;
+                    m_model.job_count = 0;
+                    m_model.job_has_next = false;
                 }
                 m_pending.changed = true;
                 break;
@@ -619,6 +681,8 @@ namespace ui::gui::hmi
                 }
                 m_model.previews = !m_model.previews;
                 m_model.job_offset = 0;
+                m_model.job_count = 0;
+                m_model.job_has_next = false;
                 m_pending.changed = true;
                 break;
             case Cancel0:
@@ -626,7 +690,7 @@ namespace ui::gui::hmi
             case Cancel2:
             case Cancel3: {
                 const auto i{ a - Cancel0 };
-                if (i < m_model.job_count) {
+                if (i < m_model.job_count && !m_model.jobs[i].terminal && m_model.liveTelemetry()) {
                     auto c{ command(m_model.previews ? Kind::CancelPreview : Kind::Cancel) };
                     c.job = m_model.jobs[i].id;
                     send(c);
@@ -635,14 +699,27 @@ namespace ui::gui::hmi
             }
             case ToggleInfo:
                 m_model.show_info = !m_model.show_info;
+                m_model.message_offset = 0;
+                m_pending.changed = true;
+                break;
+            case MessagesPrevious:
+                m_model.message_offset = 0;
+                m_pending.changed = true;
+                break;
+            case MessagesNext:
+                if (m_model.visibleMessage(MESSAGES_PER_PAGE)) {
+                    m_model.message_offset = MESSAGES_PER_PAGE;
+                }
                 m_pending.changed = true;
                 break;
             case Acknowledge:
                 if (m_model.backend)
                     m_model.backend->acknowledgeMessages();
                 m_model.message_count = 0;
-                m_model.notice.fill(0);
-                m_model.report("Messages acknowledged locally; active faults remain");
+                m_model.message_offset = 0;
+                m_model.message_detail = NO_MESSAGE;
+                m_model.notice_severity = Severity::Info;
+                format(m_model.notice, "Messages acknowledged");
                 m_pending.changed = true;
                 break;
             default:

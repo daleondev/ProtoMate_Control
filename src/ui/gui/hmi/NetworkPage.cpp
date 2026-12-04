@@ -1,113 +1,195 @@
 #include "View.hpp"
-#include <cstdio>
 #include <cstring>
+#include <texts/TextKeysAndLanguages.hpp>
 
 namespace ui::gui::hmi
 {
+    namespace
+    {
+        // Keep the signal strength on the second line even for a 32-byte SSID.
+        // The edit field always retains the original name.
+        void scan_caption(std::span<char> output, const NetworkEntry& entry)
+        {
+            std::array<touchgfx::Unicode::UnicodeChar, 34> name{};
+            touchgfx::Unicode::fromUTF8(
+              reinterpret_cast<const std::uint8_t*>(entry.ssid.data()), name.data(), name.size() - 1);
+            auto length{ touchgfx::Unicode::strlen(name.data()) };
+            for (int i{}; i < length; ++i) {
+                if (name[i] < ' ')
+                    name[i] = '?';
+            }
+            const auto* font{ touchgfx::TypedText(T_CAPTIONCENTER).getFont() };
+            constexpr int text_width{ 210 - 2 * 8 - 2 };
+            while (length && font->getStringWidth(touchgfx::TEXT_DIRECTION_LTR, name.data()) > text_width) {
+                name[length] = 0;
+                name[--length] = u'…';
+            }
+            std::array<std::uint8_t, 40> display{};
+            touchgfx::Unicode::toUTF8(name.data(), display.data(), display.size());
+            format(output, "{}\n{} dBm", reinterpret_cast<const char*>(display.data()), entry.signal);
+        }
+    }
+
     void View::networkDialog()
     {
         const auto& form{ m_model.network };
-        label(form.editing == 1 ? "Wi-Fi SSID" : "WPA2 password (hidden)", 136, 90, 816, 36, true);
-        std::array<char, 64> display{};
-        if (form.editing == 1)
-            display = form.editor;
-        else
-            format(display,
-                   "{} ({} characters)",
-                   form.editor[0] ? "********" : "",
-                   std::strlen(form.editor.data()));
-        label(display.data(), 136, 145, 816, 48, true, touchgfx::CENTER);
-        label("Saved locally after connection. Passwords are not encrypted at rest.", 136, 202, 816);
-        for (unsigned i{}; i < 18; ++i) {
-            const unsigned index{ form.key_page * 18 + i };
-            const std::array<char, 2> caption{ index < NETWORK_KEYS.size() ? NETWORK_KEYS[index] : ' ', 0 };
-            button(TextFirst + i,
-                   caption[0] == ' ' ? "Space" : caption.data(),
-                   136 + (i % 6) * 144,
-                   242 + (i / 6) * 64,
-                   132,
-                   56,
-                   index < NETWORK_KEYS.size());
-        }
-        constexpr std::array ids{ TextSpace, TextPrevious, TextNext, TextDelete, TextApply, TextCancel };
-        constexpr std::array names{ "Space", "Previous", "Next", "Delete", "Apply", "Cancel" };
-        for (unsigned i{}; i < ids.size(); ++i)
-            button(ids[i], names[i], 136 + i * 144, 446, 132);
+        const bool password{ form.editing == 2 };
+        const auto length{ std::strlen(form.editor.data()) };
+        label(password ? "Wi-Fi password" : "Network name", 128, 88, 680, 34, true);
+        std::array<char, 48> counter{};
+        format(counter, "{} / {}", length, password ? 63 : 32);
+        value(counter.data(), 820, 92, 172);
+
+        card(0, { 120, 126, 880, 48 }, theme::FIELD);
+        label(form.editorLabel(), 136, 136, 840, 32);
+        label(password ? "8 to 63 printable characters. Local profiles store passwords unencrypted."
+                       : "1 to 32 bytes. Case-sensitive.",
+              128,
+              179,
+              864,
+              26,
+              false,
+              touchgfx::LEFT,
+              Typography::Small,
+              theme::MUTED);
+
+        m_keyboard.setPosition(128, 207, 864, 242);
+        m_keyboard.configure(*presenter, form.layer, m_model.editor_revision);
+
+        button(TextShift,
+               "Shift",
+               128,
+               458,
+               98,
+               56,
+               form.layer != KeyboardLayer::Symbols,
+               form.layer == KeyboardLayer::Upper);
+        button(TextSymbols, form.layer == KeyboardLayer::Symbols ? "ABC" : "#+=", 234, 458, 98, 56);
+        button(TextSpace, "Space", 340, 458, 222);
+        button(TextDelete, "Delete", 570, 458, 126, 56, length != 0);
+        button(TextApply, "Apply", 704, 458, 138, 56, form.validEntry(), false, theme::SELECTED);
+        button(TextCancel, "Cancel", 850, 458, 142);
     }
+
     void View::networkPage()
     {
         const auto status{ m_model.backend ? m_model.backend->networkStatus() : NetworkStatus{} };
-        auto& form{ m_model.network };
+        const auto& form{ m_model.network };
         std::array<char, 128> text{};
+        card(0, { 112, 150, 896, 135 });
+        format(text, "OPC UA {}", status.server ? "online" : "stopped");
+        label(text.data(), 128, 156, 520, 36, true);
         format(text,
-               "{} · {} · {} client(s)",
-               status.connected ? "Connected" : "Offline",
-               status.server ? "OPC UA running" : "Server stopped",
-               status.clients);
-        label(text.data(), 136, 152, 816, 32, true);
-        if (status.wifi)
+               "{} {}  ·  Remote control {}",
+               status.clients,
+               status.clients == 1 ? "client" : "clients",
+               status.remote ? "on" : "off");
+        label(text.data(), 660, 163, 332, 26, false, touchgfx::RIGHT, Typography::Caption, theme::MUTED);
+
+        if (status.wifi && status.connected && status.address)
             format(text,
-                   "opc.tcp://{}.{}.{}.{}:4840 · {}",
+                   "Wi-Fi connected  ·  opc.tcp://{}.{}.{}.{}:4840",
                    status.address >> 24,
                    (status.address >> 16) & 255,
                    (status.address >> 8) & 255,
-                   status.address & 255,
-                   status.saved ? "Profile saved" : "No saved profile");
+                   status.address & 255);
+        else if (!status.wifi)
+            format(text, "Host network  ·  OPC UA port 4840");
         else
-            format(text, "opc.tcp://<host-address>:4840 · Linux uses the operating-system network");
-        label(text.data(), 136, 188, 816);
+            format(text,
+                   "Wi-Fi {}  ·  {}",
+                   status.connected ? "connected" : "offline",
+                   status.saved ? "Profile saved" : "No saved profile");
+        label(text.data(), 128, 193, 864, 28, false, touchgfx::LEFT, Typography::Caption, theme::MUTED);
         button(status.remote ? RemoteRevoke : RemoteAllow,
                status.remote ? "Revoke remote control" : "Allow remote control",
-               136,
+               128,
                226,
-               400,
-               56,
-               true,
-               status.remote);
+               426);
         button(status.server ? ServerStop : ServerStart,
                status.server ? "Stop server" : "Start server",
-               552,
+               564,
                226,
-               424);
-        if (!status.wifi) {
-            label("Wi-Fi credentials are managed by Linux. Remote permission starts OFF after every boot.",
-                  136,
-                  312,
-                  816,
-                  64);
+               428);
+        if (!status.wifi)
             return;
-        }
-        format(text, "SSID: {:.32}", form.ssid[0] ? form.ssid.data() : status.ssid.data());
-        button(NetworkSSID, text.data(), 136, 294, 400, 56, !status.busy);
+
+        card(1, { 112, 288, 896, 228 }, theme::FIELD);
+        const auto ssid{ form.selectedSsid(status) };
+        if (ssid.empty())
+            format(text, "Enter Wi-Fi network name");
+        else
+            format(text, "Wi-Fi network: {}", ssid);
+        button(NetworkSSID, text.data(), 128, 292, 426, 56, !status.busy);
         button(NetworkPassword,
                form.password[0] ? "Password: ********" : "Enter password",
-               552,
-               294,
-               424,
+               564,
+               292,
+               428,
                56,
                !status.busy);
-        button(NetworkConnect, "Connect / save", 136, 358, 196, 56, !status.busy);
-        button(NetworkDisconnect, "Disconnect", 344, 358, 196, 56, !status.busy);
-        button(NetworkForget, "Forget profile", 552, 358, 196, 56, !status.busy);
-        button(NetworkScan, "Scan Wi-Fi", 760, 358, 216, 56, !status.busy);
-        for (unsigned i{}; i < 3; ++i) {
+        button(NetworkConnect,
+               form.usesSavedProfile(status) ? "Connect saved" : "Connect and save",
+               128,
+               356,
+               208,
+               56,
+               form.canConnect(status));
+        button(NetworkDisconnect, "Disconnect", 344, 356, 208, 56, status.connected && !status.busy);
+        button(NetworkForget, "Forget profile", 560, 356, 208, 56, status.saved && !status.busy);
+        button(NetworkScan, status.scanning ? "Scanning…" : "Scan Wi-Fi", 776, 356, 216, 56, !status.busy);
+
+        const unsigned page{ form.scanPage(status.scan_count) };
+        const unsigned offset{ page * NETWORKS_PER_PAGE };
+        const unsigned end{ std::min(offset + NETWORKS_PER_PAGE, status.scan_count) };
+        for (unsigned index{ offset }; index < end; ++index) {
             NetworkEntry entry{};
-            const bool valid{ m_model.backend &&
-                              m_model.backend->networkEntry(form.scan_page * 3 + i, entry) };
-            if (valid)
-                format(text, "{:.22} {}", entry.ssid.data(), entry.signal);
-            else
-                format(text, "No network");
-            button(NetworkEntry0 + i, text.data(), 136 + i * 216, 426, 204, 56, valid && !status.busy);
+            if (m_model.backend->networkEntry(index, entry)) {
+                scan_caption(text, entry);
+                const auto column{ index - offset };
+                button(NetworkEntry0 + column,
+                       text.data(),
+                       128 + int(column) * 218,
+                       421,
+                       210,
+                       56,
+                       !status.busy,
+                       ssid == entry.ssid.data());
+            }
         }
-        button(NetworkScanNext, "Next", 784, 426, 192, 56, status.scan_count > 3);
-        format(text,
-               "{} · error {} · scan error {} · {} networks ({} omitted)",
-               status.busy ? "Working…" : "Ready",
-               status.error,
-               status.scan_error,
-               status.scan_count,
-               status.scan_omitted);
-        label(text.data(), 136, 488, 816);
+        if (status.scan_count > NETWORKS_PER_PAGE) {
+            button(NetworkScanPrevious, "Prev", 782, 421, 100, 56, page > 0 && !status.busy);
+            button(NetworkScanNext, "Next", 890, 421, 102, 56, end < status.scan_count && !status.busy);
+        }
+
+        if (status.scanning)
+            format(text, "Scanning for Wi-Fi networks…");
+        else if (status.busy)
+            format(text, "Updating Wi-Fi connection…");
+        else if (status.error)
+            format(text, "Wi-Fi connection error ({})", status.error);
+        else if (status.scan_error)
+            format(text, "Wi-Fi scan failed ({})", status.scan_error);
+        else if (status.scan_count && status.scan_omitted)
+            format(text,
+                   "Networks {}–{} of {} · {} more omitted by the radio",
+                   offset + 1,
+                   end,
+                   status.scan_count,
+                   status.scan_omitted);
+        else if (status.scan_count)
+            format(text, "Networks {}–{} of {}", offset + 1, end, status.scan_count);
+        else
+            format(text, "No Wi-Fi scan results");
+        const auto color{ status.error || status.scan_error ? theme::AMBER : theme::MUTED };
+        label(text.data(),
+              128,
+              status.scan_count ? 485 : 435,
+              864,
+              26,
+              false,
+              touchgfx::LEFT,
+              Typography::Small,
+              color);
     }
 }

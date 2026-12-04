@@ -17,7 +17,7 @@
         104,
         100,
         743,
-        521
+        499
       ]
     ],
     "include": [
@@ -36,7 +36,7 @@
       [
         120,
         494,
-        420,
+        554,
         521
       ]
     ]
@@ -59,7 +59,7 @@
         104,
         100,
         743,
-        521
+        499
       ]
     ],
     "include": [
@@ -78,7 +78,7 @@
       [
         120,
         494,
-        420,
+        554,
         521
       ]
     ]
@@ -109,7 +109,7 @@
         104,
         100,
         743,
-        521
+        499
       ]
     ],
     "include": [
@@ -128,7 +128,7 @@
       [
         120,
         494,
-        420,
+        554,
         521
       ]
     ]
@@ -139,7 +139,7 @@
         104,
         100,
         743,
-        521
+        499
       ]
     ],
     "include": [
@@ -158,7 +158,7 @@
       [
         120,
         494,
-        420,
+        554,
         521
       ]
     ]
@@ -169,6 +169,12 @@
         104,
         100,
         743,
+        499
+      ],
+      [
+        343,
+        494,
+        386,
         521
       ]
     ],
@@ -188,7 +194,7 @@
       [
         120,
         494,
-        420,
+        342,
         521
       ]
     ]
@@ -199,7 +205,7 @@
         104,
         100,
         743,
-        521
+        499
       ]
     ],
     "include": [
@@ -218,7 +224,7 @@
       [
         120,
         494,
-        420,
+        554,
         521
       ]
     ]
@@ -229,6 +235,12 @@
         104,
         100,
         743,
+        499
+      ],
+      [
+        399,
+        494,
+        442,
         521
       ]
     ],
@@ -248,7 +260,7 @@
       [
         120,
         494,
-        420,
+        398,
         521
       ]
     ]
@@ -259,6 +271,12 @@
         104,
         100,
         743,
+        499
+      ],
+      [
+        437,
+        494,
+        480,
         521
       ]
     ],
@@ -278,7 +296,7 @@
       [
         120,
         494,
-        420,
+        436,
         521
       ]
     ]
@@ -325,7 +343,7 @@
         104,
         100,
         743,
-        521
+        499
       ]
     ],
     "include": [
@@ -344,7 +362,7 @@
       [
         120,
         494,
-        420,
+        554,
         521
       ]
     ]
@@ -355,7 +373,7 @@
         104,
         100,
         743,
-        521
+        499
       ]
     ],
     "include": [
@@ -374,7 +392,7 @@
       [
         120,
         494,
-        420,
+        554,
         521
       ]
     ]
@@ -434,9 +452,9 @@
   "page-settings-graphics": {
     "ignore": [
       [
-        572,
+        880,
         254,
-        984,
+        992,
         457
       ]
     ],
@@ -445,9 +463,9 @@
   "page-settings-graphics-next": {
     "ignore": [
       [
-        572,
+        880,
         254,
-        984,
+        992,
         457
       ]
     ],
@@ -518,6 +536,156 @@
     "include": []
   },
   "page-settings-network-password": {
+    "ignore": [],
+    "include": []
+  },
+  "gui-state-invalid-tcp": {
+    "ignore": [
+      [
+        104,
+        100,
+        743,
+        499
+      ]
+    ],
+    "include": [
+      [
+        568,
+        82,
+        735,
+        137
+      ],
+      [
+        568,
+        460,
+        735,
+        515
+      ],
+      [
+        120,
+        494,
+        554,
+        521
+      ]
+    ]
+  },
+  "gui-state-offline": {
+    "ignore": [
+      [
+        104,
+        100,
+        743,
+        499
+      ],
+      [
+        410,
+        494,
+        453,
+        521
+      ]
+    ],
+    "include": [
+      [
+        568,
+        82,
+        735,
+        137
+      ],
+      [
+        568,
+        460,
+        735,
+        515
+      ],
+      [
+        120,
+        494,
+        409,
+        521
+      ]
+    ]
+  },
+  "messages-acknowledged": {
+    "ignore": [],
+    "include": []
+  },
+  "messages-detail": {
+    "ignore": [],
+    "include": []
+  },
+  "messages-older": {
+    "ignore": [],
+    "include": []
+  },
+  "page-cartesian-invalid-tcp": {
+    "ignore": [],
+    "include": []
+  },
+  "page-io-drivers-stale": {
+    "ignore": [],
+    "include": []
+  },
+  "page-jobs-last": {
+    "ignore": [],
+    "include": []
+  },
+  "page-jobs-previews-empty": {
+    "ignore": [],
+    "include": []
+  },
+  "page-jobs-previews": {
+    "ignore": [],
+    "include": []
+  },
+  "page-jobs": {
+    "ignore": [],
+    "include": []
+  },
+  "page-motor-dynamics": {
+    "ignore": [],
+    "include": []
+  },
+  "page-presets": {
+    "ignore": [],
+    "include": []
+  },
+  "page-replace-motor": {
+    "ignore": [],
+    "include": []
+  },
+  "page-settings-network-applied": {
+    "ignore": [],
+    "include": []
+  },
+  "page-settings-network-cancelled": {
+    "ignore": [],
+    "include": []
+  },
+  "page-settings-network-last": {
+    "ignore": [],
+    "include": []
+  },
+  "page-settings-network-password-empty": {
+    "ignore": [],
+    "include": []
+  },
+  "page-settings-network-selected": {
+    "ignore": [],
+    "include": []
+  },
+  "page-settings-network-ssid-edited": {
+    "ignore": [],
+    "include": []
+  },
+  "page-settings-network-symbols": {
+    "ignore": [],
+    "include": []
+  },
+  "page-settings-network-uppercase": {
+    "ignore": [],
+    "include": []
+  },
+  "page-settings-stack-names": {
     "ignore": [],
     "include": []
   }

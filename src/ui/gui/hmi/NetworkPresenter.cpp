@@ -13,37 +13,37 @@ namespace ui::gui::hmi
         if (key == '\x1b')
             form.clearEditor();
         else if (key == '\b' || key == '\x7f') {
-            if (length)
-                form.editor[length - 1] = 0;
+            if (length) {
+                auto start{ length - 1 };
+                while (start && (static_cast<unsigned char>(form.editor[start]) & 0xC0) == 0x80)
+                    --start;
+                std::fill(form.editor.begin() + start, form.editor.begin() + length, '\0');
+            }
         }
         else if (key == '\n') {
-            if (length && (form.editing == 1 || length >= 8)) {
-                if (form.editing == 1) {
-                    form.ssid.fill(0);
-                    std::copy_n(form.editor.begin(), length, form.ssid.begin());
-                }
+            if (form.validEntry()) {
+                if (form.editing == 1)
+                    form.selectSsid(form.editor.data());
                 else
                     form.password = form.editor;
                 form.clearEditor();
             }
             else
-                m_model.report("SSID is required; WPA2 password requires 8–63 characters", Severity::Warning);
+                m_model.report(form.editing == 1 ? "Enter a network name."
+                                                 : "Enter a password of 8 to 63 characters.",
+                               Severity::Warning);
         }
         else if (key >= ' ' && key <= '~' && length + 1 < capacity) {
             form.editor[length] = key;
             form.editor[length + 1] = 0;
+            if (form.layer == KeyboardLayer::Upper)
+                form.layer = KeyboardLayer::Lower;
         }
         m_pending.changed = true;
     }
     bool Presenter::networkActions(Action a)
     {
         auto& form{ m_model.network };
-        if (a >= TextFirst && a <= TextLast) {
-            const auto character{ form.key_page * 18 + (a - TextFirst) };
-            if (character < NETWORK_KEYS.size())
-                editText(NETWORK_KEYS[character]);
-            return true;
-        }
         if (a == SettingsNetwork) {
             releaseHeld();
             m_model.settings_tab = 3;
@@ -54,7 +54,16 @@ namespace ui::gui::hmi
             releaseHeld();
             form.clearEditor();
             form.editing = a == NetworkSSID ? 1 : 2;
-            form.key_page = 0;
+            const auto status{ m_model.backend ? m_model.backend->networkStatus() : NetworkStatus{} };
+            if (a == NetworkSSID) {
+                const auto ssid{ form.selectedSsid(status) };
+                std::ranges::copy(ssid, form.editor.begin());
+            }
+            else {
+                if (!form.ssid[0])
+                    form.selectSsid(status.ssid.data());
+                form.editor = form.password;
+            }
             if (++m_model.editor_revision == 0)
                 ++m_model.editor_revision;
             m_pending.changed = true;
@@ -73,16 +82,13 @@ namespace ui::gui::hmi
             case TextCancel:
                 editText('\x1b');
                 return true;
-            case TextPrevious:
-                form.key_page = (form.key_page + 5) % 6;
+            case TextShift:
+                form.layer = form.layer == KeyboardLayer::Lower ? KeyboardLayer::Upper : KeyboardLayer::Lower;
                 m_pending.changed = true;
                 return true;
-            case TextNext:
-                form.key_page = (form.key_page + 1) % 6;
-                m_pending.changed = true;
-                return true;
-            case NetworkScanNext:
-                form.scan_page = (form.scan_page + 1) % 6;
+            case TextSymbols:
+                form.layer =
+                  form.layer == KeyboardLayer::Symbols ? KeyboardLayer::Lower : KeyboardLayer::Symbols;
                 m_pending.changed = true;
                 return true;
             default:
@@ -90,28 +96,46 @@ namespace ui::gui::hmi
         }
         if (!m_model.backend)
             return false;
+        if (a == NetworkScanNext || a == NetworkScanPrevious) {
+            const auto status{ m_model.backend->networkStatus() };
+            const unsigned page{ form.scanPage(status.scan_count) };
+            if (a == NetworkScanNext)
+                form.scan_page = (page + 1) * NETWORKS_PER_PAGE < status.scan_count ? page + 1 : page;
+            else
+                form.scan_page = page ? page - 1 : 0;
+            m_pending.changed = true;
+            return true;
+        }
         if (a >= NetworkEntry0 && a <= NetworkEntry2) {
+            const auto status{ m_model.backend->networkStatus() };
+            const auto index{ form.scanPage(status.scan_count) * NETWORKS_PER_PAGE + (a - NetworkEntry0) };
             NetworkEntry entry{};
-            if (m_model.backend->networkEntry(form.scan_page * 3 + (a - NetworkEntry0), entry))
-                form.ssid = entry.ssid;
+            if (!status.busy && index < status.scan_count && m_model.backend->networkEntry(index, entry))
+                form.selectSsid(entry.ssid.data());
             m_pending.changed = true;
             return true;
         }
         bool accepted{};
         switch (a) {
-            case NetworkConnect:
-                accepted = form.ssid[0]
-                             ? m_model.backend->configureNetwork(form.ssid.data(), form.password.data())
-                             : m_model.backend->networkAction(NetworkAction::Connect);
+            case NetworkConnect: {
+                const auto status{ m_model.backend->networkStatus() };
+                if (form.canConnect(status)) {
+                    accepted =
+                      form.usesSavedProfile(status)
+                        ? m_model.backend->networkAction(NetworkAction::Connect)
+                        : m_model.backend->configureNetwork(form.selectedSsid(status), form.password.data());
+                }
                 if (accepted)
                     form.clear();
                 break;
+            }
             case NetworkDisconnect:
                 accepted = m_model.backend->networkAction(NetworkAction::Disconnect);
                 break;
             case NetworkForget:
                 accepted = m_model.backend->networkAction(NetworkAction::Forget);
-                form.clear();
+                if (accepted)
+                    form.clear();
                 break;
             case NetworkScan:
                 accepted = m_model.backend->networkAction(NetworkAction::Scan);

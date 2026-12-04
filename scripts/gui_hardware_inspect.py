@@ -80,7 +80,7 @@ def main():
                 else:
                     # Home has a dark shell, text and full-detail shaded CAD.
                     # SWD reads are not atomic; inspect the exported images too.
-                    assert pixels[0] == 0x10c4, 'Unexpected Home background'
+                    assert pixels[0] == 0x10a3, 'Unexpected Home background'
                     assert len(set(pixels[y*1024+x] for y in range(150, 450)
                                    for x in range(140, 630))) > 50, 'Robot viewport is empty'
                 rgb = bytes(component for pixel in pixels for component in

@@ -22,9 +22,7 @@ namespace ui::gui::hmi
         // Preserve the established qualification camera path exactly.
         constexpr float ORBIT_TURN{ 6.283185F };
         constexpr double MILLIMETRES_PER_METRE{ 1000 }, DEGREES_PER_RADIAN{ 180. / std::numbers::pi };
-        constexpr std::uint32_t BADGE_COLOR{ 0x192a36 };
-        constexpr int BADGE_RADIUS{ 8 }, ANCHOR_MARKER_SIZE{ 5 }, BADGE_TEXT_PADDING{ 6 },
-          BADGE_TEXT_HEIGHT{ 48 };
+        constexpr int MARKER_HEIGHT{ 32 }, MARKER_RADIUS{ 6 }, ANCHOR_SIZE{ 5 };
         constexpr unsigned BADGE_TEXT_BYTES{ 48 };
         double joint_units(unsigned axis) { return axis == 2 ? MILLIMETRES_PER_METRE : DEGREES_PER_RADIAN; }
     }
@@ -32,6 +30,7 @@ namespace ui::gui::hmi
       : m_service{ service }
       , m_pose{ scene3d::robot_snapshot({}) }
     {
+        m_pose.camera = HOME_CAMERA;
         m_bitmaps.fill(touchgfx::BITMAP_INVALID);
         setTouchable(true);
         setVisible(false);
@@ -105,10 +104,9 @@ namespace ui::gui::hmi
     }
     void Viewport::reset()
     {
-        const auto camera{ scene3d::robot_snapshot({}).camera };
-        if (m_pose.camera.yaw != camera.yaw || m_pose.camera.pitch != camera.pitch ||
-            m_pose.camera.distance != camera.distance) {
-            m_pose.camera = camera;
+        if (m_pose.camera.yaw != HOME_CAMERA.yaw || m_pose.camera.pitch != HOME_CAMERA.pitch ||
+            m_pose.camera.distance != HOME_CAMERA.distance) {
+            m_pose.camera = HOME_CAMERA;
             m_detail.changed(std::chrono::steady_clock::now());
         }
     }
@@ -149,6 +147,8 @@ namespace ui::gui::hmi
             frame.source_time_us = us;
         }
         if (m_qualification) {
+            static const auto orbit_camera{ scene3d::robot_snapshot({}).camera };
+            frame.camera = orbit_camera;
             frame.camera.yaw += float(us % ORBIT_PERIOD_US) / ORBIT_PERIOD_US * ORBIT_TURN;
         }
         if (m_benchmark) {
@@ -221,27 +221,30 @@ namespace ui::gui::hmi
                 touchgfx::HAL::lcd().fillRect(r, color, OPAQUE_ALPHA);
             }
         } };
-        constexpr std::array names{ "Axis 1", "Axis 2", "Axis 3" };
         for (unsigned i{ 0 }; i < 3; ++i) {
             const auto& a{ m_annotations[i] };
             if (!a.visible) {
                 continue;
             }
-            const auto box{ m_badges[i] };
+            const auto target{ m_badges[i] };
+            const touchgfx::Rect box{ target.x,
+                                      std::int16_t(target.y + (target.height - MARKER_HEIGHT) / 2),
+                                      target.width,
+                                      MARKER_HEIGHT };
             const int end_x{ box.x + (box.width / 2) };
             const int end_y{ box.y + (box.height / 2) };
             fill({ int16_t(std::min<int>(a.x, end_x)), a.y, int16_t(std::max(1, std::abs(a.x - end_x))), 1 },
-                 theme::BORDER);
+                 theme::MUTED);
             fill({ int16_t(end_x),
                    int16_t(std::min<int>(a.y, end_y)),
                    1,
                    int16_t(std::max(1, std::abs(a.y - end_y))) },
-                 theme::BORDER);
-            fill({ int16_t(a.x - 2), int16_t(a.y - 2), ANCHOR_MARKER_SIZE, ANCHOR_MARKER_SIZE },
-                 theme::ACCENT);
+                 theme::MUTED);
+            fill({ int16_t(a.x - 2), int16_t(a.y - 2), ANCHOR_SIZE, ANCHOR_SIZE }, theme::ACCENT);
             Panel panel{};
-            panel.color = BADGE_COLOR;
-            panel.radius = BADGE_RADIUS;
+            panel.color = theme::SURFACE;
+            panel.border = theme::MUTED;
+            panel.radius = MARKER_RADIUS;
             panel.setPosition(static_cast<std::int16_t>(origin.x + box.x),
                               static_cast<std::int16_t>(origin.y + box.y),
                               static_cast<std::int16_t>(box.width),
@@ -253,19 +256,21 @@ namespace ui::gui::hmi
                 panel.draw(clip);
             }
             ControlLabel label{ true };
-            label.setPosition(static_cast<std::int16_t>(origin.x + box.x + BADGE_TEXT_PADDING),
-                              static_cast<std::int16_t>(origin.y + box.y + 4),
-                              static_cast<std::int16_t>(box.width - (2 * BADGE_TEXT_PADDING)),
-                              BADGE_TEXT_HEIGHT);
-            label.align(touchgfx::CENTER);
+            label.setWidth(box.width);
+            label.style(Typography::Small, touchgfx::CENTER);
             std::array<char, BADGE_TEXT_BYTES> text{};
             if (m_valid) {
-                format(text, "{}\n{:.1f} {}", names[i], double(a.value), i == 2 ? "mm" : "°");
+                format(text, "A{}  {:.1f}{}", i + 1, double(a.value), i == 2 ? " mm" : "°");
             }
             else {
-                format(text, "{}\n--", names[i]);
+                format(text, "A{}  --", i + 1);
             }
             label.text(text.data());
+            const auto text_height{ std::min<int>(label.getTextHeight(), box.height) };
+            label.setPosition(static_cast<std::int16_t>(origin.x + box.x),
+                              static_cast<std::int16_t>(origin.y + box.y + (box.height - text_height) / 2),
+                              box.width,
+                              static_cast<std::int16_t>(text_height));
             label.setColor(m_fresh ? theme::TEXT : theme::AMBER);
             clip = area;
             clip.x = static_cast<std::int16_t>(clip.x + origin.x);

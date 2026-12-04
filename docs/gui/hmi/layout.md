@@ -22,26 +22,58 @@ movement and maintenance page builders compose this storage; navigation does
 not allocate another widget tree. `Model` has separate page/tab state. `Presenter`
 maps intent to the existing backend and owns no motion implementation.
 
-`Theme.hpp` supplies color, spacing and size tokens. Controls have centered
-captions; navigation icons and captions are centered together. Labels use actual
-font advances, kerning and multiline height. Descriptions stay left-aligned;
-table numbers stay right-aligned. Tables retain a 34-pixel header/row height on
-the last page, with bounded pagination rather than stretching sparse content.
-Temporary labels inside custom draw methods must use paint-only mode: drawing
-must never add damage to TouchGFX's active invalidation list.
+Graphite surfaces separate the navigation rail, content, and footer. Selected tabs
+use a muted blue edge, primary actions use a stronger blue fill, and the persistent
+Stop control uses red. Status lamps and severity labels carry their own text meaning.
+Descriptions align left, numeric values align right, and navigation icons and their
+captions center as one group. Typography, kerning and wrapping come from compiled
+Noto Sans glyphs.
 
-Page refreshes set each control's **final** style directly. Do not reset and
-reapply colors/fonts/geometry every telemetry tick: that needlessly invalidates
-unchanged controls. Only changed fields, badges and completed images redraw.
+The view applies the final label color and typography together on each update.
+Custom table and badge drawing uses temporary paint-only labels so glyph drawing
+cannot enqueue damage while TouchGFX walks its invalidation list.
+
+## Operator pages
+
+- **Home and Move.** Each joint value requires fresh telemetry and a valid,
+  referenced axis. The Cartesian readout requires a valid forward-kinematics
+  estimate. Missing values appear as dashes. Home separates motion readiness,
+  joint feedback and TCP feedback. Axis pages identify the selected axis, units
+  and current reference state beside its CAD illustration.
+- **I/O.** Digital inputs and commanded enable display their known states. Stale
+  or disconnected telemetry shows unknown values. The driver table and selected
+  motor detail distinguish a reported fault, an invalid estimate and unavailable
+  telemetry.
+- **Jobs.** Execution and preview histories show four entries per page. The
+  service returns the number of available entries with the page. Previous and
+  Next disable at their boundaries. Only a nonterminal record can expose Cancel,
+  and live telemetry is required to send it.
+- **Alarms.** The current condition is separate from the eight retained messages.
+  Up to four unacknowledged entries appear at a time, newest first. Show/Hide info
+  filters before paging. Read opens the complete stored message, and Details
+  opens the current condition. Acknowledge all clears the message history from
+  this view while the current condition continues to reflect the controller.
+- **Settings.** General holds local brightness. Robot shows the configuration
+  identity and axis limits from available telemetry. Diagnostics switches between
+  UI and IO heap/stack snapshots, or live UI graphics counters. Network groups
+  connectivity, OPC UA server state and remote permission. Wi-Fi scan results
+  show three networks per page. The SSID/password editor uses an ASCII QWERTZ keyboard
+  with shift and symbols. The password stays masked and the edit buffer is wiped
+  on dismissal or navigation.
+- **Programs and position presets.** These pages identify their unavailable
+  firmware features and expose no execution controls.
 
 ## Scene and input
 
 The TGX renderer projects three CAD joint anchors with the exact camera/world
 matrices used for that image. Completed-image metadata includes the projected
 anchors, values, revision and timestamp. The viewport places badges from this
-metadata, never from a newer telemetry sample. Invalid/off-screen anchors hide;
-bounded candidate placement keeps badges inside the viewport, avoids overlap and reserves the top controls and bottom Reset View area.
-The scene and status card always show estimated feedback. The status card can show fresher telemetry, with scene age shown when relevant. There is no commanded-pose toggle.
+metadata. Home and Reset view frame the entire arm in both its extended and
+referenced positions. Operators can orbit and zoom from either pose. Single-line
+markers retain their larger touch targets. Invalid or off-screen anchors
+disappear. Placement respects the scene controls, keeps the markers inside
+the viewport and avoids overlap. The scene identifies nominal, frozen and estimated
+poses. The status card may show newer feedback while the renderer completes a frame.
 
 ```mermaid
 flowchart LR
@@ -70,8 +102,9 @@ acquisition, independently of GUI rendering.
 Noto Sans uses 16/18/24/36-pixel fonts. Source SVG navigation icons and three
 304×190 CAD illustrations pass through the existing incremental asset pipeline.
 The illustration generator uses the detailed TGX model and registered joint
-origins, isolates the two links connected by each axis, preserves the stationary link’s materials, highlights the moving link, adds positive-motion guides, and records hashes in
-`src/ui/gui/assets/axis-illustrations.json`:
+origins. It isolates the links connected by the selected axis, highlights the
+moving link, adds positive-motion guides and records hashes in
+`src/ui/gui/assets/axis-illustrations.json`. To inspect its options, run
 
 ```sh
 python3 scripts/prepare_axis_illustrations.py --help
@@ -80,10 +113,12 @@ python3 scripts/prepare_axis_illustrations.py --help
 Compiled illustrations occupy 346,560 bytes in the M7 QSPI image. No runtime
 rendering or additional framebuffer is needed for the axis illustrations.
 
-`GuiBackend` retains one typed memory snapshot. The frontend copies only six
-visible rows at a time; it never parses CLI text. Queries run on the existing
-application workers. Graphics diagnostics are local to UI; selecting them disables
-IO selection. Tables show unavailable/loading/error states and snapshot age.
+Application services cache the typed memory snapshot and the frontend requests six
+rows at a time. Tables show source, snapshot age, visible range and omitted thread
+count when the service reports one. Full names uses the entire row width for the
+retained device thread name. Stack metrics returns to the same page. Refresh
+requests a new memory snapshot on the application workers. Graphics counters
+update from the local UI and have no refresh action.
 
 See [verification](verification.md) for exact images, test coverage and measured
 hardware limits. Physical touch/pinch behavior remains a separate panel check.

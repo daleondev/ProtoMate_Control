@@ -68,9 +68,12 @@ namespace ui::gui
 #if defined(HAL_PLATFORM_LINUX)
         std::array<char, KEY_BATCH_CAPACITY> keys{};
         const auto count{ hal::linux::display::keyboard(
-          m_model.keypad || m_model.network.editing ? m_model.editor_revision : 0, keys) };
+          m_model.keypad || m_model.network.editing ? m_model.editor_revision : 0,
+          m_model.network.editing != 0,
+          keys) };
         for (unsigned i{ 0 }; i < count; ++i) {
             m_presenter.key(keys[i]);
+            *static_cast<volatile char*>(&keys[i]) = 0;
         }
 #endif
         if (m_commands) {
@@ -80,9 +83,13 @@ namespace ui::gui
 #if defined(HAL_PLATFORM_LINUX)
         // Closing or replacing a modal invalidates even keys arriving this tick.
         hal::linux::display::keyboard(m_model.keypad || m_model.network.editing ? m_model.editor_revision : 0,
+                                      m_model.network.editing != 0,
                                       {});
         if (hmi_observe_editor) {
-            hmi_observe_editor(m_model.keypad, m_model.number.data(), m_model.values[0]);
+            const auto& network{ m_model.network };
+            hmi_observe_editor(m_model.keypad || network.editing,
+                               network.editing ? network.editorLabel() : m_model.number.data(),
+                               m_model.values[0]);
         }
         if (hmi_observe_presentation) {
             hmi_observe_presentation(&m_model.state);

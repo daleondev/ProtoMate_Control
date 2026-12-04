@@ -1,5 +1,6 @@
 #pragma once
 #include "Gestures.hpp"
+#include "Keyboard.hpp"
 #include "Layout.hpp"
 #include "Presenter.hpp"
 #include "Table.hpp"
@@ -54,7 +55,7 @@ namespace ui::gui::hmi
         void graphicsDiagnosticsPage();
         void memoryDiagnosticTable(const DiagnosticPage& page);
         void dialog();
-        void card(unsigned index, layout::Bounds bounds);
+        void card(unsigned index, layout::Bounds bounds, std::uint32_t color = theme::SURFACE);
         void lamp(int x, int y, std::uint32_t color);
         void lamp(layout::Bounds bounds, std::uint32_t color) { lamp(bounds.x, bounds.y, color); }
         void value(const char* text, int x, int y, int width, bool large = false);
@@ -84,7 +85,8 @@ namespace ui::gui::hmi
                    int height = theme::LABEL_HEIGHT,
                    bool large = false,
                    touchgfx::Alignment alignment = touchgfx::LEFT,
-                   Typography size = Typography::Caption);
+                   Typography size = Typography::Caption,
+                   std::uint32_t color = theme::TEXT);
         void field(unsigned index, const char* name, int x, int y, int width = theme::FIELD_WIDTH);
         void value(const char* text, layout::Bounds bounds, bool large = false)
         {
@@ -123,9 +125,10 @@ namespace ui::gui::hmi
                    layout::Bounds bounds,
                    bool large = false,
                    touchgfx::Alignment alignment = touchgfx::LEFT,
-                   Typography size = Typography::Caption)
+                   Typography size = Typography::Caption,
+                   std::uint32_t color = theme::TEXT)
         {
-            label(text, bounds.x, bounds.y, bounds.width, bounds.height, large, alignment, size);
+            label(text, bounds.x, bounds.y, bounds.width, bounds.height, large, alignment, size, color);
         }
         void field(unsigned index, const char* name, layout::Bounds bounds)
         {
@@ -145,9 +148,10 @@ namespace ui::gui::hmi
         std::array<Label, PAGE_LABELS> m_labels;
         Table m_table;
         Slider m_brightness;
+        Keyboard m_keyboard;
         touchgfx::Image m_axisImage;
         std::array<touchgfx::Box, DIAGNOSTIC_BARS> m_bars;
-        unsigned m_controlCount{}, m_labelCount{}, m_lampCount{};
+        unsigned m_cardCount{}, m_controlCount{}, m_labelCount{}, m_lampCount{};
         bool m_livePose{};
         bool m_visible{}, m_diagnostics{}, m_benchmark{};
         std::chrono::steady_clock::time_point m_next{};

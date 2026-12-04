@@ -1,6 +1,7 @@
 #include "View.hpp"
 #include "NumericField.hpp"
 #include "Text.hpp"
+#include "common/app/State.hpp"
 #include "profiling/Trace.hpp"
 #include "ui/gui/frontend/Theme.hpp"
 #include <algorithm>
@@ -14,9 +15,9 @@ namespace ui::gui::hmi
         constexpr unsigned NONZERO_DIGITS{ 9 }, FIELD_TEXT_BYTES{ 80 }, HEALTH_TEXT_BYTES{ 96 },
           HINT_TEXT_BYTES{ 128 };
         constexpr auto PRESENTATION_PERIOD{ std::chrono::milliseconds{ 50 } };
-        constexpr std::array TITLES{ "ProtoMate",    "Axis control", "Robot motion", "Cartesian control",
-                                     "Path preview", "Raw motors",   "Programs",     "Position presets",
-                                     "I/O monitor",  "Settings",     "Motion jobs",  "Alarms & messages" };
+        constexpr std::array TITLES{ "Robot overview", "Axis control", "Robot motion", "Cartesian control",
+                                     "Path preview",   "Raw motors",   "Programs",     "Position presets",
+                                     "I/O monitor",    "Settings",     "Motion jobs",  "Alarms & messages" };
     }
     View::View(Model& model, scene3d::RenderService& renderer)
       : m_model{ model }
@@ -41,6 +42,8 @@ namespace ui::gui::hmi
         m_axisImage.setVisible(false);
         add(m_table);
         m_table.setVisible(false);
+        add(m_keyboard);
+        m_keyboard.setVisible(false);
         add(m_brightness);
         m_brightness.setVisible(false);
         m_brightness.callback([](void* p, unsigned value) {
@@ -66,7 +69,6 @@ namespace ui::gui::hmi
                                                                   : layout::shell::STOP };
                 c.layout(bounds.x, bounds.y, bounds.width, bounds.height);
             }
-            c.danger(i == layout::shell::STOP_INDEX);
             add(c);
         }
         layout::position(m_title, layout::shell::TITLE);
@@ -129,7 +131,12 @@ namespace ui::gui::hmi
         c.layout(x, y, width, height);
         c.held(id == JogMinus || id == JogPlus ||
                (id >= XMinus && id <= ZPlus && m_model.cartesian_jog_mode == 2));
-        c.appearance({ .color = tint, .radius = radius, .large = large });
+        const bool numeric_field{ id >= Field0 && id <= FieldLast };
+        c.appearance({ .color = tint,
+                       .radius = radius,
+                       .size = large           ? Typography::Heading
+                               : numeric_field ? Typography::Body
+                                               : Typography::Caption });
         c.configure(text, id, [](void* p, Action action, bool down) {
             auto& self{ *static_cast<View*>(p) };
             if (action == JogMinus || action == JogPlus || (action >= XMinus && action <= ZPlus)) {
@@ -150,7 +157,6 @@ namespace ui::gui::hmi
         }, this);
         c.enabled(enabled);
         c.selected(selected);
-        c.danger(id == Abort);
         if (appeared) {
             c.invalidate();
         }
@@ -167,7 +173,8 @@ namespace ui::gui::hmi
                      int h,
                      bool large,
                      touchgfx::Alignment alignment,
-                     Typography size)
+                     Typography size,
+                     std::uint32_t color)
     {
         if (m_labelCount == m_labels.size()) {
             throw std::logic_error("HMI label capacity");
@@ -183,7 +190,7 @@ namespace ui::gui::hmi
             l.invalidate();
         }
         l.style(large ? Typography::Body : size, alignment);
-        l.setColor(theme::TEXT);
+        l.ink(color);
         l.text(text);
         l.setVisible(true);
         if (appeared) {
@@ -203,14 +210,26 @@ namespace ui::gui::hmi
     void View::field(unsigned i, const char* name, int x, int y, int w)
     {
         Text<FIELD_TEXT_BYTES> t{};
-        format(t, "{}\n{:.5g}", name, m_model.values[i]);
+        format(t, "{:.5g}", m_model.values[i]);
         control(Field0 + i, t.data(), x, y, w);
+        label(name,
+              x + 4,
+              y + 2,
+              w - 8,
+              layout::shell::FIELD_CAPTION_HEIGHT,
+              false,
+              touchgfx::CENTER,
+              Typography::Small,
+              theme::MUTED);
     }
     void View::lamp(int x, int y, std::uint32_t color)
     {
         auto& lamp{ m_lamps.at(m_lampCount++) };
         const bool changed{ !lamp.isVisible() || lamp.color != color || lamp.getX() != x ||
                             lamp.getY() != y };
+        if (changed) {
+            lamp.invalidate();
+        }
         lamp.setPosition(static_cast<std::int16_t>(x),
                          static_cast<std::int16_t>(y),
                          layout::shell::LAMP_SIZE,
@@ -222,20 +241,27 @@ namespace ui::gui::hmi
             lamp.invalidate();
         }
     }
-    void View::card(unsigned index, layout::Bounds bounds)
+    void View::card(unsigned index, layout::Bounds bounds, std::uint32_t color)
     {
-        auto& panel{ m_panels[layout::shell::PANEL_COUNT + index] };
-        layout::position(panel, bounds);
-        panel.setVisible(true);
+        auto& panel{ m_panels.at(layout::shell::PANEL_COUNT + index) };
+        m_cardCount = std::max(m_cardCount, index + 1);
+        const bool changed{ !panel.isVisible() || panel.color != color || panel.getX() != bounds.x ||
+                            panel.getY() != bounds.y || panel.getWidth() != bounds.width ||
+                            panel.getHeight() != bounds.height };
+        if (changed) {
+            panel.invalidate();
+            layout::position(panel, bounds);
+            panel.color = color;
+            panel.setVisible(true);
+            panel.invalidate();
+        }
     }
     void View::build(bool invalidate_page)
     {
         profiling::Scope measurement{ PROFILE_SITE_GUI_UPDATE, PROFILE_CAT_GRAPHICS };
-        m_controlCount = m_labelCount = m_lampCount = 0;
-
-        for (unsigned i{ layout::shell::PANEL_COUNT }; i < m_panels.size(); ++i) {
-            m_panels[i].setVisible(false);
-        }
+        m_cardCount = m_controlCount = m_labelCount = m_lampCount = 0;
+        const bool table_was_visible{ m_table.isVisible() };
+        auto old_table{ m_table.getRect() };
         m_table.setVisible(false);
         m_brightness.setVisible(false);
         m_axisImage.setVisible(false);
@@ -253,6 +279,7 @@ namespace ui::gui::hmi
             }
             m_visible = home;
         }
+        m_keyboard.setVisible(m_model.network.editing != 0);
         if (m_model.network.editing) {
             networkDialog();
         }
@@ -267,6 +294,15 @@ namespace ui::gui::hmi
         }
         else {
             maintenancePage();
+        }
+        for (unsigned i{ layout::shell::PANEL_COUNT + m_cardCount }; i < m_panels.size(); ++i) {
+            if (m_panels[i].isVisible()) {
+                m_panels[i].invalidate();
+                m_panels[i].setVisible(false);
+            }
+        }
+        if (table_was_visible && !m_table.isVisible()) {
+            invalidateRect(old_table);
         }
         for (unsigned i{ m_controlCount }; i < m_controls.size(); ++i) {
             if (m_controls[i].isVisible()) {
@@ -293,16 +329,24 @@ namespace ui::gui::hmi
     void View::dialog()
     {
         if (m_model.confirmation) {
+            card(0, layout::dialog::CONFIRM_PANEL);
             label("Replace active raw-motor motion?", layout::dialog::CONFIRM_TITLE, true);
-            label("This aborts the current job. It does not queue an axis move.",
-                  layout::dialog::CONFIRM_HELP);
+            label("Replacing motion aborts the current motor job.", layout::dialog::CONFIRM_HELP);
             control(Reject, "Keep current motion", layout::dialog::REJECT);
             control(Confirm, "Replace motion", layout::dialog::CONFIRM);
             return;
         }
         const auto rules{ NumericField::forModel(m_model) };
-        label(rules.name, layout::dialog::FIELD_NAME);
-        label(m_model.number.data(), layout::dialog::VALUE, true, touchgfx::CENTER);
+        card(0, layout::dialog::KEYPAD_PANEL);
+        label(rules.name, layout::dialog::FIELD_NAME, true);
+        card(1, layout::dialog::ENTRY, theme::FIELD);
+        const bool empty{ !m_model.number[0] };
+        label(empty ? "Enter a value" : m_model.number.data(),
+              empty ? layout::dialog::PLACEHOLDER : layout::dialog::VALUE,
+              false,
+              touchgfx::CENTER,
+              empty ? Typography::Caption : Typography::Heading,
+              empty ? theme::MUTED : theme::TEXT);
         for (unsigned i{ 0 }; i < NONZERO_DIGITS; ++i) {
             const std::array<char, 2> n{ char('1' + i), 0 };
             control(Key0 + i + 1, n.data(), layout::dialog::DIGITS[i]);
@@ -315,30 +359,38 @@ namespace ui::gui::hmi
         control(KeyApply, "Apply", layout::dialog::APPLY, rules.parse(m_model.number.data()).has_value());
         Text<HINT_TEXT_BYTES> hint{};
         rules.describe(hint);
-        label(hint.data(), layout::dialog::HELP);
+        label(hint.data(), layout::dialog::HELP, false, touchgfx::LEFT, Typography::Small, theme::MUTED);
     }
     void View::refresh()
     {
         const auto& s{ m_model.state };
         constexpr std::array pages{ Page::Home, Page::Axes,   Page::Programs,
                                     Page::IO,   Page::Alarms, Page::Settings };
-        for (unsigned i{ 0 }; i < std::size(pages); ++i) {
-            m_shell[i].selected(i == 1 ? m_model.page >= Page::Axes && m_model.page <= Page::Motors
-                                       : m_model.page == pages[i]);
+        auto destination{ m_model.page };
+        if (destination >= Page::Axes && destination <= Page::Motors) {
+            destination = Page::Axes;
         }
-        auto health_color{ theme::GREEN };
+        if (destination == Page::Presets) {
+            destination = Page::Settings;
+        }
+        for (unsigned i{}; i < pages.size(); ++i) {
+            m_shell[i].selected(destination == pages[i]);
+        }
+        m_shell[layout::shell::JOBS_INDEX].selected(m_model.page == Page::Jobs);
+        auto health_color{ s.combined_state == std::to_underlying(app::State::Ready) ? theme::GREEN
+                                                                                     : theme::AMBER };
         if (!s.fresh) {
             health_color = theme::AMBER;
         }
-        if (s.failed) {
+        if (s.failed || s.combined_state == std::to_underlying(app::State::Fault)) {
             health_color = theme::RED;
         }
-        m_health.setColor(health_color);
+        m_health.ink(health_color);
         Text<HEALTH_TEXT_BYTES> text{};
         constexpr std::array states{ "Starting", "Ready", "Stopping", "Stopped", "Fault" };
         format(text,
-               "{}  ·  {}",
-               s.simulation ? "SIMULATION" : "GIGA",
+               "{}  ·  Controller {}",
+               s.simulation ? "Simulation" : "GIGA",
                states[std::min<std::size_t>(s.combined_state, states.size() - 1)]);
         const char* health{ "Awaiting IO connection" };
         if (s.connected) {
@@ -348,18 +400,22 @@ namespace ui::gui::hmi
             health = "ICC FAULT · restart required";
         }
         m_health.text(health);
-        m_notice.setColor(m_model.notice[0] && s.fresh && !s.failed ? severity_color(m_model.notice_severity)
-                                                                    : theme::LABEL);
+        m_notice.ink(m_model.notice[0] && s.fresh && !s.failed ? severity_color(m_model.notice_severity)
+                                                               : theme::LABEL);
         const char* notice{ s.condition.data() };
         if (!s.failed && s.fresh && m_model.notice[0]) {
             notice = m_model.notice.data();
         }
         m_notice.text(notice);
-        m_viewport.annotationState(s.pose_valid && s.feedback_valid, s.fresh && !s.failed);
-        if (m_model.page == Page::Home && s.pose_valid && s.fresh && !s.failed && s.feedback_valid) {
+        const bool current_pose{ m_model.liveTelemetry() && s.configured && s.pose_valid &&
+                                 s.feedback_valid };
+        if (m_model.page == Page::Home && current_pose) {
             m_viewport.pose(s.feedback, s.received_us);
             m_livePose = true;
         }
+        // On startup a nominal image may still be on screen while the first measured pose renders.
+        const bool measured_frame{ m_livePose && (m_viewport.sourceTimeUs() || !m_viewport.posePending()) };
+        m_viewport.annotationState(measured_frame, current_pose);
     }
     bool View::input(const hal::device::TouchReport& report, bool valid)
     {

@@ -7,13 +7,11 @@ namespace ui::gui::hmi
 {
     namespace
     {
-        constexpr int MAX_ROW_HEIGHT{ 34 }, NAME_PERCENT{ 26 }, PERCENT{ 100 }, CELL_PADDING{ 12 };
+        constexpr int MAX_ROW_HEIGHT{ 34 }, NAME_PERCENT{ 34 }, PERCENT{ 100 }, CELL_PADDING{ 8 };
         constexpr int BAR_BOTTOM{ 5 }, BAR_HEIGHT{ 3 }, WARNING_PERCENT{ 90 };
         constexpr int SLIDER_INSET{ 16 }, SLIDER_TRACK_Y{ 26 }, SLIDER_TRACK_HEIGHT{ 6 };
         constexpr int SLIDER_THUMB_HALF_WIDTH{ 8 }, SLIDER_THUMB_Y{ 17 }, SLIDER_THUMB_HEIGHT{ 24 };
         constexpr std::uint8_t OPAQUE_ALPHA{ 255 };
-        constexpr std::uint32_t HEADER_COLOR{ 0x223645 }, ODD_ROW_COLOR{ 0x192a36 },
-          EVEN_ROW_COLOR{ 0x172630 };
         void fill(const touchgfx::Widget& widget,
                   const touchgfx::Rect& area,
                   layout::Bounds bounds,
@@ -62,13 +60,6 @@ namespace ui::gui::hmi
                 label.draw(clip);
             }
         }
-        std::uint32_t background(unsigned row)
-        {
-            if (!row) {
-                return HEADER_COLOR;
-            }
-            return row % 2 ? ODD_ROW_COLOR : EVEN_ROW_COLOR;
-        }
     }
     void Table::drawRow(const touchgfx::Rect& area, const Row& row, RowGeometry geometry) const
     {
@@ -83,7 +74,7 @@ namespace ui::gui::hmi
                         .color = geometry.header ? theme::MUTED : row.color,
                         .alignment = c ? touchgfx::RIGHT : touchgfx::LEFT });
         }
-        if (!geometry.header && row.percent >= 0) {
+        if (!geometry.header && m_data.columns > 1 && row.percent >= 0) {
             const int width{ std::min(row.percent, PERCENT) * (geometry.cell_width - 2 * CELL_PADDING) /
                              PERCENT };
             fill(*this,
@@ -100,12 +91,16 @@ namespace ui::gui::hmi
         fill(*this, area, { .width = getWidth(), .height = getHeight() }, theme::SURFACE);
         // Keep header and row positions stable on a partially filled final page.
         const int row_height{ std::min(MAX_ROW_HEIGHT, getHeight() / int(m_data.count + 1)) };
-        const int name_width{ m_data.columns == 2 ? getWidth() / 2 : getWidth() * NAME_PERCENT / PERCENT };
+        const int name_width{ m_data.columns == 1   ? getWidth()
+                              : m_data.columns == 2 ? getWidth() / 2
+                                                    : getWidth() * NAME_PERCENT / PERCENT };
         const int cell_width{ (getWidth() - name_width) / int(std::max(1U, m_data.columns - 1)) };
         for (unsigned i{ 0 }; i <= m_data.count; ++i) {
             const auto& row{ i ? m_data.rows[i - 1] : m_data.heading };
             const int y{ int(i) * row_height };
-            fill(*this, area, { .y = y, .width = getWidth(), .height = row_height }, background(i));
+            if (i == 0) {
+                fill(*this, area, { .y = y, .width = getWidth(), .height = row_height }, theme::CONTROL);
+            }
             fill(*this, area, { .y = y + row_height - 1, .width = getWidth(), .height = 1 }, theme::BORDER);
             drawRow(area,
                     row,

@@ -93,6 +93,16 @@ def test_hmi_motion_workflow(simulator,tmp_path,spawn,wall_time_factor):
     def latest():
         output=command('motion jobs');ids=re.findall(r'^(\d+):',output,re.M);assert ids,output
         return max(map(int,ids))
+    def await_submission(previous):
+        # SDL dispatch, the TouchGFX release and job registration run on different
+        # threads. Querying the last job immediately can return the prior endpoint.
+        end=time.monotonic()+5*wall_time_factor
+        while time.monotonic()<end:
+            job=latest()
+            if job>previous:
+                return job
+            time.sleep(.1)
+        raise AssertionError(f'No new motion job registered after job {previous}')
     def wait(job,states=('completed',),timeout=90):
         end=time.monotonic()+timeout*wall_time_factor
         while time.monotonic()<end:
@@ -123,18 +133,19 @@ def test_hmi_motion_workflow(simulator,tmp_path,spawn,wall_time_factor):
             time.sleep(.1)
         time.sleep(.5);click(880,490);interrupted=latest();wait(interrupted,('running',));click(940,560);wait(interrupted,('stopped',))
         # Include final switch clearance and the full sequential neutral return.
-        click(880,490);home=latest();assert home>interrupted;wait(home,timeout=180)
+        click(880,490);home=await_submission(interrupted);wait(home,timeout=180)
         compare_presented_state(capture('home-referenced'));before_robot=joints()
         click(50,154);click(890,118);click(740,250)
         number(240,264,-4);number(520,264,-4);number(800,264,-.1)
-        click(820,488);robot_job=latest();wait(robot_job)
+        click(820,488);robot_job=await_submission(home)
+        wait(robot_job)
         after_robot=joints()
         assert abs(math.degrees(after_robot[0]-before_robot[0])+4)<.05,(before_robot,after_robot)
         assert abs(math.degrees(after_robot[1]-before_robot[1])+4)<.05,(before_robot,after_robot)
         assert abs((after_robot[2]-before_robot[2])+.1)<.01,(before_robot,after_robot)
         compare_presented_state(capture('robot-motion'))
         before=joints()
-        click(50,154);click(540,246);click(572,330);step=latest();wait(step)
+        click(50,154);click(540,246);click(572,330);step=await_submission(robot_job);wait(step)
         after=joints();assert abs(math.degrees(after[0]-before[0])+1)<.05,(before,after)
         capture('axis')
         click(912,246) # Hold mode

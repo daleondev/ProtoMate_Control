@@ -1,9 +1,44 @@
 #include "common/motion/VisualGeometry.hpp"
+#include "ui/gui/hmi/Keyboard.hpp"
 #include "ui/gui/hmi/NumericField.hpp"
 #include "ui/gui/hmi/Presenter.hpp"
+#include "ui/gui/hmi/Viewport.hpp"
+#include "ui/gui/scene3d/Renderer.hpp"
+#include "ui/gui/scene3d/Robot.hpp"
+#include <algorithm>
 #include <gtest/gtest.h>
 #include <numbers>
+#include <vector>
 using namespace ui::gui::hmi;
+
+TEST(Viewport, DefaultCameraFramesTheCompleteExtendedAndReferencedArm)
+{
+    using namespace ui::gui::scene3d;
+    auto scene = robot_scene();
+    scene.ground_grid = false;
+    std::vector<std::uint16_t> color(PIXELS), depth(PIXELS);
+    for (const auto& joints :
+         { std::array<double, 3>{}, std::array<double, 3>{ 0, -std::numbers::pi / 3, .015 } }) {
+        auto pose = robot_snapshot(joints);
+        pose.camera = Viewport::HOME_CAMERA;
+        ASSERT_TRUE(render({ &scene, pose }, color, depth));
+        unsigned left = WIDTH, right = 0, top = HEIGHT, bottom = 0;
+        for (unsigned i = 0; i < PIXELS; ++i) {
+            if (depth[i]) {
+                left = std::min(left, i % WIDTH);
+                right = std::max(right, i % WIDTH);
+                top = std::min(top, i / WIDTH);
+                bottom = std::max(bottom, i / WIDTH);
+            }
+        }
+        EXPECT_GE(left, 20U);
+        EXPECT_LT(right, WIDTH - 20);
+        EXPECT_GE(top, 20U);
+        EXPECT_LT(bottom, HEIGHT - 20);
+        EXPECT_GT(right, left + 320);
+        EXPECT_GT(bottom, top + 200);
+    }
+}
 TEST(HmiNetwork, CredentialsAreBoundedAndErasedOnNavigation)
 {
     Model model;
@@ -48,6 +83,101 @@ TEST(HmiNetwork, CancelAndSettingsChangesErasePrivateText)
     EXPECT_EQ(model.network.editor, (std::array<char, 64>{}));
     EXPECT_EQ(model.network.editing, 0);
 }
+TEST(HmiNetwork, PasswordDraftIsMaskedBoundedAndRestoredAfterCancel)
+{
+    Model model;
+    Presenter presenter{ model };
+    presenter.act(NetworkPassword, true);
+    for (unsigned index{}; index < 70; ++index)
+        presenter.key('x');
+    ASSERT_EQ(std::strlen(model.network.editor.data()), 63U);
+    EXPECT_STREQ(model.network.editorLabel(), "********");
+    presenter.act(TextApply, true);
+    presenter.act(NetworkPassword, true);
+    presenter.act(TextDelete, true);
+    presenter.key('!');
+    presenter.act(TextCancel, true);
+    EXPECT_EQ(model.network.editor, (std::array<char, 64>{}));
+    presenter.act(NetworkPassword, true);
+    EXPECT_EQ(std::string_view(model.network.editor.data()), std::string(63, 'x'));
+    EXPECT_STREQ(model.network.editorLabel(), "********");
+}
+
+TEST(HmiNetwork, TouchGridCoversPrintableAsciiAndPlacesZAndYOnQwertzRows)
+{
+    Model model;
+    Presenter presenter{ model };
+    presenter.act(NetworkPassword, true);
+    Keyboard keyboard;
+    keyboard.setPosition(0, 0, 864, 242);
+    std::array<bool, 95> seen{};
+    for (const auto layer : { KeyboardLayer::Lower, KeyboardLayer::Upper, KeyboardLayer::Symbols }) {
+        const bool symbols{ layer == KeyboardLayer::Symbols };
+        const std::array<int, 4> lengths{ symbols ? std::array{ 10, 11, 11, 10 }
+                                                  : std::array{ 10, 10, 9, 10 } };
+        const int pitch{ (keyboard.getWidth() + 6) / (symbols ? 11 : 10) };
+        if (symbols)
+            presenter.act(TextSymbols, true);
+        for (int row{}; row < 4; ++row) {
+            const int left{ (keyboard.getWidth() - (lengths[row] * pitch - 6)) / 2 };
+            const auto y{ static_cast<std::int16_t>(row * 62 + 28) };
+            for (int col{}; col < lengths[row]; ++col) {
+                if (layer == KeyboardLayer::Upper)
+                    presenter.act(TextShift, true);
+                keyboard.configure(presenter, model.network.layer, model.editor_revision);
+                const auto x{ static_cast<std::int16_t>(left + col * pitch + pitch / 2) };
+                keyboard.handleClickEvent({ touchgfx::ClickEvent::PRESSED, x, y });
+                keyboard.handleClickEvent({ touchgfx::ClickEvent::RELEASED, x, y });
+                const char key{ model.network.editor[0] };
+                ASSERT_GE(key, ' ');
+                ASSERT_LE(key, '~');
+                seen[key - ' '] = true;
+                if (!symbols && row == 1 && col == 5) {
+                    EXPECT_EQ(key, layer == KeyboardLayer::Upper ? 'Z' : 'z');
+                }
+                if (!symbols && row == 3 && col == 0) {
+                    EXPECT_EQ(key, layer == KeyboardLayer::Upper ? 'Y' : 'y');
+                }
+                if (!symbols) {
+                    EXPECT_EQ(model.network.layer, KeyboardLayer::Lower);
+                }
+                presenter.act(TextDelete, true);
+            }
+        }
+    }
+    presenter.act(TextSpace, true);
+    ASSERT_STREQ(model.network.editor.data(), " ");
+    seen[0] = true;
+    for (std::size_t i{}; i < seen.size(); ++i)
+        EXPECT_TRUE(seen[i]) << char(' ' + i);
+}
+
+TEST(HmiNetwork, GridGapsDragCancelAndModalReplacementNeverCommitAKey)
+{
+    Model model;
+    Presenter presenter{ model };
+    presenter.act(NetworkSSID, true);
+    Keyboard keyboard;
+    keyboard.setPosition(0, 0, 864, 242);
+    keyboard.configure(presenter, model.network.layer, model.editor_revision);
+    using Event = touchgfx::ClickEvent;
+    keyboard.handleClickEvent({ Event::PRESSED, 84, 70 });
+    keyboard.handleClickEvent({ Event::RELEASED, 84, 70 });
+    keyboard.handleClickEvent({ Event::PRESSED, 30, 70 });
+    keyboard.handleDragEvent({ touchgfx::DragEvent::DRAGGED, 30, 70, 120, 70 });
+    keyboard.handleDragEvent({ touchgfx::DragEvent::DRAGGED, 120, 70, 30, 70 });
+    keyboard.handleClickEvent({ Event::RELEASED, 30, 70 });
+    keyboard.handleClickEvent({ Event::PRESSED, 30, 70 });
+    keyboard.handleClickEvent({ Event::CANCEL, 30, 70 });
+    keyboard.handleClickEvent({ Event::RELEASED, 30, 70 });
+    EXPECT_STREQ(model.network.editor.data(), "");
+    keyboard.handleClickEvent({ Event::PRESSED, 30, 70 });
+    presenter.act(TextCancel, true);
+    presenter.act(NetworkPassword, true);
+    keyboard.configure(presenter, model.network.layer, model.editor_revision);
+    keyboard.handleClickEvent({ Event::RELEASED, 30, 70 });
+    EXPECT_STREQ(model.network.editor.data(), "");
+}
 namespace
 {
     class BackendFixture : public Backend
@@ -62,7 +192,12 @@ namespace
             ++submissions;
             return { .job = 17, .accepted = true };
         }
-        unsigned jobs(unsigned, std::span<Job>, bool) override { return 0; }
+        unsigned jobs(unsigned, std::span<Job>, bool, unsigned* total) override
+        {
+            if (total)
+                *total = 0;
+            return 0;
+        }
         Outcome hold(const Command& c, ui::gui::hmi::layout::Bounds) override
         {
             last = c;
@@ -72,6 +207,70 @@ namespace
         void input(const Input&) override {}
         void release() override { ++releases; }
     };
+}
+TEST(HmiNetwork, ScanNavigationStopsAtTheLastRecordAndPreservesEditableNames)
+{
+    struct Networks : BackendFixture
+    {
+        NetworkStatus status{ .wifi = true, .saved = true, .ssid = { 'L', 'a', 'b' } };
+        mutable unsigned reads{};
+        bool reused{}, configured{};
+        NetworkStatus networkStatus() const override { return status; }
+        bool networkEntry(unsigned index, NetworkEntry& entry) const override
+        {
+            ++reads;
+            format(entry.ssid, "Test {}", index);
+            return true;
+        }
+        bool networkAction(NetworkAction action) override
+        {
+            reused = action == NetworkAction::Connect;
+            return reused;
+        }
+        bool configureNetwork(std::string_view ssid, std::string_view password) override
+        {
+            configured = ssid == "Test 3!" && password == "testing1";
+            return configured;
+        }
+    } backend;
+    Model model;
+    model.backend = &backend;
+    Presenter presenter{ model };
+    for (const unsigned count : { 0U, 1U, 3U, 4U, 6U, 16U }) {
+        backend.status.scan_count = count;
+        for (unsigned attempt{}; attempt < 8; ++attempt)
+            presenter.act(NetworkScanNext, true);
+        const auto page{ count ? (count - 1) / NETWORKS_PER_PAGE : 0U };
+        EXPECT_EQ(model.network.scan_page, page);
+        backend.reads = 0;
+        for (auto action : { NetworkEntry0, NetworkEntry1, NetworkEntry2 })
+            presenter.act(action, true);
+        EXPECT_EQ(backend.reads, count - page * NETWORKS_PER_PAGE);
+        for (unsigned attempt{}; attempt < 8; ++attempt)
+            presenter.act(NetworkScanPrevious, true);
+        EXPECT_EQ(model.network.scan_page, 0U);
+    }
+    model.network.clear();
+    presenter.act(NetworkConnect, true);
+    EXPECT_TRUE(backend.reused);
+    presenter.act(NetworkPassword, true);
+    for (const char c : std::string_view{ "previous" })
+        presenter.key(c);
+    presenter.act(TextApply, true);
+    presenter.act(NetworkScanNext, true);
+    presenter.act(NetworkEntry0, true);
+    EXPECT_EQ(model.network.password, (std::array<char, 64>{}));
+    presenter.act(NetworkSSID, true);
+    EXPECT_STREQ(model.network.editorLabel(), "Test 3");
+    presenter.key('!');
+    presenter.act(TextApply, true);
+    presenter.act(NetworkPassword, true);
+    for (const char c : std::string_view{ "testing1" })
+        presenter.key(c);
+    presenter.act(TextApply, true);
+    presenter.act(NetworkConnect, true);
+    EXPECT_TRUE(backend.configured);
+    EXPECT_EQ(model.network.password, (std::array<char, 64>{}));
 }
 TEST(Hmi, KeypadEditingAndCancellationNeverSubmit)
 {
@@ -309,6 +508,7 @@ TEST(Hmi, AllCartesianStepDirectionsAndJobCancellationHaveExplicitIdentity)
     BackendFixture b;
     m.backend = &b;
     m.page = Page::Jobs;
+    m.state.connected = m.state.fresh = true;
     m.job_count = 2;
     m.jobs[1].id = 123;
     Presenter p{ m };
@@ -319,6 +519,12 @@ TEST(Hmi, AllCartesianStepDirectionsAndJobCancellationHaveExplicitIdentity)
     p.act(Cancel1, true);
     EXPECT_EQ(b.last.kind, Kind::CancelPreview);
     EXPECT_EQ(b.last.job, 123U);
+    m.jobs[1].terminal = true;
+    p.act(Cancel1, true);
+    m.jobs[1].terminal = false;
+    m.state.fresh = false;
+    p.act(Cancel1, true);
+    EXPECT_EQ(b.submissions, 2U);
 }
 
 #include "ui/gui/hmi/Gestures.hpp"
@@ -616,14 +822,21 @@ TEST(Hmi, FieldValidationChecksNumericSyntaxLimitsAndDefaults)
 {
     Model m;
     m.page = Page::Axes;
-    m.state.configured = m.state.fresh = true;
-    m.state.axes[0] = { .commanded = 20, .minimum = -100, .maximum = 100, .max_speed = 30 };
+    m.state.connected = m.state.configured = m.state.fresh = true;
+    m.state.axes[0] = { .commanded = 20, .minimum = -100, .maximum = 100, .max_speed = 30, .referenced = true };
     m.field = 0;
     auto r = NumericField::forModel(m);
     EXPECT_TRUE(r.parse("80"));
     EXPECT_FALSE(r.parse("80.01"));
     EXPECT_TRUE(r.parse("-120"));
     EXPECT_FALSE(r.parse("-120.01"));
+    m.state.axes[0].referenced = false;
+    m.state.axes[0].commanded = -145;
+    r = NumericField::forModel(m);
+    EXPECT_TRUE(r.parse("-4"));
+    EXPECT_TRUE(r.parse("4"));
+    m.state.axes[0].referenced = true;
+    m.state.axes[0].commanded = 20;
     m.absolute = true;
     r = NumericField::forModel(m);
     EXPECT_TRUE(r.parse("100"));
@@ -720,7 +933,108 @@ TEST(Hmi, MessageSeverityAndInfoFilterSurviveRingWrap)
     m.state.failed = true;
     p.act(Acknowledge, true);
     EXPECT_TRUE(m.state.failed);
-    EXPECT_EQ(m.message_count, 1U);
+    EXPECT_EQ(m.message_count, 0U);
+    EXPECT_EQ(m.visibleMessage(0), nullptr);
+}
+
+TEST(Hmi, PagedMessagesAndAcknowledgementRespectTheFilter)
+{
+    Model model;
+    Presenter presenter{ model };
+    for (unsigned i{}; i < MESSAGE_HISTORY_CAPACITY; ++i) {
+        Text<text_capacity::SHORT> message{};
+        format(message, "Event {}", i);
+        model.report(message.data(), i % 2 ? Severity::Info : Severity::Warning);
+    }
+    presenter.act(MessagesNext, true);
+    EXPECT_STREQ(model.visibleMessage(model.message_offset)->text.data(), "Event 3");
+    presenter.act(Message0, true);
+    ASSERT_LT(model.message_detail, MESSAGE_HISTORY_CAPACITY);
+    EXPECT_STREQ(model.messages[model.message_detail].text.data(), "Event 3");
+    model.report("New event");
+    EXPECT_STREQ(model.messages[model.message_detail].text.data(), "Event 3");
+    presenter.act(CloseMessage, true);
+    presenter.act(ToggleInfo, true);
+    EXPECT_EQ(model.message_offset, 0U);
+    presenter.act(MessagesNext, true);
+    EXPECT_EQ(model.message_offset, 0U);
+    EXPECT_STREQ(model.visibleMessage(2)->text.data(), "Event 2");
+    presenter.act(ConditionDetail, true);
+    EXPECT_EQ(model.message_detail, CURRENT_CONDITION);
+    presenter.act(CloseMessage, true);
+    presenter.act(Acknowledge, true);
+    EXPECT_EQ(model.visibleMessage(0), nullptr);
+    EXPECT_STREQ(model.notice.data(), "Messages acknowledged");
+}
+
+TEST(Hmi, JobHistoryOnlyPagesToExistingRecords)
+{
+    struct Histories : BackendFixture
+    {
+        unsigned executions{ JOBS_PER_PAGE }, previews{ JOBS_PER_PAGE + 1 };
+        unsigned jobs(unsigned offset, std::span<Job> rows, bool preview, unsigned* available) override
+        {
+            unsigned count{};
+            const auto total{ preview ? previews : executions };
+            if (available) *available = total;
+            for (unsigned i{ offset }; i < total && count < rows.size(); ++i)
+                rows[count++].id = total - i;
+            return count;
+        }
+    } backend;
+    Model model;
+    model.backend = &backend;
+    Presenter presenter{ model };
+    presenter.navigate(Page::Jobs);
+    presenter.tick();
+    EXPECT_FALSE(model.job_has_next);
+    presenter.act(NextJobs, true);
+    EXPECT_EQ(model.job_offset, 0U);
+    presenter.act(TogglePreviews, true);
+    EXPECT_EQ(model.job_count, 0U);
+    presenter.tick();
+    EXPECT_TRUE(model.job_has_next);
+    presenter.act(NextJobs, true);
+    presenter.tick();
+    EXPECT_EQ(model.job_offset, JOBS_PER_PAGE);
+    EXPECT_EQ(model.job_count, 1U);
+    EXPECT_FALSE(model.job_has_next);
+    backend.previews = 2;
+    presenter.tick();
+    EXPECT_EQ(model.job_offset, 0U);
+    EXPECT_EQ(model.job_count, 2U);
+}
+
+TEST(Hmi, DiagnosticPagingUsesMatchingSnapshotTotalsAndGraphicsStayLive)
+{
+    struct Diagnostics : BackendFixture
+    {
+        void diagnostics(unsigned, DiagnosticPage& page) override
+        {
+            page.available = true;
+            page.total = DIAGNOSTIC_ROWS + 1;
+            page.stacks = true;
+        }
+    } backend;
+    Model model;
+    model.backend = &backend;
+    Presenter presenter{ model };
+    presenter.act(DiagnosticNext, true);
+    EXPECT_EQ(model.diagnostic_offset, 0U);
+    presenter.act(DiagnosticStacks, true);
+    presenter.act(DiagnosticNext, true);
+    presenter.act(DiagnosticNext, true);
+    EXPECT_EQ(model.diagnostic_offset, DIAGNOSTIC_ROWS);
+    presenter.act(ThreadNames, true);
+    EXPECT_TRUE(model.thread_names);
+    EXPECT_EQ(model.diagnostic_offset, DIAGNOSTIC_ROWS);
+    presenter.act(DiagnosticGraphics, true);
+    presenter.act(DiagnosticNext, true);
+    presenter.act(DiagnosticRefresh, true);
+    presenter.act(DiagnosticIO, true);
+    EXPECT_FALSE(model.diagnostic_io);
+    EXPECT_EQ(model.diagnostic_offset, DIAGNOSTIC_ROWS);
+    EXPECT_EQ(backend.submissions, 1U);
 }
 
 TEST(HmiText, BoundedFormattingTerminatesAndPreservesNumericPresentation)

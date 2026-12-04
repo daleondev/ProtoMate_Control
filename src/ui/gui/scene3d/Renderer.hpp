@@ -3,6 +3,7 @@
 #include <span>
 namespace ui::gui::scene3d
 {
+    inline constexpr std::uint16_t CLEAR_COLOR{ 0x10a3 }; // Home canvas in RGB565.
     struct RenderTimings
     {
         std::uint32_t clear_us{}, geometry_us{}, grid_us{};

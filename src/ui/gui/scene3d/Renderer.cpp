@@ -12,7 +12,6 @@ namespace ui::gui::scene3d
         constexpr auto SHADERS{ tgx::SHADER_PERSPECTIVE | tgx::SHADER_ZBUFFER | tgx::SHADER_GOURAUD |
                                 tgx::SHADER_NOTEXTURE };
         using Engine = tgx::Renderer3D<tgx::RGB565, SHADERS, std::uint16_t, 1, 0>;
-        constexpr std::uint16_t CLEAR_COLOR{ 0x10c4 };
         constexpr float LIGHT_X{ -.4f }, LIGHT_Y{ .6f };
         constexpr int GRID_FIRST{ -6 }, GRID_LAST{ 8 };
         constexpr float GRID_SPACING{ .1f }, GRID_HALF_WIDTH{ .0004f }, GRID_Z{ -.003f };

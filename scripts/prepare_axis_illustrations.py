@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,7 +40,14 @@ def main():
                       (x - 21 * math.cos(angle - .5), y - 21 * math.sin(angle - .5)),
                       (x - 21 * math.cos(angle + .5), y - 21 * math.sin(angle + .5))],
                      fill='#56b6ff')
-        image = image.resize((304, 190), Image.Resampling.LANCZOS)
+        # Frame the two links and their direction arrow together; their extents vary by joint.
+        background = image.getpixel((0, 0))
+        bounds = ImageChops.difference(image, Image.new('RGB', image.size, background)).getbbox()
+        if not bounds:
+            raise RuntimeError(f'No joint geometry rendered for {name}')
+        subject = ImageOps.contain(image.crop(bounds), (280, 168), Image.Resampling.LANCZOS)
+        image = Image.new('RGB', (304, 190), background)
+        image.paste(subject, ((image.width - subject.width) // 2, (image.height - subject.height) // 2))
         path = args.output / f'axis_{name}.png'
         image.save(path)
         report[name] = {

@@ -20,7 +20,7 @@ namespace ui
         void connection(icc::ConnectionStatus state, const char* detail = nullptr);
         void read(gui::hmi::Snapshot& result) override;
         gui::hmi::Outcome submit(const gui::hmi::Command& command) override;
-        unsigned jobs(unsigned offset, std::span<gui::hmi::Job> output, bool previews) override;
+        unsigned jobs(unsigned offset, std::span<gui::hmi::Job> output, bool previews, unsigned* total) override;
         gui::hmi::Outcome hold(const gui::hmi::Command& command, gui::hmi::layout::Bounds bounds) override;
         void input(const gui::hmi::Input& input) override;
         void release() override;

@@ -23,8 +23,11 @@ namespace ui::gui::hmi
             const auto index{ axis ? m.axis : m.field };
             r.name = position_name(m.page == Page::Motors, (axis || joints) && index < fields::POSITION_3);
             const bool absolute{ m.absolute || m.page == Page::Preview };
-            if ((axis || joints) && m.state.configured && (absolute || m.state.fresh)) {
+            if ((axis || joints) && m.state.configured) {
                 const auto& a{ m.state.axes[index] };
+                if (!absolute && !(m.state.connected && m.state.fresh && !m.state.failed && a.referenced)) {
+                    return r;
+                }
                 const auto origin{ absolute ? 0. : a.commanded };
                 r.minimum = a.minimum - origin;
                 r.maximum = a.maximum - origin;
@@ -51,19 +54,27 @@ namespace ui::gui::hmi
         }
         NumericField dynamics_rules(const Model& m)
         {
-            constexpr std::array names{ "Acceleration", "Deceleration", "Jerk" };
-            constexpr std::array factor_names{ "Acceleration factor", "Deceleration factor", "Jerk factor" };
             const bool factors{ m.page == Page::Robot || m.page == Page::Cartesian ||
                                 m.page == Page::Preview };
-            NumericField r{ .name = names[m.field - fields::ACCELERATION], .minimum = 0 };
+            NumericField r{ .name = NumericField::dynamicsName(m.page, m.axis, m.field), .minimum = 0 };
             if (factors) {
                 r.maximum = 1;
-                r.name = factor_names[m.field - fields::ACCELERATION];
             }
             // Saving defaults cannot itself select a default acceleration.
             r.minimum_exclusive = m.page == Page::Motors && m.motor_tab == 2 && m.field != fields::JERK;
             return r;
         }
+    }
+    const char* NumericField::dynamicsName(Page page, unsigned axis, unsigned field)
+    {
+        constexpr std::array rotary{ "Acceleration °/s²", "Deceleration °/s²", "Jerk °/s³" };
+        constexpr std::array linear{ "Acceleration mm/s²", "Deceleration mm/s²", "Jerk mm/s³" };
+        constexpr std::array factors{ "Acceleration factor", "Deceleration factor", "Jerk factor" };
+        const auto i{ field - fields::ACCELERATION };
+        if (page == Page::Motors || page == Page::Axes) {
+            return page == Page::Axes && axis == 2 ? linear.at(i) : rotary.at(i);
+        }
+        return factors.at(i);
     }
     NumericField NumericField::forModel(const Model& m)
     {

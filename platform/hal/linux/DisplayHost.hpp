@@ -2,6 +2,7 @@
 #include "hal/drivers/itf/DisplayEvents.hpp"
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 namespace hal::linux::display
 {
@@ -29,9 +30,10 @@ namespace hal::linux::display
     bool submit(unsigned slot) noexcept;
     hal::display::State snapshot() noexcept;
     Pointer pointer() noexcept;
-    // Numeric editor session (zero means closed). A new session discards old
-    // keys. Focus loss/overflow cancels the editor rather than applying partial input.
-    unsigned keyboard(std::uint32_t session, std::span<char> output) noexcept;
+    // A new editor session discards old keys. Session zero closes the mailbox.
+    // Text editors use SDL's layout-aware text input for printable characters.
+    unsigned keyboard(std::uint32_t session, bool text_editor, std::span<char> output) noexcept;
+    void textInput(std::string_view text) noexcept;
     std::uint32_t input_drops() noexcept;
     void brightness(unsigned percent) noexcept;
 }

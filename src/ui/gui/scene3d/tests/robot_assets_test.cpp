@@ -98,7 +98,7 @@ TEST(RobotVisuals, ArticulatedRendersAreDeterministicAndPreserveBufferGuards)
         EXPECT_EQ(color.back(), 0xa55a);
         EXPECT_EQ(depth.front(), 0xa55a);
         EXPECT_EQ(depth.back(), 0xa55a);
-        EXPECT_GT(std::count_if(color.begin() + 1, color.end() - 1, [](auto p) { return p != 0x10c4; }),
+        EXPECT_GT(std::count_if(color.begin() + 1, color.end() - 1, [](auto p) { return p != CLEAR_COLOR; }),
                   8000);
         exportFrame(color, i);
     }

@@ -39,7 +39,7 @@ namespace ui
         }
         void closeRemote(std::uint64_t source) { m_client.closeRemote(source); }
         bool remoteAuthorized(std::uint64_t source) const { return m_client.remoteAuthorized(source); }
-        unsigned jobs(unsigned /*offset*/, std::span<services::Job> /*output*/, bool /*previews*/);
+        unsigned jobs(unsigned offset, std::span<services::Job> output, bool previews, unsigned* total = nullptr);
         unsigned detailedJobs(unsigned offset, std::span<services::DetailedJob> output, bool previews);
         services::PreviewResult previewResult(std::uint64_t id) const;
         void diagnostics(unsigned /*unused*/, services::DiagnosticPage& /*result*/);
@@ -67,7 +67,7 @@ namespace ui
       private:
         void update(); // existing client worker
         void updateMemory();
-        unsigned previewJobs(unsigned offset, std::span<services::Job> output);
+        unsigned previewJobs(unsigned offset, std::span<services::Job> output, unsigned* total = nullptr);
         void requestMemory(const services::Command& c, std::uint64_t operation);
         std::uint64_t submitPreview(const services::Command& c,
                                     const services::Snapshot& state,

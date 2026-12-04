@@ -74,29 +74,37 @@ namespace
         }
 
         if (std::getenv("GUI_TEST_MESSAGES")) {
-            if (n == 30) {
-                scenario = 1;
+            if (n >= 15 && n <= 105 && n % 15 == 0) {
+                scenario = int(n / 15);
             }
-            if (n == 60) {
-                scenario = 2;
-            }
-            if (n == 80) {
-                mouse(SDL_MOUSEBUTTONDOWN, 50, 442);
-            }
-            if (n == 84) {
-                mouse(SDL_MOUSEBUTTONUP, 50, 442);
-            }
-            if (n == 110) {
+            const auto click = [&](unsigned frame, int x, int y) {
+                if (n == frame) {
+                    mouse(SDL_MOUSEBUTTONDOWN, x, y);
+                }
+                if (n == frame + 4) {
+                    mouse(SDL_MOUSEBUTTONUP, x, y);
+                }
+            };
+            click(122, 50, 442);
+            if (n == 140) {
                 capture("messages-all.bmp", s.active);
             }
-            if (n == 120) {
-                mouse(SDL_MOUSEBUTTONDOWN, 850, 204);
+            click(150, 924, 488);
+            if (n == 170) {
+                capture("messages-older.bmp", s.active);
             }
-            if (n == 124) {
-                mouse(SDL_MOUSEBUTTONUP, 850, 204);
-            }
-            if (n == 150) {
+            click(180, 850, 204);
+            if (n == 200) {
                 capture("messages-filtered.bmp", s.active);
+            }
+            click(210, 936, 258);
+            if (n == 230) {
+                capture("messages-detail.bmp", s.active);
+            }
+            click(240, 230, 488);
+            click(260, 260, 488);
+            if (n == 280) {
+                capture("messages-acknowledged.bmp", s.active);
                 phase = 25;
                 SDL_Event e{};
                 e.type = SDL_QUIT;
@@ -253,18 +261,31 @@ namespace
             return;
         }
         if (std::getenv("GUI_TEST_WHEEL")) {
-            static std::uint64_t baseline{}, closer{};
-            static std::array<std::uint16_t, 640 * 300> closerPixels{};
-            const auto hash = [&] {
-                std::uint64_t h = 14695981039346656037ull;
-                auto p = hal::linux::display::framebuffer(s.active);
-                for (unsigned y = 150; y < 450; ++y) {
-                    for (unsigned x = 104; x < 744; ++x) {
-                        h ^= p[y * 1024 + x];
-                        h *= 1099511628211ull;
-                    }
-                }
-                return h;
+            constexpr unsigned width = 640, height = 300, maxEdgeChanges = 32;
+            using ScenePixels = std::array<std::uint16_t, width * height>;
+            static ScenePixels neutral{}, closer{};
+            const auto captureScene = [&](ScenePixels& result) {
+                const auto pixels = hal::linux::display::framebuffer(s.active);
+                for (unsigned y = 0; y < height; ++y)
+                    std::copy_n(pixels.begin() + (y + 150) * 1024 + 104, width, result.begin() + y * width);
+            };
+            const auto changes = [&](const ScenePixels& scene) {
+                const auto pixels = hal::linux::display::framebuffer(s.active);
+                unsigned count{};
+                for (unsigned y = 0; y < height; ++y)
+                    for (unsigned x = 0; x < width; ++x)
+                        count += pixels[(y + 150) * 1024 + x + 104] != scene[y * width + x];
+                return count;
+            };
+            const auto checkNeutral = [&](const char* stage, bool inverse) {
+                const auto changed = changes(neutral);
+                std::fprintf(stderr, "%s: %u changed pixels\n", stage, changed);
+                // Zoom and inverse zoom multiply float camera scales. At the same
+                // pose their rounded projections can differ on a few raster edges.
+                if (changed > (inverse ? maxEdgeChanges : 0U))
+                    correct = false;
+                if (inverse)
+                    captureScene(neutral); // Subsequent ignored inputs must leave this frame exactly intact.
             };
             const auto wheel = [&](float delta, int x, int y, bool flipped = false) {
                 SDL_Event e{};
@@ -283,42 +304,40 @@ namespace
                 SDL_PushEvent(&e);
             };
             if (n == 120) {
-                baseline = hash();
+                captureScene(neutral);
             }
             if (n == 130) {
                 wheel(1.f, 400, 300);
             }
             if (n == 240) {
-                closer = hash();
-                const auto pixels = hal::linux::display::framebuffer(s.active);
-                for (unsigned y = 0; y < 300; ++y) {
-                    std::copy_n(pixels.begin() + (y + 150) * 1024 + 104, 640, closerPixels.begin() + y * 640);
-                }
-                correct = correct && closer != baseline;
+                captureScene(closer);
+                if (changes(neutral) <= maxEdgeChanges)
+                    correct = false;
             }
             if (n == 250) {
                 wheel(-1.f, 400, 300);
             }
             if (n == 360) {
-                correct = correct && hash() == baseline;
+                checkNeutral("Wheel inverse", true);
             }
             if (n == 370) {
                 wheel(1, 800, 300); // status card must not zoom
             }
             if (n == 480) {
-                correct = correct && hash() == baseline;
+                checkNeutral("Status-card wheel", false);
             }
             if (n == 490) {
                 wheel(1.f, 400, 300, true);
             }
             if (n == 600) {
-                correct = correct && hash() != baseline && hash() != closer;
+                if (changes(neutral) <= maxEdgeChanges || changes(closer) <= maxEdgeChanges)
+                    correct = false;
             }
             if (n == 610) {
                 wheel(-1.f, 400, 300, true);
             }
             if (n == 720) {
-                correct = correct && hash() == baseline;
+                checkNeutral("Flipped wheel inverse", true);
             }
             if (n == 730) {
                 SDL_Event e{};
@@ -333,7 +352,7 @@ namespace
                 wheel(1, 400, 300);
             }
             if (n == 840) {
-                correct = correct && hash() == baseline;
+                checkNeutral("Unfocused wheel", false);
             }
             if (n == 850) {
                 SDL_Event e{};
@@ -346,22 +365,15 @@ namespace
                 wheel(1, 50, 250); // letterbox is not scene space
             }
             if (n == 960) {
-                correct = correct && hash() == baseline;
+                checkNeutral("Wheel outside letterbox", false);
             }
             if (n == 970) {
                 wheel(1.f, 688, 300);
             }
             if (n == 1080) {
-                unsigned changed{};
-                const auto pixels = hal::linux::display::framebuffer(s.active);
-                for (unsigned y = 0; y < 300; ++y) {
-                    for (unsigned x = 0; x < 640; ++x) {
-                        changed += pixels[(y + 150) * 1024 + x + 104] != closerPixels[y * 640 + x];
-                    }
-                }
-                // Repeated inverse float scales can differ by a few edge pixels.
-                // An additional scroll would change thousands, not <=32 /192000.
-                correct = correct && changed <= 32;
+                const auto changed = changes(closer);
+                if (changed > maxEdgeChanges)
+                    correct = false;
                 std::fprintf(stderr, "Letterboxed wheel round-trip: %u changed edge pixels\n", changed);
                 phase = 23;
                 SDL_Event e{};
@@ -377,6 +389,9 @@ namespace
             {
                 int x, y;
                 const char* name;
+                int state{};
+                const char* typed{};
+                const char* expected_editor{};
             };
             static constexpr PageStep pages[]{ { 50, 58, "home" },
                                                { 50, 154, "axis-jog" },
@@ -394,6 +409,7 @@ namespace
                                                { 840, 184, "robot-joints" },
                                                { 544, 184, "robot-point" },
                                                { 660, 118, "cartesian" },
+                                               { 660, 118, "cartesian-invalid-tcp", 6 },
                                                { 540, 246, "cartesian-step" },
                                                { 730, 246, "cartesian-timed" },
                                                { 730, 182, "cartesian-moveto" },
@@ -402,11 +418,22 @@ namespace
                                                { 740, 328, "preview" },
                                                { 840, 184, "preview-line" },
                                                { 890, 118, "more" },
-                                               { 740, 404, "motor-move" },
+                                               { 740, 404, "motor-move", 2 },
+                                               { 535, 482, "replace-motor", 2 },
+                                               { 370, 380, "motor-move" },
+                                               { 245, 482, "motor-dynamics" },
                                                { 710, 184, "motor-home" },
                                                { 840, 184, "motor-defaults" },
                                                { 50, 346, "io-digital" },
                                                { 780, 118, "io-drivers" },
+                                               { 580, 420, "io-drivers-stale", 4 },
+                                               { 175, 552, "jobs" },
+                                               { 922, 122, "jobs-last" },
+                                               { 922, 122, "jobs-last" },
+                                               { 580, 122, "jobs-previews" },
+                                               { 620, 280, "jobs-previews-empty", 3 },
+                                               { 50, 538, "settings-general" },
+                                               { 265, 476, "presets" },
                                                { 50, 538, "settings-general" },
                                                { 544, 118, "settings-robot" },
                                                { 670, 118, "settings-heap" },
@@ -415,13 +442,21 @@ namespace
                                                { 270, 184, "settings-io-heap" },
                                                { 590, 184, "settings-io-stacks" },
                                                { 920, 490, "settings-io-stacks-next" },
+                                               { 594, 490, "settings-stack-names" },
+                                               { 594, 490, "settings-io-stacks-next" },
                                                { 770, 184, "settings-graphics" },
                                                { 920, 490, "settings-graphics-next" },
                                                { 890, 118, "settings-network" },
-                                               { 300, 322, "settings-network-ssid" },
-                                               { 922, 474, "settings-network" },
-                                               { 710, 322, "settings-network-password" },
-                                               { 922, 474, "settings-network" },
+                                               { 936, 449, "settings-network-last" },
+                                               { 230, 449, "settings-network-selected" },
+                                               { 300, 322, "settings-network-ssid", 0, nullptr, "Service" },
+                                               { 172, 486, "settings-network-uppercase" },
+                                               { 603, 297, "settings-network-ssid-edited", 0, "7!a", "ServiceZ7!a" },
+                                               { 772, 486, "settings-network-applied" },
+                                               { 710, 322, "settings-network-password-empty" },
+                                               { 285, 486, "settings-network-symbols" },
+                                               { 166, 297, "settings-network-password", 0, nullptr, "********" },
+                                               { 922, 474, "settings-network-cancelled" },
                                                { 50, 58, "home-return" } };
             // VSync advances on the native thread even while sanitizer work
             // delays the GUI. Hold each edge until the GUI has processed it;
@@ -430,6 +465,7 @@ namespace
             const auto ticks = guiTicks.load();
             if (n >= 30 && page < std::size(pages)) {
                 if (stage == 0) {
+                    scenario = pages[page].state;
                     mouse(SDL_MOUSEBUTTONDOWN, pages[page].x, pages[page].y);
                     ticksAt = ticks;
                     stage = 1;
@@ -440,7 +476,25 @@ namespace
                     frameAt = n;
                     stage = 2;
                 }
-                else if (stage == 2 && ticks - ticksAt >= 4 && n - frameAt >= 24) {
+                else if (stage == 2 && pages[page].typed && ticks - ticksAt >= 4) {
+                    // Physical desktop keys emit both keydown and layout-aware text input.
+                    SDL_Event event{};
+                    event.type = SDL_KEYDOWN;
+                    event.key.keysym.sym = SDLK_7;
+                    SDL_PushEvent(&event);
+                    // SDL2-compat cannot push synthetic SDL_TEXTINPUT: the underlying SDL3
+                    // event carries a pointer where SDL2 embeds its UTF-8 array. Feed the
+                    // same native text mailbox called by the platform's SDL event pump.
+                    hal::linux::display::textInput(pages[page].typed);
+                    ticksAt = ticks;
+                    stage = 3;
+                }
+                else if (stage >= 2 && ticks - ticksAt >= 4 && n - frameAt >= 24) {
+                    if (const auto* expected = pages[page].expected_editor; expected &&
+                        (!editorOpen || editorText != textHash(expected))) {
+                        std::fprintf(stderr, "Editor contents differ on %s\n", pages[page].name);
+                        correct = false;
+                    }
                     char path[96];
                     std::snprintf(path, sizeof(path), "page-%s.bmp", pages[page].name);
                     capture(path, s.active);
@@ -543,8 +597,8 @@ namespace
         if (n == 714) {
             mouse(SDL_MOUSEBUTTONUP, 338, 58);
         }
-        if (n >= 730 && n < 1000) {
-            constexpr const char* names[]{ "ready", "disabled", "busy", "unconfigured", "stale", "fault" };
+        if (n >= 730 && n < 1090) {
+            constexpr const char* names[]{ "ready", "disabled", "busy", "unconfigured", "stale", "fault", "invalid-tcp", "offline" };
             const auto i = (n - 730) / 45, t = (n - 730) % 45;
             if (t == 0) {
                 scenario = int(i);
@@ -556,7 +610,7 @@ namespace
                 phase = 15 + int(i);
             }
         }
-        if (n == 1020) {
+        if (n == 1110) {
             const auto count = std::min<std::size_t>(latencyCount, latencies.size());
             // Only thirteen samples: bounded insertion sort avoids the large
             // introsort machinery for this native test-side percentile.

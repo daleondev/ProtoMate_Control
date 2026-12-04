@@ -7,7 +7,7 @@ decisions. Physical calibration is deliberately required on the GIGA.
 
 ![Home after referencing in the real native simulator](screens/home-referenced.png)
 
-[All revised page examples](screens/modern-overview.png) · [GIGA framebuffer readback](screens/giga-home.png)
+[Six examples from the touchscreen](screens/modern-overview.png) · [GIGA framebuffer readback](screens/giga-home.png)
 
 ```mermaid
 flowchart LR
@@ -31,27 +31,23 @@ flowchart LR
   homing sequence. Initialization never enables automatically. The scene, joint badges and TCP always use estimated feedback; unavailable feedback stays invalid. Orbit by dragging, zoom with the mouse wheel or two-finger pinch, or reset the camera. Three badges track the joint locations in the displayed image and open the corresponding axis page.
 - **Move / Axes:** Axis 1/2 in degrees and Axis 3 in millimetres. Jog, Move To and Settings have separate tabs. Static CAD illustrations show only the two links connected by that axis: the stationary link keeps its original materials and the moving link is highlighted, with a positive-direction guide. Move To selects relative/absolute positioning; editing alone never moves. Step buttons use 0.1/1/10 units. Settings exposes acceleration, deceleration, jerk and timeout; zero chooses the configured default. **Hold is the default jog mode.** Step and Timed remain selectable; Timed defaults to one second. Continuous
   axis jog requires holding its button; its initial speed is 10% of the axis limit.
-- **More / Robot move:** relative/absolute joint or Cartesian destinations. Speed is
+- **Advanced / Robot move:** relative/absolute joint or Cartesian destinations. Speed is
   a 0–1 factor, initially 0.25. Acceleration/deceleration/jerk factors apply to
   subsequent moves (zero selects 1). Cartesian destination moves interpolate
   joints; their TCP path can curve.
 - **Cartesian:** estimated feedback X/Y/Z stays visible in Jog, Move To and Settings. **Step** makes one selected 0.1/1/10 mm point move using joint interpolation. **Timed** and **Hold** execute one smooth, straight Cartesian path with a shared jerk-limited progress profile. Timed requests deceleration on M4 after the selected duration (one second by default); Hold stops on release/input expiry. Each gesture owns one job, with no repeated point-move submissions or intervening stops. Speed is a factor of configured feed, additionally limited by joint dynamics. The path ends at the first certified workspace/joint/singularity or monotone-representation boundary; it never automatically restarts.
 - **Cartesian / Move To:** relative or absolute X/Y/Z in millimetres and speed factor; these remain joint-interpolated destination moves. Editing never starts motion. **Settings** supplies acceleration/deceleration/jerk factors, timeout and speed for subsequent movements. Zero dynamics selects configured limits, while speed must be positive. Timed/Hold timeout requests local deceleration; reaching rest can take longer. Hold cancels on navigation or editing; a submitted Timed jog continues until its IO deadline or explicit Stop, like other finite commands. M4 ownership leases remain unchanged.
-- **More / Preview:** choose joints, point or straight line, then Calculate preview.
+- **Advanced / Path preview:** choose joints, point or straight line, then Calculate preview.
   Preview results have their own tab in Jobs. These buttons never execute a path.
-- **More / Raw motors:** shaft degrees/rpm, dynamics, timeout, homing latch speed,
+- **Advanced / Raw motors:** shaft degrees/rpm, dynamics, timeout, homing latch speed,
   buffering, active speed change and defaults. Replacing active work in Aborting
   mode requires confirmation. Abort stops immediately and invalidates references.
-- **Jobs:** the same bounded execution history as the CLI, plus separately labelled
-  previews. Input requests and quantized endpoints are distinguished; endpoints
-  are displayed in motor pulse counts. Cancellation requests stopping and does
-  not mean the motor is already at rest.
-- **I/O:** read-only reference inputs, driver readiness, fault codes/warnings and
-  feedback source/validity. Only Digital I/O and Drivers & feedback are shown. Enable is the commanded output state, not a measurement of motor energization.
-- **Settings:** General, Robot and Diagnostics tabs. Heap/Stacks are typed, paginated UI/IO snapshots with right-aligned values and usage bars; Graphics shows UI counters. Fetch on entry, selection changes or Refresh. Linux identifies its shared runtime. Motor-default access remains available.
-- **Alarms (sidebar):** active condition and eight bounded local messages. Acknowledging the
-  history cannot clear a hardware fault.
-- **Programs / Presets:** intentional empty pages; no commands are generated.
+- **Jobs** shows the newest executions or previews first. Previous and Next move through four entries at a time. A running execution can be cancelled from its row. The displayed endpoint is in motor pulses. Cancellation requests a controlled stop.
+- **I/O** shows reference inputs, the commanded motor-enable output, driver readiness, faults and feedback validity. Missing or stale telemetry appears as unknown in the table and selected driver's detail.
+- **Settings** includes General, Robot, Diagnostics and Network. Heap and stack snapshots can be refreshed and paged separately for UI and IO. Stack metrics include usage bars. Full names opens the complete thread-name list at the same offset. Graphics counters update live.
+- **Network** shows OPC UA server state, connected client count and local remote-control permission. On the GIGA, the Wi-Fi section also shows the profile, scanned networks, credentials and connection actions. Select a scan result or edit the SSID. Shift, symbols and Space provide printable ASCII on the QWERTZ touch keyboard. Password entry is masked. Linux accepts desktop text in these editors.
+- **Alarms** shows the active condition and up to eight unacknowledged messages. Hide info retains warnings and errors. Select Read for the complete message text. Acknowledge all clears the history, including entries hidden by the filter. Hardware faults retain their own lifecycle.
+- **Programs** and **Position presets** show the availability of those features in this firmware.
 
 Numeric fields open with an empty editor; Cancel preserves the previous form value.
 The sign key is enabled only for signed fields, a second decimal separator is blocked,
@@ -63,15 +59,12 @@ still undergo authoritative motion admission; editing never starts motion.
 
 In Linux simulation, type digits and a decimal point (or comma), use `-`/`+` for
 the sign, Backspace to remove a digit, Delete to clear, Enter to Apply and Escape
-to Cancel. Keyboard input applies only to the open numeric editor. Closing the
+to Cancel. Numeric shortcuts apply while the number editor is open. Closing the
 editor discards pending keys; focus loss or input overflow cancels editing. No
 keyboard motion shortcuts are installed. GIGA continues to use the touch keypad.
 
-Alarms/messages use **blue Info, yellow Warning and red Error**, with text severity
-labels as well as color. **Info: shown/hidden** filters the bounded recent-message
-history without hiding warnings, errors or the current controller condition.
-Local acknowledgement clears message history, not the underlying fault.
- Alarms has its own sidebar destination; Jobs and Global Stop remain in the bottom strip. Stop is
+Alarms pair severity labels with blue, amber or red text. Jobs and the global software Stop
+remain in the footer. Stop is
 available even in the keypad and confirmation dialog. Finite jobs continue when
 navigating; held jog does not. GUI and CLI obey the same motor/axis/robot exclusion.
 **Software Stop is not a physical emergency stop.** Ordinary axis/robot stopping
@@ -88,7 +81,7 @@ M1 encoder feedback is distinct from M2/M3 INDEX phase estimates. Mixed-feedback
 TCP is an **estimate**, not a measured mechanical TCP. Missing reference/configuration
 shows nominal CAD initially. Invalid or stale live data freezes the last pose;
 there is no extrapolation or silent fallback to commanded "actual" position.
-Controller readiness in the header is separate from motion readiness in the strip.
+The header reports controller health. Home reports motion readiness beside joint and TCP feedback. Cartesian readings require a valid Cartesian feedback estimate, independently of joint feedback.
 
 A held gesture owns one execution job, including Cartesian Hold. Touch acquisition renews its input deadline only
 while the contact remains valid and inside the button. The client worker checks
@@ -124,7 +117,7 @@ viewports pause; a newer pending pose replaces the previous one. Two-dimensional
 controls run independently. No lower-resolution fallback is used.
 GUI/touch/render priorities and stacks remain 8/16 KiB, 7/8 KiB and 16/16 KiB.
 Frontend bookkeeping has fixed internal storage: the Model is in DTCM, and the
-24,000-byte engine/widget tree occupies `.gui_internal` in the upper half of ITCM
+fixed engine/widget tree occupies `.gui_internal` in the upper half of ITCM
 (`0x00008000`, 32 KiB region with a 24 KiB allocation limit). This CPU-only region
 is execute-never; pixel buffers remain in DMA-accessible SDRAM. The lower ITCM
 half retains the existing renderer code and its 24 KiB code cap. The image
@@ -155,11 +148,12 @@ telemetry and independently observed plant state, retaining INDEX's electrical
 cycle resolution. The isolated frontend fixture supplies display states only; it is not
 used as evidence of motion execution.
 
-`gui.integration` and `gui.pages` capture every page/tab and ready/disabled/busy/unconfigured/stale/
-fault variants. `gui.x11` additionally exercises the native SDL/Mesa path.
-The reviewed images live in `src/ui/gui/tests/golden`. `gui.screenshots` compares
-static pixels, excluding asynchronous renderer completion and changing diagnostic counters; fixed scene controls remain checked. Separate projection, ownership and gesture tests cover frame-matched badges and input. Screenshots from these deterministic
-presentation fixtures are labelled accordingly.
+The native fixtures cover page navigation, dialogs, ready/disabled/busy/unconfigured/stale/fault
+states, unavailable Cartesian estimates, paging boundaries and masked keyboard entry.
+The screenshot suite compares 85 approved 1024×600 captures. Fixed scene controls and
+provenance text remain checked while the renderer finishes asynchronously.
+Separate projection and ownership tests cover the markers attached to each displayed frame.
+The X11 suite exercises the native SDL display path. [Reviewed presentation fixtures](../../../src/ui/gui/tests/golden)
 `PROTOMATE_HMI_AUTOMATION` is an opt-in Linux-only FIFO for test mouse events and
 captures; it is absent from the GIGA firmware and carries no motion commands.
 Captures include a bounded, atomically copied presentation snapshot for checking
@@ -237,9 +231,6 @@ pull-downs were not fitted. Rechecking reset waveforms with those resistors fitt
 remains a separate hardware task. This result is separate from the passing
 motion captures and is retained in the `reset-all` capture directory.
 
-Normal Release image pair `d6c8f63c273bddd91c2a7b584d6a33a21954b359742824ca6ea8bb686bb33c13`
-is restored. Both controllers report Ready, ICC Connected, motion disabled and no
-jobs; GUI diagnostics report zero LTDC underruns, DMA errors or render failures.
-Linux and GIGA Debug/Release builds pass. Targeted motion/CLI suites pass in both
-host configurations; the full Release simulator HMI workflow and all 63 reviewed
-screenshot/alignment checks pass. No lint or sanitizer campaign was run.
+The Cartesian-jog qualification used Release pair `d6c8f63c273bddd91c2a7b584d6a33a21954b359742824ca6ea8bb686bb33c13`.
+The current display firmware, its framebuffer readback, and its host and device measurements
+are recorded in the [HMI verification report](verification.md).

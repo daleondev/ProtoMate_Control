@@ -10,6 +10,12 @@ namespace ui::gui::hmi
     class Viewport final : public touchgfx::Image
     {
       public:
+        // Fixed operator viewpoint for both the extended and referenced arm.
+        static constexpr scene3d::Camera HOME_CAMERA{ .target = { .x = .21f, .y = -.06f, .z = .18f },
+                                                      .yaw = -.25f,
+                                                      .distance = .95f,
+                                                      .near_plane = .01f,
+                                                      .far_plane = 4 };
         Viewport(const Viewport&) = delete;
         auto operator=(const Viewport&) -> Viewport& = delete;
         Viewport(Viewport&&) = delete;

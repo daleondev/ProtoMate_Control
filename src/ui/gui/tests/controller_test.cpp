@@ -17,7 +17,25 @@ class ScreenFixture final : public ui::gui::hmi::Backend
   public:
     ui::gui::hmi::NetworkStatus networkStatus() const override
     {
-        return { .wifi = true, .connected = true, .saved = true, .server = true, .address = 0xC0000201 };
+        ui::gui::hmi::NetworkStatus status{ .wifi = true,
+                                            .connected = true,
+                                            .saved = true,
+                                            .server = true,
+                                            .clients = 1,
+                                            .scan_count = 4,
+                                            .address = 0xC0000201 };
+        std::snprintf(status.ssid.data(), status.ssid.size(), "Workshop");
+        return status;
+    }
+    bool networkEntry(unsigned index, ui::gui::hmi::NetworkEntry& out) const override
+    {
+        constexpr std::array names{ "Workshop", "Assembly", "Guest", "Service" };
+        if (index >= names.size())
+            return false;
+        std::snprintf(out.ssid.data(), out.ssid.size(), "%s", names[index]);
+        out.signal = -42 - 8 * int(index);
+        out.channel = index + 1;
+        return true;
     }
     void read(ui::gui::hmi::Snapshot& s) override
     {
@@ -27,25 +45,35 @@ class ScreenFixture final : public ui::gui::hmi::Backend
         s = {};
         s.sequence = unsigned(n + 2);
         if (messages) {
-            const auto index = std::clamp(gui_test_scenario(), 0, 2);
-            constexpr const char* texts[]{ "Connected to IO",
-                                           "Motion rejected: Axis 1 is busy",
-                                           "Driver fault: reference must be renewed" };
+            const auto index = std::clamp(gui_test_scenario(), 0, 7);
+            constexpr const char* texts[]{
+                "Connected to IO",
+                "Motion rejected: Axis 1 is busy",
+                "Driver fault: reference must be renewed before the next move. Inspect the driver's alarm "
+                "indicator and reference switch, then check the recorded fault code.",
+                "Motion stopped",
+                "Waiting for motor reference",
+                "Motor reference complete",
+                "Move completed",
+                "Controller ready"
+            };
             s.outcome.operation = index + 1;
-            s.outcome.accepted = index == 0;
-            s.outcome.severity = static_cast<ui::gui::hmi::Severity>(index);
+            s.outcome.accepted = index != 1 && index != 2;
+            s.outcome.severity = static_cast<ui::gui::hmi::Severity>(index <= 2 ? index : 0);
             std::snprintf(s.outcome.message.data(), s.outcome.message.size(), "%s", texts[index]);
         }
         s.simulation = true;
-        s.connected = n >= 0;
-        s.fresh = n >= 0 && n < 4;
-        s.configured = n >= 0 && n != 3;
+        s.connected = n != 7;
+        s.fresh = s.connected && n != 4 && n != 5;
+        s.configured = n != 3;
+        s.configuration = s.configured ? 4711 : 0;
         s.robot_configured = s.configured;
-        s.initialized = n >= 0;
-        s.enabled = n >= 0 && n != 1;
+        s.initialized = true;
+        s.enabled = n != 1;
         s.failed = n == 5;
-        s.pose_valid = n >= 0 && n != 3;
+        s.pose_valid = n != 3;
         s.feedback_valid = s.pose_valid;
+        s.cartesian_feedback_valid = s.feedback_valid && n != 6;
         s.commanded = s.feedback = { .3, .5, .03 };
         s.tcp = s.feedback_tcp = { 310, 120, 59 };
         s.combined_state = n == 5 ? 4 : 1;
@@ -59,6 +87,7 @@ class ScreenFixture final : public ui::gui::hmi::Backend
             a.referenced = s.pose_valid;
             a.valid = s.pose_valid;
             a.encoder = i == 0;
+            a.ready = s.enabled;
             a.owner = n == 2 ? 42 : 0;
         }
         constexpr const char* names[]{ "Ready",
@@ -66,7 +95,9 @@ class ScreenFixture final : public ui::gui::hmi::Backend
                                        "Busy: robot job #42 owns all axes",
                                        "Physical configuration missing",
                                        "Telemetry stale: last pose frozen",
-                                       "ICC heartbeat timeout: restart required; stop unconfirmed" };
+                                       "ICC heartbeat timeout: restart required; stop unconfirmed",
+                                       "Cartesian feedback unavailable",
+                                       "Awaiting IO telemetry" };
         std::snprintf(
           s.condition.data(), s.condition.size(), "%s", n < 0 ? "Awaiting IO telemetry" : names[n]);
     }
@@ -84,15 +115,18 @@ class ScreenFixture final : public ui::gui::hmi::Backend
         p.shared = true;
         p.allocator = 1;
         p.age_ms = 1200;
-        p.total = 8;
         p.io = diagnosticKind == MemoryIO || diagnosticKind == MemoryIOStack;
         p.stacks = diagnosticKind == MemoryIOStack || diagnosticKind == MemoryUIStack;
         constexpr const char* heaps[]{ "Capacity [B]",   "Reserved [B]",   "Used [B]",
                                        "Available [B]",  "Releasable [B]", "Free blocks",
                                        "Mapped regions", "Mapped [B]",     "Usage [%]" };
-        constexpr const char* threads[]{ "ui.gui",    "ui.render3d", "ui.touch",  "ui.icc",
-                                         "ui.motion", "ui.cli",      "io.motion", "io.icc" };
-        p.total = p.stacks ? 8 : 9;
+        constexpr const char* threads[]{ "System Timer Thread",         "Intercore.notify Thread",
+                                         "Ui.applicationThread Thread", "Ui.iccThread Thread",
+                                         "Ui.touchThread Thread",       "Ui.guiThread Thread",
+                                         "Ui.networkThread Thread",     "Ui.opcuaThread Thread",
+                                         "Ui.plannerThread Thread",     "Ui.renderThread Thread",
+                                         "Ui.logging Thread",           "Application Thread" };
+        p.total = p.stacks ? std::size(threads) : std::size(heaps);
         constexpr std::uint64_t heapValues[]{ 0, 131072, 87381, 43691, 12288, 12, 2, 32768, 66 };
         p.capacity = 131072;
         p.used = 87381;
@@ -103,12 +137,17 @@ class ScreenFixture final : public ui::gui::hmi::Backend
                                 : std::array<std::uint64_t, 4>{ heapValues[i], 0, 0, 0 };
         }
     }
-    unsigned jobs(unsigned offset, std::span<ui::gui::hmi::Job> out, bool preview) override
+    unsigned jobs(unsigned offset, std::span<ui::gui::hmi::Job> out, bool preview, unsigned* total) override
     {
-        constexpr const char* states[]{ "Running", "Completed", "Rejected" };
-        constexpr const char* reasons[]{ "Axis 1 move", "Robot joint destination", "Busy: robot job #42" };
+        constexpr const char* execution_states[]{ "Running", "Completed", "Rejected" };
+        constexpr const char* preview_states[]{ "Planning", "Preview ready", "Rejected" };
+        constexpr const char* execution_details[]{ "Axis 1 move", "Robot joint destination", "Busy: robot job #42" };
+        constexpr const char* preview_details[]{ "Calculating path", "Joint destination", "Destination outside limits" };
         unsigned count{};
-        for (unsigned i = offset; i < 3 && count < out.size(); ++i) {
+        const unsigned available = preview && gui_test_scenario() == 3 ? 0 : 8;
+        if (total)
+            *total = available;
+        for (unsigned i = offset; i < available && count < out.size(); ++i) {
             auto& j = out[count++];
             j = {};
             j.id = 42 - i;
@@ -116,8 +155,10 @@ class ScreenFixture final : public ui::gui::hmi::Backend
             j.preview = preview;
             j.seconds = 1.25;
             j.endpoint = { 200, -100, 320 };
-            std::snprintf(j.status.data(), j.status.size(), "%s", states[i]);
-            std::snprintf(j.detail.data(), j.detail.size(), "%s", reasons[i]);
+            const auto outcome = i == 0 ? 0 : 1 + i % 2;
+            j.severity = outcome == 2 ? ui::gui::hmi::Severity::Warning : ui::gui::hmi::Severity::Info;
+            std::snprintf(j.status.data(), j.status.size(), "%s", preview ? preview_states[outcome] : execution_states[outcome]);
+            std::snprintf(j.detail.data(), j.detail.size(), "%s", preview ? preview_details[outcome] : execution_details[outcome]);
         }
         return count;
     }

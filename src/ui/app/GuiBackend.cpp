@@ -30,9 +30,9 @@ namespace ui
             release();
         return m_services.submit(command);
     }
-    unsigned GuiBackend::jobs(unsigned offset, std::span<hmi::Job> output, bool previews)
+    unsigned GuiBackend::jobs(unsigned offset, std::span<hmi::Job> output, bool previews, unsigned* total)
     {
-        return m_services.jobs(offset, output, previews);
+        return m_services.jobs(offset, output, previews, total);
     }
     void GuiBackend::diagnostics(unsigned offset, hmi::DiagnosticPage& result)
     {

@@ -9,13 +9,14 @@ namespace ui::gui::hmi
     // Frame-local layout: never combine projected anchors with newer telemetry.
     inline std::array<touchgfx::Rect, 3> layout_badges(std::array<scene3d::ProjectedAnchor, 3>& anchors)
     {
-        constexpr int width{ 136 };
+        // Keep a full-height touch target around each single-line joint marker.
+        constexpr int width{ 112 };
         constexpr int height{ 56 };
         constexpr int left{ 8 };
-        constexpr int right{ 496 };
+        constexpr int right{ scene3d::WIDTH - left - width };
         constexpr int top{ 56 };
         constexpr int bottom{ 300 };
-        constexpr std::array sides{ -148, 24 };
+        constexpr std::array sides{ -width - 10, 10 };
         constexpr std::array offsets{ -28, 36, -92, 100, -156, 164, -220, 228, -284, 292 };
         std::array<touchgfx::Rect, 3> result{};
         for (unsigned i{ 0 }; i < anchors.size(); ++i) {

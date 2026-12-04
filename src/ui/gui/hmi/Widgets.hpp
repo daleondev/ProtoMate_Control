@@ -28,7 +28,9 @@ namespace ui::gui::hmi
     {
       public:
         std::uint32_t color{ theme::SURFACE }, border{ theme::BORDER };
-        unsigned radius{ theme::CONTROL_RADIUS };
+        unsigned radius : 8 { theme::CONTROL_RADIUS };
+        bool active_rail : 1 {};
+        bool active_tab : 1 {};
         void draw(const touchgfx::Rect& area) const override;
         touchgfx::Rect getSolidRect() const override
         {
@@ -53,6 +55,13 @@ namespace ui::gui::hmi
         // iterates its current damage list (badges/table cells use paint_only).
         explicit BasicLabel(bool paint_only = false);
         void text(const char* value);
+        void ink(std::uint32_t color)
+        {
+            if (getColor() != color) {
+                setColor(color);
+                damage();
+            }
+        }
         void large(bool value);
         void heading();
         void small();
@@ -93,13 +102,12 @@ namespace ui::gui::hmi
         void layout(int x, int y, int width, int height = theme::TOUCH_TARGET);
         void enabled(bool value);
         void selected(bool value);
-        void danger(bool value);
         void tint(std::uint32_t color);
         struct Appearance
         {
             std::uint32_t color;
             unsigned radius;
-            bool large;
+            Typography size;
         };
         void appearance(Appearance style);
         void rounded(unsigned radius);
@@ -125,6 +133,6 @@ namespace ui::gui::hmi
         Callback m_callback{};
         void* m_context{};
         std::uint32_t m_tint{};
-        bool m_enabled{ true }, m_selected{}, m_danger{}, m_pressed{}, m_held{};
+        bool m_enabled{ true }, m_selected{}, m_pressed{}, m_held{};
     };
 }

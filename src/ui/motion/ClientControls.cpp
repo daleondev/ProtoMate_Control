@@ -11,9 +11,11 @@ namespace ui::motion
         std::scoped_lock lock{ m_mutex };
         return m_receivedAt;
     }
-    unsigned Client::copyJobs(unsigned offset, std::span<JobInfo> output) const
+    unsigned Client::copyJobs(unsigned offset, std::span<JobInfo> output, unsigned* total) const
     {
         std::scoped_lock lock{ m_mutex };
+        if (total)
+            *total = m_history->count + static_cast<unsigned>(m_jobs.size());
         // Select newest IDs without allocating or duplicating the history pool.
         std::uint64_t before{ UINT64_MAX };
         unsigned written{};
