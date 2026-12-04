@@ -1,4 +1,5 @@
 #include "Console.hpp"
+#include "ConsoleLayout.hpp"
 
 #include "hal/linux/console.hpp"
 #include "ui/cli/Console.hpp"
@@ -32,17 +33,17 @@
 
 namespace
 {
+    namespace layout = ui::cli::layout;
     constexpr int ESCAPE_DELAY_MILLISECONDS{ 25 };
     constexpr std::size_t INPUT_BUFFER_SIZE{ 64U };
     constexpr std::size_t ESCAPE_SEQUENCE_LIMIT{ 16U };
-    constexpr unsigned char CSI_FINAL_FIRST{ 0x40U }, CSI_FINAL_LAST{ 0x7EU }, NON_ASCII_START{ 0x80U };
+    constexpr unsigned char ESCAPE{ 0x1BU }, CSI_FIRST{ 0x20U }, CSI_FINAL_FIRST{ 0x40U },
+      CSI_FINAL_LAST{ 0x7EU };
     constexpr std::size_t DRAIN_BATCH_LIMIT{ 8U };
     constexpr wchar_t CTRL_E{ 5 }, CTRL_K{ 11 }, CTRL_L{ 12 }, CTRL_U{ 21 }, BACKSPACE{ 8 }, DELETE{ 127 };
-    constexpr int MINIMUM_COLUMNS{ 8 };
     constexpr std::size_t ENCODING_ERROR{ static_cast<std::size_t>(-1) };
     constexpr std::size_t ENCODING_INCOMPLETE{ static_cast<std::size_t>(-2) };
     constexpr int INPUT_REFRESH_MILLISECONDS{ 50 };
-    constexpr std::size_t MAX_LOG_LINES{ 2'000U };
     constexpr std::size_t DRAIN_BATCH_SIZE{ 64U };
 
     [[nodiscard]] auto plain_requested() noexcept -> bool
@@ -147,7 +148,7 @@ namespace
             }
 
             if (character == L'\t') {
-                output.append(4U, L' ');
+                output.append(layout::TAB_WIDTH, L' ');
             }
             else if (std::iswcntrl(character) == 0) {
                 output.push_back(character);
@@ -182,7 +183,7 @@ namespace
     [[nodiscard]] auto character_width(wchar_t character) noexcept -> int
     {
         const int width{ ::wcwidth(character) };
-        return width > 0 ? width : 1;
+        return width >= 0 ? width : 1;
     }
 
     [[nodiscard]] auto text_width(std::wstring_view text) noexcept -> int
@@ -239,7 +240,8 @@ namespace
 
     struct InputBatch
     {
-        std::array<InputEvent, INPUT_BUFFER_SIZE> events{};
+        // A pending incomplete character can add a replacement before the first new byte.
+        std::array<InputEvent, INPUT_BUFFER_SIZE + 1U> events{};
         std::size_t size{};
         bool closed{};
     };
@@ -268,7 +270,6 @@ namespace
                 descriptor.revents = 0;
             }
             if (poll_result == 0) {
-                m_escape.clear();
                 return result;
             }
             if (poll_result < 0) {
@@ -324,47 +325,52 @@ namespace
             }
         }
 
+        auto consumeEscape(unsigned char byte, InputBatch& output) -> bool
+        {
+            if (byte == ESCAPE) {
+                m_escape.assign(1U, static_cast<char>(byte));
+                return true;
+            }
+            if (m_escape.empty()) {
+                return false;
+            }
+            if (byte < CSI_FIRST || byte > CSI_FINAL_LAST ||
+                (m_escape.size() == 1U && byte != '[' && byte != 'O')) {
+                m_escape.clear();
+                return false;
+            }
+            m_escape.push_back(static_cast<char>(byte));
+            if (m_escape.size() > 2U && byte >= CSI_FINAL_FIRST) {
+                emitEscape(output);
+            }
+            else if (m_escape.size() == ESCAPE_SEQUENCE_LIMIT) {
+                m_escape.clear();
+            }
+            return true;
+        }
+
         auto consume(unsigned char byte, InputBatch& output) -> void
         {
-            constexpr unsigned char escape{ 0x1BU };
-            if (!m_escape.empty()) {
-                m_escape.push_back(static_cast<char>(byte));
-                if (m_escape.size() == 2U && (byte == '[' || byte == 'O')) {
-                    return;
-                }
-                if (byte >= CSI_FINAL_FIRST && byte <= CSI_FINAL_LAST) {
-                    emitEscape(output);
-                }
-                else if (m_escape.size() == ESCAPE_SEQUENCE_LIMIT) {
-                    m_escape.clear();
-                }
-                return;
-            }
-
-            if (byte == escape) {
-                m_escape.push_back(static_cast<char>(byte));
-                return;
-            }
-            if (m_multibyte.empty() && byte < NON_ASCII_START) {
-                emitCharacter(output, static_cast<wchar_t>(byte));
-                return;
-            }
-
-            m_multibyte.push_back(static_cast<char>(byte));
+            const bool after_cr{ std::exchange(m_afterCr, byte == '\r') };
+            const char input{ static_cast<char>(byte) };
             wchar_t character{};
-            std::mbstate_t state{};
-            const std::size_t converted{ std::mbrtowc(
-              &character, m_multibyte.data(), m_multibyte.size(), &state) };
+            const bool pending{ std::mbsinit(&m_encoding) == 0 };
+            auto converted{ std::mbrtowc(&character, &input, 1U, &m_encoding) };
+            if (converted == ENCODING_ERROR && pending) {
+                emitCharacter(output, L'\uFFFD');
+                m_encoding = {};
+                converted = std::mbrtowc(&character, &input, 1U, &m_encoding);
+            }
             if (converted == ENCODING_INCOMPLETE) {
                 return;
             }
             if (converted == ENCODING_ERROR) {
-                emitCharacter(output, L'\uFFFD');
+                m_encoding = {};
+                character = L'\uFFFD';
             }
-            else {
+            if (!consumeEscape(byte, output) && !(after_cr && byte == '\n')) {
                 emitCharacter(output, character);
             }
-            m_multibyte.clear();
         }
 
         auto emitEscape(InputBatch& output) -> void
@@ -401,7 +407,8 @@ namespace
         }
 
         std::string m_escape;
-        std::string m_multibyte;
+        std::mbstate_t m_encoding{};
+        bool m_afterCr{};
     };
 
     class InteractiveCli
@@ -519,11 +526,8 @@ namespace
             if (m_scrollOffset != 0U) {
                 ++m_scrollOffset;
             }
-            if (m_lines.size() > MAX_LOG_LINES) {
+            if (m_lines.size() > layout::SCROLLBACK) {
                 m_lines.pop_front();
-                if (m_scrollOffset != 0U) {
-                    --m_scrollOffset;
-                }
             }
         }
 
@@ -531,7 +535,8 @@ namespace
         {
             const std::string line{ narrow(m_input) };
             if (!line.empty()) {
-                linux_console::publish(linux_console::Channel::Command, std::string{ "> " } + line + '\n');
+                linux_console::publish(linux_console::Channel::Command,
+                                       std::string{ layout::PROMPT } + line + '\n');
                 if (m_history.empty() || m_history.back() != m_input) {
                     m_history.push_back(m_input);
                 }
@@ -541,6 +546,12 @@ namespace
             m_historyDraft.clear();
             m_input.clear();
             m_cursor = 0U;
+            m_scrollOffset = 0U;
+
+            if (line.size() > layout::MAX_LINE_BYTES) {
+                linux_console::publish(linux_console::Channel::Command, layout::LINE_TOO_LONG);
+                return;
+            }
 
             std::ostringstream output{};
             const ui::cli::ExecutionResult execution{ m_parser->execute(line, output) };
@@ -552,7 +563,6 @@ namespace
                 execution.error != ui::cli::ExecutionError::EmptyInput) {
                 linux_console::publish(linux_console::Channel::Command, "error: " + execution.message + '\n');
             }
-            m_scrollOffset = 0U;
         }
 
         [[nodiscard]] auto handleCharacter(wchar_t character) -> bool
@@ -702,7 +712,7 @@ namespace
             int columns{};
             getmaxyx(stdscr, rows, columns);
             static_cast<void>(columns);
-            return static_cast<std::size_t>(std::max(1, (rows - 2) / 2));
+            return static_cast<std::size_t>(std::max(1, (rows - layout::RESERVED_ROWS) / 2));
         }
 
         auto scrollUp() -> void
@@ -711,7 +721,7 @@ namespace
             int columns{};
             getmaxyx(stdscr, rows, columns);
             static_cast<void>(columns);
-            const std::size_t visible{ static_cast<std::size_t>(std::max(0, rows - 2)) };
+            const std::size_t visible{ static_cast<std::size_t>(std::max(0, rows - layout::RESERVED_ROWS)) };
             const std::size_t maximum{ m_lines.size() > visible ? m_lines.size() - visible : 0U };
             m_scrollOffset = std::min(maximum, m_scrollOffset + pageSize());
         }
@@ -741,14 +751,14 @@ namespace
             getmaxyx(stdscr, rows, columns);
             static_cast<void>(erase());
 
-            if (rows < 3 || columns < MINIMUM_COLUMNS) {
-                constexpr std::string_view message{ "terminal too small" };
+            if (rows < layout::MINIMUM_ROWS || columns < layout::MINIMUM_COLUMNS) {
+                constexpr auto message{ layout::TOO_SMALL };
                 static_cast<void>(mvaddnstr(0, 0, message.data(), std::min<int>(columns, message.size())));
                 static_cast<void>(refresh());
                 return;
             }
 
-            const int log_rows{ rows - 2 };
+            const int log_rows{ rows - layout::RESERVED_ROWS };
             const std::size_t visible{ static_cast<std::size_t>(log_rows) };
             const std::size_t maximum_scroll{ m_lines.size() > visible ? m_lines.size() - visible : 0U };
             m_scrollOffset = std::min(m_scrollOffset, maximum_scroll);
@@ -769,14 +779,12 @@ namespace
                 }
             }
 
-            static_cast<void>(mvhline(rows - 2, 0, ACS_HLINE, columns));
-            const std::string status{ m_scrollOffset == 0U
-                                        ? " logs | PgUp/PgDn scroll | Ctrl-C close CLI "
-                                        : " logs | viewing history | PgDn returns to latest " };
+            static_cast<void>(mvhline(log_rows, 0, ACS_HLINE, columns));
+            const auto status{ m_scrollOffset == 0U ? layout::STATUS_LIVE : layout::STATUS_HISTORY };
             static_cast<void>(
-              mvaddnstr(rows - 2, 1, status.data(), std::min<int>(columns - 2, status.size())));
+              mvaddnstr(log_rows, 1, status.data(), std::min<int>(columns - 2, status.size())));
 
-            constexpr std::string_view prompt{ "> " };
+            constexpr auto prompt{ layout::PROMPT };
             static_cast<void>(mvaddnstr(rows - 1, 0, prompt.data(), prompt.size()));
             renderInput(rows - 1, static_cast<int>(prompt.size()), columns);
             static_cast<void>(refresh());

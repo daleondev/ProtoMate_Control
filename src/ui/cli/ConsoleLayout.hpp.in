@@ -1,0 +1,17 @@
+#pragma once
+
+#include <cstddef>
+#include <string_view>
+
+namespace ui::cli::layout
+{
+    inline constexpr std::string_view PROMPT{ R"(@prompt@)" };
+    inline constexpr std::string_view STATUS_LIVE{ R"(@status_live@)" };
+    inline constexpr std::string_view STATUS_HISTORY{ R"(@status_history@)" };
+    inline constexpr std::string_view TOO_SMALL{ R"(@too_small@)" };
+    inline constexpr std::string_view LINE_TOO_LONG{ "error: command line exceeds @max_line_bytes@ bytes\n" };
+    inline constexpr int MINIMUM_ROWS{ @minimum_rows@ }, MINIMUM_COLUMNS{ @minimum_columns@ },
+      RESERVED_ROWS{ @reserved_rows@ };
+    inline constexpr std::size_t SCROLLBACK{ @scrollback@ }, TAB_WIDTH{ @tab_width@ },
+      MAX_LINE_BYTES{ @max_line_bytes@ };
+}

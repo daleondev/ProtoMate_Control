@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Full-screen STM32 serial terminal with ANSI/VT100 rendering.
+ProtoMate console for an STM32 serial connection.
 
 Install:
     python -m pip install pyserial
@@ -13,13 +13,14 @@ Examples:
     python serial_tui.py COM5 -b 921600 --newline crlf --log stm32.raw.log
 
 The log file stores the exact received bytes, including ANSI escape sequences.
-Press F1 in the application for the complete key reference.
+Line mode uses the simulator console controls. Use --mode raw for ANSI/VT100 and F1 for raw-mode help.
 """
 
 from __future__ import annotations
 
 import argparse
 import codecs
+import ctypes
 import curses
 import locale
 import os
@@ -29,10 +30,15 @@ import sys
 import threading
 import time
 import unicodedata
+from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
+from itertools import chain, islice
 from pathlib import Path
 from typing import BinaryIO
+
+from serial_console_stream import LAYOUT, SerialConsoleStream
 
 try:
     import serial
@@ -84,14 +90,68 @@ class Cell:
     continuation: bool = False
 
 
-def display_width(ch: str) -> int:
-    """Return a practical terminal-cell width without an external dependency."""
+# ncursesw positions the cursor with the system's wcwidth table. Windows
+# curses has no libc wcwidth, so use the Unicode database there.
+_libc = ctypes.CDLL(None) if os.name == "posix" else None
+_wcwidth = getattr(_libc, "wcwidth", None)
+if _wcwidth is not None:
+    _wcwidth.argtypes = [ctypes.c_wchar]
+    _wcwidth.restype = ctypes.c_int
+_iswprint = getattr(_libc, "iswprint", None)
+if _iswprint is not None:
+    _iswprint.argtypes = [ctypes.c_uint]
+    _iswprint.restype = ctypes.c_int
 
-    if not ch or unicodedata.combining(ch):
+
+def printable_key(ch: str) -> bool:
+    if ch.isascii():
+        return " " <= ch <= "~"
+    if _iswprint is not None:
+        return bool(_iswprint(ord(ch)))
+    return ch.isprintable() or unicodedata.category(ch) in ("Cf", "Zs")
+
+
+@lru_cache(maxsize=1024)
+def display_width(ch: str) -> int:
+    if not ch:
         return 0
-    if unicodedata.category(ch) in ("Cc", "Cf"):
+    if " " <= ch <= "~":
+        return 1
+    if _wcwidth is not None:
+        width = _wcwidth(ch)
+        return 1 if width < 0 else width
+    if unicodedata.category(ch) in ("Mn", "Me", "Cf"):
         return 0
     return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+
+
+def console_text(line: str) -> str:
+    line = line.replace("\t", " " * LAYOUT["tab_width"])
+    return "".join("?" if unicodedata.category(char) == "Cc" else char for char in line)
+
+
+def fit_cells(text: str, columns: int) -> str:
+    used = 0
+    for index, character in enumerate(text):
+        used += display_width(character)
+        if used > columns:
+            return text[:index]
+    return text
+
+
+ESCAPE_KEYS = {
+    "A": curses.KEY_UP,
+    "B": curses.KEY_DOWN,
+    "C": curses.KEY_RIGHT,
+    "D": curses.KEY_LEFT,
+    "H": curses.KEY_HOME,
+    "1~": curses.KEY_HOME,
+    "F": curses.KEY_END,
+    "4~": curses.KEY_END,
+    "3~": curses.KEY_DC,
+    "5~": curses.KEY_PPAGE,
+    "6~": curses.KEY_NPAGE,
+}
 
 
 class TerminalBuffer:
@@ -609,6 +669,7 @@ class SerialWorker(threading.Thread):
         self.config = config
         self.events: queue.Queue[WorkerEvent] = queue.Queue()
         self.tx: queue.Queue[bytes] = queue.Queue()
+        self._tx_lock = threading.Lock()
         self.stop_event = threading.Event()
         self.reopen_event = threading.Event()
         self.connected = False
@@ -616,9 +677,12 @@ class SerialWorker(threading.Thread):
         self.tx_bytes = 0
         self._serial = None
 
-    def send(self, data: bytes) -> None:
-        if data:
+    def send(self, data: bytes) -> bool:
+        with self._tx_lock:
+            if not data or not self.connected or self.reopen_event.is_set() or self.stop_event.is_set():
+                return False
             self.tx.put(data)
+            return True
 
     def request_reconnect(self) -> None:
         self.reopen_event.set()
@@ -658,23 +722,38 @@ class SerialWorker(threading.Thread):
         return handle
 
     def _close(self) -> None:
+        with self._tx_lock:
+            was_connected = self.connected
+            self.connected = False
+            # Pending writes belong to this particular serial connection.
+            self.tx = queue.Queue()
         if self._serial is not None:
             try:
                 self._serial.close()
             except OSError as exc:
                 self._emit("error", str(exc))
             self._serial = None
-        if self.connected:
-            self.connected = False
+        if was_connected:
             self._emit("disconnected")
+
+    def _write(self, data: bytes) -> None:
+        remaining = memoryview(data)
+        while remaining:
+            count = self._serial.write(remaining)
+            if not count:
+                raise OSError("Serial write made no progress")
+            self.tx_bytes += count
+            remaining = remaining[count:]
+        self._serial.flush()
+        self._emit("sent", data)
 
     def run(self) -> None:
         retry_at = 0.0
         last_error = ""
         while not self.stop_event.is_set():
             if self.reopen_event.is_set():
-                self.reopen_event.clear()
                 self._close()
+                self.reopen_event.clear()
                 retry_at = 0.0
 
             if self._serial is None:
@@ -684,7 +763,8 @@ class SerialWorker(threading.Thread):
                 try:
                     self._emit("connecting")
                     self._serial = self._open()
-                    self.connected = True
+                    with self._tx_lock:
+                        self.connected = True
                     last_error = ""
                     self._emit("connected")
                 except (OSError, ValueError) as exc:
@@ -704,15 +784,12 @@ class SerialWorker(threading.Thread):
                     self.rx_bytes += len(data)
                     self._emit("data", data)
 
-                while True:
+                while not self.reopen_event.is_set() and not self.stop_event.is_set():
                     try:
                         outgoing = self.tx.get_nowait()
                     except queue.Empty:
                         break
-                    self._serial.write(outgoing)
-                    self._serial.flush()
-                    self.tx_bytes += len(outgoing)
-                    self._emit("sent", outgoing)
+                    self._write(outgoing)
             except (OSError, ValueError) as exc:
                 self._emit("error", str(exc))
                 self._close()
@@ -736,7 +813,11 @@ class ColorManager:
         self.ui_pairs: dict[str, int] = {}
         try:
             curses.start_color()
-            curses.use_default_colors()
+            try:
+                curses.use_default_colors()
+                self.background = -1
+            except curses.error:
+                self.background = curses.COLOR_BLACK
             self.enabled = curses.has_colors()
             self.colors = curses.COLORS if self.enabled else 0
             self.max_pairs = curses.COLOR_PAIRS if self.enabled else 1
@@ -749,6 +830,13 @@ class ColorManager:
         self.ui_pairs["error"] = self._allocate(1, -1)
         self.ui_pairs["hint"] = self._allocate(6, -1)
         self.ui_pairs["selection"] = self._allocate(0, 6)
+        for channel, color in (
+            ("command", curses.COLOR_YELLOW),
+            ("log", curses.COLOR_GREEN),
+            ("hal", curses.COLOR_CYAN),
+            ("system", curses.COLOR_RED),
+        ):
+            self.ui_pairs[channel] = self._allocate(color, self.background)
 
     def _map_color(self, color: int) -> int:
         if color < 0:
@@ -809,29 +897,35 @@ class LineEditor:
         self.history_index: int | None = None
         self.saved_text = ""
 
+    def leave_history(self) -> None:
+        self.history_index = None
+        self.saved_text = ""
+
     def insert(self, text: str) -> None:
+        self.leave_history()
         self.text = self.text[: self.cursor] + text + self.text[self.cursor :]
         self.cursor += len(text)
 
     def backspace(self) -> None:
         if self.cursor:
+            self.leave_history()
             self.text = self.text[: self.cursor - 1] + self.text[self.cursor :]
             self.cursor -= 1
 
     def delete(self) -> None:
         if self.cursor < len(self.text):
+            self.leave_history()
             self.text = self.text[: self.cursor] + self.text[self.cursor + 1 :]
 
-    def commit(self) -> str:
-        value = self.text
-        if value and (not self.history or self.history[-1] != value):
-            self.history.append(value)
-            del self.history[:-500]
+    def commit(self) -> None:
+        if self.text and (not self.history or self.history[-1] != self.text):
+            self.history.append(self.text)
+        self.clear()
+
+    def clear(self) -> None:
         self.text = ""
         self.cursor = 0
-        self.history_index = None
-        self.saved_text = ""
-        return value
+        self.leave_history()
 
     def previous(self) -> None:
         if not self.history:
@@ -864,7 +958,14 @@ class SerialTui:
         self.terminal = TerminalBuffer(width=80, max_lines=args.scrollback)
         self.ansi = AnsiParser(self.terminal)
         self.decoder = codecs.getincrementaldecoder(args.encoding)(errors=args.errors)
+        self.keyboard_decoder = codecs.getincrementaldecoder(locale.getpreferredencoding(False))(
+            errors="replace"
+        )
         self.editor = LineEditor()
+        self.transcript: deque[tuple[str, str]] = deque(maxlen=args.scrollback)
+        self.stream = SerialConsoleStream(self.append_record)
+        self.after_cr = False
+        self.escape = ""
         self.worker: SerialWorker | None = None
         self.config: SerialConfig | None = None
         self.running = True
@@ -898,6 +999,7 @@ class SerialTui:
         # raw() makes control bytes such as Ctrl-C available to get_wch()
         # instead of turning them into process-level terminal signals.
         curses.raw()
+        curses.nonl()
         try:
             curses.curs_set(1)
         except curses.error:
@@ -907,7 +1009,7 @@ class SerialTui:
         except (AttributeError, curses.error):
             pass
         try:
-            curses.mousemask(curses.ALL_MOUSE_EVENTS | curses.REPORT_MOUSE_POSITION)
+            curses.mousemask(curses.ALL_MOUSE_EVENTS if self.mode == "raw" else 0)
         except curses.error:
             pass
 
@@ -936,6 +1038,7 @@ class SerialTui:
     def start_worker(self, config: SerialConfig) -> None:
         self.stop_worker()
         self.config = config
+        self.reset_stream()
         self.decoder.reset()
         self.worker = SerialWorker(config)
         self.worker.start()
@@ -947,12 +1050,25 @@ class SerialTui:
             self.worker.join(timeout=0.75)
             self.worker = None
 
+    def reset_stream(self) -> None:
+        if self.stream.private_input:
+            self.editor.clear()
+        self.stream.reset()
+
     def set_status(
         self, message: str, kind: str = "hint", duration: float = 3.0, sticky: bool = False
     ) -> None:
+        if kind == "error" and self.mode == "line" and self.status != message:
+            self.append_record("system", message)
         self.status = message
         self.status_kind = kind
         self.status_until = float("inf") if sticky else time.monotonic() + duration
+        self.force_render = True
+
+    def append_record(self, channel: str, line: str) -> None:
+        if self.scroll_offset:
+            self.scroll_offset += 1
+        self.transcript.append((channel, console_text(line)))
         self.force_render = True
 
     def drain_events(self) -> None:
@@ -979,11 +1095,20 @@ class SerialTui:
                             pass
                         self.log_handle = None
                         self.set_status(f"Logging stopped: {exc}", "error", sticky=True)
-                self.ansi.feed(self.decoder.decode(data))
-                if self.scroll_offset:
-                    self.new_data_while_scrolled = True
+                try:
+                    text = self.decoder.decode(data)
+                except UnicodeError as exc:
+                    self.decoder.reset()
+                    self.set_status(f"Decoding error: {exc}", "error")
+                    continue
+                if self.mode == "line":
+                    prompt_state = (self.stream.private_input, self.stream.hidden_input)
+                    self.stream.feed(text)
+                    if prompt_state != (self.stream.private_input, self.stream.hidden_input):
+                        self.editor.clear()
                 else:
-                    self.new_data_while_scrolled = False
+                    self.ansi.feed(text)
+                    self.new_data_while_scrolled = bool(self.scroll_offset)
             elif event.kind == "sent":
                 data = event.payload
                 assert isinstance(data, bytes)
@@ -995,6 +1120,8 @@ class SerialTui:
                 label = self.config.port if self.config else "serial device"
                 self.set_status(f"Connected to {label}", "ok")
             elif event.kind == "disconnected":
+                self.decoder.reset()
+                self.reset_stream()
                 self.set_status("Disconnected; waiting to reconnect…", "warn", sticky=True)
             elif event.kind == "error":
                 self.last_error = str(event.payload)
@@ -1013,10 +1140,10 @@ class SerialTui:
         if not self.worker:
             self.set_status("No serial port selected", "error")
             return False
-        if not self.worker.connected:
-            self.set_status("Not connected; data was queued", "warn")
-        self.worker.send(data)
-        if self.local_echo and echo:
+        if not self.worker.send(data):
+            self.set_status("Disconnected", "warn", sticky=True)
+            return False
+        if self.mode == "raw" and self.local_echo and echo:
             self.ansi.feed(data.decode(self.args.encoding, errors=self.args.errors))
         self.force_render = True
         return True
@@ -1029,12 +1156,12 @@ class SerialTui:
             self.terminal.erase_previous_character()
             self.force_render = True
 
-    def encode(self, text: str) -> bytes:
+    def encode(self, text: str) -> bytes | None:
         try:
             return text.encode(self.args.encoding, errors=self.args.errors)
         except (LookupError, UnicodeError) as exc:
             self.set_status(f"Encoding error: {exc}", "error")
-            return b""
+            return None
 
     def run(self) -> int:
         self.initialize()
@@ -1048,19 +1175,42 @@ class SerialTui:
         while self.running:
             self.drain_events()
             now = time.monotonic()
-            if self.force_render or now - self.last_render >= 0.1:
+            elapsed = now - self.last_render
+            if (self.force_render and elapsed >= 0.016) or (self.mode == "raw" and elapsed >= 0.1):
                 self.render()
                 self.last_render = now
                 self.force_render = False
-            try:
-                key = self.screen.get_wch()
-            except curses.error:
-                continue
-            self.handle_key(key)
+            self.read_key()
 
         return 0
 
+    def read_key(self) -> None:
+        if self.mode == "line" and os.name == "posix":
+            # Keep partial UTF-8 across polling timeouts. get_wch() can drop
+            # half a character if its remaining bytes arrive in a later poll.
+            key = self.screen.getch()
+            if key < 0:
+                return
+            if key <= 255:
+                for character in self.keyboard_decoder.decode(bytes([key])):
+                    self.handle_key(character)
+                return
+            for character in self.keyboard_decoder.decode(b"", final=True):
+                self.handle_key(character)
+            self.keyboard_decoder.reset()
+        else:
+            try:
+                key = self.screen.get_wch()
+            except curses.error:
+                return
+        self.handle_key(key)
+
     def handle_key(self, key: int | str) -> None:
+        if self.mode == "line" and not (
+            key in (curses.KEY_F2, curses.KEY_F5) and not (self.worker and self.worker.connected)
+        ):
+            self.handle_line_key(key)
+            return
         if key in (curses.KEY_F10, "\x11"):  # F10 or Ctrl-Q
             self.running = False
             return
@@ -1077,10 +1227,6 @@ class SerialTui:
             baud = self.choose_baud()
             if baud and self.config:
                 self.start_worker(replace(self.config, baud=baud))
-            return
-        if key == curses.KEY_F4:
-            self.mode = "raw" if self.mode == "line" else "line"
-            self.set_status(f"Input mode: {self.mode}", "hint")
             return
         if key == curses.KEY_F5:
             if self.worker:
@@ -1115,10 +1261,7 @@ class SerialTui:
             self.handle_mouse()
             return
 
-        if self.mode == "raw":
-            self.handle_raw_key(key)
-        else:
-            self.handle_line_key(key)
+        self.handle_raw_key(key)
 
     def handle_mouse(self) -> None:
         try:
@@ -1159,15 +1302,35 @@ class SerialTui:
         elif key == "\x1d":  # Ctrl-] is also a conventional terminal escape.
             self.running = False
         else:
-            self.send(self.encode(key))
+            data = self.encode(key)
+            if data is not None:
+                self.send(data)
 
     def handle_line_key(self, key: int | str) -> None:
+        # Some terminals use CSI even in keypad mode. Keep split sequences between reads.
+        if key == "\x1b":
+            self.escape = key
+            self.after_cr = False
+            return
+        if self.escape:
+            if isinstance(key, str) and " " <= key <= "~" and (len(self.escape) > 1 or key in "[O"):
+                self.escape += key
+                if len(self.escape) <= 2 or key < "@":
+                    if len(self.escape) >= 16:
+                        self.escape = ""
+                    return
+                key = ESCAPE_KEYS.get(self.escape[2:], 0)
+            self.escape = ""
+        after_cr, self.after_cr = self.after_cr, key == "\r"
+        if key == "\n" and after_cr:
+            return
         if key in ("\n", "\r", curses.KEY_ENTER):
-            value = self.editor.commit()
-            self.send(self.encode(value) + self.newline)
+            self.submit_line()
         elif key in (curses.KEY_BACKSPACE, 127, "\b", "\x7f"):
             self.editor.backspace()
-        elif key == curses.KEY_DC:
+        elif key == "\x03" or (key == "\x04" and not self.editor.text):
+            self.running = False
+        elif key in (curses.KEY_DC, "\x04"):
             self.editor.delete()
         elif key == curses.KEY_LEFT:
             self.editor.cursor = max(0, self.editor.cursor - 1)
@@ -1177,25 +1340,47 @@ class SerialTui:
             self.editor.cursor = 0
         elif key in (curses.KEY_END, "\x05"):
             self.editor.cursor = len(self.editor.text)
-        elif key == curses.KEY_UP:
+        elif key == curses.KEY_UP and not self.stream.private_input:
             self.editor.previous()
-        elif key == curses.KEY_DOWN:
+        elif key == curses.KEY_DOWN and not self.stream.private_input:
             self.editor.next()
         elif key == "\x15":  # Ctrl-U
+            self.editor.leave_history()
             self.editor.text = self.editor.text[self.editor.cursor :]
             self.editor.cursor = 0
         elif key == "\x0b":  # Ctrl-K
+            self.editor.leave_history()
             self.editor.text = self.editor.text[: self.editor.cursor]
-        elif key == "\x17":  # Ctrl-W
-            left = self.editor.text[: self.editor.cursor].rstrip()
-            split = left.rfind(" ") + 1
-            self.editor.text = self.editor.text[:split] + self.editor.text[self.editor.cursor :]
-            self.editor.cursor = split
-        elif key == "\x03":
-            self.send(b"\x03")
-        elif isinstance(key, str) and key >= " " and key != "\x7f":
+        elif key == "\x0c":
+            self.screen.clearok(True)
+        elif key in (curses.KEY_PPAGE, curses.KEY_NPAGE):
+            height = max(0, self.screen.getmaxyx()[0] - LAYOUT["reserved_rows"])
+            step = max(1, height // 2)
+            offset = self.scroll_offset + (step if key == curses.KEY_PPAGE else -step)
+            self.scroll_offset = max(0, min(len(self.transcript) - height, offset))
+        elif isinstance(key, str) and printable_key(key):
             self.editor.insert(key)
         self.force_render = True
+
+    def submit_line(self) -> None:
+        private = self.stream.private_input
+        data = self.encode(self.editor.text)
+        if data is None:
+            return
+        limit = LAYOUT["max_line_bytes"]
+        if len(data) > limit:
+            if not private:
+                self.append_record("command", LAYOUT["prompt"] + self.editor.text)
+            self.append_record("command", f"error: command line exceeds {limit} bytes")
+        elif self.send(data + self.newline):
+            self.stream.submitted(data.decode(self.args.encoding), self.local_echo)
+        else:
+            return
+        if private:
+            self.editor.clear()
+        else:
+            self.editor.commit()
+        self.scroll_offset = 0
 
     def content_height(self) -> int:
         height, _ = self.screen.getmaxyx()
@@ -1203,6 +1388,9 @@ class SerialTui:
 
     def render(self) -> None:
         height, width = self.screen.getmaxyx()
+        if self.mode == "line":
+            self.render_console(height, width)
+            return
         if height < 5 or width < 24:
             self.screen.erase()
             self.safe_addstr(0, 0, "Terminal too small", curses.A_BOLD, max(1, width - 1))
@@ -1220,6 +1408,51 @@ class SerialTui:
         self.render_input(height - 1, width)
         self.screen.noutrefresh()
         curses.doupdate()
+
+    def render_console(self, rows: int, columns: int) -> None:
+        self.screen.erase()
+        if rows < LAYOUT["minimum_rows"] or columns < LAYOUT["minimum_columns"]:
+            self.safe_addstr(0, 0, LAYOUT["too_small"], 0, columns)
+            self.screen.refresh()
+            return
+
+        height = rows - LAYOUT["reserved_rows"]
+        pending = self.stream.partial_output
+        size = len(self.transcript) + int(pending is not None)
+        self.scroll_offset = min(self.scroll_offset, max(0, size - height))
+        end = size - self.scroll_offset
+        records = (
+            chain(self.transcript, [(pending[0], console_text(pending[1]))]) if pending else self.transcript
+        )
+        for row, (channel, line) in enumerate(islice(records, max(0, end - height), end)):
+            visible = fit_cells(line, columns)
+            if len(visible) < len(line):
+                visible = fit_cells(visible, columns - 1) + "…"
+            self.safe_addstr(row, 0, visible, self.colors.ui(channel), len(visible))
+
+        self.screen.hline(height, 0, curses.ACS_HLINE, columns)
+        status = LAYOUT["status_history" if self.scroll_offset else "status_live"]
+        if not (self.worker and self.worker.connected):
+            status = f" {self.status} | F2 port | F5 reconnect "
+        self.safe_addstr(height, 1, status, 0, columns - 2)
+
+        prompt = LAYOUT["prompt"]
+        available = columns - len(prompt)
+        # Hidden credential prompts keep the cursor at the prompt even while typing.
+        cursor = 0 if self.stream.hidden_input else self.editor.cursor
+        draft = "" if self.stream.hidden_input else self.editor.text
+        first = cursor
+        before = 0
+        while first:
+            width = display_width(draft[first - 1])
+            if before + width >= available:
+                break
+            before += width
+            first -= 1
+        text = prompt + fit_cells(draft[first:], available)
+        self.safe_addstr(rows - 1, 0, text, 0, len(text))
+        self.screen.move(rows - 1, len(prompt) + before)
+        self.screen.refresh()
 
     def render_header(self, width: int) -> None:
         connected = bool(self.worker and self.worker.connected)
@@ -1276,7 +1509,7 @@ class SerialTui:
             marker = f" Recording raw RX → {self.log_path} "
             attr = self.colors.ui("error", curses.A_BOLD)
         else:
-            marker = " F1 Help  F2 Port  F3 Baud  F4 Mode  F5 Reconnect  F10 Quit "
+            marker = " F1 Help  F2 Port  F3 Baud  F5 Reconnect  F10 Quit "
             attr = self.colors.ui("hint")
         self.safe_addstr(row, 0, marker.ljust(width), attr, width)
 
@@ -1288,21 +1521,10 @@ class SerialTui:
         prefix_attr = self.colors.ui("ok" if connected else "error", curses.A_BOLD)
         self.safe_addstr(row, 0, prefix, prefix_attr, width)
 
-        if self.mode == "raw":
-            message = "Keystrokes go directly to the MCU (Ctrl-] or F10 exits)"
-            self.safe_addstr(row, len(prefix), message, curses.A_DIM, width - len(prefix))
-            cursor_x = min(width - 1, len(prefix))
-        else:
-            field_width = max(1, width - len(prefix) - 1)
-            left = max(0, self.editor.cursor - field_width + 1)
-            visible = self.editor.text[left : left + field_width]
-            self.safe_addstr(row, len(prefix), visible, 0, field_width)
-            cursor_x = min(
-                width - 1,
-                len(prefix) + len(self.editor.text[left : self.editor.cursor]),
-            )
+        message = "Keystrokes go directly to the MCU (Ctrl-] or F10 exits)"
+        self.safe_addstr(row, len(prefix), message, curses.A_DIM, width - len(prefix))
         try:
-            self.screen.move(row, cursor_x)
+            self.screen.move(row, min(width - 1, len(prefix)))
             curses.curs_set(1)
         except curses.error:
             pass
@@ -1473,14 +1695,9 @@ class SerialTui:
     def show_help(self) -> None:
         help_lines = [
             ("Global", curses.A_BOLD),
-            ("F1 help  F2 port  F3 baud  F4 line/raw mode", 0),
+            ("F1 help  F2 port  F3 baud", 0),
             ("F5 reconnect  F6/Ctrl-L clear  F8 local echo  F10/Ctrl-Q quit", 0),
             ("PgUp/PgDn or mouse wheel scrolls output; PgDn returns to live data", 0),
-            ("", 0),
-            ("Line mode", curses.A_BOLD),
-            ("Enter sends the edited command; ↑/↓ browse command history", 0),
-            ("Ctrl-A/E home/end  Ctrl-U/K erase to start/end  Ctrl-W erase word", 0),
-            ("Ctrl-C sends ETX (0x03) to the microcontroller", 0),
             ("", 0),
             ("Raw mode", curses.A_BOLD),
             ("Printable keys, arrows, Home/End and Delete are sent immediately", 0),
@@ -1558,7 +1775,7 @@ def parse_backspace(value: str) -> int:
 
 def build_argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Full-screen STM32 serial terminal with ANSI/VT100 rendering.",
+        description="ProtoMate console for an STM32 serial connection.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("port", nargs="?", help="serial device, e.g. /dev/ttyACM0 or COM5")
@@ -1575,12 +1792,17 @@ def build_argument_parser() -> argparse.ArgumentParser:
         default="replace",
         help="text encoding error policy",
     )
-    parser.add_argument("--mode", choices=("line", "raw"), default="line")
+    parser.add_argument(
+        "--mode",
+        choices=("line", "raw"),
+        default="line",
+        help="simulator-style command editor or ANSI/VT100 serial terminal",
+    )
     parser.add_argument(
         "--local-echo",
         action=argparse.BooleanOptionalAction,
-        default=True,
-        help="show transmitted text; use --no-local-echo if the device echoes it",
+        default=False,
+        help="show transmitted text locally for devices that do not echo input",
     )
     parser.add_argument(
         "--backspace",
@@ -1589,7 +1811,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
         metavar="BS|DEL|BYTE",
         help="byte sent for Backspace in raw mode",
     )
-    parser.add_argument("--scrollback", type=int, default=10_000)
+    parser.add_argument("--scrollback", type=int, default=LAYOUT["scrollback"])
     parser.add_argument("--log", metavar="PATH", help="append exact received bytes to PATH")
     parser.add_argument("--no-reconnect", action="store_true")
     parser.add_argument(
@@ -1660,7 +1882,7 @@ def run_self_test() -> int:
     assert visible[1:] == [[], [], []]
 
     defaults = build_argument_parser().parse_args([])
-    assert defaults.local_echo is True
+    assert defaults.mode == "line" and not defaults.local_echo
     tui = SerialTui(None, defaults)
 
     class EchoWorker:
@@ -1669,26 +1891,37 @@ def run_self_test() -> int:
         def __init__(self) -> None:
             self.sent = b""
 
-        def send(self, data: bytes) -> None:
+        def send(self, data: bytes) -> bool:
             self.sent += data
+            return True
 
     echo_worker = EchoWorker()
     tui.worker = echo_worker  # type: ignore[assignment]
-    tui.send(b"status\r\n")
-    assert echo_worker.sent == b"status\r\n"
-    assert tui.terminal.plain_text().splitlines()[0] == "status"
-    tui.terminal.clear()
+    for key in "echo 👩\u200d💻":
+        tui.handle_key(key)
+    assert tui.editor.text == "echo 👩\u200d💻"
+    tui.handle_key("\x15")
+    for key in "echo status\r\n":
+        tui.handle_key(key)
+    assert echo_worker.sent == b"echo status\r\n"
+    assert not tui.transcript
+    tui.stream.feed("> echo status\r\nstatus\r\n> ")
+    assert list(tui.transcript) == [("command", "> echo status"), ("command", "status")]
+
+    raw_args = build_argument_parser().parse_args(["--mode", "raw", "--local-echo"])
+    tui = SerialTui(None, raw_args)
+    tui.worker = echo_worker  # type: ignore[assignment]
     echo_worker.sent = b""
     tui.send(b"mistkae")
     tui.send_raw_backspace()
     assert echo_worker.sent == b"mistkae\x7f"
     assert tui.terminal.plain_text() == "mistka"
-    defaults.backspace = 8
+    raw_args.backspace = 8
     tui.send_raw_backspace()
     assert echo_worker.sent == b"mistkae\x7f\x08"
     assert tui.terminal.plain_text() == "mistk"
 
-    print("All ANSI/VT100 parser self-tests passed.")
+    print("Serial console and ANSI/VT100 self-tests passed.")
     return 0
 
 
@@ -1720,7 +1953,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         print("This full-screen interface requires an interactive terminal.", file=sys.stderr)
         return 2
 
-    # Curses owns SIGINT so Ctrl-C can be forwarded to the STM32.
+    # Curses handles Ctrl-C as a keystroke in both input modes.
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     try:
         return curses.wrapper(curses_main, args)

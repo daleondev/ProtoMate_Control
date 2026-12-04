@@ -116,6 +116,10 @@ if(BUILD_TESTING)
                                             ${PROJECT_SOURCE_DIR}/scripts/tests/test_profiling.py
     )
     set_tests_properties(tooling.profiling PROPERTIES TIMEOUT 30)
+    add_test(NAME tooling.serial_console COMMAND ${Python3_EXECUTABLE} -m pytest -q
+                                                 ${PROJECT_SOURCE_DIR}/scripts/tests/test_serial_console_stream.py
+    )
+    set_tests_properties(tooling.serial_console PROPERTIES TIMEOUT 30)
     add_test(NAME boot.giga_images COMMAND ${Python3_EXECUTABLE}
                                            ${PROJECT_SOURCE_DIR}/scripts/tests/test_giga_images.py
     )

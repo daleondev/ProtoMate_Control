@@ -394,15 +394,30 @@ INDEX feedback is labelled as a pseudo measurement of driver phase.
 Axis conversion and coordinated positioning are exposed through `axis` and `robot`,
 with the family exclusion and configuration requirements described above.
 
-Linux uses ncursesw with separate logs, line editing and command history when
-attached to a terminal. Redirected input/output, `TERM=dumb`, or
-`SIMPLCITY_CLI_PLAIN=1` select the plain frontend. Console EOF, Ctrl-C, or Ctrl-D
-on an empty interactive line shuts down the application pair. Application or
-peer shutdown also interrupts an idle CLI. Plain/serial lines are limited to
-4096 bytes; oversized lines are rejected. M7 receives bytes into a bounded IRQ
-buffer while commands execute; input errors stop the console instead of
-executing truncated input. The serial frontend echoes input, so disable local
-echo in the PC terminal.
+The Linux simulator and `python3 scripts/serial_tui.py /dev/ttyACM0` open the
+same style of interactive console. Omit the port to open the serial port picker.
+The serial client requires pyserial and, on Windows, windows-curses.
+
+- Enter submits the edited line. Up/Down browse history and restore the draft.
+- Left/Right move the cursor. Home/End or Ctrl-A/E move to either end.
+  Backspace and Delete erase one character. Ctrl-U/K erase to the start/end.
+- PgUp/PgDn scroll half a screen. Ctrl-L redraws the console.
+- Ctrl-C closes the console. Ctrl-D closes it when the input is empty, or deletes
+  the character under the cursor when editing.
+
+Closing the simulator console shuts down the application pair. Closing the
+serial console disconnects the client and leaves the board running. The STM32
+echoes submitted commands, so the client leaves local echo off by default.
+Use `--local-echo` for a device that does not echo. Use `--mode raw` for direct
+keystrokes and ANSI/VT100 rendering (F1 shows raw-mode controls). In raw mode
+Ctrl-C sends ETX to the device and Ctrl-] exits. In either mode, `--log PATH`
+records the original received bytes.
+
+Redirected simulator input/output, `TERM=dumb`, or `SIMPLCITY_CLI_PLAIN=1`
+select the plain frontend. Console EOF and application or peer shutdown also
+end the simulator CLI. Plain/serial lines are limited to 4096 bytes. M7 receives
+bytes into a bounded IRQ buffer while commands execute. Input errors stop the
+console to avoid executing truncated input.
 
 The shared message catalogs live in `src/common/icc/catalog/`:
 

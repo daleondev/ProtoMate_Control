@@ -32,6 +32,7 @@ RUN pacman -Syu --needed --noconfirm \
     sigrok-cli \
     sigrok-firmware-fx2lafw \
     sudo \
+    tmux \
     unzip \
     usbutils \
     xorg-server-xvfb \

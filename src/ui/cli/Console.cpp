@@ -1,4 +1,5 @@
 #include "Console.hpp"
+#include "ConsoleLayout.hpp"
 #include "Parser.hpp"
 #include "hal/console.hpp"
 #include <functional>
@@ -48,7 +49,7 @@ namespace ui::cli
                 m_line.clear();
                 m_afterCr = false;
                 m_overflow = false;
-                std::cout << "\r\n> " << std::flush;
+                std::cout << "\r\n" << layout::PROMPT << std::flush;
             }
             bool character(char character)
             {
@@ -66,7 +67,7 @@ namespace ui::cli
                         std::cout << '\n';
                     }
                     execute();
-                    std::cout << "> " << std::flush;
+                    std::cout << layout::PROMPT << std::flush;
                 }
                 else if (character == '\b' || character == '\x7f') {
                     erase();
@@ -81,7 +82,7 @@ namespace ui::cli
             void execute()
             {
                 if (m_overflow) {
-                    std::cout << "error: command line exceeds 4096 bytes\n";
+                    std::cout << layout::LINE_TOO_LONG;
                 }
                 else {
                     const auto result{ m_parser.get().execute(m_line, std::cout) };
@@ -104,7 +105,7 @@ namespace ui::cli
             }
             void append(char character)
             {
-                if (m_line.size() == MAX_LINE_SIZE) {
+                if (m_line.size() == layout::MAX_LINE_BYTES) {
                     m_overflow = true;
                     return;
                 }
@@ -113,7 +114,6 @@ namespace ui::cli
                     std::cout << character << std::flush;
                 }
             }
-            static constexpr std::size_t MAX_LINE_SIZE{ 4096 };
             std::reference_wrapper<Parser> m_parser;
             bool m_echo;
             std::string m_line{};
@@ -124,7 +124,7 @@ namespace ui::cli
     {
         constexpr auto input_interval{ std::chrono::milliseconds{ 10 } };
         StreamLine line{ parser, echo };
-        std::cout << "> " << std::flush;
+        std::cout << layout::PROMPT << std::flush;
         while (!stop.stop_requested()) {
             const auto input{ hal::console::try_read() };
             switch (input.state) {

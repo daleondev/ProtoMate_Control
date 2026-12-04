@@ -3,6 +3,31 @@ add_subdirectory(linux)
 add_library(proto_ui_cli INTERFACE)
 add_library(proto::ui::cli ALIAS proto_ui_cli)
 
+set(layout_file "${PROJECT_SOURCE_DIR}/scripts/console_layout.json")
+set_property(
+    DIRECTORY
+    APPEND
+    PROPERTY CMAKE_CONFIGURE_DEPENDS "${layout_file}"
+)
+file(READ "${layout_file}" layout)
+foreach(
+    key IN
+    ITEMS prompt
+          status_live
+          status_history
+          too_small
+          minimum_rows
+          minimum_columns
+          reserved_rows
+          scrollback
+          tab_width
+          max_line_bytes
+)
+    string(JSON ${key} GET "${layout}" ${key})
+endforeach()
+configure_file(ConsoleLayout.hpp.in generated/ConsoleLayout.hpp @ONLY)
+target_include_directories(proto_ui_cli INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+
 target_sources(
     proto_ui_cli
     INTERFACE Console.hpp

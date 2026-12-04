@@ -239,6 +239,11 @@ if(BUILD_TESTING)
         set_tests_properties(simulation.launch PROPERTIES TIMEOUT 30)
         set_tests_properties(simulation.contacts PROPERTIES TIMEOUT 90)
     endif()
+    find_program(SIM_TMUX tmux)
+    if(SIM_TMUX)
+        add_simulation_pytest(tui test_tui.py --wall-time-factor=${workflow_wall_time_factor})
+        set_tests_properties(simulation.tui PROPERTIES TIMEOUT 180)
+    endif()
     # Workflows enforce per-job simulated-time deadlines. This wall watchdog also
     # bounds the whole process when host load slows down the virtual plant.
     math(EXPR workflow_timeout "300 + 200 * ${workflow_wall_time_factor}")
