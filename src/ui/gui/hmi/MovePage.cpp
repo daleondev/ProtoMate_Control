@@ -10,13 +10,8 @@ namespace ui::gui::hmi
     {
         constexpr unsigned MOVE_TEXT_BYTES{ 96 }, POSITION_TEXT_BYTES{ 40 }, MOTOR_NAME_BYTES{ 8 };
         constexpr unsigned CARTESIAN_BUTTONS{ 6 };
-        constexpr layout::RepeatedBounds MOTOR_SELECTORS{
-            .first = { .x = 124, .y = 160, .width = 88, .height = 56 },
-            .dx = 96,
-            .dy = 0
-        };
         constexpr double SMALL_STEP{ .1 }, LARGE_STEP{ 10 };
-        constexpr unsigned JOG_BUTTON_RADIUS{ 52 };
+        constexpr unsigned JOG_BUTTON_RADIUS{ layout::axis::BUTTON_PLUS.height / 2 };
         constexpr std::array AXIS_NAMES{ "Axis 1", "Axis 2", "Axis 3" };
         constexpr std::array BUFFERS{ "Aborting",       "Buffered",   "Blend low",
                                       "Blend previous", "Blend next", "Blend high" };
@@ -36,11 +31,10 @@ namespace ui::gui::hmi
                 m_model.more || m_model.page == Page::Robot || m_model.page == Page::Preview ||
                   m_model.page == Page::Motors);
         if (m_model.more) {
-            card(0, layout::move::MORE_CARD);
-            label("Advanced movement", layout::move::LABEL_ADVANCED_MOVEMENT, true);
-            control(Robot, "Robot move", layout::move::CONTROL_ROBOT);
-            control(Preview, "Path preview", layout::move::CONTROL_PREVIEW);
-            control(Motors, "Raw motors", layout::move::CONTROL_MOTORS);
+            card(0, layout::shell::TABBED_BODY);
+            control(Robot, "Robot move", layout::move::ADVANCED_ACTIONS[0]);
+            control(Preview, "Path preview", layout::move::ADVANCED_ACTIONS[1]);
+            control(Motors, "Raw motors", layout::move::ADVANCED_ACTIONS[2]);
             return;
         }
         switch (m_model.page) {
@@ -59,8 +53,8 @@ namespace ui::gui::hmi
     {
         const auto& s{ m_model.state };
         const auto& axis{ s.axes[m_model.axis] };
-        card(0, layout::axis::AXIS_CARD);
-        card(1, layout::axis::CONTROLS_CARD);
+        card(0, layout::move::POSITION_CARD);
+        card(1, layout::move::CONTROLS_CARD);
         for (unsigned i{ 0 }; i < 3; ++i) {
             control(Axis1 + i, AXIS_NAMES[i], layout::axis::SELECTORS[i], true, m_model.axis == i);
         }
@@ -219,7 +213,7 @@ namespace ui::gui::hmi
             cartesianPage();
             return;
         }
-        card(0, layout::robot::CONTROLS_CARD);
+        card(0, layout::shell::TABBED_BODY);
         control(PreviewJoints,
                 "Joint destination",
                 layout::robot::CONTROL_PREVIEW_JOINTS,
@@ -289,8 +283,8 @@ namespace ui::gui::hmi
         const bool fresh{ s.connected && s.fresh && !s.failed };
         const bool enabled{ fresh && s.robot_configured && s.initialized && s.enabled && s.pose_valid };
         const bool position_valid{ fresh && s.cartesian_feedback_valid };
-        card(0, layout::cartesian::POSITION_CARD);
-        card(1, layout::cartesian::CONTROLS_CARD);
+        card(0, layout::move::POSITION_CARD);
+        card(1, layout::move::CONTROLS_CARD);
         label("Estimated TCP", layout::cartesian::LABEL_ESTIMATED_TCP, true, touchgfx::CENTER);
         constexpr std::array coordinates{ "X", "Y", "Z" };
         for (unsigned i{ 0 }; i < 3; ++i) {
@@ -416,11 +410,11 @@ namespace ui::gui::hmi
     {
         const auto& s{ m_model.state };
         const bool usable{ s.connected && s.fresh && !s.failed };
-        card(0, layout::motor::CONTROLS_CARD);
+        card(0, layout::shell::TABBED_BODY);
         for (unsigned i{ 0 }; i < 3; ++i) {
             Text<MOTOR_NAME_BYTES> text{};
             format(text, "M{}", i + 1);
-            control(Axis1 + i, text.data(), MOTOR_SELECTORS[i], true, m_model.axis == i);
+            control(Axis1 + i, text.data(), layout::motor::SELECTORS[i], true, m_model.axis == i);
         }
         control(MotorMoveTab, "Move", layout::motor::CONTROL_MOTOR_MOVE_TAB, true, m_model.motor_tab == 0);
         control(MotorHomeTab, "Home", layout::motor::CONTROL_MOTOR_HOME_TAB, true, m_model.motor_tab == 1);

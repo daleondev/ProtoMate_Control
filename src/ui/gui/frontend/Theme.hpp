@@ -14,5 +14,5 @@ namespace ui::gui::theme
     inline constexpr int CONTROL_RADIUS{ 7 }, LABEL_HEIGHT{ 32 }, FIELD_WIDTH{ 200 };
     inline constexpr int SPACING{ 16 }, RADIUS{ 10 }, TOUCH_TARGET{ 56 }, ANIMATION_FRAMES{ 120 };
     inline constexpr int NAV_WIDTH{ 88 }, CONTENT_X{ 104 }, CONTENT_WIDTH{ 912 };
-    inline constexpr int VIEW_X{ 104 }, VIEW_Y{ 100 }, VIEW_WIDTH{ 640 }, VIEW_HEIGHT{ 400 };
+    inline constexpr int VIEW_X{ 112 }, VIEW_Y{ 100 }, VIEW_WIDTH{ 640 }, VIEW_HEIGHT{ 400 };
 }

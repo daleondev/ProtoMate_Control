@@ -86,7 +86,8 @@ namespace ui::gui::hmi
                    bool large = false,
                    touchgfx::Alignment alignment = touchgfx::LEFT,
                    Typography size = Typography::Caption,
-                   std::uint32_t color = theme::TEXT);
+                   std::uint32_t color = theme::TEXT,
+                   bool vertically_centered = false);
         void field(unsigned index, const char* name, int x, int y, int width = theme::FIELD_WIDTH);
         void value(const char* text, layout::Bounds bounds, bool large = false)
         {
@@ -133,6 +134,15 @@ namespace ui::gui::hmi
         void field(unsigned index, const char* name, layout::Bounds bounds)
         {
             field(index, name, bounds.x, bounds.y, bounds.width);
+        }
+        void centeredLabel(const char* text,
+                           layout::Bounds bounds,
+                           bool large = false,
+                           touchgfx::Alignment alignment = touchgfx::LEFT,
+                           Typography size = Typography::Caption,
+                           std::uint32_t color = theme::TEXT)
+        {
+            label(text, bounds.x, bounds.y, bounds.width, bounds.height, large, alignment, size, color, true);
         }
         static constexpr unsigned PANEL_CAPACITY{ 9 }, LAMP_CAPACITY{ 7 }, SHELL_CONTROLS{ 8 },
           PAGE_CONTROLS{ 24 }, PAGE_LABELS{ 20 }, DIAGNOSTIC_BARS{ 8 };

@@ -67,7 +67,7 @@ namespace ui::gui::hmi
             else {
                 const auto bounds{ i == layout::shell::JOBS_INDEX ? layout::shell::JOBS
                                                                   : layout::shell::STOP };
-                c.layout(bounds.x, bounds.y, bounds.width, bounds.height);
+                c.layout(bounds.x, bounds.y, bounds.width, bounds.height, layout::shell::FOOTER_FACE_INSET);
             }
             add(c);
         }
@@ -174,24 +174,17 @@ namespace ui::gui::hmi
                      bool large,
                      touchgfx::Alignment alignment,
                      Typography size,
-                     std::uint32_t color)
+                     std::uint32_t color,
+                     bool vertically_centered)
     {
         if (m_labelCount == m_labels.size()) {
             throw std::logic_error("HMI label capacity");
         }
         auto& l{ m_labels[m_labelCount++] };
         const bool appeared{ !l.isVisible() };
-        if (l.getX() != x || l.getY() != y || l.getWidth() != w || l.getHeight() != h) {
-            l.invalidate();
-            l.setPosition(static_cast<std::int16_t>(x),
-                          static_cast<std::int16_t>(y),
-                          static_cast<std::int16_t>(w),
-                          static_cast<std::int16_t>(h));
-            l.invalidate();
-        }
         l.style(large ? Typography::Body : size, alignment);
         l.ink(color);
-        l.text(text);
+        l.place(text, { .x = x, .y = y, .width = w, .height = h }, vertically_centered);
         l.setVisible(true);
         if (appeared) {
             l.invalidate();
@@ -266,7 +259,10 @@ namespace ui::gui::hmi
         m_brightness.setVisible(false);
         m_axisImage.setVisible(false);
         layout::position(m_title, layout::shell::TITLE);
-        m_title.text(TITLES[unsigned(m_model.page)]);
+        const bool move_page{ m_model.page >= Page::Axes && m_model.page <= Page::Motors };
+        const bool advanced_menu{ move_page && m_model.more && !m_model.keypad && !m_model.confirmation &&
+                                  !m_model.network.editing };
+        m_title.text(advanced_menu ? "Advanced movement" : TITLES[unsigned(m_model.page)]);
         const bool home{ m_model.page == Page::Home && !m_model.keypad && !m_model.confirmation &&
                          !m_diagnostics };
         if (home != m_visible) {
@@ -289,7 +285,7 @@ namespace ui::gui::hmi
         else if (m_model.page == Page::Home) {
             homePage();
         }
-        else if (m_model.page >= Page::Axes && m_model.page <= Page::Motors) {
+        else if (move_page) {
             movePage();
         }
         else {
@@ -406,7 +402,12 @@ namespace ui::gui::hmi
         if (!s.failed && s.fresh && m_model.notice[0]) {
             notice = m_model.notice.data();
         }
-        m_notice.text(notice);
+        Text<text_capacity::LABEL> summary{};
+        if (std::string_view{ notice }.size() >= summary.size()) {
+            message_summary(summary, notice, text_capacity::LABEL - sizeof("…"));
+            notice = summary.data();
+        }
+        m_notice.place(notice, layout::shell::NOTICE, true);
         const bool current_pose{ m_model.liveTelemetry() && s.configured && s.pose_valid &&
                                  s.feedback_valid };
         if (m_model.page == Page::Home && current_pose) {

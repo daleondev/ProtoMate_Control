@@ -1,5 +1,4 @@
 #include "Widgets.hpp"
-#include "Layout.hpp"
 #include <BitmapDatabase.hpp>
 #include <algorithm>
 #include <cmath>
@@ -151,6 +150,7 @@ namespace ui::gui::hmi
             damage();
             setTypedText(touchgfx::TypedText(id));
             m_wrapWidth = -1;
+            m_measuredHeight = -1;
             damage();
         }
     }
@@ -253,6 +253,32 @@ namespace ui::gui::hmi
         if (next != m_text) {
             damage();
             m_text = next;
+            m_measuredHeight = -1;
+            setTypedText(getTypedText());
+            damage();
+        }
+    }
+    template<std::size_t Capacity>
+    void BasicLabel<Capacity>::place(const char* value, layout::Bounds bounds, bool vertically_centered)
+    {
+        const bool resized{ getWidth() != bounds.width };
+        if (resized) {
+            damage();
+            setWidth(static_cast<std::int16_t>(bounds.width));
+        }
+        text(value);
+        if (vertically_centered) {
+            if (m_measuredHeight < 0) {
+                m_measuredHeight = getTextHeight();
+            }
+            const int height{ std::min<int>(m_measuredHeight, bounds.height) };
+            bounds.y += (bounds.height - height) / 2;
+            bounds.height = height;
+        }
+        if (resized || getX() != bounds.x || getY() != bounds.y || getHeight() != bounds.height) {
+            damage();
+            layout::position(*this, bounds);
+            // TouchGFX caches the visible glyph bounds for the current widget size.
             setTypedText(getTypedText());
             damage();
         }
@@ -307,9 +333,10 @@ namespace ui::gui::hmi
         refresh();
         alignLabel();
     }
-    void Control::layout(int x, int y, int width, int height)
+    void Control::layout(int x, int y, int width, int height, int face_inset_y)
     {
-        if (getX() == x && getY() == y && getWidth() == width && getHeight() == height) {
+        if (getX() == x && getY() == y && getWidth() == width && getHeight() == height &&
+            m_panel.getY() == face_inset_y) {
             return;
         }
         invalidate();
@@ -317,7 +344,10 @@ namespace ui::gui::hmi
                     static_cast<std::int16_t>(y),
                     static_cast<std::int16_t>(width),
                     static_cast<std::int16_t>(height));
-        m_panel.setPosition(0, 0, static_cast<std::int16_t>(width), static_cast<std::int16_t>(height));
+        m_panel.setPosition(0,
+                            static_cast<std::int16_t>(face_inset_y),
+                            static_cast<std::int16_t>(width),
+                            static_cast<std::int16_t>(height - 2 * face_inset_y));
         m_label.setWidth(static_cast<std::int16_t>(width - (m_icon.isVisible() ? 4 : 2 * CONTROL_PADDING)));
         alignLabel();
         invalidate();

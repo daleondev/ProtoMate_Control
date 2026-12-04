@@ -23,20 +23,6 @@ namespace ui::gui::hmi
         {
             return available ? known : unknown;
         }
-        void message_summary(Text<text_capacity::LABEL>& result, std::string_view text, unsigned limit)
-        {
-            if (text.size() <= limit) {
-                format(result, "{}", text);
-                return;
-            }
-            auto end{ text.substr(0, limit).rfind(' ') };
-            if (end == std::string_view::npos || end < limit / 2) {
-                end = limit;
-                while (end && (static_cast<unsigned char>(text[end]) & 0xc0U) == 0x80U)
-                    --end;
-            }
-            format(result, "{}…", text.substr(0, end));
-        }
         std::uint32_t lamp_color(bool available, bool active)
         {
             if (!available) {
@@ -224,16 +210,16 @@ namespace ui::gui::hmi
                    j.endpoint[1],
                    j.endpoint[2],
                    j.detail.data());
-            label(t.data(), layout::maintenance::JOB_DETAILS[i]);
+            centeredLabel(t.data(), layout::maintenance::JOB_DETAILS[i]);
             if (!j.terminal) {
                 control(Cancel0 + i, "Cancel", layout::maintenance::JOB_CANCELS[i], m_model.liveTelemetry());
             }
         }
         if (!m_model.job_count) {
-            label(m_model.previews ? "No previews recorded" : "No jobs recorded",
-                  layout::maintenance::LABEL_NO_JOBS_YET,
-                  true,
-                  touchgfx::CENTER);
+            centeredLabel(m_model.previews ? "No previews recorded" : "No jobs recorded",
+                          layout::maintenance::LABEL_NO_JOBS_YET,
+                          true,
+                          touchgfx::CENTER);
         }
     }
 
@@ -265,7 +251,7 @@ namespace ui::gui::hmi
                 }
                 Text<segment_bytes + 1> segment{};
                 remaining.copy(segment.data(), length);
-                label(segment.data(), 136, y, 836, 130, true);
+                label(segment.data(), 128, y, 864, 130, true);
                 y += m_labels[m_labelCount - 1].getTextHeight();
                 remaining.remove_prefix(length);
             }
@@ -287,11 +273,6 @@ namespace ui::gui::hmi
               Typography::Body,
               severity == Severity::Info ? theme::TEXT : severity_color(severity));
         control(ConditionDetail, "Details", layout::maintenance::CONDITION_OPEN);
-        control(ToggleInfo,
-                m_model.show_info ? "Hide info" : "Show info",
-                layout::maintenance::CONTROL_TOGGLE_INFO,
-                true,
-                m_model.show_info);
         unsigned total{};
         while (m_model.visibleMessage(total)) {
             ++total;
@@ -321,20 +302,27 @@ namespace ui::gui::hmi
             card(1 + i, layout::maintenance::MESSAGE_CARDS[i]);
             const auto color{ severity_color(message->severity) };
             const auto* name{ severity_name(message->severity) };
-            label(
+            centeredLabel(
               name, layout::maintenance::MESSAGE_LEVELS[i], false, touchgfx::LEFT, Typography::Small, color);
             message_summary(summary, message->text.data(), 68);
-            label(summary.data(), layout::maintenance::MESSAGE_TEXTS[i]);
+            centeredLabel(summary.data(), layout::maintenance::MESSAGE_TEXTS[i]);
             control(Message0 + i, "Read", layout::maintenance::MESSAGE_OPEN[i]);
         }
         if (!m_model.visibleMessage(0)) {
-            label(m_model.show_info ? "No messages" : "No warnings or errors",
-                  layout::maintenance::EMPTY_MESSAGES);
+            centeredLabel(m_model.show_info ? "No messages" : "No warnings or errors",
+                          layout::maintenance::EMPTY_MESSAGES,
+                          false,
+                          touchgfx::CENTER);
         }
         control(Acknowledge,
                 "Acknowledge all",
                 layout::maintenance::CONTROL_ACKNOWLEDGE,
                 m_model.message_count != 0);
+        control(ToggleInfo,
+                m_model.show_info ? "Hide info" : "Show info",
+                layout::maintenance::CONTROL_TOGGLE_INFO,
+                true,
+                m_model.show_info);
         control(
           MessagesPrevious, "Previous", layout::maintenance::MESSAGES_PREVIOUS, m_model.message_offset > 0);
         control(MessagesNext,
@@ -377,6 +365,7 @@ namespace ui::gui::hmi
     {
         const auto& s{ m_model.state };
         const bool usable{ m_model.liveTelemetry() };
+        card(0, layout::shell::TABBED_BODY);
         Table::Data d{};
         d.columns = DRIVER_COLUMNS;
         d.count = AXIS_COUNT;
@@ -418,7 +407,7 @@ namespace ui::gui::hmi
         else {
             format(t, "M{}  ·  Awaiting live driver telemetry", m_model.driver_detail + 1);
         }
-        label(t.data(), layout::maintenance::LABEL_T);
+        label(t.data(), layout::maintenance::DRIVER_DETAIL);
     }
 
     void View::generalSettingsPage()

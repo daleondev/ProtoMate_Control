@@ -7,7 +7,7 @@ namespace ui::gui::hmi
 {
     namespace
     {
-        constexpr int MAX_ROW_HEIGHT{ 34 }, NAME_PERCENT{ 34 }, PERCENT{ 100 }, CELL_PADDING{ 8 };
+        constexpr int MAX_ROW_HEIGHT{ 32 }, NAME_PERCENT{ 34 }, PERCENT{ 100 }, CELL_PADDING{ 8 };
         constexpr int BAR_BOTTOM{ 5 }, BAR_HEIGHT{ 3 }, WARNING_PERCENT{ 90 };
         constexpr int SLIDER_INSET{ 16 }, SLIDER_TRACK_Y{ 26 }, SLIDER_TRACK_HEIGHT{ 6 };
         constexpr int SLIDER_THUMB_HALF_WIDTH{ 8 }, SLIDER_THUMB_Y{ 17 }, SLIDER_THUMB_HEIGHT{ 24 };

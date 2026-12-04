@@ -1,3 +1,4 @@
+#include "../frontend/Theme.hpp"
 #include "hal/linux/DisplayHost.hpp"
 #include <SDL.h>
 #include <algorithm>
@@ -77,6 +78,9 @@ namespace
             if (n >= 15 && n <= 105 && n % 15 == 0) {
                 scenario = int(n / 15);
             }
+            if (n == 42) {
+                capture("footer-wrapped.bmp", s.active);
+            }
             const auto click = [&](unsigned frame, int x, int y) {
                 if (n == frame) {
                     mouse(SDL_MOUSEBUTTONDOWN, x, y);
@@ -93,7 +97,7 @@ namespace
             if (n == 170) {
                 capture("messages-older.bmp", s.active);
             }
-            click(180, 850, 204);
+            click(180, 520, 480);
             if (n == 200) {
                 capture("messages-filtered.bmp", s.active);
             }
@@ -261,20 +265,21 @@ namespace
             return;
         }
         if (std::getenv("GUI_TEST_WHEEL")) {
-            constexpr unsigned width = 640, height = 300, maxEdgeChanges = 32;
+            constexpr unsigned width = ui::gui::theme::VIEW_WIDTH, left = ui::gui::theme::VIEW_X;
+            constexpr unsigned height = 300, maxEdgeChanges = 32;
             using ScenePixels = std::array<std::uint16_t, width * height>;
             static ScenePixels neutral{}, closer{};
             const auto captureScene = [&](ScenePixels& result) {
                 const auto pixels = hal::linux::display::framebuffer(s.active);
                 for (unsigned y = 0; y < height; ++y)
-                    std::copy_n(pixels.begin() + (y + 150) * 1024 + 104, width, result.begin() + y * width);
+                    std::copy_n(pixels.begin() + (y + 150) * 1024 + left, width, result.begin() + y * width);
             };
             const auto changes = [&](const ScenePixels& scene) {
                 const auto pixels = hal::linux::display::framebuffer(s.active);
                 unsigned count{};
                 for (unsigned y = 0; y < height; ++y)
                     for (unsigned x = 0; x < width; ++x)
-                        count += pixels[(y + 150) * 1024 + x + 104] != scene[y * width + x];
+                        count += pixels[(y + 150) * 1024 + x + left] != scene[y * width + x];
                 return count;
             };
             const auto checkNeutral = [&](const char* stage, bool inverse) {
@@ -426,7 +431,7 @@ namespace
                                                { 840, 184, "motor-defaults" },
                                                { 50, 346, "io-digital" },
                                                { 780, 118, "io-drivers" },
-                                               { 580, 420, "io-drivers-stale", 4 },
+                                               { 560, 340, "io-drivers-stale", 4 },
                                                { 175, 552, "jobs" },
                                                { 922, 122, "jobs-last" },
                                                { 922, 122, "jobs-last" },

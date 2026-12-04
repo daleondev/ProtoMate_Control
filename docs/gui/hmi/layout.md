@@ -9,13 +9,15 @@ names; those names are not presented as axis labels.
 | Navigation rail | x8 y8, 88×584; six 80×92 buttons, y12 + 96×index |
 | Title/status | x104 y8, 912×64 |
 | Page area | x104 y80, 912×444 |
+| Page interior | x112 y88, 896×428, with an 8-pixel gutter on all four sides |
+| Tabbed page body | x112 y152, 896×364, with 8 pixels between tabs and cards |
 | Persistent Jobs / notice / Stop | x104 y532, 912×60 |
-| Native Home viewport | x104 y100, 640×400 |
-| Home status card | x752 y80, 264×444 |
-| Axis illustration card | x112 y148, 324×376 |
-| Axis controls | x448 y148, 560×376 |
-| Cartesian estimated TCP | x112 y148, 324×376; feedback validity required |
-| Cartesian Jog / Move To / Settings | x448 y148, 560×376; same tab geometry as Axis |
+| Native Home viewport | x112 y100, 640×400 |
+| Home status card | x760 y88, 248×428 |
+| Axis illustration card | x112 y152, 328×364 |
+| Axis controls | x448 y152, 560×364 |
+| Cartesian estimated TCP | x112 y152, 328×364 |
+| Cartesian Jog / Move To / Settings | x448 y152, 560×364 |
 
 `View` owns the shell, keypad and one reusable collection of controls. Home,
 movement and maintenance page builders compose this storage; navigation does
@@ -28,6 +30,11 @@ Stop control uses red. Status lamps and severity labels carry their own text mea
 Descriptions align left, numeric values align right, and navigation icons and their
 captions center as one group. Typography, kerning and wrapping come from compiled
 Noto Sans glyphs.
+
+The footer centers the rendered notice within the bar, including two-line
+messages. Jobs and Stop have an 8-pixel visible inset and a 56-pixel touch
+height. Alarm summaries align vertically with their Read buttons, and the
+filter and paging actions share a separate row below the list.
 
 The view applies the final label color and typography together on each update.
 Custom table and badge drawing uses temporary paint-only labels so glyph drawing

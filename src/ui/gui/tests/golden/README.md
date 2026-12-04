@@ -8,7 +8,10 @@ pixels against these reviewed PNGs. `regions.json` excludes asynchronous 3D imag
 completion, image-age digits and changing graphics counters, but restores fixed scene controls and
 the provenance prefix to the comparison. Frame-matched badges are covered by
 projection/metadata/ownership tests rather than timing-dependent pixel goldens.
-Pixel-based checks additionally verify centering of tabs, large glyphs, keypad keys, and the separate caption and value inside numeric fields. Mesh/transform/ownership tests cover the renderer;
+Pixel checks measure the page gutters, the visible insets of Jobs and Stop,
+and the vertical center of both single-line and wrapped footer notices. They
+also check tabs, large glyphs, keypad keys, and the caption and value inside
+numeric fields. Mesh/transform/ownership tests cover the renderer;
 the complete images are retained for visual review.
 
 Do not regenerate these files just to make a failed test pass. Inspect the changed

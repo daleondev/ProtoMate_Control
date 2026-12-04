@@ -1,6 +1,7 @@
 #pragma once
 #include "Actions.hpp"
 #include "Backend.hpp"
+#include "Layout.hpp"
 #include "ui/gui/frontend/Theme.hpp"
 #include <array>
 #include <cstdint>
@@ -55,6 +56,7 @@ namespace ui::gui::hmi
         // iterates its current damage list (badges/table cells use paint_only).
         explicit BasicLabel(bool paint_only = false);
         void text(const char* value);
+        void place(const char* value, layout::Bounds bounds, bool vertically_centered = false);
         void ink(std::uint32_t color)
         {
             if (getColor() != color) {
@@ -71,7 +73,7 @@ namespace ui::gui::hmi
 
       private:
         std::array<touchgfx::Unicode::UnicodeChar, Capacity> m_text{};
-        int m_wrapWidth{ -1 };
+        std::int16_t m_wrapWidth{ -1 }, m_measuredHeight{ -1 };
         bool m_paintOnly{};
         void damage() const
         {
@@ -99,7 +101,7 @@ namespace ui::gui::hmi
         Control();
         Action action() const { return m_id; }
         void configure(const char* label, Action id, Callback cb, void* context);
-        void layout(int x, int y, int width, int height = theme::TOUCH_TARGET);
+        void layout(int x, int y, int width, int height = theme::TOUCH_TARGET, int face_inset_y = 0);
         void enabled(bool value);
         void selected(bool value);
         void tint(std::uint32_t color);
