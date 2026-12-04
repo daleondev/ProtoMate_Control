@@ -7,6 +7,9 @@
 
 namespace ui::config
 {
+    // Called after physical flash mounts. Returns zero on success or an errno value.
+    [[nodiscard]] int ensure_commissioning_template() noexcept;
+
     struct SettingsSnapshot
     {
         std::uint64_t revision{}, hardware{};

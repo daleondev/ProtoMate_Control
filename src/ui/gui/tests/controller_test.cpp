@@ -2,6 +2,7 @@
 #include "runtime/thread.hpp"
 #include "ui/gui/Controller.hpp"
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -11,6 +12,16 @@
 #include <tx_api.h>
 extern "C" int gui_test_phase();
 extern "C" int gui_test_scenario();
+namespace
+{
+    constexpr unsigned scenario_sequence(int scenario) { return static_cast<unsigned>(scenario + 2); }
+    std::atomic_uint64_t presented_sequence{};
+}
+extern "C" void hmi_observe_presentation(const ui::gui::hmi::Snapshot* snapshot)
+{
+    presented_sequence = snapshot->sequence;
+}
+extern "C" bool gui_test_presented(int scenario) { return presented_sequence == scenario_sequence(scenario); }
 // Presentation/error fixtures only; real motion is exercised by simulation.hmi.
 class ScreenFixture final : public ui::gui::hmi::Backend
 {
@@ -68,7 +79,7 @@ class ScreenFixture final : public ui::gui::hmi::Backend
         const int n = messages ? 0 : std::max(0, gui_test_scenario());
 
         s = {};
-        s.sequence = unsigned(n + 2);
+        s.sequence = scenario_sequence(n);
         if (messages) {
             const auto index = std::clamp(gui_test_scenario(), 0, 7);
             constexpr const char* texts[]{

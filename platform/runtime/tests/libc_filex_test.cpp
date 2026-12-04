@@ -389,9 +389,13 @@ TEST_F(FileXTest, RenameReplacesDestinationAndPreservesOpenSourceDescriptor)
     ASSERT_GE(source, 3);
     constexpr char payload[]{ "replacement" };
     ASSERT_EQ(_write(source, payload, sizeof(payload)), static_cast<int>(sizeof(payload)));
+    EXPECT_EQ(runtime::filex::rename_if_absent("/flash/rename-source.bin", "/flash/rename-destination.bin"),
+              EEXIST);
+    struct stat metadata{};
+    ASSERT_EQ(_stat("/flash/rename-destination.bin", &metadata), 0);
+    EXPECT_EQ(metadata.st_size, 3);
     ASSERT_EQ(_rename("/flash/rename-source.bin", "/flash/rename-destination.bin"), 0);
 
-    struct stat metadata{};
     EXPECT_EQ(_fstat(source, &metadata), 0);
     EXPECT_EQ(metadata.st_size, static_cast<off_t>(sizeof(payload)));
     ASSERT_EQ(_lseek(source, 0, SEEK_SET), 0);

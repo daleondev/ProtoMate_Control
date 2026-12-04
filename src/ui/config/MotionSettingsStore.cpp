@@ -3,9 +3,11 @@
 #include <array>
 #include <cerrno>
 #include <fcntl.h>
+#include <span>
 #include <sys/stat.h>
 #include <utility>
 #if PROTOMATE_MOTION_FILEX
+#include "runtime/libc/filesystem.hpp"
 
 // These descriptors always address FileX, including when the controller runs on Linux.
 // NOLINTBEGIN(bugprone-reserved-identifier,readability-identifier-naming)
@@ -15,6 +17,7 @@ extern "C" int _read(int, char*, int);
 extern "C" int _write(int, const char*, int);
 extern "C" int _fsync(int);
 extern "C" int _rename(const char*, const char*);
+extern "C" int _unlink(const char*);
 // NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
 #endif
 
@@ -26,6 +29,13 @@ namespace ui::config
         constexpr const char* PRIMARY{ "/flash/motion.toml" };
         constexpr const char* BACKUP{ "/flash/motion.bak" };
         constexpr const char* STAGING{ "/flash/motion.tmp" };
+        // #embed supplies the bounds of the checked-in commissioning document.
+        // NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays)
+        constexpr char TEMPLATE_BYTES[]{
+#embed "../../../docs/robot/profiles/commissioning-template.toml"
+        };
+        constexpr std::string_view COMMISSIONING_TEMPLATE{ std::span{ TEMPLATE_BYTES } };
+        static_assert(!COMMISSIONING_TEMPLATE.empty() && COMMISSIONING_TEMPLATE.size() <= MAX_PROFILE_BYTES);
         using Document = std::expected<std::string, int>;
         using FileStamp = std::expected<std::size_t, int>;
         using Result = std::expected<void, std::string>;
@@ -141,6 +151,9 @@ namespace ui::config
                                                                  const motion::ConfigurationProvider& plant)
         {
             if (document) {
+                if (purpose == Purpose::Physical && *document == COMMISSIONING_TEMPLATE) {
+                    return std::unexpected{ "Commission /flash/robot.toml, then restart" };
+                }
                 return read_profile(*document, hw, purpose);
             }
             if (purpose == Purpose::Simulation && plant &&
@@ -210,6 +223,32 @@ namespace ui::config
             }
             return {};
         }
+    }
+
+    int ensure_commissioning_template() noexcept
+    {
+#if PROTOMATE_MOTION_FILEX
+        constexpr const char* staging{ "/flash/.robot-init.tmp" };
+        static std::mutex staging_mutex{};
+        const std::scoped_lock lock{ staging_mutex };
+        runtime::filex::EntryInformation info{};
+        if (const int error{ runtime::filex::information(PROFILE, info) }; error != ENOENT) {
+            return error;
+        }
+        // A power loss can leave a partial staging file. Only a complete, flushed
+        // document is eligible for promotion to the installer's profile.
+        if (const int error{ write_file(staging, COMMISSIONING_TEMPLATE) }; error != 0) {
+            return error;
+        }
+        const int error{ runtime::filex::rename_if_absent(staging, PROFILE) };
+        if (error == EEXIST) {
+            // An installer supplied a profile after the initial directory lookup.
+            return _unlink(staging) < 0 ? errno : 0;
+        }
+        return error;
+#else
+        return ENODEV;
+#endif
     }
 
     SettingsView MotionSettingsStore::current() const

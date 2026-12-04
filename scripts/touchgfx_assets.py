@@ -3,6 +3,7 @@
 
 import argparse
 import os
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
@@ -16,15 +17,31 @@ def main():
     parser.add_argument('--gems', type=Path)
     args = parser.parse_args()
     sdk, source, output = args.sdk.resolve(), args.source.resolve(), args.output.resolve()
-    output.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source / 'texts.xml', output / 'texts.xml')
-    shutil.copy2(sdk / 'framework/tools/textconvert/schema/texts.xsd', output / 'texts.xsd')
     environment = os.environ.copy()
     if args.gems and args.gems.is_dir():
         environment['GEM_PATH'] = str(args.gems.resolve()) + os.pathsep + environment.get('GEM_PATH', '')
+    ruby = shutil.which('ruby')
+    if not ruby:
+        raise SystemExit(
+            'TouchGFX asset generation requires Ruby with ERB and Nokogiri. See README → SDK and assets.'
+        )
+    probe = subprocess.run(
+        [ruby, '-rerb', '-rnokogiri', '-e', ''], env=environment, capture_output=True, text=True, check=False
+    )
+    if probe.returncode:
+        install = ['gem', 'install', 'nokogiri', '-v', '1.19.4', '--no-document']
+        if args.gems:
+            install.extend(['--install-dir', str(args.gems.resolve())])
+        raise SystemExit(
+            f'{probe.stderr.rstrip()}\nTouchGFX asset generation requires Ruby with ERB and Nokogiri.\n'
+            f'ERB is available through the system Ruby packages. To install Nokogiri, run\n  {shlex.join(install)}'
+        )
+    output.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source / 'texts.xml', output / 'texts.xml')
+    shutil.copy2(sdk / 'framework/tools/textconvert/schema/texts.xsd', output / 'texts.xsd')
     subprocess.run(
         [
-            'ruby',
+            ruby,
             str(sdk / 'framework/tools/textconvert/main.rb'),
             str(output / 'texts.xml'),
             str(sdk / 'framework/tools/fontconvert/build/linux/fontconvert.out'),

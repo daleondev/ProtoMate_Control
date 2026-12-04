@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+extern "C" bool gui_test_presented(int scenario);
 namespace
 {
     std::atomic_int phase{};
@@ -479,6 +480,11 @@ namespace
             if (n >= 30 && page < std::size(pages)) {
                 if (stage == 0) {
                     scenario = pages[page].state;
+                    // A change of profile can replace controls. Press only after the
+                    // GUI has rendered the state this fixture is about to exercise.
+                    if (!gui_test_presented(pages[page].state)) {
+                        return;
+                    }
                     mouse(SDL_MOUSEBUTTONDOWN, pages[page].x, pages[page].y);
                     ticksAt = ticks;
                     stage = 1;

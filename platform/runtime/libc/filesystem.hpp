@@ -25,6 +25,8 @@ namespace runtime::filex
     [[nodiscard]] auto initialized() noexcept -> bool;
     [[nodiscard]] auto normalize_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept -> int;
     [[nodiscard]] auto information(const char* path, EntryInformation& result) noexcept -> int;
+    // Returns EEXIST when the destination already has a directory entry.
+    [[nodiscard]] auto rename_if_absent(const char* from, const char* to) noexcept -> int;
     [[nodiscard]] auto available_space(std::uint64_t& bytes) noexcept -> int;
     [[nodiscard]] auto available_space(const char* path, std::uint64_t& bytes) noexcept -> int;
     [[nodiscard]] auto current_path(std::span<char, MAXIMUM_PATH> output) noexcept -> int;

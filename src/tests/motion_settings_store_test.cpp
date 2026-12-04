@@ -5,6 +5,7 @@
 #include "ui/motion/Axis.hpp"
 
 #include <atomic>
+#include <cerrno>
 #include <fcntl.h>
 #include <future>
 #include <gtest/gtest.h>
@@ -15,6 +16,7 @@ extern "C" int _open(const char*, int, ...);
 extern "C" int _close(int);
 extern "C" int _read(int, char*, int);
 extern "C" int _write(int, const char*, int);
+extern "C" int _stat(const char*, struct stat*);
 extern "C" int _rename(const char*, const char*);
 extern "C" int _unlink(const char*);
 extern "C" int _mkdir(const char*, mode_t);
@@ -24,8 +26,10 @@ namespace
 {
     using namespace motion_settings_fixture;
     using namespace pnm::units::literals;
+    using ui::config::ensure_commissioning_template;
     using ui::config::MotionSettingsStore;
     constexpr char PROFILE[]{ "/flash/robot.toml" };
+    constexpr char PROFILE_STAGING[]{ "/flash/.robot-init.tmp" };
     constexpr char PRIMARY[]{ "/flash/motion.toml" };
     constexpr char BACKUP[]{ "/flash/motion.bak" };
     constexpr char STAGING[]{ "/flash/motion.tmp" };
@@ -36,6 +40,35 @@ namespace
         ASSERT_GE(file, 0);
         EXPECT_EQ(_write(file, text.data(), static_cast<int>(text.size())), text.size());
         ASSERT_EQ(_close(file), 0);
+    }
+
+    void expect_file(const char* path, std::string_view expected)
+    {
+        const int file{ _open(path, O_RDONLY) };
+        ASSERT_GE(file, 0) << path;
+        std::string contents(expected.size() + 1U, '\0');
+        const int count{ _read(file, contents.data(), static_cast<int>(contents.size())) };
+        ASSERT_EQ(_close(file), 0);
+        ASSERT_EQ(count, expected.size()) << path;
+        contents.resize(expected.size());
+        EXPECT_EQ(contents, expected) << path;
+    }
+
+    void expect_missing(const char* path)
+    {
+        struct stat info{};
+        const auto result{ _stat(path, &info) };
+        const int error{ errno };
+        ASSERT_EQ(result, -1) << path;
+        EXPECT_EQ(error, ENOENT) << path;
+    }
+
+    std::string_view commissioning_template()
+    {
+        static constexpr unsigned char content[]{
+#embed "../../docs/robot/profiles/commissioning-template.toml"
+        };
+        return { reinterpret_cast<const char*>(content), sizeof(content) };
     }
 
     std::string commissioned_profile()
@@ -57,7 +90,7 @@ namespace
         void SetUp() override { ASSERT_TRUE(runtime::filex::initialized()); }
         void TearDown() override
         {
-            for (const char* path : { PROFILE, PRIMARY, BACKUP, STAGING }) {
+            for (const char* path : { PROFILE, PROFILE_STAGING, PRIMARY, BACKUP, STAGING }) {
                 static_cast<void>(_unlink(path));
             }
             static_cast<void>(_rmdir(BACKUP));
@@ -66,27 +99,73 @@ namespace
         MotionSettingsStore store;
     };
 
-    TEST_F(MotionSettingsStoreTest, PhysicalStartupRequiresCalibrationAndIgnoresPlant)
+    TEST_F(MotionSettingsStoreTest, FirstPhysicalBootInstallsOnlyTheUncommissionedTemplate)
     {
-        const auto initial{ store.load(
-          hardware(), ui::motion::RobotConfiguration::Purpose::Physical, plant) };
+        using Purpose = ui::motion::RobotConfiguration::Purpose;
+        const auto expected{ commissioning_template() };
+        ASSERT_EQ(ensure_commissioning_template(), 0);
+        expect_file(PROFILE, expected);
+        expect_missing(PRIMARY);
+        const auto initial{ store.load(hardware(), Purpose::Physical, plant) };
         EXPECT_FALSE(initial->profile);
         EXPECT_FALSE(initial->mechanics);
-        EXPECT_NE(initial->status.find("robot.toml missing"), std::string::npos);
+        EXPECT_EQ(initial->status, "Commission /flash/robot.toml, then restart");
         EXPECT_FALSE(store.save(initial->revision, {}));
-        write_file(PROFILE, "[invalid profile]");
+        ASSERT_EQ(ensure_commissioning_template(), 0);
         MotionSettingsStore reboot;
-        const auto after{ reboot.load(hardware(), ui::motion::RobotConfiguration::Purpose::Physical, plant) };
+        const auto after{ reboot.load(hardware(), Purpose::Physical, plant) };
+        EXPECT_FALSE(after->profile);
         EXPECT_FALSE(after->mechanics);
-        EXPECT_FALSE(after->status.empty());
-        const auto invalid_simulator{ load(reboot) };
-        EXPECT_FALSE(invalid_simulator->mechanics);
+        EXPECT_EQ(after->status, initial->status);
+        expect_file(PROFILE, expected);
+        expect_missing(PRIMARY);
+    }
+
+    TEST_F(MotionSettingsStoreTest, PhysicalStartupCompletesAnInterruptedTemplateInstallation)
+    {
+        write_file(PROFILE_STAGING, "# Incomplete first boot");
+        ASSERT_EQ(ensure_commissioning_template(), 0);
+        expect_file(PROFILE, commissioning_template());
+        expect_missing(PROFILE_STAGING);
+        expect_missing(PRIMARY);
+    }
+
+    TEST_F(MotionSettingsStoreTest, PhysicalProfileLoadLeavesMissingFilesAlone)
+    {
+        const auto view{ store.load(hardware(), ui::motion::RobotConfiguration::Purpose::Physical, plant) };
+        EXPECT_FALSE(view->profile);
+        EXPECT_FALSE(view->mechanics);
+        EXPECT_TRUE(view->status.contains("robot.toml missing")) << view->status;
+        expect_missing(PROFILE);
+        expect_missing(PRIMARY);
+    }
+
+    TEST_F(MotionSettingsStoreTest, StartupPreservesEmptyAndMalformedInstallerProfiles)
+    {
+        for (const std::string_view document : { "", "# Commissioning in progress\n[invalid profile]" }) {
+            SCOPED_TRACE(document);
+            write_file(PROFILE, document);
+            write_file(PROFILE_STAGING, "# Incomplete first boot");
+            ASSERT_EQ(ensure_commissioning_template(), 0);
+            MotionSettingsStore reboot;
+            const auto physical{ reboot.load(
+              hardware(), ui::motion::RobotConfiguration::Purpose::Physical, plant) };
+            EXPECT_FALSE(physical->profile);
+            EXPECT_FALSE(physical->mechanics);
+            EXPECT_FALSE(physical->status.empty());
+            const auto simulator{ load(reboot) };
+            EXPECT_FALSE(simulator->mechanics);
+            expect_file(PROFILE, document);
+            expect_missing(PRIMARY);
+        }
     }
 
     TEST_F(MotionSettingsStoreTest, SavesPersistWithoutMutatingExistingSnapshots)
     {
         const auto original{ load(store) };
         ASSERT_TRUE(original->profile) << original->status;
+        expect_missing(PROFILE);
+        expect_missing(PRIMARY);
         EXPECT_EQ(original, load(store));
         auto tuning{ original->tuning };
         tuning.reference[2].timeout = 22_s;
@@ -172,19 +251,17 @@ namespace
         const auto hw{ simulator_hardware() };
         using Purpose = ui::motion::RobotConfiguration::Purpose;
         write_file(PROFILE, document);
+        ASSERT_EQ(ensure_commissioning_template(), 0);
         const auto initial{ store.load(hw, Purpose::Physical) };
         ASSERT_TRUE(initial->profile) << initial->status;
+        expect_file(PROFILE, document);
+        expect_missing(PRIMARY);
         auto tuning{ initial->tuning };
         tuning.reference[2].timeout = 16_s;
         ASSERT_TRUE(store.save(initial->revision, tuning));
-        const int file{ _open(PROFILE, O_RDONLY) };
-        ASSERT_GE(file, 0);
-        std::string contents(document.size() + 1U, '\0');
-        const int count{ _read(file, contents.data(), static_cast<int>(contents.size())) };
-        ASSERT_EQ(_close(file), 0);
-        ASSERT_EQ(count, document.size());
-        contents.resize(static_cast<std::size_t>(count));
-        EXPECT_EQ(contents, document);
+        expect_file(PROFILE, document);
+        MotionSettingsStore saved;
+        EXPECT_EQ(saved.load(hw, Purpose::Physical)->tuning.reference[2].timeout, 16_s);
         document.replace(document.find("revision = 1"), sizeof("revision = 1") - 1, "revision = 2");
         write_file(PROFILE, document);
         MotionSettingsStore restart;

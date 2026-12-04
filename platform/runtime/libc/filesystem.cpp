@@ -771,6 +771,12 @@ namespace
         descriptor = {};
     }
 
+    enum class ExistingDestination : std::uint8_t
+    {
+        Keep,
+        Replace
+    };
+
     struct RenameOperation
     {
         std::array<char, MAXIMUM_PATH> old_name{}, new_name{};
@@ -837,10 +843,10 @@ namespace
             return 0;
         }
 
-        int inspectDestination()
+        int inspectDestination(ExistingDestination existing)
         {
             if (!spelling_changed) {
-                return 0;
+                return existing == ExistingDestination::Keep ? EEXIST : 0;
             }
             EntryInformation info{};
             const int error{ information_unlocked(new_name.data(), info) };
@@ -849,6 +855,9 @@ namespace
             }
             if (error != 0) {
                 return error;
+            }
+            if (existing == ExistingDestination::Keep) {
+                return EEXIST;
             }
             destination_exists = true;
             destination_directory = (info.attributes & FX_DIRECTORY) != 0U;
@@ -940,13 +949,13 @@ namespace
             return spelling_changed ? flush_media_unlocked(old_resolved.media) : 0;
         }
 
-        int execute(const char* old_path, const char* new_path)
+        int execute(const char* old_path, const char* new_path, ExistingDestination existing)
         {
             int error{ prepare(old_path, new_path) };
             if (error != 0) {
                 return error;
             }
-            error = inspectDestination();
+            error = inspectDestination(existing);
             if (error != 0) {
                 return error;
             }
@@ -954,6 +963,19 @@ namespace
             return error != 0 ? error : commit();
         }
     };
+
+    int rename_path(const char* from, const char* to, ExistingDestination existing)
+    {
+        if (!usable()) {
+            return errno;
+        }
+        const RegistryGuard guard{};
+        if (!guard) {
+            return guard.error();
+        }
+        RenameOperation operation{};
+        return operation.execute(from, to, existing);
+    }
 
 }
 
@@ -977,6 +999,11 @@ namespace runtime::filex
         }
         const RegistryGuard guard{};
         return guard ? information_unlocked(path, result) : guard.error();
+    }
+
+    auto rename_if_absent(const char* from, const char* to) noexcept -> int
+    {
+        return rename_path(from, to, ExistingDestination::Keep);
     }
 
     auto available_space(std::uint64_t& bytes) noexcept -> int { return available_space("/flash", bytes); }
@@ -1491,16 +1518,7 @@ extern "C" int _unlink(const char* path)
 // NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
 extern "C" int _rename(const char* old_path, const char* new_path)
 {
-    if (!usable()) {
-        return -1;
-    }
-    const RegistryGuard guard{};
-    if (!guard) {
-        errno = guard.error();
-        return -1;
-    }
-    RenameOperation operation{};
-    const int error{ operation.execute(old_path, new_path) };
+    const int error{ rename_path(old_path, new_path, ExistingDestination::Replace) };
     if (error != 0) {
         errno = error;
         return -1;

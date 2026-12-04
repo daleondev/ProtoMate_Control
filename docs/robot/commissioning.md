@@ -1,13 +1,30 @@
 # Commissioned robot profile
 
-The M7 reads `/flash/robot.toml` on startup, after the M4 reports its motion capabilities.
-The installer owns this file. The touchscreen stores operator settings separately in
-`/flash/motion.toml`.
+On startup the STM32 M7 creates `/flash/robot.toml` from the commissioning template if the
+file is missing. This happens as soon as the flash volume is available, before the M4 reports
+its motion capabilities. The template contains measurement placeholders and `calibrated = false`.
+After commissioning, the controller uses the defaults in that file. The first successful
+**Save** in **Settings → Robot → Motion configuration** creates `/flash/motion.toml`.
+
+## Checking the board over serial
+
+Run `pwd` to see the shell's working directory. When the flash volume mounts, the
+shell starts in `/flash`. A bare `ls` lists the current directory, and `ls /` lists
+the mounted volumes. The following command checks for both TOML files from anywhere.
+
+```sh
+ls -al /flash
+```
+
+After the first boot with this firmware, the listing includes `robot.toml` even on an
+uncommissioned board. Run `cat /flash/robot.toml` to inspect it. Later boots and normal
+firmware updates preserve an existing profile, including installer comments and unfinished
+edits. Files in a native simulator's `--media-dir` belong to that simulator instance.
 
 ## Preparing the machine profile
 
-1. Copy the [commissioning template](profiles/commissioning-template.toml). Assign a machine ID
-   using letters, digits, underscores or hyphens, and start the revision at 1. Copy the 16-digit
+1. Start with the generated file or the [commissioning template](profiles/commissioning-template.toml).
+   Assign a machine ID using letters, digits, underscores or hyphens, and start the revision at 1. Copy the 16-digit
    hexadecimal capability fingerprint shown in **Settings → Robot** into `expected_hardware`.
    This identifies the M4 motion configuration. Use the profile ID to identify the assembly.
 2. Enter the calibrated transmission, coordinate frames and travel for each named joint.
@@ -33,7 +50,8 @@ On the STM32 console, stage the document at `/flash/robot.new`. Use the shell's
 `echo 'schema_version = 1' > /flash/robot.new` for the first line and append
 subsequent TOML lines with `>>`. Single-quoting each template line preserves its
 double-quoted strings. Read the staged document with `cat /flash/robot.new` and
-install it with `mv /flash/robot.new /flash/robot.toml` before restarting.
+install it with `mv -f /flash/robot.new /flash/robot.toml` before restarting. The
+`-f` flag confirms replacement of the existing profile.
 
 The [simulator example](profiles/simulator.toml) matches the default native plant's CAD geometry,
 simulated switch contacts, and M4 motion capabilities. The simulator also derives its initial
