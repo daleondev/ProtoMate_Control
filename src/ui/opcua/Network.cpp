@@ -3,11 +3,13 @@
 #include <cerrno>
 #include <chrono>
 #include <cstdio>
-#include <cstring>
 #include <fcntl.h>
 #include <limits>
+#include <ranges>
+#include <sys/stat.h>
 #include <thread>
 #include <unistd.h>
+#include <utility>
 #if defined(CORE_CM7)
 #include "network/Memory.h"
 #include "network/Wifi.h"
@@ -20,29 +22,106 @@ namespace ui::opcua
         constexpr const char* PROFILE{ "/flash/network.cfg" };
         constexpr std::array<const char*, 2> PROFILE_SLOTS{ "/flash/network0.cfg", "/flash/network1.cfg" };
         using util::erase_credentials;
-        std::uint32_t checksum(const void* memory, std::size_t size)
-        {
-            std::uint32_t value{ 2166136261U };
-            const auto* bytes{ static_cast<const unsigned char*>(memory) };
-            while (size--)
-                value = (value ^ *bytes++) * 16777619U;
-            return value;
-        }
-        // Explicit byte layout, including checksum, rather than native padding.
-        using Record = std::array<unsigned char, 105>;
-        constexpr std::size_t SSID_OFFSET{ 4 }, PASSWORD_OFFSET{ 37 }, CRC_OFFSET{ 101 };
-        bool read_profile(const char* path, util::WifiProfile& result)
+#if defined(CORE_CM7)
+        constexpr auto REQUEST_INTERVAL{ std::chrono::milliseconds{ 100 } };
+        constexpr auto SCAN_INTERVAL{ std::chrono::milliseconds{ 20 } };
+        constexpr auto SCAN_TIMEOUT{ std::chrono::seconds{ 10 } };
+        constexpr auto RETRY_INTERVAL{ std::chrono::seconds{ 5 } };
+#endif
+        constexpr unsigned BITS_PER_BYTE{ std::numeric_limits<unsigned char>::digits };
+        constexpr std::size_t SSID_OFFSET{ sizeof(std::uint32_t) };
+        constexpr std::size_t PASSWORD_OFFSET{ SSID_OFFSET + services::limits::WIFI_SSID_BYTES + 1 };
+        constexpr std::size_t CRC_OFFSET{ PASSWORD_OFFSET + services::limits::WIFI_PASSWORD_MAX_BYTES + 1 };
+        using LegacyRecord = std::array<unsigned char, CRC_OFFSET + sizeof(std::uint32_t)>;
+
+        bool read_record(const char* path, std::span<unsigned char> record)
         {
             auto* file{ std::fopen(path, "rb") };
-            if (!file)
+            if (!file) {
                 return false;
-            util::WifiProfile::Record record{};
+            }
             const bool read{ std::fread(record.data(), record.size(), 1, file) == 1 &&
-                             std::fgetc(file) == EOF };
-            const bool valid{ read && util::WifiProfile::decode(record, result) };
-            std::fclose(file);
+                             std::fgetc(file) == EOF && std::feof(file) && !std::ferror(file) };
+            // fopen hands its only owner to this routine. This closes it on every path.
+            // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
+            return std::fclose(file) == 0 && read;
+        }
+
+        bool read_profile(const char* path, util::WifiProfile& result)
+        {
+            util::WifiProfile::Record record{};
+            const bool valid{ read_record(path, record) && util::WifiProfile::decode(record, result) };
             erase_credentials(record.data(), record.size());
             return valid;
+        }
+
+        bool read_legacy_profile(util::WifiCredentials& credentials)
+        {
+            LegacyRecord record{};
+            std::uint32_t expected{};
+            const bool read{ read_record(PROFILE, record) };
+            for (std::size_t i{}; i < sizeof(expected); ++i) {
+                expected |= static_cast<std::uint32_t>(record[CRC_OFFSET + i]) << (i * BITS_PER_BYTE);
+            }
+            constexpr std::uint32_t fnv_offset{ 2166136261U };
+            constexpr std::uint32_t fnv_prime{ 16777619U };
+            auto checksum{ fnv_offset };
+            for (auto byte : std::span{ record }.first(CRC_OFFSET)) {
+                checksum = (checksum ^ byte) * fnv_prime;
+            }
+            bool valid{ read && record[0] == 1 && !record[1] && !record[2] && !record[3] &&
+                        !record[PASSWORD_OFFSET - 1] && !record[CRC_OFFSET - 1] && checksum == expected };
+            if (valid) {
+                util::WifiCredentials candidate{};
+                std::copy_n(record.begin() + SSID_OFFSET, candidate.ssid.size(), candidate.ssid.begin());
+                std::copy_n(
+                  record.begin() + PASSWORD_OFFSET, candidate.password.size(), candidate.password.begin());
+                const std::string_view ssid{ candidate.ssid.data() };
+                const std::string_view password{ candidate.password.data() };
+                valid = util::WifiCredentials::valid(ssid, password);
+                if (valid) {
+                    credentials = {};
+                    std::ranges::copy(ssid, credentials.ssid.begin());
+                    std::ranges::copy(password, credentials.password.begin());
+                }
+                erase_credentials(&candidate, sizeof(candidate));
+            }
+            erase_credentials(record.data(), record.size());
+            return valid;
+        }
+
+        int write_record(const char* slot, std::span<const unsigned char> record)
+        {
+            // POSIX open requires a mode argument when O_CREAT is set.
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
+            const int descriptor{ ::open(slot, O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR) };
+            if (descriptor < 0) {
+                return -errno;
+            }
+            int error{};
+            while (!record.empty()) {
+                const auto written{ ::write(descriptor, record.data(), record.size()) };
+                if (written < 0 && errno == EINTR) {
+                    continue;
+                }
+                if (written <= 0) {
+                    error = written == 0 ? -EIO : -errno;
+                    break;
+                }
+                record = record.subspan(static_cast<std::size_t>(written));
+            }
+            if (!error) {
+                while (::fsync(descriptor) != 0) {
+                    if (errno != EINTR) {
+                        error = -errno;
+                        break;
+                    }
+                }
+            }
+            if (::close(descriptor) != 0 && !error) {
+                error = -errno;
+            }
+            return error;
         }
     }
     Network::Status Network::status() const
@@ -68,7 +147,11 @@ namespace ui::opcua
         out.failures = memory.failures;
         if (value.state == State::Connected) {
             if (auto* pool{ wifi_packet_pool() }) {
-                ULONG total{}, available{}, empty{}, suspensions{}, invalid{};
+                ULONG total{};
+                ULONG available{};
+                ULONG empty{};
+                ULONG suspensions{};
+                ULONG invalid{};
                 if (nx_packet_pool_info_get(pool, &total, &available, &empty, &suspensions, &invalid) ==
                     NX_SUCCESS) {
                     out.packets = total;
@@ -79,7 +162,11 @@ namespace ui::opcua
                 }
             }
             if (auto* pool{ wifi_receive_pool() }) {
-                ULONG total{}, available{}, empty{}, suspensions{}, invalid{};
+                ULONG total{};
+                ULONG available{};
+                ULONG empty{};
+                ULONG suspensions{};
+                ULONG invalid{};
                 if (nx_packet_pool_info_get(pool, &total, &available, &empty, &suspensions, &invalid) ==
                     NX_SUCCESS) {
                     out.receive_packets = total;
@@ -102,15 +189,19 @@ namespace ui::opcua
     }
     bool Network::configure(std::string_view ssid, std::string_view password, bool persist)
     {
-        if (ssid.empty() || ssid.size() > 32 || password.size() < 8 || password.size() > 63 ||
-            ssid.find('\0') != std::string_view::npos || password.find('\0') != std::string_view::npos)
+        if (!Credentials::valid(ssid, password)) {
             return false;
+        }
         std::scoped_lock lock{ m_mutex };
-        if (!m_ready || m_status.busy || m_request != Request::None)
+        if (!m_ready || m_status.busy || m_request != Request::None) {
             return false;
+        }
+        if (ssid != m_credentials.ssid.data() || password != m_credentials.password.data()) {
+            m_status.saved = false;
+        }
         erase_credentials(&m_credentials, sizeof(m_credentials));
-        std::memcpy(m_credentials.ssid.data(), ssid.data(), ssid.size());
-        std::memcpy(m_credentials.password.data(), password.data(), password.size());
+        std::ranges::copy(ssid, m_credentials.ssid.begin());
+        std::ranges::copy(password, m_credentials.password.begin());
         m_persist = persist;
         m_request = Request::Connect;
         m_changed.notify_all();
@@ -119,8 +210,10 @@ namespace ui::opcua
     bool Network::request(Request value)
     {
         std::scoped_lock lock{ m_mutex };
-        if (!m_ready || m_status.busy || m_request != Request::None)
+        if (!m_ready || m_status.busy || m_request != Request::None ||
+            (value == Request::Connect && !m_credentials.ssid.front())) {
             return false;
+        }
         m_request = value;
         m_changed.notify_all();
         return true;
@@ -137,10 +230,11 @@ namespace ui::opcua
     bool Network::load()
     {
         util::WifiProfile latest{};
-        for (auto path : PROFILE_SLOTS) {
+        for (const auto* path : PROFILE_SLOTS) {
             util::WifiProfile candidate{};
-            if (read_profile(path, candidate) && candidate.generation > latest.generation)
+            if (read_profile(path, candidate) && candidate.generation > latest.generation) {
                 latest = candidate;
+            }
             erase_credentials(&candidate, sizeof(candidate));
         }
         if (latest.generation) {
@@ -149,64 +243,165 @@ namespace ui::opcua
             erase_credentials(&latest, sizeof(latest));
             return true;
         }
-        // Read the initial stage-1 profile once; new writes use two committed
-        // slots so an interrupted replacement retains the preceding profile.
-        auto* file{ std::fopen(PROFILE, "rb") };
-        if (!file)
-            return false;
-        Record record{};
-        const bool read{ std::fread(record.data(), record.size(), 1, file) == 1 && std::fgetc(file) == EOF };
-        std::uint32_t crc{};
-        for (unsigned i{}; i < 4; ++i)
-            crc |= static_cast<std::uint32_t>(record[CRC_OFFSET + i]) << (i * 8);
-        const bool valid{ read && record[0] == 1 && record[1] == 0 && record[2] == 0 && record[3] == 0 &&
-                          record[PASSWORD_OFFSET - 1] == 0 && record[CRC_OFFSET - 1] == 0 &&
-                          crc == checksum(record.data(), CRC_OFFSET) && record[SSID_OFFSET] != 0 &&
-                          std::strlen(reinterpret_cast<const char*>(record.data() + PASSWORD_OFFSET)) >= 8 };
-        std::fclose(file);
-        if (valid) {
-            std::memcpy(m_credentials.ssid.data(), record.data() + SSID_OFFSET, m_credentials.ssid.size());
-            std::memcpy(
-              m_credentials.password.data(), record.data() + PASSWORD_OFFSET, m_credentials.password.size());
-        }
-        erase_credentials(&record, sizeof(record));
-        return valid;
+        return read_legacy_profile(m_credentials);
     }
-    bool Network::save(const Credentials& value)
+
+    int Network::save(const Credentials& value)
     {
-        if (m_profileGeneration == std::numeric_limits<std::uint64_t>::max())
-            return false;
-        util::WifiProfile profile{ value, m_profileGeneration + 1 };
+        if (m_profileGeneration == std::numeric_limits<std::uint64_t>::max()) {
+            return -EOVERFLOW;
+        }
+        util::WifiProfile profile{ .credentials = value, .generation = m_profileGeneration + 1 };
         auto record{ profile.encode() };
-        // Only overwrite the older slot. The other valid generation remains
-        // readable throughout truncation, writing, flushing and power loss.
-        const auto descriptor{ ::open(
-          PROFILE_SLOTS[profile.generation % PROFILE_SLOTS.size()], O_WRONLY | O_CREAT | O_TRUNC, 0600) };
-        bool result{ descriptor >= 0 };
-        if (result) {
-            std::size_t offset{};
-            while (offset < record.size()) {
-                const auto written{ ::write(descriptor, record.data() + offset, record.size() - offset) };
-                if (written < 0 && errno == EINTR)
-                    continue;
-                if (written <= 0) {
-                    result = false;
-                    break;
-                }
-                offset += static_cast<std::size_t>(written);
-            }
-            if (result)
-                result = ::fsync(descriptor) == 0;
-            result = ::close(descriptor) == 0 && result;
-            if (result) {
-                m_profileGeneration = profile.generation;
-                std::remove(PROFILE);
-            }
+        // Replace the older slot so the previous generation survives a partial write.
+        const auto result{ write_record(PROFILE_SLOTS[profile.generation % PROFILE_SLOTS.size()], record) };
+        if (!result) {
+            m_profileGeneration = profile.generation;
+            static_cast<void>(std::remove(PROFILE));
         }
         erase_credentials(&profile, sizeof(profile));
-        erase_credentials(&record, sizeof(record));
+        erase_credentials(record.data(), record.size());
         return result;
     }
+
+#if defined(CORE_CM7)
+    void Network::runScan(const std::stop_token& stop)
+    {
+        {
+            std::scoped_lock lock{ m_mutex };
+            m_scan = {};
+            m_scan.running = true;
+        }
+        int result{ wifi_scan_start() };
+        WifiScan scan{};
+        const auto deadline{ std::chrono::steady_clock::now() + SCAN_TIMEOUT };
+        while (!result) {
+            wifi_scan_snapshot(&scan);
+            if (!scan.running) {
+                break;
+            }
+            if (stop.stop_requested() || std::chrono::steady_clock::now() >= deadline) {
+                static_cast<void>(wifi_scan_stop());
+                result = stop.stop_requested() ? -ECANCELED : -ETIMEDOUT;
+                break;
+            }
+            std::this_thread::sleep_for(SCAN_INTERVAL);
+        }
+        {
+            std::scoped_lock lock{ m_mutex };
+            m_scan.count = std::min<unsigned>(scan.count, m_scan.entries.size());
+            m_scan.omitted = scan.omitted;
+            m_scan.running = false;
+            m_scan.result = result;
+            for (unsigned i{}; i < m_scan.count; ++i) {
+                std::ranges::copy(scan.entries[i].ssid, m_scan.entries[i].ssid.begin());
+                m_scan.entries[i].signal = scan.entries[i].rssi;
+                m_scan.entries[i].channel = scan.entries[i].channel;
+            }
+        }
+    }
+
+    Network::Request Network::waitForRequest(const std::stop_token& stop,
+                                             bool retry,
+                                             Credentials& credentials)
+    {
+        std::unique_lock lock{ m_mutex };
+        m_changed.wait_for(lock, stop, REQUEST_INTERVAL, [this] { return m_request != Request::None; });
+        if (stop.stop_requested()) {
+            return Request::None;
+        }
+        auto operation{ std::exchange(m_request, Request::None) };
+        const bool connected{ wifi_connected() != 0 };
+        if (m_status.state == State::Connected && !connected) {
+            m_status.state = State::Idle;
+            m_status.address = 0;
+        }
+        if (operation == Request::None && retry) {
+            if (!connected) {
+                operation = Request::Connect;
+            }
+            else if (m_persist) {
+                operation = Request::Save;
+            }
+        }
+        if (operation != Request::None) {
+            m_status.busy = true;
+        }
+        if (operation == Request::Connect || operation == Request::Save) {
+            credentials = m_credentials;
+        }
+        if (operation == Request::Connect) {
+            m_status.state = State::Connecting;
+            m_status.address = 0;
+            m_status.ssid = credentials.ssid;
+        }
+        return operation;
+    }
+
+    void Network::persist(const Credentials& credentials)
+    {
+        const auto result{ save(credentials) };
+        std::scoped_lock lock{ m_mutex };
+        m_status.result = result;
+        if (!result) {
+            m_persist = false;
+            m_status.saved = true;
+        }
+    }
+
+    void Network::runConnect(const Credentials& credentials)
+    {
+        if (wifi_connected()) {
+            static_cast<void>(wifi_disconnect());
+        }
+        const int result{ wifi_join(credentials.ssid.data(), credentials.password.data()) };
+        bool save_profile{};
+        {
+            std::scoped_lock lock{ m_mutex };
+            m_status.result = result;
+            m_status.state = result ? State::Failed : State::Connected;
+            if (!result) {
+                ULONG address{};
+                ULONG mask{};
+                if (nx_ip_address_get(wifi_ip(), &address, &mask) == NX_SUCCESS) {
+                    m_status.address = address;
+                }
+                save_profile = m_persist;
+            }
+        }
+        if (save_profile) {
+            persist(credentials);
+        }
+    }
+
+    void Network::runDisconnect(Request operation)
+    {
+        int result{ wifi_connected() ? wifi_disconnect() : 0 };
+        if (operation == Request::Forget) {
+            const auto remove{ [&](const char* path) {
+                if (std::remove(path) != 0 && errno != ENOENT) {
+                    result = -errno;
+                }
+            } };
+            remove(PROFILE);
+            for (const auto* path : PROFILE_SLOTS) {
+                remove(path);
+            }
+            wifi_forget_credentials();
+        }
+        std::scoped_lock lock{ m_mutex };
+        m_status.result = result;
+        m_status.state = result ? State::Failed : State::Idle;
+        m_status.address = 0;
+        if (operation == Request::Forget) {
+            erase_credentials(&m_credentials, sizeof(m_credentials));
+            m_persist = false;
+            m_profileGeneration = 0;
+            m_status.saved = result && load();
+            m_status.ssid = m_credentials.ssid;
+        }
+    }
+#endif
 
     void Network::run(const std::stop_token& stop)
     {
@@ -217,142 +412,51 @@ namespace ui::opcua
             m_status.state = initialized ? State::Failed : State::Idle;
             m_status.result = initialized;
             m_ready = initialized == 0;
-            if (!initialized && m_request == Request::None && load()) {
+            if (!initialized && load()) {
                 m_status.saved = true;
                 m_request = Request::Connect;
             }
         }
-        if (initialized)
+        if (initialized) {
             return;
-        bool reconnect{ false };
-        auto nextRetry{ std::chrono::steady_clock::now() };
+        }
+        bool reconnect{};
+        auto next_retry{ std::chrono::steady_clock::now() };
         while (!stop.stop_requested()) {
             Credentials credentials{};
-            Request operation{};
-            bool persist{};
-            {
-                std::unique_lock lock{ m_mutex };
-                m_changed.wait_for(lock, stop, std::chrono::milliseconds{ 100 }, [this] {
-                    return m_request != Request::None;
-                });
-                if (stop.stop_requested())
-                    break;
-                operation = m_request;
-                m_request = Request::None;
-                if (m_status.state == State::Connected && !wifi_connected()) {
-                    m_status.state = State::Idle;
-                    m_status.address = 0;
-                }
-                if (operation == Request::None && reconnect && !wifi_connected() &&
-                    std::chrono::steady_clock::now() >= nextRetry)
-                    operation = Request::Connect;
-                if (operation == Request::None)
+            const auto operation{ waitForRequest(
+              stop, reconnect && std::chrono::steady_clock::now() >= next_retry, credentials) };
+            switch (operation) {
+                case Request::None:
                     continue;
-                m_status.busy = true;
-                if (operation != Request::Scan) {
-                    m_status.state = operation == Request::Connect ? State::Connecting : State::Idle;
-                    m_status.address = 0;
-                }
-                credentials = m_credentials;
-                if (operation == Request::Connect)
-                    m_status.ssid = credentials.ssid;
-                persist = m_persist;
-                m_persist = false;
-            }
-            int result{};
-            bool saved{};
-            if (operation == Request::Scan) {
-                {
-                    std::scoped_lock lock{ m_mutex };
-                    m_scan = {};
-                    m_scan.running = true;
-                }
-                result = wifi_scan_start();
-                WifiScan scan{};
-                const auto deadline{ std::chrono::steady_clock::now() + std::chrono::seconds{ 10 } };
-                while (!result) {
-                    wifi_scan_snapshot(&scan);
-                    if (!scan.running)
-                        break;
-                    if (stop.stop_requested() || std::chrono::steady_clock::now() >= deadline) {
-                        static_cast<void>(wifi_scan_stop());
-                        result = -ETIMEDOUT;
-                        break;
-                    }
-                    std::this_thread::sleep_for(std::chrono::milliseconds{ 20 });
-                }
-                {
-                    std::scoped_lock lock{ m_mutex };
-                    m_scan.count = std::min<unsigned>(scan.count, m_scan.entries.size());
-                    m_scan.omitted = scan.omitted;
-                    m_scan.running = false;
-                    m_scan.result = result;
-                    for (unsigned i{}; i < m_scan.count; ++i) {
-                        std::copy_n(scan.entries[i].ssid, 33, m_scan.entries[i].ssid.begin());
-                        m_scan.entries[i].signal = scan.entries[i].rssi;
-                        m_scan.entries[i].channel = scan.entries[i].channel;
-                    }
-                    m_status.busy = false;
-                }
-                erase_credentials(&credentials, sizeof(credentials));
-                continue;
-            }
-            if (operation == Request::Connect) {
-                if (wifi_connected())
-                    wifi_disconnect();
-                result = wifi_join(credentials.ssid.data(), credentials.password.data());
-                // An AP absent during cold startup must not permanently
-                // prevent the saved profile from reconnecting later.
-                reconnect = credentials.ssid[0] != 0;
-                if (!result && persist)
-                    saved = save(credentials);
-                nextRetry = std::chrono::steady_clock::now() + std::chrono::seconds{ 5 };
-            }
-            else {
-                reconnect = false;
-                result = wifi_disconnect();
-                if (operation == Request::Forget) {
-                    auto remove = [&](const char* path) {
-                        if (std::remove(path) != 0 && errno != ENOENT)
-                            result = -errno;
-                    };
-                    remove(PROFILE);
-                    for (auto path : PROFILE_SLOTS)
-                        remove(path);
-                    wifi_forget_credentials();
-                    if (!result)
-                        m_profileGeneration = 0;
-                }
-            }
-            {
-                std::scoped_lock lock{ m_mutex };
-                m_status.busy = false;
-                m_status.result = result;
-                m_status.state = operation == Request::Connect && !result
-                                   ? State::Connected
-                                   : (result ? State::Failed : State::Idle);
-                if (m_status.state == State::Connected) {
-                    ULONG address{}, mask{};
-                    nx_ip_address_get(wifi_ip(), &address, &mask);
-                    m_status.address = address;
-                    m_status.ssid = credentials.ssid;
-                }
-                if (persist)
-                    m_status.saved = saved;
-                if (operation == Request::Forget) {
-                    erase_credentials(&m_credentials, sizeof(m_credentials));
-                    m_status.ssid = {};
-                    if (!result)
-                        m_status.saved = false;
-                }
+                case Request::Scan:
+                    runScan(stop);
+                    break;
+                case Request::Connect:
+                    runConnect(credentials);
+                    reconnect = true;
+                    next_retry = std::chrono::steady_clock::now() + RETRY_INTERVAL;
+                    break;
+                case Request::Save:
+                    persist(credentials);
+                    next_retry = std::chrono::steady_clock::now() + RETRY_INTERVAL;
+                    break;
+                case Request::Disconnect:
+                case Request::Forget:
+                    reconnect = false;
+                    runDisconnect(operation);
+                    break;
             }
             erase_credentials(&credentials, sizeof(credentials));
+            std::scoped_lock lock{ m_mutex };
+            m_status.busy = false;
         }
-        wifi_disconnect();
+        static_cast<void>(wifi_disconnect());
 #else
         std::unique_lock lock{ m_mutex };
         m_status.state = State::Connected;
-        m_status.address = 0x7F000001U;
+        constexpr std::uint32_t loopback_address{ 0x7F000001U };
+        m_status.address = loopback_address;
         m_changed.wait(lock, stop, [] { return false; });
 #endif
     }

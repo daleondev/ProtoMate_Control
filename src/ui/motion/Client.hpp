@@ -1,9 +1,9 @@
 #pragma once
 
 #include "common/motion/Motor.hpp"
-#include "ui/app/services/Limits.hpp"
 #include "common/motion/Trajectory.hpp"
 #include "runtime/synchronization/Notification.hpp"
+#include "ui/app/services/Limits.hpp"
 #include <condition_variable>
 #include <mutex>
 #include <pneumo/messaging.hpp>
@@ -108,7 +108,7 @@ namespace ui::motion
         void remotePermission(bool enabled); // local frontends only
         bool remotePermission() const;
         std::uint64_t openRemote();
-        bool renewRemote(std::uint64_t source, std::span<const std::uint64_t> heldJobs);
+        bool renewRemote(std::uint64_t source, std::span<const std::uint64_t> held_jobs);
         void closeRemote(std::uint64_t source);
         bool remoteAuthorized(std::uint64_t source) const;
         void notify() { m_notification->signal(); }
@@ -140,8 +140,8 @@ namespace ui::motion
         void run(const std::stop_token& stop);
 
       private:
-        static constexpr std::size_t MAX_JOBS{ 8 }, HISTORY_CAPACITY{ services::limits::JOB_HISTORY }, CONTROL_CAPACITY{ 4 },
-          COMPLETION_CAPACITY{ CONTROL_CAPACITY + 1 };
+        static constexpr std::size_t MAX_JOBS{ 8 }, HISTORY_CAPACITY{ services::limits::JOB_HISTORY },
+          CONTROL_CAPACITY{ 4 }, COMPLETION_CAPACITY{ CONTROL_CAPACITY + 1 };
         static constexpr std::uint8_t ALL_AXES{ 7 };
         static constexpr auto INPUT_TIMEOUT{ std::chrono::milliseconds{ 200 } },
           RENEW_TIMEOUT{ std::chrono::milliseconds{ 150 } };
@@ -163,7 +163,7 @@ namespace ui::motion
             std::stop_source stop;
             std::uint64_t boot{}, reservation{};
             bool preparing{};
-            std::optional<std::chrono::steady_clock::time_point> inputDeadline;
+            std::optional<std::chrono::steady_clock::time_point> input_deadline;
         };
         struct ControlCall
         {

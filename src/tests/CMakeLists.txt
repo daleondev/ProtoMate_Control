@@ -15,8 +15,7 @@ set_tests_properties(application.lifecycle PROPERTIES TIMEOUT 30)
 add_executable(proto_intercore_tests intercore_test.cpp)
 # Exercise the hardware transport against ChannelModel on Linux without adding
 # it to the host application's common library.
-target_sources(proto_intercore_tests PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/../common/icc/transport/InterCoreTransport.cpp)
+target_sources(proto_intercore_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../common/icc/transport/InterCoreTransport.cpp)
 target_link_libraries(proto_intercore_tests PRIVATE proto::common GTest::gtest_main)
 target_compile_definitions(proto_intercore_tests PRIVATE RUNTIME_APPLICATION_THREAD_STACK_SIZE=65536U)
 runtime_attach(proto_intercore_tests)
@@ -28,7 +27,9 @@ target_link_libraries(proto_motion_controller_tests PRIVATE proto::io platform::
 target_compile_definitions(proto_motion_controller_tests PRIVATE RUNTIME_APPLICATION_THREAD_STACK_SIZE=65536U)
 runtime_attach(proto_motion_controller_tests)
 add_test(NAME application.motion_controller COMMAND proto_motion_controller_tests)
-set_tests_properties(application.motion_controller PROPERTIES TIMEOUT 30)
+# The native HAL uses wall time. A scheduler delay past the 40 ms motion
+# keepalive legitimately stops the prepared move exercised by this suite.
+set_tests_properties(application.motion_controller PROPERTIES RUN_SERIAL TRUE TIMEOUT 30)
 
 add_executable(proto_logging_tests logging_test.cpp)
 target_link_libraries(proto_logging_tests PRIVATE proto::io proto::ui GTest::gtest_main)
@@ -67,13 +68,20 @@ set_tests_properties(application.robot_api PROPERTIES TIMEOUT 45)
 
 # Native, deterministic tests of the production executor and the DMA register
 # boundary. No hosted scheduler or wall-clock sleeps in algorithm tests.
-add_executable(proto_executor_tests executor_test.cpp ../io/motion/Executor.cpp ../io/motion/ExecutorSetup.cpp
+add_executable(
+    proto_executor_tests
+    executor_test.cpp
+    ../io/motion/Executor.cpp
+    ../io/motion/ExecutorSetup.cpp
     ../io/motion/ExecutorDiagnostic.cpp
-    ../io/motion/ProfileSchedule.cpp ../common/motion/Profile.cpp
-    ../common/motion/ProgressPath.cpp ../common/motion/Polynomial.cpp
+    ../io/motion/ProfileSchedule.cpp
+    ../common/motion/Profile.cpp
+    ../common/motion/ProgressPath.cpp
+    ../common/motion/Polynomial.cpp
     ${PROJECT_SOURCE_DIR}/platform/hal/drivers/impl/StepGenerator.cpp
     ${PROJECT_SOURCE_DIR}/platform/hal/drivers/impl/StepOutput.cpp
-    ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/SimulatedStepHardware.cpp)
+    ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/SimulatedStepHardware.cpp
+)
 target_include_directories(proto_executor_tests PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/platform)
 target_link_libraries(proto_executor_tests PRIVATE hal_register_gtest project_compiler_settings)
 target_link_libraries(proto_executor_tests PRIVATE platform::profiling_unavailable)

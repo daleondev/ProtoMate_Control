@@ -169,7 +169,8 @@ SECTIONS
   PROVIDE( __data_source = LOADADDR(.data) );
   PROVIDE( __data_source_end = __tdata_source_end );
   PROVIDE( __data_source_size = __data_source_end - __data_source );
-  /* Uninitialized data section */
+  /* Uninitialized sections reside entirely in RAM. An explicit load region
+   * prevents them inheriting the flash load address of .data in the ELF. */
   .tbss (NOLOAD) : ALIGN(4)
   {
      /* This is used by the startup in order to initialize the .bss secion */
@@ -178,7 +179,7 @@ SECTIONS
     *(.tbss .tbss.*)
     . = ALIGN(4);
     PROVIDE( __tbss_end = . );
-  } >RAM
+  } >RAM AT>RAM
 
   PROVIDE( __tbss_start = ADDR(.tbss) );
   PROVIDE( __tbss_size = __tbss_end - __tbss_start );
@@ -202,7 +203,7 @@ SECTIONS
     _ebss = .;         /* define a global symbol at bss end */
     __bss_end__ = _ebss;
       PROVIDE( __bss_end = .);
-  } >RAM
+  } >RAM AT>RAM
   PROVIDE( __non_tls_bss_start = ADDR(.bss) );
 
   PROVIDE( __bss_start = __tbss_start );
@@ -213,7 +214,7 @@ SECTIONS
     . = ALIGN(32);
     *(.StepDmaSection)
     . = ALIGN(32);
-  } >RAM
+  } >RAM AT>RAM
 
   /* Reserve the minimum heap in private RAM. The application-owned _sbrk()
    * may grow from __HeapBase up to __HeapLimit. */
@@ -227,7 +228,7 @@ SECTIONS
     . = ALIGN(8);
     __HeapReservedEnd = .;
     __HeapLimit = ORIGIN(@GIGA_HEAP_REGION@) + LENGTH(@GIGA_HEAP_REGION@);
-  } >@GIGA_HEAP_REGION@
+  } >@GIGA_HEAP_REGION@ AT>@GIGA_HEAP_REGION@
 
   .intercore (NOLOAD) : ALIGN(32)
   {

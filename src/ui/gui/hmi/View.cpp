@@ -18,6 +18,15 @@ namespace ui::gui::hmi
         constexpr std::array TITLES{ "Robot overview", "Axis control", "Robot motion", "Cartesian control",
                                      "Path preview",   "Raw motors",   "Programs",     "Position presets",
                                      "I/O monitor",    "Settings",     "Motion jobs",  "Alarms & messages" };
+        void hide_unused(auto& widgets, std::size_t used)
+        {
+            for (auto& widget : std::span{ widgets }.subspan(used)) {
+                if (widget.isVisible()) {
+                    widget.invalidate();
+                    widget.setVisible(false);
+                }
+            }
+        }
     }
     View::View(Model& model, scene3d::RenderService& renderer)
       : m_model{ model }
@@ -132,11 +141,8 @@ namespace ui::gui::hmi
         c.held(id == JogMinus || id == JogPlus ||
                (id >= XMinus && id <= ZPlus && m_model.cartesian_jog_mode == 2));
         const bool numeric_field{ id >= Field0 && id <= FieldLast };
-        c.appearance({ .color = tint,
-                       .radius = radius,
-                       .size = large           ? Typography::Heading
-                               : numeric_field ? Typography::Body
-                                               : Typography::Caption });
+        const auto normal_size{ numeric_field ? Typography::Body : Typography::Caption };
+        c.appearance({ .color = tint, .radius = radius, .size = large ? Typography::Heading : normal_size });
         c.configure(text, id, [](void* p, Action action, bool down) {
             auto& self{ *static_cast<View*>(p) };
             if (action == JogMinus || action == JogPlus || (action >= XMinus && action <= ZPlus)) {
@@ -204,11 +210,12 @@ namespace ui::gui::hmi
     {
         Text<FIELD_TEXT_BYTES> t{};
         format(t, "{:.5g}", m_model.values[i]);
+        constexpr int caption_inset{ 4 };
         control(Field0 + i, t.data(), x, y, w);
         label(name,
-              x + 4,
+              x + caption_inset,
               y + 2,
-              w - 8,
+              w - (2 * caption_inset),
               layout::shell::FIELD_CAPTION_HEIGHT,
               false,
               touchgfx::CENTER,
@@ -291,33 +298,13 @@ namespace ui::gui::hmi
         else {
             maintenancePage();
         }
-        for (unsigned i{ layout::shell::PANEL_COUNT + m_cardCount }; i < m_panels.size(); ++i) {
-            if (m_panels[i].isVisible()) {
-                m_panels[i].invalidate();
-                m_panels[i].setVisible(false);
-            }
-        }
+        hide_unused(m_panels, layout::shell::PANEL_COUNT + m_cardCount);
         if (table_was_visible && !m_table.isVisible()) {
             invalidateRect(old_table);
         }
-        for (unsigned i{ m_controlCount }; i < m_controls.size(); ++i) {
-            if (m_controls[i].isVisible()) {
-                m_controls[i].invalidate();
-                m_controls[i].setVisible(false);
-            }
-        }
-        for (unsigned i{ m_labelCount }; i < m_labels.size(); ++i) {
-            if (m_labels[i].isVisible()) {
-                m_labels[i].invalidate();
-                m_labels[i].setVisible(false);
-            }
-        }
-        for (unsigned i{ m_lampCount }; i < m_lamps.size(); ++i) {
-            if (m_lamps[i].isVisible()) {
-                m_lamps[i].invalidate();
-                m_lamps[i].setVisible(false);
-            }
-        }
+        hide_unused(m_controls, m_controlCount);
+        hide_unused(m_labels, m_labelCount);
+        hide_unused(m_lamps, m_lampCount);
         if (invalidate_page) {
             invalidate();
         }

@@ -5,13 +5,14 @@ All inputs remain unchanged. --check verifies generated assets and source hashes
 The simplified whole-link collision STLs bridge voids between rotary cams.
 Use the exact lever and cam-body surfaces, retaining their original local frames.
 """
+
 import argparse
 import hashlib
 import json
 import math
-from pathlib import Path
 import struct
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'src/simulation/assets/robot'
@@ -25,10 +26,16 @@ def sha(data):
 def extract(path, body="/ Spring lever - supplier free position"):
     source = path.read_bytes()
     root = ET.fromstring(source)
-    if root.find('c:asset/c:unit', NS).get('meter') != '1' or root.findtext('c:asset/c:up_axis', namespaces=NS) != 'Z_UP':
+    if (
+        root.find('c:asset/c:unit', NS).get('meter') != '1'
+        or root.findtext('c:asset/c:up_axis', namespaces=NS) != 'Z_UP'
+    ):
         raise ValueError(f'{path}: expected metre/Z_UP Fusion export')
-    nodes = [n for n in root.findall('c:library_visual_scenes/c:visual_scene/c:node', NS)
-             if body in n.get('name', '')]
+    nodes = [
+        n
+        for n in root.findall('c:library_visual_scenes/c:visual_scene/c:node', NS)
+        if body in n.get('name', '')
+    ]
     if len(nodes) != 1:
         raise ValueError(f'{path}: expected exactly one named contact body')
     node = nodes[0]
@@ -51,14 +58,21 @@ def extract(path, body="/ Spring lever - supplier free position"):
         if any(v < 0 or v >= len(points) // 3 for v in vertices):
             raise ValueError('Invalid lever vertex index')
         for i in range(0, len(vertices), 3):
-            triangles.append([points[3*v + j] for v in vertices[i:i+3] for j in range(3)])
+            triangles.append([points[3 * v + j] for v in vertices[i : i + 3] for j in range(3)])
     if not triangles:
         raise ValueError('No lever triangles')
-    data = b'Fusion contact body, metres/Z-up, original link frame'.ljust(80, b'\0') + struct.pack('<I', len(triangles))
+    data = b'Fusion contact body, metres/Z-up, original link frame'.ljust(80, b'\0') + struct.pack(
+        '<I', len(triangles)
+    )
     for triangle in triangles:
         data += struct.pack('<12fH', 0, 0, 0, *triangle, 0)
-    return data, {'source': str(path.relative_to(ROOT)), 'sha256': sha(source), 'body': node.get('name'),
-                  'triangles': len(triangles), 'output_sha256': sha(data)}
+    return data, {
+        'source': str(path.relative_to(ROOT)),
+        'sha256': sha(source),
+        'body': node.get('name'),
+        'triangles': len(triangles),
+        'output_sha256': sha(data),
+    }
 
 
 def main():
@@ -67,12 +81,19 @@ def main():
     args = parser.parse_args()
     outputs = {}
     metadata = {}
-    for name, parent, moving in [('j1', 'base_link', 'link_1'), ('j2', 'link_1', 'link_2'), ('z', 'link_2', 'link_3')]:
+    for name, parent, moving in [
+        ('j1', 'base_link', 'link_1'),
+        ('j2', 'link_1', 'link_2'),
+        ('z', 'link_2', 'link_3'),
+    ]:
         data, source = extract(ASSETS / parent / f'{parent}.dae')
         collision = ASSETS / moving / f'{moving}_collision.stl'
         if name != 'z':
-            body = ('/ Rigid continuous thrust backing and Link1 saddle' if name == 'j1'
-                    else 'J2-03 Rotating lower bearing housing and Link2 sleeve - PRINT:1 / Bearing deck ring')
+            body = (
+                '/ Rigid continuous thrust backing and Link1 saddle'
+                if name == 'j1'
+                else 'J2-03 Rotating lower bearing housing and Link2 sleeve - PRINT:1 / Bearing deck ring'
+            )
             cam_data, cam_source = extract(ASSETS / moving / f'{moving}.dae', body)
             collision = ASSETS / 'sensors' / f'{name}_cams.stl'
             outputs[collision] = cam_data
@@ -85,11 +106,17 @@ def main():
     for path, data in outputs.items():
         if args.check:
             if not path.exists() or path.read_bytes() != data:
-                raise SystemExit(f'Stale switch geometry: {path}; rerun scripts/extract_robot_switches.py and review')
+                raise SystemExit(
+                    f'Stale switch geometry: {path}; rerun scripts/extract_robot_switches.py and review'
+                )
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-    print('PASS: CAD lever/cam source and contact mesh fingerprints' if args.check else 'Generated CAD lever/cam meshes and source fingerprints')
+    print(
+        'PASS: CAD lever/cam source and contact mesh fingerprints'
+        if args.check
+        else 'Generated CAD lever/cam meshes and source fingerprints'
+    )
 
 
 if __name__ == '__main__':

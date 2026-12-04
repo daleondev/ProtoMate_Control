@@ -160,10 +160,10 @@ namespace motion_bench
         endTrace();
         report.cpu_ticks = std::clock() - cpu;
         report.wall_us = now() - wholeWindow;
-        auto heap = diagnostics::collectMemory(diagnostics::MemoryQuery::Heap).heap;
+        auto heap = diagnostics::collect_memory(diagnostics::MemoryQuery::Heap).heap;
         report.heap_used = heap.used;
         report.heap_free = heap.available;
-        auto stacks = diagnostics::collectMemory(diagnostics::MemoryQuery::Stack).stack;
+        auto stacks = diagnostics::collect_memory(diagnostics::MemoryQuery::Stack).stack;
         report.minimum_stack_permill = 1000;
         for (unsigned i = 0; i < stacks.count; ++i) {
             const auto& thread = stacks.threads[i];

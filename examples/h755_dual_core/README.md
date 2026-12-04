@@ -1,5 +1,15 @@
 # NUCLEO-H755ZI-Q: first dual-core test
 
+This is the historical NUCLEO-H755ZI-Q bring-up example. The current Control
+presets and checked-in CubeMX export target the STM32H747 on the Arduino GIGA.
+The commands below apply to Control revision
+`3ed4cfe275655042e9e8dd8f3ab65fce8be87559`. In a separate checkout of that
+revision, restore the matching H755 CubeMX export from the earlier board commit.
+
+```sh
+git archive 1a41cee7ce1da5d665dfcda8a1ec9dd864ffe8ce external/CubeMX | tar -x
+```
+
 Two bare-metal applications verify the cores, clock initialization and GPIO
 ownership. They have independent entry points, vector tables, SysTick timers and
 memory regions. ThreadX, the C++ thread runtime, p2p and robot functionality are
@@ -62,9 +72,8 @@ startup timeout intentionally stops M7 if the M4 image is missing or not running
 
 ## CubeMX and source ownership
 
-Open [CubeMX.ioc](../../external/CubeMX/CubeMX.ioc). It targets
-`STM32H755ZITx` / `NUCLEO-H755ZI-Q`, with PB0 assigned to CortexM4 and PE1 to
-CortexM7. Generated files are under `external/CubeMX/CM4`, `CM7` and `Common`.
+The bring-up export requires an `.ioc` targeting `STM32H755ZITx` on the
+`NUCLEO-H755ZI-Q`, with PB0 assigned to CortexM4 and PE1 to CortexM7. Generated files are under `external/CubeMX/CM4`, `CM7` and `Common`.
 
 The export retains CMake/GCC, separate peripheral `.c/.h` files, referenced
 driver libraries, preserved user-code sections and `NoMain=true`. The two C++

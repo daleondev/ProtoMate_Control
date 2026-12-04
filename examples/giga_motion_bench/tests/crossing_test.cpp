@@ -17,8 +17,9 @@ TEST(MotionBenchCrossing, NonlinearRisingAndFallingIntegerCertificate)
             auto r = s.solve(target, 0, 1, guess);
             ASSERT_LE(r.tick, s.ticks);
             EXPECT_TRUE(s.crossed(r.tick, target));
-            if (r.tick)
+            if (r.tick) {
                 EXPECT_FALSE(s.crossed(r.tick - 1, target));
+            }
             const double x = double(r.tick) / s.ticks;
             guess = x + (forward ? 1. : -1.) / s.derivative(x);
             EXPECT_LE(r.evaluations, 40U);

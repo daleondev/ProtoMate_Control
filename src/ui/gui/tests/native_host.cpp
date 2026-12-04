@@ -398,71 +398,73 @@ namespace
                 const char* typed{};
                 const char* expected_editor{};
             };
-            static constexpr PageStep pages[]{ { 50, 58, "home" },
-                                               { 50, 154, "axis-jog" },
-                                               { 720, 182, "axis-move" },
-                                               { 910, 182, "axis-settings" },
-                                               { 274, 184, "axis-2" },
-                                               { 378, 184, "axis-3" },
-                                               { 544, 184, "axis-3-jog" },
-                                               { 730, 248, "axis-timed" },
-                                               { 910, 248, "axis-hold" },
-                                               { 540, 248, "axis-step" },
-                                               { 890, 118, "more" },
-                                               { 740, 250, "robot" },
-                                               { 840, 184, "robot-advanced" },
-                                               { 840, 184, "robot-joints" },
-                                               { 544, 184, "robot-point" },
-                                               { 660, 118, "cartesian" },
-                                               { 660, 118, "cartesian-invalid-tcp", 6 },
-                                               { 540, 246, "cartesian-step" },
-                                               { 730, 246, "cartesian-timed" },
-                                               { 730, 182, "cartesian-moveto" },
-                                               { 910, 182, "cartesian-settings" },
-                                               { 890, 118, "more" },
-                                               { 740, 328, "preview" },
-                                               { 840, 184, "preview-line" },
-                                               { 890, 118, "more" },
-                                               { 740, 404, "motor-move", 2 },
-                                               { 535, 482, "replace-motor", 2 },
-                                               { 370, 380, "motor-move" },
-                                               { 245, 482, "motor-dynamics" },
-                                               { 710, 184, "motor-home" },
-                                               { 840, 184, "motor-defaults" },
-                                               { 50, 346, "io-digital" },
-                                               { 780, 118, "io-drivers" },
-                                               { 560, 340, "io-drivers-stale", 4 },
-                                               { 175, 552, "jobs" },
-                                               { 922, 122, "jobs-last" },
-                                               { 922, 122, "jobs-last" },
-                                               { 580, 122, "jobs-previews" },
-                                               { 620, 280, "jobs-previews-empty", 3 },
-                                               { 50, 538, "settings-general" },
-                                               { 265, 476, "presets" },
-                                               { 50, 538, "settings-general" },
-                                               { 544, 118, "settings-robot" },
-                                               { 670, 118, "settings-heap" },
-                                               { 920, 184, "settings-heap" },
-                                               { 920, 490, "settings-heap-next" },
-                                               { 270, 184, "settings-io-heap" },
-                                               { 590, 184, "settings-io-stacks" },
-                                               { 920, 490, "settings-io-stacks-next" },
-                                               { 594, 490, "settings-stack-names" },
-                                               { 594, 490, "settings-io-stacks-next" },
-                                               { 770, 184, "settings-graphics" },
-                                               { 920, 490, "settings-graphics-next" },
-                                               { 890, 118, "settings-network" },
-                                               { 936, 449, "settings-network-last" },
-                                               { 230, 449, "settings-network-selected" },
-                                               { 300, 322, "settings-network-ssid", 0, nullptr, "Service" },
-                                               { 172, 486, "settings-network-uppercase" },
-                                               { 603, 297, "settings-network-ssid-edited", 0, "7!a", "ServiceZ7!a" },
-                                               { 772, 486, "settings-network-applied" },
-                                               { 710, 322, "settings-network-password-empty" },
-                                               { 285, 486, "settings-network-symbols" },
-                                               { 166, 297, "settings-network-password", 0, nullptr, "********" },
-                                               { 922, 474, "settings-network-cancelled" },
-                                               { 50, 58, "home-return" } };
+            static constexpr PageStep pages[]{
+                { 50, 58, "home" },
+                { 50, 154, "axis-jog" },
+                { 720, 182, "axis-move" },
+                { 910, 182, "axis-settings" },
+                { 274, 184, "axis-2" },
+                { 378, 184, "axis-3" },
+                { 544, 184, "axis-3-jog" },
+                { 730, 248, "axis-timed" },
+                { 910, 248, "axis-hold" },
+                { 540, 248, "axis-step" },
+                { 890, 118, "more" },
+                { 740, 250, "robot" },
+                { 840, 184, "robot-advanced" },
+                { 840, 184, "robot-joints" },
+                { 544, 184, "robot-point" },
+                { 660, 118, "cartesian" },
+                { 660, 118, "cartesian-invalid-tcp", 6 },
+                { 540, 246, "cartesian-step" },
+                { 730, 246, "cartesian-timed" },
+                { 730, 182, "cartesian-moveto" },
+                { 910, 182, "cartesian-settings" },
+                { 890, 118, "more" },
+                { 740, 328, "preview" },
+                { 840, 184, "preview-line" },
+                { 890, 118, "more" },
+                { 740, 404, "motor-move", 2 },
+                { 535, 482, "replace-motor", 2 },
+                { 370, 380, "motor-move" },
+                { 245, 482, "motor-dynamics" },
+                { 710, 184, "motor-home" },
+                { 840, 184, "motor-defaults" },
+                { 50, 346, "io-digital" },
+                { 780, 118, "io-drivers" },
+                { 560, 340, "io-drivers-stale", 4 },
+                { 175, 552, "jobs" },
+                { 922, 122, "jobs-last" },
+                { 922, 122, "jobs-last" },
+                { 580, 122, "jobs-previews" },
+                { 620, 280, "jobs-previews-empty", 3 },
+                { 50, 538, "settings-general" },
+                { 265, 476, "presets" },
+                { 50, 538, "settings-general" },
+                { 544, 118, "settings-robot" },
+                { 670, 118, "settings-heap" },
+                { 920, 184, "settings-heap" },
+                { 920, 490, "settings-heap-next" },
+                { 270, 184, "settings-io-heap" },
+                { 590, 184, "settings-io-stacks" },
+                { 920, 490, "settings-io-stacks-next" },
+                { 594, 490, "settings-stack-names" },
+                { 594, 490, "settings-io-stacks-next" },
+                { 770, 184, "settings-graphics" },
+                { 920, 490, "settings-graphics-next" },
+                { 890, 118, "settings-network" },
+                { 936, 449, "settings-network-last" },
+                { 230, 449, "settings-network-selected" },
+                { 300, 322, "settings-network-ssid", 0, nullptr, "Service" },
+                { 172, 486, "settings-network-uppercase" },
+                { 603, 297, "settings-network-ssid-edited", 0, "7!a", "ServiceZ7!a" },
+                { 772, 486, "settings-network-applied" },
+                { 710, 322, "settings-network-password-empty" },
+                { 285, 486, "settings-network-symbols" },
+                { 166, 297, "settings-network-password", 0, nullptr, "********" },
+                { 922, 474, "settings-network-cancelled" },
+                { 50, 58, "home-return" }
+            };
             // VSync advances on the native thread even while sanitizer work
             // delays the GUI. Hold each edge until the GUI has processed it;
             // a native-frame-only schedule can drop an entire click.
@@ -490,13 +492,13 @@ namespace
                     // SDL2-compat cannot push synthetic SDL_TEXTINPUT: the underlying SDL3
                     // event carries a pointer where SDL2 embeds its UTF-8 array. Feed the
                     // same native text mailbox called by the platform's SDL event pump.
-                    hal::linux::display::textInput(pages[page].typed);
+                    hal::linux::display::text_input(pages[page].typed);
                     ticksAt = ticks;
                     stage = 3;
                 }
                 else if (stage >= 2 && ticks - ticksAt >= 4 && n - frameAt >= 24) {
-                    if (const auto* expected = pages[page].expected_editor; expected &&
-                        (!editorOpen || editorText != textHash(expected))) {
+                    if (const auto* expected = pages[page].expected_editor;
+                        expected && (!editorOpen || editorText != textHash(expected))) {
                         std::fprintf(stderr, "Editor contents differ on %s\n", pages[page].name);
                         correct = false;
                     }
@@ -603,7 +605,8 @@ namespace
             mouse(SDL_MOUSEBUTTONUP, 338, 58);
         }
         if (n >= 730 && n < 1090) {
-            constexpr const char* names[]{ "ready", "disabled", "busy", "unconfigured", "stale", "fault", "invalid-tcp", "offline" };
+            constexpr const char* names[]{ "ready", "disabled", "busy",        "unconfigured",
+                                           "stale", "fault",    "invalid-tcp", "offline" };
             const auto i = (n - 730) / 45, t = (n - 730) % 45;
             if (t == 0) {
                 scenario = int(i);

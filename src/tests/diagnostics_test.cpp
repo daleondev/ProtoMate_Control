@@ -66,6 +66,10 @@ namespace
 
     TEST_F(MemoryServiceTest, LocalCommandsWorkWithoutRemoteProviderAndDescribeHostScope)
     {
+        const auto heap{ diagnostics::collect_memory(diagnostics::MemoryQuery::Heap).heap };
+        EXPECT_EQ(heap.allocator, diagnostics::LOCAL_ALLOCATOR);
+        EXPECT_GT(heap.used, 0U);
+        EXPECT_GE(heap.reserved, heap.used);
         for (const auto command : { "heap ui", "stack ui", "time 'heap ui'" }) {
             std::ostringstream output;
             const auto result{ parser.execute(command, output) };
@@ -98,7 +102,8 @@ namespace
                 EXPECT_NE(output.str().find("Stack-Usage Bar"), std::string::npos);
             }
             else {
-                EXPECT_NE(output.str().find("glibc"), std::string::npos);
+                EXPECT_NE(output.str().find(diagnostics::allocator_name(diagnostics::LOCAL_ALLOCATOR)),
+                          std::string::npos);
             }
         }
         worker.request_stop();

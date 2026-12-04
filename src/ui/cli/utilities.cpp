@@ -619,9 +619,7 @@ namespace ui::cli::utilities
             }
             write_controller(io.output, args.require("controller"), result->shared_runtime);
             const HeapInfo& heap_info{ result->heap };
-            const std::string_view allocator{ heap_info.allocator == diagnostics::Allocator::Glibc
-                                                ? "glibc"
-                                                : "Newlib" };
+            const auto allocator{ diagnostics::allocator_name(heap_info.allocator) };
             const auto usage_capacity{ heap_info.capacity != 0U ? heap_info.capacity : heap_info.reserved };
             const auto usage_percent{ usage_capacity == 0U ? 0U : (heap_info.used * 100U) / usage_capacity };
             const std::size_t value_width{ std::max(

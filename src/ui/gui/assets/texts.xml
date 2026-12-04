@@ -30,9 +30,9 @@ Latin text: Ä Ö Ü ä ö ü ß · 24°</Translation></Text>
 <Text Id="SmallRight" TypographyId="Small" Alignment="Right"><Translation Language="EN">&lt;&gt;</Translation></Text>
   </TextGroup></Texts>
   <Typographies>
-    <Typography Id="Caption" Font="NotoSans-Regular.ttf" Size="18" Bpp="4" Direction="LTR" FallbackCharacter="?" WidgetWildcardCharacters=" !&quot;#$%&amp;'()*+,-./0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüß°×·−↑↓²³…—–" IsVector="no" />
-    <Typography Id="Body" Font="NotoSans-Regular.ttf" Size="24" Bpp="4" Direction="LTR" FallbackCharacter="?" WidgetWildcardCharacters=" !&quot;#$%&amp;'()*+,-./0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüß°×·−↑↓²³…—–" IsVector="no" />
+    <Typography Id="Caption" Font="NotoSans-Regular.ttf" Size="18" Bpp="4" Direction="LTR" FallbackCharacter="?" WidgetWildcardCharacters=" !&quot;#$%&amp;'()*+,-./0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüß°×·−²³…—–" IsVector="no" />
+    <Typography Id="Body" Font="NotoSans-Regular.ttf" Size="24" Bpp="4" Direction="LTR" FallbackCharacter="?" WidgetWildcardCharacters=" !&quot;#$%&amp;'()*+,-./0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüß°×·−²³…—–" IsVector="no" />
     <Typography Id="Heading" Font="NotoSans-Regular.ttf" Size="36" Bpp="4" Direction="LTR" FallbackCharacter="?" WidgetWildcardCharacters=" -+.0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz°·−—–" IsVector="no" />
-    <Typography Id="Small" Font="NotoSans-Regular.ttf" Size="16" Bpp="4" Direction="LTR" FallbackCharacter="?" WidgetWildcardCharacters=" !&quot;#$%&amp;'()*+,-./0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüß°×·−↑↓²³…—–" IsVector="no" />
+    <Typography Id="Small" Font="NotoSans-Regular.ttf" Size="16" Bpp="4" Direction="LTR" FallbackCharacter="?" WidgetWildcardCharacters=" !&quot;#$%&amp;'()*+,-./0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüß°×·−²³…—–" IsVector="no" />
   </Typographies>
 </TextDatabase>

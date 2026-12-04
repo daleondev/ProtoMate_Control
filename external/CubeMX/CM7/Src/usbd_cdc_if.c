@@ -23,6 +23,7 @@
 
 /* USER CODE BEGIN INCLUDE */
 #include "hal/stm32/UsbConsole.h"
+#include <string.h>
 
 /* USER CODE END INCLUDE */
 
@@ -32,6 +33,9 @@
 
 /* USER CODE BEGIN PV */
 /* Private variables ---------------------------------------------------------*/
+
+/* USB CDC line coding, little-endian 115200 baud, one stop bit, no parity, eight data bits. */
+static uint8_t lineCodingFS[7] = {0x00, 0xC2, 0x01, 0x00, 0, 0, 8};
 
 /* USER CODE END PV */
 
@@ -222,14 +226,23 @@ static int8_t CDC_Control_FS(uint8_t cmd, uint8_t* pbuf, uint16_t length)
   /* 6      | bDataBits  |   1   | Number Data bits (5, 6, 7, 8 or 16).          */
   /*******************************************************************************/
     case CDC_SET_LINE_CODING:
-
+    if (pbuf == NULL || length != sizeof(lineCodingFS)) {
+      return USBD_FAIL;
+    }
+    memcpy(lineCodingFS, pbuf, sizeof(lineCodingFS));
     break;
 
     case CDC_GET_LINE_CODING:
-
+    if (pbuf == NULL || length == 0U) {
+      return USBD_FAIL;
+    }
+    memcpy(pbuf, lineCodingFS, length < sizeof(lineCodingFS) ? length : sizeof(lineCodingFS));
     break;
 
     case CDC_SET_CONTROL_LINE_STATE:
+    if (pbuf == NULL || length != 0U) {
+      return USBD_FAIL;
+    }
     giga_console_connected((((USBD_SetupReqTypedef *)pbuf)->wValue & 1u) != 0);
 
     break;
@@ -287,6 +300,9 @@ uint8_t CDC_Transmit_FS(uint8_t* Buf, uint16_t Len)
   uint8_t result = USBD_OK;
   /* USER CODE BEGIN 7 */
   USBD_CDC_HandleTypeDef *hcdc = (USBD_CDC_HandleTypeDef*)hUsbDeviceFS.pClassData;
+  if (hcdc == NULL) {
+    return USBD_FAIL;
+  }
   if (hcdc->TxState != 0){
     return USBD_BUSY;
   }

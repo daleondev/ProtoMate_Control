@@ -25,7 +25,7 @@ namespace ui::gui::hmi
             const bool absolute{ m.absolute || m.page == Page::Preview };
             if ((axis || joints) && m.state.configured) {
                 const auto& a{ m.state.axes[index] };
-                if (!absolute && !(m.state.connected && m.state.fresh && !m.state.failed && a.referenced)) {
+                if (!absolute && (!m.state.connected || !m.state.fresh || m.state.failed || !a.referenced)) {
                     return r;
                 }
                 const auto origin{ absolute ? 0. : a.commanded };
@@ -56,7 +56,7 @@ namespace ui::gui::hmi
         {
             const bool factors{ m.page == Page::Robot || m.page == Page::Cartesian ||
                                 m.page == Page::Preview };
-            NumericField r{ .name = NumericField::dynamicsName(m.page, m.axis, m.field), .minimum = 0 };
+            NumericField r{ .name = NumericField::dynamicsName(m, m.field), .minimum = 0 };
             if (factors) {
                 r.maximum = 1;
             }
@@ -65,14 +65,14 @@ namespace ui::gui::hmi
             return r;
         }
     }
-    const char* NumericField::dynamicsName(Page page, unsigned axis, unsigned field)
+    const char* NumericField::dynamicsName(const Model& model, unsigned field)
     {
         constexpr std::array rotary{ "Acceleration °/s²", "Deceleration °/s²", "Jerk °/s³" };
         constexpr std::array linear{ "Acceleration mm/s²", "Deceleration mm/s²", "Jerk mm/s³" };
         constexpr std::array factors{ "Acceleration factor", "Deceleration factor", "Jerk factor" };
         const auto i{ field - fields::ACCELERATION };
-        if (page == Page::Motors || page == Page::Axes) {
-            return page == Page::Axes && axis == 2 ? linear.at(i) : rotary.at(i);
+        if (model.page == Page::Motors || model.page == Page::Axes) {
+            return model.page == Page::Axes && model.axis == 2 ? linear.at(i) : rotary.at(i);
         }
         return factors.at(i);
     }

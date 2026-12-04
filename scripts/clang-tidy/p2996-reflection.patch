@@ -1,0 +1,51 @@
+--- a/clang/lib/AST/ExprConstantMeta.cpp
++++ b/clang/lib/AST/ExprConstantMeta.cpp
+@@ -6541,4 +6541,21 @@
+     return SetAndSucceed(Result, findAnnotation(VD, idx, Sentinel));
+   }
++  case ReflectionKind::Parameter: {
++    ParmVarDecl *Param = RV.getReflectedParameter();
++    auto *Owner = dyn_cast<FunctionDecl>(Param->getDeclContext());
++    if (!Owner)
++      return SetAndSucceed(Result, findAnnotation(Param, idx, Sentinel));
++
++    SmallVector<FunctionDecl *, 4> Declarations;
++    for (auto *D = Owner->getMostRecentDecl(); D; D = D->getPreviousDecl())
++      Declarations.push_back(D);
++    for (auto *D : llvm::reverse(Declarations)) {
++      auto *P = D->getParamDecl(Param->getFunctionScopeIndex());
++      for (auto *A : P->specific_attrs<CXX26AnnotationAttr>())
++        if (!A->isInherited() && idx-- == 0)
++          return SetAndSucceed(Result, makeReflection(A));
++    }
++    return SetAndSucceed(Result, Sentinel);
++  }
+   case ReflectionKind::Namespace: {
+     Decl *D = RV.getReflectedNamespace();
+@@ -6562,5 +6579,4 @@
+   case ReflectionKind::Value:
+   case ReflectionKind::BaseSpecifier:
+-  case ReflectionKind::Parameter:
+   case ReflectionKind::DataMemberSpec:
+   case ReflectionKind::Annotation:
+--- a/clang/lib/Sema/SemaExpand.cpp
++++ b/clang/lib/Sema/SemaExpand.cpp
+@@ -160,4 +160,5 @@
+     RangeVar = VarDecl::Create(S.Context, DC, Range->getBeginLoc(),
+                                Range->getBeginLoc(), II, QT, TSI, SC_Auto);
++    RangeVar->setImplicit();
+     if (ExpansionVar->isConstexpr())
+       RangeVar->setConstexpr(true);
+@@ -174,5 +175,5 @@
+
+     DeclarationNameInfo Name(II, Range->getBeginLoc());
+-    VarRef = S.BuildDeclRefExpr(RangeVar, Range->getType(), VK_LValue, Name,
++    VarRef = S.BuildDeclRefExpr(RangeVar, RangeVar->getType(), VK_LValue, Name,
+                                 nullptr, RangeVar);
+   }
+@@ -626,4 +627,5 @@
+                                         ParmTy, false, ParmTI);
+
++  TParam->setImplicit();
+   return BuildExpansionStmtDeclaration(TemplateKWLoc, TParam);
+ }

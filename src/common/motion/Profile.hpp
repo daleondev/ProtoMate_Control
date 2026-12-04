@@ -82,11 +82,11 @@ namespace motion
             Complete,
             Continue
         };
-        void append(PhaseChange change) noexcept;
-        void changeVelocity(VelocityChange change) noexcept;
-        bool normalizeAcceleration(Limits limits) noexcept;
-        Preparation normalizeVelocity(Limits limits) noexcept;
-        bool appendCruise(Limits limits) noexcept;
+        void append(const PhaseChange& change) noexcept;
+        void changeVelocity(const VelocityChange& change) noexcept;
+        bool normalizeAcceleration(const Limits& limits) noexcept;
+        Preparation normalizeVelocity(const Limits& limits) noexcept;
+        bool appendCruise(const Limits& limits) noexcept;
         bool validEndpoint() const noexcept;
         static double phaseTimeAt(const Phase& p, double position, TimeHint hint) noexcept;
         std::array<Phase, MAX_PHASES> m_phases{};

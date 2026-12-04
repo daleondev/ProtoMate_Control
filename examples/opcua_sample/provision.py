@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Enter Wi-Fi credentials locally; never write them to a file or command line."""
+
 import argparse
 import getpass
 import json
-from pathlib import Path
 import re
 import time
+from pathlib import Path
 
 import serial
 from serial.tools import list_ports
@@ -32,6 +33,7 @@ def main():
         # CDC DTR reconnect discards incomplete input on the device.
         time.sleep(0.3)
         console.reset_input_buffer()
+
         def wait_for(marker, timeout=10):
             response = b""
             deadline = time.monotonic() + timeout

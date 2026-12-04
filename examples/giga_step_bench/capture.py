@@ -8,27 +8,34 @@ D0=A7/PA0, D1=D3/PA2, D2=D2/PA3, D3=D15/PC7, GND=GND.
 The board uses its own 16 MHz HSE crystal.
 This script does not flash firmware or change the board clock configuration.
 """
+
 import argparse
 import glob
 import json
 import os
-from pathlib import Path
 import re
 import select
 import subprocess
 import termios
 import time
+from pathlib import Path
 
 import numpy as np
 
 RATE = 24_000_000
-RESULT = re.compile(r"\[step-bench\] (PASS|FAIL) case=(\d+) check=(\d+) pulses=(\d+),(\d+),(\d+) "
-                    r"completions=(\d+),(\d+),(\d+) progress=(\d+) changed_at=(\d+) "
-                    r"guard=(\d+) load=(\d+) echoes=(\d+) errors=(\d+)")
-METRICS = re.compile(r"\[step-bench\] service_max=(\d+) cycles \(240 MHz\); stop=(\d+) cycles; "
-                     r"LTDC underruns=(\d+); QSPI=(\d+)")
-ICC_METRICS = re.compile(r"\[step-bench\] ICC published=(\d+) elapsed_ms=(\d+) outgoing_dropped=(\d+) "
-                         r"connected=(\d+) urgent_replies=(\d+) urgent_errors=(\d+) urgent_max_us=(\d+)")
+RESULT = re.compile(
+    r"\[step-bench\] (PASS|FAIL) case=(\d+) check=(\d+) pulses=(\d+),(\d+),(\d+) "
+    r"completions=(\d+),(\d+),(\d+) progress=(\d+) changed_at=(\d+) "
+    r"guard=(\d+) load=(\d+) echoes=(\d+) errors=(\d+)"
+)
+METRICS = re.compile(
+    r"\[step-bench\] service_max=(\d+) cycles \(240 MHz\); stop=(\d+) cycles; "
+    r"LTDC underruns=(\d+); QSPI=(\d+)"
+)
+ICC_METRICS = re.compile(
+    r"\[step-bench\] ICC published=(\d+) elapsed_ms=(\d+) outgoing_dropped=(\d+) "
+    r"connected=(\d+) urgent_replies=(\d+) urgent_errors=(\d+) urgent_max_us=(\d+)"
+)
 
 
 class Serial:
@@ -80,21 +87,37 @@ def analyze(path, case, result, check_enable=True):
         if axis == 0:
             first_axis_rising = rising
         elif case in (3, 8, 9):
-            assert len(rising) == len(first_axis_rising) and np.all(np.abs(rising - first_axis_rising) <= 2), (
-                axis + 1, "synchronized pulse edges drifted apart")
-        assert not high[0] and not high[-1], f"Axis {axis+1}: capture does not bracket the pulse train"
-        assert len(rising) == len(falling) == expected[axis], (axis + 1, len(rising), len(falling), expected[axis])
+            assert len(rising) == len(first_axis_rising) and np.all(
+                np.abs(rising - first_axis_rising) <= 2
+            ), (axis + 1, "synchronized pulse edges drifted apart")
+        assert not high[0] and not high[-1], f"Axis {axis + 1}: capture does not bracket the pulse train"
+        assert len(rising) == len(falling) == expected[axis], (
+            axis + 1,
+            len(rising),
+            len(falling),
+            expected[axis],
+        )
         widths = falling - rising
         periods = np.diff(rising)
         # Both analyzer and board use uncalibrated crystal references. Check
         # absolute frequency separately from individual interval regularity.
         assert np.max(np.abs(widths - RATE * 5e-6)) <= RATE * 5e-6 * 0.02 + 2 or case == 5 and axis == 1, (
-            axis + 1, "high width", summary(widths))
+            axis + 1,
+            "high width",
+            summary(widths),
+        )
         if case == 5 and axis == 1:
-            assert np.count_nonzero(np.abs(widths - RATE * 5e-6) > RATE * 5e-6 * 0.02 + 2) <= 1, "Only an aborted high phase may shorten"
+            assert np.count_nonzero(np.abs(widths - RATE * 5e-6) > RATE * 5e-6 * 0.02 + 2) <= 1, (
+                "Only an aborted high phase may shorten"
+            )
         expected_periods = {
-            1: [1000, 1000, 1000], 2: [1000, 500, 250], 3: [10, 10, 10],
-            5: [100, None, 100], 6: [100, 200, 400], 7: [10, 20, 40], 8: [10, 10, 10]
+            1: [1000, 1000, 1000],
+            2: [1000, 500, 250],
+            3: [10, 10, 10],
+            5: [100, None, 100],
+            6: [100, 200, 400],
+            7: [10, 20, 40],
+            8: [10, 10, 10],
         }
         if case == 4:
             if axis == 0:
@@ -120,22 +143,40 @@ def analyze(path, case, result, check_enable=True):
         if len(measured):
             # Remove the common clock offset; every interval must then fit
             # within two samples of its scheduled duration.
-            assert np.all(np.abs(residual) <= 2.1), (
-                axis + 1, "timing residual", summary(residual))
-        axes.append({"axis": axis + 1, "pulses": len(rising), "high_samples": summary(widths),
-                     "period_samples": summary(periods), "residual_samples": summary(residual),
-                     "frequency_error_percent": (1 / scale - 1) * 100 if len(measured) else None,
-                     "first_sample": int(rising[0]), "last_sample": int(falling[-1])})
+            assert np.all(np.abs(residual) <= 2.1), (axis + 1, "timing residual", summary(residual))
+        axes.append(
+            {
+                "axis": axis + 1,
+                "pulses": len(rising),
+                "high_samples": summary(widths),
+                "period_samples": summary(periods),
+                "residual_samples": summary(residual),
+                "frequency_error_percent": (1 / scale - 1) * 100 if len(measured) else None,
+                "first_sample": int(rising[0]),
+                "last_sample": int(falling[-1]),
+            }
+        )
     if case not in (2,):
-        assert max(a["first_sample"] for a in axes) - min(a["first_sample"] for a in axes) <= 2, "Initial edges not aligned"
-    return {"case": case, "passed": True, "timing_passed": True, "samples": int(raw.size), "sample_rate": RATE,
-            "firmware": result.group(0), "axes": axes}
+        assert max(a["first_sample"] for a in axes) - min(a["first_sample"] for a in axes) <= 2, (
+            "Initial edges not aligned"
+        )
+    return {
+        "case": case,
+        "passed": True,
+        "timing_passed": True,
+        "samples": int(raw.size),
+        "sample_rate": RATE,
+        "firmware": result.group(0),
+        "axes": axes,
+    }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port")
-    parser.add_argument("--step-only", action="store_true", help="Capture only STEP; D3/enable is not connected or verified")
+    parser.add_argument(
+        "--step-only", action="store_true", help="Capture only STEP; D3/enable is not connected or verified"
+    )
     parser.add_argument("--cases", default="1,2,3,4,5,6,7,8,9")
     parser.add_argument("--output", type=Path, default=Path("build/giga-step-results"))
     parser.add_argument("--seconds", type=float, default=3.0)
@@ -155,9 +196,25 @@ def main():
             log = args.output / f"case-{case}.sigrok.log"
             capture.unlink(missing_ok=True)
             with log.open("w") as output:
-                process = subprocess.Popen(["sigrok-cli", "--driver", "fx2lafw", "--config", f"samplerate={RATE}",
-                    "--channels", "D0,D1,D2" if args.step_only else "D0,D1,D2,D3", "--samples", str(int(RATE * args.seconds)),
-                    "--output-format", "binary", "--output-file", str(capture)], stdout=output, stderr=output)
+                process = subprocess.Popen(
+                    [
+                        "sigrok-cli",
+                        "--driver",
+                        "fx2lafw",
+                        "--config",
+                        f"samplerate={RATE}",
+                        "--channels",
+                        "D0,D1,D2" if args.step_only else "D0,D1,D2,D3",
+                        "--samples",
+                        str(int(RATE * args.seconds)),
+                        "--output-format",
+                        "binary",
+                        "--output-file",
+                        str(capture),
+                    ],
+                    stdout=output,
+                    stderr=output,
+                )
                 try:
                     deadline = time.monotonic() + 5
                     while not capture.exists() or capture.stat().st_size < 100_000:
@@ -190,14 +247,30 @@ def main():
                     measurement["stop_cycles"] = int(metrics.group(2))
                     measurement["ltdc_underruns"] = int(metrics.group(3))
                     if icc_metrics:
-                        measurement["icc"] = dict(zip(
-                            ("published", "elapsed_ms", "outgoing_dropped", "connected", "urgent_replies",
-                             "urgent_errors", "urgent_max_us"), map(int, icc_metrics.groups())))
+                        measurement["icc"] = dict(
+                            zip(
+                                (
+                                    "published",
+                                    "elapsed_ms",
+                                    "outgoing_dropped",
+                                    "connected",
+                                    "urgent_replies",
+                                    "urgent_errors",
+                                    "urgent_max_us",
+                                ),
+                                map(int, icc_metrics.groups()),
+                            )
+                        )
                     results = [entry for entry in results if entry["case"] != case]
                     results.append(measurement)
-                    results_path.write_text(json.dumps(sorted(results, key=lambda entry: entry["case"]), indent=2) + "\n")
-                    print(f"Analyzer PASS case={case}: counts={[a['pulses'] for a in measurement['axes']]}; "
-                          f"frequency error={[round(a['frequency_error_percent'], 4) if a['frequency_error_percent'] is not None else None for a in measurement['axes']]}%", flush=True)
+                    results_path.write_text(
+                        json.dumps(sorted(results, key=lambda entry: entry["case"]), indent=2) + "\n"
+                    )
+                    print(
+                        f"Analyzer PASS case={case}: counts={[a['pulses'] for a in measurement['axes']]}; "
+                        f"frequency error={[round(a['frequency_error_percent'], 4) if a['frequency_error_percent'] is not None else None for a in measurement['axes']]}%",
+                        flush=True,
+                    )
                     assert measurement["passed"], "Pulse timing passed, but firmware reported failure"
                 finally:
                     if process.poll() is None:

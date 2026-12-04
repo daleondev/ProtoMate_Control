@@ -7,6 +7,8 @@ namespace ui::gui::hmi
     using services::format;
     using services::Text;
 
+    using services::utf8_boundary;
+
     inline void message_summary(Text<text_capacity::LABEL>& result, std::string_view text, unsigned limit)
     {
         if (text.size() <= limit) {
@@ -15,15 +17,15 @@ namespace ui::gui::hmi
         }
         auto end{ text.substr(0, limit).rfind(' ') };
         if (end == std::string_view::npos || end < limit / 2) {
-            end = limit;
-            while (end && (static_cast<unsigned char>(text[end]) & 0xc0U) == 0x80U)
-                --end;
+            end = utf8_boundary(text, limit);
         }
         auto prefix{ text.substr(0, end) };
-        while (prefix.ends_with('.') || prefix.ends_with(' '))
+        while (prefix.ends_with('.') || prefix.ends_with(' ')) {
             prefix.remove_suffix(1);
-        if (prefix.ends_with("…"))
+        }
+        if (prefix.ends_with("…")) {
             prefix.remove_suffix(std::string_view{ "…" }.size());
+        }
         format(result, "{}…", prefix);
     }
 }

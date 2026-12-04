@@ -29,56 +29,67 @@ namespace ui::opcua::catalog
     struct Array<std::array<T, N>> : std::true_type
     {
         using Element = T;
-        static constexpr std::size_t extent{ N };
-        static constexpr bool bounded{ false };
+        static constexpr std::size_t EXTENT{ N };
+        static constexpr bool BOUNDED{ false };
     };
     template<class T, std::size_t N>
     struct Array<BoundedSequence<T, N>> : std::true_type
     {
         using Element = T;
-        static constexpr std::size_t extent{ N };
-        static constexpr bool bounded{ true };
+        static constexpr std::size_t EXTENT{ N };
+        static constexpr bool BOUNDED{ true };
     };
 
-    struct[[= Record{ "JointPosition" }]] JointPosition
+    struct[[= Record{ .id = "JointPosition" }]] JointPosition
     {
-        [[ = Field{ "Axis 1 rotary coordinate" }, = Bounds{ -1e6, 1e6 } ]] pnm::units::Angle axis1{};
-        [[ = Field{ "Axis 2 rotary coordinate" }, = Bounds{ -1e6, 1e6 } ]] pnm::units::Angle axis2{};
-        [[ = Field{ "Axis 3 linear coordinate" }, = Bounds{ -1e6, 1e6 } ]] pnm::units::Distance axis3{};
+        [[ = Field{ "Axis 1 rotary coordinate" }, = bounds::POSITION ]] pnm::units::Angle axis1{};
+        [[ = Field{ "Axis 2 rotary coordinate" }, = bounds::POSITION ]] pnm::units::Angle axis2{};
+        [[ = Field{ "Axis 3 linear coordinate" }, = bounds::POSITION ]] pnm::units::Distance axis3{};
 
         static constexpr JointPosition fromWire(const std::array<double, 3>& values)
         {
-            return { from_wire<Units::deg>(values[0]),
-                     from_wire<Units::deg>(values[1]),
-                     from_wire<Units::mm>(values[2]) };
+            return { .axis1 = from_wire<Units::deg>(values[0]),
+                     .axis2 = from_wire<Units::deg>(values[1]),
+                     .axis3 = from_wire<Units::mm>(values[2]) };
         }
         constexpr std::array<double, 3> values() const
         {
             return { to_wire<Units::deg>(axis1), to_wire<Units::deg>(axis2), to_wire<Units::mm>(axis3) };
         }
     };
-    struct[[= Record{ "CartesianPosition" }]] CartesianPosition
+    struct[[= Record{ .id = "CartesianPosition" }]] CartesianPosition
     {
-        [[ = Field{ "Work-frame X coordinate" }, = Bounds{ -1e6, 1e6 } ]] pnm::units::Distance x{};
-        [[ = Field{ "Work-frame Y coordinate" }, = Bounds{ -1e6, 1e6 } ]] pnm::units::Distance y{};
-        [[ = Field{ "Work-frame Z coordinate" }, = Bounds{ -1e6, 1e6 } ]] pnm::units::Distance z{};
+        [[ = Field{ "Work-frame X coordinate" }, = bounds::POSITION ]] pnm::units::Distance x{};
+        [[ = Field{ "Work-frame Y coordinate" }, = bounds::POSITION ]] pnm::units::Distance y{};
+        [[ = Field{ "Work-frame Z coordinate" }, = bounds::POSITION ]] pnm::units::Distance z{};
 
         static constexpr CartesianPosition fromWire(const std::array<double, 3>& values)
         {
-            return { from_wire<Units::mm>(values[0]),
-                     from_wire<Units::mm>(values[1]),
-                     from_wire<Units::mm>(values[2]) };
+            return { .x = from_wire<Units::mm>(values[0]),
+                     .y = from_wire<Units::mm>(values[1]),
+                     .z = from_wire<Units::mm>(values[2]) };
         }
         constexpr std::array<double, 3> values() const
         {
             return { to_wire<Units::mm>(x), to_wire<Units::mm>(y), to_wire<Units::mm>(z) };
         }
     };
+    template<class Rotary>
+    consteval Identity joint_dynamics_id()
+    {
+        if constexpr (std::same_as<Rotary, pnm::units::AngularVelocity>) {
+            return "JointVelocity";
+        }
+        else if constexpr (std::same_as<Rotary, pnm::units::AngularAcceleration>) {
+            return "JointAcceleration";
+        }
+        else {
+            static_assert(std::same_as<Rotary, pnm::units::AngularJerk>);
+            return "JointJerk";
+        }
+    }
     template<class Rotary, class Linear>
-    struct[[= Record{ std::same_as<Rotary, pnm::units::AngularVelocity> ? Identity{ "JointVelocity" }
-                      : std::same_as<Rotary, pnm::units::AngularAcceleration>
-                        ? Identity{ "JointAcceleration" }
-                        : Identity{ "JointJerk" } }]] JointDynamics
+    struct[[= Record{ .id = joint_dynamics_id<Rotary>() }]] JointDynamics
     {
         [[= Field{ "Axis 1 dynamics" }]] Rotary axis1{};
         [[= Field{ "Axis 2 dynamics" }]] Rotary axis2{};
@@ -86,9 +97,9 @@ namespace ui::opcua::catalog
 
         static constexpr JointDynamics fromWire(const std::array<double, 3>& values)
         {
-            return { from_wire<default_wire_unit<Rotary>()>(values[0]),
-                     from_wire<default_wire_unit<Rotary>()>(values[1]),
-                     from_wire<default_wire_unit<Linear>()>(values[2]) };
+            return { .axis1 = from_wire<default_wire_unit<Rotary>()>(values[0]),
+                     .axis2 = from_wire<default_wire_unit<Rotary>()>(values[1]),
+                     .axis3 = from_wire<default_wire_unit<Linear>()>(values[2]) };
         }
     };
     using JointVelocity = JointDynamics<pnm::units::AngularVelocity, pnm::units::Velocity>;

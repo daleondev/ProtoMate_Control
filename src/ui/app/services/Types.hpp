@@ -1,9 +1,10 @@
 #pragma once
-#include "Text.hpp"
 #include "Limits.hpp"
+#include "Text.hpp"
 #include "common/diagnostics/Memory.hpp"
 #include <array>
 #include <cstdint>
+#include <limits>
 
 namespace ui::services
 {
@@ -17,7 +18,8 @@ namespace ui::services
     };
     struct QueueDiagnostics
     {
-        unsigned pending{}, urgent{}, capacity{ limits::PENDING_OPERATIONS }, urgent_capacity{ limits::URGENT_OPERATIONS }, peak{};
+        unsigned pending{}, urgent{}, capacity{ limits::PENDING_OPERATIONS },
+          urgent_capacity{ limits::URGENT_OPERATIONS }, peak{};
         std::uint64_t rejected{};
     };
     enum class Kind : std::uint8_t
@@ -122,7 +124,7 @@ namespace ui::services
         Text<text_capacity::DETAIL> detail{};
         Severity severity{ Severity::Info };
     };
-    enum class RequestSpace
+    enum class RequestSpace : std::uint8_t
     {
         None,
         Shaft,
@@ -201,6 +203,15 @@ namespace ui::services
         std::array<double, 2> links_mm{};
         double screw_lead_mm{}, base_yaw_deg{}, tool_yaw_deg{}, work_yaw_deg{}, approximation_mm{};
     };
+    constexpr std::array<std::uint8_t, sizeof(std::uint32_t)> ipv4_octets(std::uint32_t address) noexcept
+    {
+        constexpr unsigned octet_bits{ std::numeric_limits<std::uint8_t>::digits };
+        return { static_cast<std::uint8_t>(address >> (3 * octet_bits)),
+                 static_cast<std::uint8_t>(address >> (2 * octet_bits)),
+                 static_cast<std::uint8_t>(address >> octet_bits),
+                 static_cast<std::uint8_t>(address) };
+    }
+
     struct NetworkDiagnostics
     {
         bool wifi{}, connected{}, busy{}, saved{};

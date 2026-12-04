@@ -67,9 +67,9 @@ namespace ui::opcua::catalog
             valid = state.feedback_valid;
             configured = state.robot_configured;
             if (state.feedback_valid) {
-                joints = JointPosition{ from_wire<Units::rad>(state.feedback[0]),
-                                        from_wire<Units::rad>(state.feedback[1]),
-                                        from_wire<Units::m>(state.feedback[2]) };
+                joints = JointPosition{ .axis1 = from_wire<Units::rad>(state.feedback[0]),
+                                        .axis2 = from_wire<Units::rad>(state.feedback[1]),
+                                        .axis3 = from_wire<Units::m>(state.feedback[2]) };
             }
             if (state.cartesian_feedback_valid) {
                 tcp = from_wire<Units::mm>(state.feedback_tcp);

@@ -91,9 +91,8 @@ namespace ui::gui::hmi
         fill(*this, area, { .width = getWidth(), .height = getHeight() }, theme::SURFACE);
         // Keep header and row positions stable on a partially filled final page.
         const int row_height{ std::min(MAX_ROW_HEIGHT, getHeight() / int(m_data.count + 1)) };
-        const int name_width{ m_data.columns == 1   ? getWidth()
-                              : m_data.columns == 2 ? getWidth() / 2
-                                                    : getWidth() * NAME_PERCENT / PERCENT };
+        const int name_width{ m_data.columns <= 2 ? getWidth() / int(std::max(1U, m_data.columns))
+                                                  : getWidth() * NAME_PERCENT / PERCENT };
         const int cell_width{ (getWidth() - name_width) / int(std::max(1U, m_data.columns - 1)) };
         for (unsigned i{ 0 }; i <= m_data.count; ++i) {
             const auto& row{ i ? m_data.rows[i - 1] : m_data.heading };

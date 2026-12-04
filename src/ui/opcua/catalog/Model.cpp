@@ -8,9 +8,9 @@ namespace ui::opcua::catalog
         template<AxisKind Kind, unsigned Joint>
         void axis(Axis<Kind, Joint>& out, const services::Snapshot& state)
         {
-            const auto& in = state.axes[Joint];
-            constexpr auto position_unit = Kind == AxisKind::Rotary ? Units::deg : Units::mm;
-            constexpr auto velocity_unit = Kind == AxisKind::Rotary ? Units::deg_s : Units::mm_s;
+            const auto& in{ state.axes[Joint] };
+            constexpr auto position_unit{ Kind == AxisKind::Rotary ? Units::deg : Units::mm };
+            constexpr auto velocity_unit{ Kind == AxisKind::Rotary ? Units::deg_s : Units::mm_s };
             out.commanded = from_wire<position_unit>(in.commanded);
             out.feedback = from_wire<position_unit>(in.feedback);
             out.velocity = from_wire<velocity_unit>(in.velocity);

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Check the HAL layer, naming and CMake ownership rules documented in README.md."""
+
 import argparse
 import json
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^">]+)[">]', re.MULTILINE)
 SYNCHRONIZATION = {
@@ -13,7 +14,20 @@ SYNCHRONIZATION = {
     'hal/linux/ThreadMutex.hpp',
 }
 PORTABLE = ('hal/drivers/itf/', 'hal/devices/itf/', 'hal/util/')
-HARDWARE_FACTORIES = {'gpio', 'timer', 'rtc', 'rng', 'step', 'encoder', 'uart', 'intercore', 'spi', 'rgb', 'i2c', 'graphics'}
+HARDWARE_FACTORIES = {
+    'gpio',
+    'timer',
+    'rtc',
+    'rng',
+    'step',
+    'encoder',
+    'uart',
+    'intercore',
+    'spi',
+    'rgb',
+    'i2c',
+    'graphics',
+}
 HARDWARE_DEVICE_FACTORIES = {'tmc2209', 'display'}
 
 
@@ -23,8 +37,11 @@ def include_error(source, target):
         return None
     if target.startswith(('control/', 'cli/', 'runtime/')):
         return 'HAL must not depend on application or runtime implementation headers'
-    if ('/itf/' in source or ('/factory/' in source and source.endswith('.hpp'))
-            or source in ('hal/board/board.hpp', 'hal/core/core.hpp')):
+    if (
+        '/itf/' in source
+        or ('/factory/' in source and source.endswith('.hpp'))
+        or source in ('hal/board/board.hpp', 'hal/core/core.hpp')
+    ):
         allowed = PORTABLE if not source.startswith('hal/drivers/') else ('hal/drivers/itf/', 'hal/util/')
         if target.startswith('hal/') and not target.startswith(allowed):
             return 'public contracts/factory declarations may include only contracts and common util'
@@ -39,7 +56,9 @@ def include_error(source, target):
         if target.startswith(('hal/board/', 'hal/core/')):
             return 'devices must not depend on board wiring or core factories'
         if '/factory/' not in source:
-            if target.startswith(('hal/drivers/impl/', 'hal/drivers/util/', 'hal/drivers/factory/', 'hal/devices/factory/')):
+            if target.startswith(
+                ('hal/drivers/impl/', 'hal/drivers/util/', 'hal/drivers/factory/', 'hal/devices/factory/')
+            ):
                 return 'device behavior must use driver contracts, not concrete drivers or factories'
             if target.startswith(('hal/linux/', 'hal/stm32/')) and target not in SYNCHRONIZATION:
                 return 'common devices may use platform synchronization, not register/platform APIs'
@@ -48,10 +67,13 @@ def include_error(source, target):
     if source.startswith('hal/board/'):
         if target.startswith('hal/core/') or target == 'hal/util/Core.hpp':
             return 'board wiring must not depend on core identity or assignments'
-        if target.startswith(('hal/drivers/impl/', 'hal/drivers/util/', 'hal/devices/impl/linux/', 'hal/devices/impl/stm32/')):
+        if target.startswith(
+            ('hal/drivers/impl/', 'hal/drivers/util/', 'hal/devices/impl/linux/', 'hal/devices/impl/stm32/')
+        ):
             return 'board wiring must use factories and portable device implementations'
     if source.startswith('hal/core/') and target.startswith(
-            ('hal/drivers/factory/', 'hal/drivers/impl/', 'hal/devices/impl/', 'hal/stm32/', 'hal/linux/')):
+        ('hal/drivers/factory/', 'hal/drivers/impl/', 'hal/devices/impl/', 'hal/stm32/', 'hal/linux/')
+    ):
         return 'core factories must select resources through the board'
     if '/stm32/' in source and ('/linux/' in target or target.startswith('linux/')):
         return 'STM32 implementation must not include Linux implementation'
@@ -79,7 +101,11 @@ def check_sources(root):
             errors.append(f'{source}: helper namespaces must be named util')
         if '/impl/' in source and path.suffix == '.cpp' and not path.with_suffix('.hpp').is_file():
             errors.append(f'{source}: implementation must have a matching declaration header')
-        if '/itf/' in source and path.stem.startswith('I') and not re.search(r'\bclass\s+' + path.stem + r'\b', text):
+        if (
+            '/itf/' in source
+            and path.stem.startswith('I')
+            and not re.search(r'\bclass\s+' + path.stem + r'\b', text)
+        ):
             errors.append(f'{source}: I-prefixed contract headers must declare their interface')
         if source.startswith('hal/board/'):
             code = re.sub(r'//[^\n]*|/\*.*?\*/', '', text, flags=re.DOTALL)
@@ -112,7 +138,7 @@ def check_build(root, build, platform_name):
     errors = []
     compiled = set()
     cache = (build / 'CMakeCache.txt').read_text()
-    m4 = platform_name == 'stm32' and bool(re.search(r'^STM32_CORE:[^=]+=CM4$', cache, re.M))
+    m4 = platform_name == 'stm32' and bool(re.search(r'^STM32_CORE:[^=]+=CM4$', cache, re.MULTILINE))
     forbidden = 'linux' if platform_name == 'stm32' else 'stm32'
     for entry in json.loads((build / 'compile_commands.json').read_text()):
         path = Path(entry['file']).resolve()
@@ -120,12 +146,19 @@ def check_build(root, build, platform_name):
             continue
         source = path.relative_to(root / 'platform').as_posix()
         command = entry.get('output', entry.get('command', ''))
-        if '/tests/' in source or 'hal/tests/CMakeFiles/' in command or 'CMakeFiles/proto_executor_tests.dir/' in command:
+        if (
+            '/tests/' in source
+            or 'hal/tests/CMakeFiles/' in command
+            or 'CMakeFiles/proto_executor_tests.dir/' in command
+        ):
             continue
         compiled.add(source)
         if source.startswith('hal/drivers/'):
             owners = ('hal_drivers',)
-            if source in ('hal/drivers/impl/linux/StepHardware.cpp', 'hal/drivers/impl/linux/QuadratureEncoder.cpp'):
+            if source in (
+                'hal/drivers/impl/linux/StepHardware.cpp',
+                'hal/drivers/impl/linux/QuadratureEncoder.cpp',
+            ):
                 owners = ('hal_linux_services',)
         elif source.startswith('hal/devices/'):
             owners = ('hal_devices',)
@@ -144,27 +177,33 @@ def check_build(root, build, platform_name):
     for path in (root / 'platform' / 'hal').rglob('*.cpp'):
         parts = path.relative_to(root / 'platform' / 'hal').parts
         board = 'linux' if platform_name == 'linux' else 'arduino_giga'
-        if ('tests' in parts or forbidden in parts
-                or (parts[0] == 'board' and parts[1] != board)):
+        if 'tests' in parts or forbidden in parts or (parts[0] == 'board' and parts[1] != board):
             continue
         source = path.relative_to(root / 'platform').as_posix()
         if source not in compiled:
             # These peripheral blocks belong exclusively to M7; their public
             # factories still compile on M4 and reject unavailable resources.
-            if m4 and source in ('hal/drivers/impl/stm32/RgbOutput.cpp', 'hal/drivers/impl/stm32/Graphics.cpp', 'hal/drivers/impl/stm32/I2c.cpp'):
+            if m4 and source in (
+                'hal/drivers/impl/stm32/RgbOutput.cpp',
+                'hal/drivers/impl/stm32/Graphics.cpp',
+                'hal/drivers/impl/stm32/I2c.cpp',
+            ):
                 continue
             errors.append(f'{source}: selected production source is missing from the build')
     for layer in ('drivers', 'devices'):
         for header in (root / 'platform' / 'hal' / layer / 'factory').glob('*.hpp'):
             if platform_name == 'stm32' and header.stem not in (
-                    HARDWARE_FACTORIES if layer == 'drivers' else HARDWARE_DEVICE_FACTORIES):
+                HARDWARE_FACTORIES if layer == 'drivers' else HARDWARE_DEVICE_FACTORIES
+            ):
                 continue
             candidates = {
                 f'hal/{layer}/factory/{header.stem}.cpp',
                 f'hal/{layer}/factory/{platform_name}/{header.stem}.cpp',
             }
             if len(compiled & candidates) != 1:
-                errors.append(f'{header.relative_to(root)}: expected exactly one selected factory implementation')
+                errors.append(
+                    f'{header.relative_to(root)}: expected exactly one selected factory implementation'
+                )
     return errors
 
 
@@ -208,8 +247,10 @@ def main():
     if errors:
         print('\n'.join(errors), file=sys.stderr)
         return 1
-    print(f'HAL architecture: {count} production files checked; layer, naming and factory rules passed'
-          + ('; build source ownership passed' if args.build else ''))
+    print(
+        f'HAL architecture: {count} production files checked; layer, naming and factory rules passed'
+        + ('; build source ownership passed' if args.build else '')
+    )
     return 0
 
 

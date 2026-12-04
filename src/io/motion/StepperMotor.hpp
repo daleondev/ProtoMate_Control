@@ -152,11 +152,11 @@ namespace io::motion
             hal::device::IStepperDriver::FaultCallback shutdown;
             runtime::Notification notification;
             std::atomic_bool referenced{}, referencing{}, limit_fault{};
-            std::atomic_bool reference_activated;
-            std::atomic_bool reference_released;
-            std::atomic_uint32_t reference_changes;
+            std::atomic_bool reference_activated{};
+            std::atomic_bool reference_released{};
+            std::atomic_uint32_t reference_changes{};
             // Installed once before the generator starts; owned by MotionController.
-            std::atomic<runtime::Notification*> group_notification;
+            std::atomic<runtime::Notification*> group_notification{};
         };
 
         std::future<Result> submitMove(pnm::units::Angle position,

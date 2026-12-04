@@ -10,6 +10,19 @@
 
 #if defined(PNM_PLATFORM_LINUX)
 #include "tx_thread_stack_info.hpp"
+#if __has_include(<sanitizer/allocator_interface.h>)
+#include <sanitizer/allocator_interface.h>
+#else
+// GCC's sanitizer runtime exports these APIs without installing LLVM's allocator header.
+extern "C" {
+// NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
+std::size_t __sanitizer_get_current_allocated_bytes();
+// NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
+std::size_t __sanitizer_get_heap_size();
+// NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
+std::size_t __sanitizer_get_free_bytes();
+}
+#endif
 #else
 extern "C" {
 // Required newlib/linker ABI symbol. NOLINTNEXTLINE(bugprone-reserved-identifier)
@@ -26,9 +39,15 @@ namespace diagnostics
         HeapInfo collect_heap()
         {
             HeapInfo result{};
+            result.allocator = LOCAL_ALLOCATOR;
 #if defined(PNM_PLATFORM_LINUX)
+            if constexpr (LOCAL_ALLOCATOR == Allocator::Sanitizer) {
+                result.reserved = __sanitizer_get_heap_size();
+                result.used = __sanitizer_get_current_allocated_bytes();
+                result.available = __sanitizer_get_free_bytes();
+                return result;
+            }
             const auto info{ ::mallinfo2() };
-            result.allocator = Allocator::Glibc;
             result.reserved = info.arena + info.hblkhd;
             result.used = info.uordblks + info.hblkhd;
             result.available = info.fordblks;

@@ -42,19 +42,22 @@ set(giga_fast_sources
     platform/runtime/libc/libc.c
     platform/runtime/libc/cpu_clock.c
     platform/runtime/startup.cpp
-    platform/hal/stm32/hal.cpp)
+    platform/hal/stm32/hal.cpp
+)
 if(GIGA_STEP_BENCH)
     list(APPEND giga_fast_sources examples/giga_step_bench/IoBench.cpp)
 endif()
 if(GIGA_MOTION_BENCH)
-    list(APPEND giga_fast_sources
+    list(
+        APPEND
+        giga_fast_sources
         examples/giga_motion_bench/Bench.cpp
         examples/giga_motion_bench/ProfileBench.cpp
         examples/giga_motion_bench/FixedBench.cpp
         examples/giga_motion_bench/CompactExpand.cpp
         examples/giga_motion_bench/FastControl.cpp
         examples/giga_motion_bench/Pulses.cpp
-        )
+    )
 endif()
 set(GIGA_FAST_OBJECTS "")
 foreach(source IN LISTS giga_fast_sources)
@@ -75,21 +78,39 @@ set(giga_fast_functions
     _ZNK6motion12ProgressPath2atEdj
     _ZNK6motion12ProgressPath8crossingEdRNS0_6CursorE
     _ZNK6motion10Polynomial2atEdj*
-    memcpy memmove memcmp memset ceil sqrt cbrt __ieee754_sqrt __errno
-    floor llround
-    malloc free _malloc_r _free_r __malloc_lock __malloc_unlock
+    memcpy
+    memmove
+    memcmp
+    memset
+    ceil
+    sqrt
+    cbrt
+    __ieee754_sqrt
+    __errno
+    floor
+    llround
+    malloc
+    free
+    _malloc_r
+    _free_r
+    __malloc_lock
+    __malloc_unlock
     # Profiled ICC wake/transfer paths. M4 has no instruction cache for QSPI;
     # these small, frequently executed paths otherwise compete with UI reads.
-    _Znwj _ZdlPv*
-    HAL_HSEM_FastTake HAL_HSEM_Release HAL_HSEM_IRQHandler HAL_HSEM_ActivateNotification HAL_IncTick
+    _Znwj
+    _ZdlPv*
+    HAL_HSEM_FastTake
+    HAL_HSEM_Release
+    HAL_HSEM_IRQHandler
+    HAL_HSEM_ActivateNotification
+    HAL_IncTick
     _ZNSt3_V216generic_categoryEv
-    _ZNSt6chronossIxSt5ratioILx1ELx1000000000EExS2_EEDaRKNS_8durationIT_T0_EERKNS3_IT1_T2_EE)
+    _ZNSt6chronossIxSt5ratioILx1ELx1000000000EExS2_EEDaRKNS_8durationIT_T0_EERKNS3_IT1_T2_EE
+)
 if(GIGA_MOTION_BENCH)
     # This weak inline fallback is selected from the QSPI kernel object by the
     # linker, even when its ISR caller lives in ProfileBench's RAM section.
-    list(APPEND giga_fast_functions
-        _ZNK12motion_bench7compact5Curve7crossedEmd
-        _ZN3hal5stm3214InterruptGuard*)
+    list(APPEND giga_fast_functions _ZNK12motion_bench7compact5Curve7crossedEmd _ZN3hal5stm3214InterruptGuard*)
 endif()
 foreach(symbol IN LISTS giga_fast_functions)
     string(APPEND GIGA_FAST_OBJECTS " *(.text.${symbol})")

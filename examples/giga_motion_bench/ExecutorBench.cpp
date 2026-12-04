@@ -3,9 +3,9 @@
 #include "hal/drivers/factory/gpio.hpp"
 #include "hal/drivers/util/StepHardware.hpp"
 #include "hal/stm32/InterruptGuard.hpp"
-#include <bit>
 #include "io/motion/Executor.hpp"
 #include "io/motion/ProfileMemory.hpp"
+#include <bit>
 
 extern "C" volatile std::uint32_t giga_step_irq_cycles_max;
 extern "C" std::uint32_t giga_motion_bench_buffer_edges;
@@ -44,7 +44,8 @@ namespace motion_bench
                   [&](unsigned axis, bool forward, std::shared_ptr<const hal::step::Sequence> sequence) {
                     directions[axis]->write(forward ? hal::gpio::Level::High : hal::gpio::Level::Low);
                     return bool(axes[axis]->prepareSequence(std::move(sequence)));
-                }, &profileMemory);
+                },
+                  &profileMemory);
             io::motion::Executor::Command command;
             for (unsigned axis = 0; axis < 3; ++axis) {
                 if (!axes[axis])
@@ -116,34 +117,46 @@ namespace motion_bench
                 if (r.immutable) {
                     std::array<std::optional<std::chrono::nanoseconds>, 3> delays;
                     for (unsigned axis = 0; axis < 3; ++axis) {
-                        if (!axes[axis]->clear()) hal::panic("startup clear");
-                        if (!command.axes[axis].profile) continue;
+                        if (!axes[axis]->clear())
+                            hal::panic("startup clear");
+                        if (!command.axes[axis].profile)
+                            continue;
                         auto source = std::make_shared<io::motion::ProfileSchedule::Nominal>(
                           *motion::Profile::fromDescription(*command.axes[axis].profile),
                           io::motion::Executor::DMA_HALF_PULSES);
                         auto sequence = std::make_shared<io::motion::ProfileSchedule>(source);
-                        if (!axes[axis]->prepareSequence(sequence)) hal::panic("startup prepare");
+                        if (!axes[axis]->prepareSequence(sequence))
+                            hal::panic("startup prepare");
                         delays[axis] = 5ms + std::chrono::nanoseconds(std::uint64_t(source->first) * 100);
                     }
-                    if (!generator->startPrepared(delays)) hal::panic("startup start");
+                    if (!generator->startPrepared(delays))
+                        hal::panic("startup start");
                     const auto deadline = std::chrono::steady_clock::now() + 1s;
                     while (std::chrono::steady_clock::now() < deadline) {
                         generator->preparePending();
                         const auto s = generator->status();
                         if (s.state != hal::step::State::Running ||
-                            std::ranges::none_of(s.axes, [](auto state) { return state == hal::step::State::Running; }))
+                            std::ranges::none_of(
+                              s.axes, [](auto state) { return state == hal::step::State::Running; }))
                             break;
                         std::this_thread::sleep_for(1ms);
                     }
                     const auto s = generator->status();
-                    if (!s.counts_exact || s.state != hal::step::State::Running) ++report.errors;
+                    if (!s.counts_exact || s.state != hal::step::State::Running)
+                        ++report.errors;
                     for (unsigned axis = 0; axis < 3; ++axis) {
-                        const auto count = command.axes[axis].profile ? std::uint64_t(command.axes[axis].profile->distance) : 0;
-                        if (s.pulses[axis] != count) ++report.errors;
+                        const auto count = command.axes[axis].profile
+                                             ? std::uint64_t(command.axes[axis].profile->distance)
+                                             : 0;
+                        if (s.pulses[axis] != count)
+                            ++report.errors;
                     }
-                    report.received += s.pulses[0]; report.value += s.pulses[1]; report.checksum += s.pulses[2];
+                    report.received += s.pulses[0];
+                    report.value += s.pulses[1];
+                    report.checksum += s.pulses[2];
                     ++report.sent;
-                    if (report.errors) break;
+                    if (report.errors)
+                        break;
                     std::this_thread::sleep_for(10ms);
                     continue;
                 }
@@ -196,7 +209,9 @@ namespace motion_bench
                 for (unsigned axis = 0; axis < 3; ++axis)
                     if (!status.counts_exact ||
                         (!r.direction &&
-                         status.pulses[axis] != (command.axes[axis].profile ? std::uint64_t(command.axes[axis].profile->distance) : 0)))
+                         status.pulses[axis] != (command.axes[axis].profile
+                                                   ? std::uint64_t(command.axes[axis].profile->distance)
+                                                   : 0)))
                         ++report.errors;
                 report.received += status.pulses[0];
                 report.value += status.pulses[1];
@@ -237,7 +252,8 @@ namespace motion_bench
             const auto start = now();
             auto nextLog = start;
             while (acquire(shared.done) != acquire(shared.sequence)) {
-                if (!r.startup_mask) state.publish(std::string(r.traffic ? 512 : 256, 's'));
+                if (!r.startup_mask)
+                    state.publish(std::string(r.traffic ? 512 : 256, 's'));
                 if (!r.startup_mask && (r.traffic || reached(nextLog))) {
                     log.publish(std::string(r.traffic ? 480 : 128, 'b'));
                     nextLog = now() + 100'000;

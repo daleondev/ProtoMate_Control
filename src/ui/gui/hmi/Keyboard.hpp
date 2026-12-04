@@ -13,7 +13,7 @@ namespace ui::gui::hmi
     {
       public:
         Keyboard() { setTouchable(true); }
-        void configure(Presenter& presenter, KeyboardLayer layer, std::uint32_t editorRevision);
+        void configure(Presenter& presenter, KeyboardLayer layer, std::uint32_t editor_revision);
         void draw(const touchgfx::Rect& area) const override;
         touchgfx::Rect getSolidRect() const override { return {}; }
         void handleClickEvent(const touchgfx::ClickEvent& event) override;

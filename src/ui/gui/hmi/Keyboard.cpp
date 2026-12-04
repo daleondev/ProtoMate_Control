@@ -25,13 +25,13 @@ namespace ui::gui::hmi
         }
 
         template<class F>
-        void for_each_key(KeyboardLayer layer, int width, F&& visit)
+        void for_each_key(KeyboardLayer layer, int width, const F& visit)
         {
             const auto& layout{ rows(layer) };
             const int columns{ layer == KeyboardLayer::Symbols ? 11 : 10 };
-            const int key_width{ (width + GAP) / columns - GAP };
+            const int key_width{ ((width + GAP) / columns) - GAP };
             for (std::size_t row{}; row < layout.size(); ++row) {
-                const int row_width{ int(layout[row].size()) * (key_width + GAP) - GAP };
+                const int row_width{ (int(layout[row].size()) * (key_width + GAP)) - GAP };
                 int x{ (width - row_width) / 2 };
                 for (char key : layout[row]) {
                     visit(key,
@@ -45,12 +45,12 @@ namespace ui::gui::hmi
         }
     }
 
-    void Keyboard::configure(Presenter& presenter, KeyboardLayer layer, std::uint32_t editorRevision)
+    void Keyboard::configure(Presenter& presenter, KeyboardLayer layer, std::uint32_t editor_revision)
     {
         m_presenter = &presenter;
-        if (layer != m_layer || editorRevision != m_editorRevision) {
+        if (layer != m_layer || editor_revision != m_editorRevision) {
             m_layer = layer;
-            m_editorRevision = editorRevision;
+            m_editorRevision = editor_revision;
             m_pressed = 0;
             invalidate();
         }
@@ -58,7 +58,7 @@ namespace ui::gui::hmi
 
     void Keyboard::draw(const touchgfx::Rect& area) const
     {
-        Panel panel;
+        Panel panel{};
         ControlLabel label{ true };
         label.style(Typography::Caption, touchgfx::CENTER);
         label.setColor(theme::TEXT);
@@ -67,12 +67,13 @@ namespace ui::gui::hmi
         const auto origin{ getAbsoluteRect() };
         for_each_key(m_layer, getWidth(), [&](char key, touchgfx::Rect bounds) {
             auto damage{ bounds & area };
-            if (damage.isEmpty())
+            if (damage.isEmpty()) {
                 return;
-            damage.x -= bounds.x;
-            damage.y -= bounds.y;
-            bounds.x += origin.x;
-            bounds.y += origin.y;
+            }
+            damage.x = static_cast<std::int16_t>(damage.x - bounds.x);
+            damage.y = static_cast<std::int16_t>(damage.y - bounds.y);
+            bounds.x = static_cast<std::int16_t>(bounds.x + origin.x);
+            bounds.y = static_cast<std::int16_t>(bounds.y + origin.y);
             panel.setPosition(bounds.x, bounds.y, bounds.width, bounds.height);
             panel.color = key == m_pressed ? theme::PRESSED : theme::CONTROL;
             panel.draw(damage);
@@ -80,11 +81,12 @@ namespace ui::gui::hmi
             const std::array<char, 2> caption{ key, 0 };
             label.text(caption.data());
             const auto inset{ static_cast<std::int16_t>((bounds.height - label.getTextHeight()) / 2) };
-            label.setY(bounds.y + inset);
-            damage.y -= inset;
+            label.setY(static_cast<std::int16_t>(bounds.y + inset));
+            damage.y = static_cast<std::int16_t>(damage.y - inset);
             damage &= touchgfx::Rect{ 0, 0, bounds.width, label.getTextHeight() };
-            if (!damage.isEmpty())
+            if (!damage.isEmpty()) {
                 label.draw(damage);
+            }
         });
     }
 
@@ -92,21 +94,24 @@ namespace ui::gui::hmi
     {
         char result{};
         for_each_key(m_layer, getWidth(), [&](char key, const touchgfx::Rect& bounds) {
-            if (bounds.intersect(x, y))
+            if (bounds.intersect(x, y)) {
                 result = key;
+            }
         });
         return result;
     }
 
     void Keyboard::press(char key)
     {
-        if (key == m_pressed)
+        if (key == m_pressed) {
             return;
+        }
         const auto previous{ m_pressed };
         m_pressed = key;
         for_each_key(m_layer, getWidth(), [&](char character, touchgfx::Rect bounds) {
-            if (character == previous || character == key)
+            if (character == previous || character == key) {
                 invalidateRect(bounds);
+            }
         });
     }
 
@@ -119,14 +124,16 @@ namespace ui::gui::hmi
         else {
             const bool commit{ event.getType() == touchgfx::ClickEvent::RELEASED && key && m_pressed == key };
             press(0);
-            if (commit && m_presenter)
+            if (commit && m_presenter) {
                 m_presenter->key(key);
+            }
         }
     }
 
     void Keyboard::handleDragEvent(const touchgfx::DragEvent& event)
     {
-        if (m_pressed && keyAt(event.getNewX(), event.getNewY()) != m_pressed)
+        if (m_pressed && keyAt(event.getNewX(), event.getNewY()) != m_pressed) {
             press(0);
+        }
     }
 }

@@ -19,6 +19,10 @@ namespace simulation
         constexpr std::uint64_t STARTUP_TIMEOUT_NS{ 5'000'000'000ULL }, NS_PER_MS{ 1'000'000 };
         constexpr unsigned WAIT_SLICE_US{ 1000 };
         constexpr auto TERMINATE_GRACE{ std::chrono::milliseconds{ 100 } };
+        int exit_status(int status) noexcept
+        {
+            return WIFEXITED(status) ? WEXITSTATUS(status) : SIGNAL_EXIT_BASE + WTERMSIG(status);
+        }
         struct ChildLaunch
         {
             int executable_fd;
@@ -199,7 +203,7 @@ namespace simulation
             result = waitpid(m_child, &status, WNOHANG);
         }
         if (result == m_child) {
-            m_result = WIFEXITED(status) ? WEXITSTATUS(status) : SIGNAL_EXIT_BASE + WTERMSIG(status);
+            m_result = exit_status(status);
             m_child = -1;
         }
         else if (result < 0) {
@@ -232,7 +236,7 @@ namespace simulation
             while (result < 0 && errno == EINTR) {
                 result = waitpid(m_child, &status, 0);
             }
-            m_result = result > 0 && WIFSIGNALED(status) ? SIGNAL_EXIT_BASE + WTERMSIG(status) : 1;
+            m_result = result == m_child ? exit_status(status) : 1;
             m_child = -1;
         }
         return m_result.value_or(1);

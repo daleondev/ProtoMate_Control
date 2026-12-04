@@ -12,8 +12,9 @@ namespace ui::opcua::catalog
                                                            [[
                                                                = Field{ "Zero-based page offset",
                                                                         Role::Index },
-                                                               = Bounds{ 0,
-                                                                         services::limits::MESSAGE_HISTORY }
+                                                               = Bounds{ .minimum = 0,
+                                                                         .maximum =
+                                                                           services::limits::MESSAGE_HISTORY }
                                                            ]] std::uint32_t offset)
         {
             return call.messages(offset);

@@ -6,6 +6,7 @@
 
 #if defined(HAL_PLATFORM_LINUX)
 #include "tx_thread_stack_info.hpp"
+#include <csignal>
 #endif
 
 #include <array>
@@ -652,6 +653,34 @@ TEST(RuntimeLibstdcxx, AtThreadExitKeepsMutexLockedThroughTlsDestruction)
 #endif
 
 #if defined(HAL_PLATFORM_LINUX)
+TEST(RuntimeLibstdcxx, LinuxHostStackPreservesAnInstalledSignalStack)
+{
+    stack_t original{};
+    ASSERT_EQ(sigaltstack(nullptr, &original), 0);
+    ASSERT_EQ(original.ss_flags & SS_DISABLE, 0);
+    const auto live{ _tx_linux_thread_stack_live_count() };
+    TX_THREAD thread{};
+    EXPECT_EQ(_tx_linux_thread_stack_prepare_host(nullptr), TX_PTR_ERROR);
+    thread.tx_thread_stack_size = TX_MINIMUM_STACK;
+    ASSERT_EQ(_tx_linux_thread_stack_prepare_host(&thread), TX_SUCCESS);
+    auto* const base{ _tx_linux_thread_stack_host_base(&thread) };
+    EXPECT_NE(base, nullptr);
+    EXPECT_GT(_tx_linux_thread_stack_host_size(&thread), thread.tx_thread_stack_size);
+    thread.tx_thread_stack_size = 0;
+    EXPECT_EQ(_tx_linux_thread_stack_prepare_host(&thread), TX_SIZE_ERROR);
+    EXPECT_EQ(_tx_linux_thread_stack_host_base(&thread), base);
+
+    _tx_linux_thread_stack_enable_signal_altstack(&thread);
+    stack_t installed{};
+    EXPECT_EQ(sigaltstack(nullptr, &installed), 0);
+    EXPECT_EQ(installed.ss_sp, original.ss_sp);
+    EXPECT_EQ(installed.ss_size, original.ss_size);
+    EXPECT_EQ(sigaltstack(&original, nullptr), 0);
+    _tx_linux_thread_stack_release(&thread);
+    _tx_linux_thread_stack_release(&thread);
+    EXPECT_EQ(_tx_linux_thread_stack_live_count(), live);
+}
+
 TEST(RuntimeLibstdcxx, JoinedThreadsReleaseLinuxHostStackMetadata)
 {
     const std::size_t baseline{ _tx_linux_thread_stack_live_count() };

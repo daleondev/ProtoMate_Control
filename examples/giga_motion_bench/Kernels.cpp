@@ -239,7 +239,7 @@ namespace motion_bench
                     tr::Request r{ .operation = tr::Operation::Upload, .count = 4 };
                     r.segments.fill(segment);
                     auto packet = tr::encode(r);
-                    auto decoded = tr::decodeRequest(packet);
+                    auto decoded = tr::decode_request(packet);
                     ok = decoded && decoded->segments[3].ticks == segment.ticks;
                     report.value = packet.size;
                     break;

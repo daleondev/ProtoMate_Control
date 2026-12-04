@@ -5,18 +5,19 @@ Motor power must be disconnected. D0/1/2 are STEP; D3 is inactive-high ENABLE.
 The fixture's 5:1, 5:1, 1.25 mm configuration makes the requested displacement
 exactly 400 pulses on all axes. Equal progress must produce coincident edges.
 """
+
 import argparse
 import glob
 import gzip
 import hashlib
 import json
 import math
-from pathlib import Path
 import re
 import signal
 import subprocess
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
 import serial
@@ -64,18 +65,18 @@ class Waveform:
             failures.append(f"ENABLE active in {self.enable_low} samples")
         for axis in range(3):
             rises, falls = np.array(self.rises[axis]), np.array(self.falls[axis])
-            row = dict(axis=axis+1, rises=len(rises), falls=len(falls))
+            row = {"axis": axis + 1, "rises": len(rises), "falls": len(falls)}
             if len(rises) != counts[axis] or len(falls) != counts[axis]:
-                failures.append(f"M{axis+1}: expected {counts[axis]} complete pulses")
+                failures.append(f"M{axis + 1}: expected {counts[axis]} complete pulses")
             if len(rises) == len(falls) and len(rises):
-                widths = falls-rises
+                widths = falls - rises
                 row.update(high_min_samples=int(widths.min()), high_max_samples=int(widths.max()))
                 if np.any(widths < 119) or np.any(widths > 122):
-                    failures.append(f"M{axis+1}: requested 5 us pulse width mismatch")
+                    failures.append(f"M{axis + 1}: requested 5 us pulse width mismatch")
                 if len(rises) > 1:
-                    row['low_min_samples'] = int((rises[1:]-falls[:-1]).min())
+                    row['low_min_samples'] = int((rises[1:] - falls[:-1]).min())
                     if row['low_min_samples'] < 60:
-                        failures.append(f"M{axis+1}: driver low time below 2.5 us")
+                        failures.append(f"M{axis + 1}: driver low time below 2.5 us")
             axes.append(row)
         if synchronized and len(set(counts)) == 1 and all(len(r) == counts[0] for r in self.rises):
             spread = int(np.ptp(np.array(self.rises), axis=0).max()) if counts[0] else 0
@@ -83,25 +84,47 @@ class Waveform:
                 failures.append("equal-progress axes are not synchronized")
         else:
             spread = None
-        return dict(passed=not failures, failures=failures, sample_rate=RATE,
-                    samples=self.samples, axes=axes, enable_low_samples=self.enable_low,
-                    maximum_rising_edge_spread_samples=spread)
+        return {
+            "passed": not failures,
+            "failures": failures,
+            "sample_rate": RATE,
+            "samples": self.samples,
+            "axes": axes,
+            "enable_low_samples": self.enable_low,
+            "maximum_rising_edge_spread_samples": spread,
+        }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
-    parser.add_argument('--stop-after', type=float,
-                        help='Request robot stop this many seconds after observing Running')
-    parser.add_argument('--cartesian', choices=('x+', 'x-', 'y+', 'y-', 'z+', 'z-'),
-                        help='One continuous Cartesian jog, timed for 2 s unless --stop-after is set')
+    parser.add_argument(
+        '--stop-after', type=float, help='Request robot stop this many seconds after observing Running'
+    )
+    parser.add_argument(
+        '--cartesian',
+        choices=('x+', 'x-', 'y+', 'y-', 'z+', 'z-'),
+        help='One continuous Cartesian jog, timed for 2 s unless --stop-after is set',
+    )
     parser.add_argument('--raw', action='store_true', help='Capture three independent raw motor commands')
-    parser.add_argument('--raw-degrees', type=int, choices=(2, 90), default=2,
-                        help='Raw shaft displacement; 90 degrees exercises full initial DMA buffers')
-    parser.add_argument('--raw-axis', choices=('all', 'm1', 'm2', 'm3'), default='all',
-                        help='Select an isolated raw startup or concurrent raw axes')
-    parser.add_argument('--overlap', action='store_true',
-                        help='Capture continuous shoulder jog alongside an independent elbow move')
+    parser.add_argument(
+        '--raw-degrees',
+        type=int,
+        choices=(2, 90),
+        default=2,
+        help='Raw shaft displacement; 90 degrees exercises full initial DMA buffers',
+    )
+    parser.add_argument(
+        '--raw-axis',
+        choices=('all', 'm1', 'm2', 'm3'),
+        default='all',
+        help='Select an isolated raw startup or concurrent raw axes',
+    )
+    parser.add_argument(
+        '--overlap',
+        action='store_true',
+        help='Capture continuous shoulder jog alongside an independent elbow move',
+    )
     args = parser.parse_args()
     if args.cartesian and (args.raw or args.overlap):
         parser.error('--cartesian is a separate test')
@@ -127,9 +150,11 @@ def main():
     raw_axes = (1, 2, 3) if args.raw_axis == 'all' else (int(args.raw_axis[1]),)
     if args.raw:
         expected_pulses = [count if i in raw_axes else 0 for i, count in enumerate(expected_pulses, 1)]
-    with serial.Serial(devices[0], 115200, timeout=.05, exclusive=True) as port, \
-         (args.output/'console.log').open('w') as log, \
-         (args.output/'sigrok.log').open('w') as capture_log:
+    with (
+        serial.Serial(devices[0], 115200, timeout=0.05, exclusive=True) as port,
+        (args.output / 'console.log').open('w') as log,
+        (args.output / 'sigrok.log').open('w') as capture_log,
+    ):
         port.reset_input_buffer()
         cli = Console(port, log)
         cli.synchronize()
@@ -145,23 +170,45 @@ def main():
             try:
                 cli.command('motion disable')
             finally:
-                (args.output/'result.json').write_text(json.dumps(dict(
-                  passed=False, failures=[f'Setup: {type(error).__name__}: {error}'],
-                  captured=False), indent=2)+'\n')
+                (args.output / 'result.json').write_text(
+                    json.dumps(
+                        {
+                            "passed": False,
+                            "failures": [f'Setup: {type(error).__name__}: {error}'],
+                            "captured": False,
+                        },
+                        indent=2,
+                    )
+                    + '\n'
+                )
             raise
-        process = subprocess.Popen(['sigrok-cli', '--driver', 'fx2lafw', '--config', f'samplerate={RATE}',
-          '--channels', 'D0,D1,D2,D3,D4,D5,D6,D7', '--continuous', '--output-format', 'binary'],
-          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=capture_log)
+        process = subprocess.Popen(
+            [
+                'sigrok-cli',
+                '--driver',
+                'fx2lafw',
+                '--config',
+                f'samplerate={RATE}',
+                '--channels',
+                'D0,D1,D2,D3,D4,D5,D6,D7',
+                '--continuous',
+                '--output-format',
+                'binary',
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=capture_log,
+        )
 
         def drain():
             try:
-                with gzip.open(args.output/'logic.bin.gz', 'wb', compresslevel=1) as archive:
+                with gzip.open(args.output / 'logic.bin.gz', 'wb', compresslevel=1) as archive:
                     while data := process.stdout.read(1 << 20):
                         archive.write(data)
                         digest.update(data)
                         waveform.consume(data)
                         started.set()
-            except BaseException as error:
+            except Exception as error:  # noqa: BLE001 - forward all worker failures to the capture owner
                 errors.append(str(error))
                 process.terminate()
                 started.set()
@@ -174,8 +221,8 @@ def main():
             before = cli.command('motor status all')
             submitted = time.monotonic()
             if args.cartesian:
-                mode='--continuous' if args.stop_after is not None else '--duration 2'
-                job=cli.submit(f'robot jog {args.cartesian} --speed .25 {mode}')
+                mode = '--continuous' if args.stop_after is not None else '--duration 2'
+                job = cli.submit(f'robot jog {args.cartesian} --speed .25 {mode}')
             elif args.overlap:
                 job = cli.submit('axis jog shoulder -.2 --continuous')
                 cli.wait(job, 'running')
@@ -187,27 +234,32 @@ def main():
                 job = jobs[0]
             else:
                 job = cli.submit('robot move joints -9 -9 -.3125 --speed 1')
-            acknowledged = time.monotonic()-submitted
+            acknowledged = time.monotonic() - submitted
             if args.stop_after is not None:
                 cli.wait(job, 'running')
                 time.sleep(args.stop_after)
                 stop_submitted = time.monotonic()
                 cli.command('robot stop')
-            result = cli.wait(job, 'stopped' if args.cartesian or args.overlap or args.stop_after is not None else 'completed')
+            result = cli.wait(
+                job,
+                'stopped' if args.cartesian or args.overlap or args.stop_after is not None else 'completed',
+            )
             if args.raw:
                 for other in jobs[1:]:
                     require_successful_motion(cli.wait(other))
             terminal_received = time.monotonic()
             after = cli.command('motor status all')
-            time.sleep(.3)
+            time.sleep(0.3)
             if args.overlap:
                 state = cli.command('state')
                 if 'ICC: Connected (None)' not in state or 'Combined: Ready' not in state:
                     raise RuntimeError('Overlap lost controller health: ' + state)
                 cli.command('motion status')
                 log.flush()
-                counts = re.search(rf'Execution job {job} ended:.*?pulses=(\d+),(\d+),(\d+)',
-                                   (args.output/'console.log').read_text())
+                counts = re.search(
+                    rf'Execution job {job} ended:.*?pulses=(\d+),(\d+),(\d+)',
+                    (args.output / 'console.log').read_text(),
+                )
                 if not counts or int(counts[1]) == 0 or int(counts[2]) or int(counts[3]):
                     raise RuntimeError('Missing shoulder-only terminal pulse accounting')
                 # -1 elbow degree, 5:1 transmission, 1.8-degree/16 motor step.
@@ -215,33 +267,56 @@ def main():
             if args.cartesian:
                 cli.command('motion status')
                 log.flush()
-                counts=re.search(rf'Execution job {job} ended:.*?pulses=(\d+),(\d+),(\d+)',
-                                 (args.output/'console.log').read_text())
-                if not counts: raise RuntimeError('Missing terminal pulse accounting')
-                expected_pulses=list(map(int,counts.groups()))
-                if not any(expected_pulses): raise RuntimeError('Cartesian jog emitted no pulses')
-                before_angles=list(map(float,re.findall(r'm\d: position=([-+\d.eE]+)',before)))
-                after_angles=list(map(float,re.findall(r'm\d: position=([-+\d.eE]+)',after)))
-                if len(before_angles)!=3 or len(after_angles)!=3: raise RuntimeError('Missing position accounting')
-                observed=[round(abs(b-a)/step) for a,b,step in zip(before_angles,after_angles,(.1125,.1125,.225))]
-                if observed!=expected_pulses: raise RuntimeError('Position disagrees with pulse counts')
+                counts = re.search(
+                    rf'Execution job {job} ended:.*?pulses=(\d+),(\d+),(\d+)',
+                    (args.output / 'console.log').read_text(),
+                )
+                if not counts:
+                    raise RuntimeError('Missing terminal pulse accounting')
+                expected_pulses = list(map(int, counts.groups()))
+                if not any(expected_pulses):
+                    raise RuntimeError('Cartesian jog emitted no pulses')
+                before_angles = list(map(float, re.findall(r'm\d: position=([-+\d.eE]+)', before)))
+                after_angles = list(map(float, re.findall(r'm\d: position=([-+\d.eE]+)', after)))
+                if len(before_angles) != 3 or len(after_angles) != 3:
+                    raise RuntimeError('Missing position accounting')
+                observed = [
+                    round(abs(b - a) / step)
+                    for a, b, step in zip(before_angles, after_angles, (0.1125, 0.1125, 0.225), strict=True)
+                ]
+                if observed != expected_pulses:
+                    raise RuntimeError('Position disagrees with pulse counts')
             elif args.stop_after is not None:
                 cli.command('motion status')  # Drain queued terminal diagnostics.
                 log.flush()
-                counts = re.search(rf'Execution job {job} ended:.*?pulses=(\d+),(\d+),(\d+)',
-                                   (args.output/'console.log').read_text())
+                counts = re.search(
+                    rf'Execution job {job} ended:.*?pulses=(\d+),(\d+),(\d+)',
+                    (args.output / 'console.log').read_text(),
+                )
                 if not counts or len(set(counts.groups())) != 1:
                     raise RuntimeError('Missing or unequal independent firmware pulse counts')
                 expected_pulses = int(counts[1])
                 if expected_pulses > 400:
                     raise RuntimeError('Stopping branch exceeded the admitted path')
-            (args.output/'application.json').write_text(json.dumps(dict(
-              job=job, submission_ack_seconds=acknowledged, result=result, before=before, after=after,
-              stop_after_seconds=args.stop_after,
-              stop_to_terminal_seconds=terminal_received-stop_submitted if args.stop_after is not None else None,
-              expected_pulses=expected_pulses), indent=2))
+            (args.output / 'application.json').write_text(
+                json.dumps(
+                    {
+                        "job": job,
+                        "submission_ack_seconds": acknowledged,
+                        "result": result,
+                        "before": before,
+                        "after": after,
+                        "stop_after_seconds": args.stop_after,
+                        "stop_to_terminal_seconds": terminal_received - stop_submitted
+                        if args.stop_after is not None
+                        else None,
+                        "expected_pulses": expected_pulses,
+                    },
+                    indent=2,
+                )
+            )
             require_successful_motion(result)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - preserve partial capture evidence and always disable
             errors.append(f"Application: {type(error).__name__}: {error}")
         finally:
             # Also stop the application if motion or capture verification fails.
@@ -257,12 +332,14 @@ def main():
             errors.append("Capture drain did not finish")
         if process.returncode not in (0, -signal.SIGINT):
             errors.append(f"Analyzer exit={process.returncode}")
-        result = waveform.result(expected_pulses, synchronized=not (args.raw or args.overlap or args.cartesian))
+        result = waveform.result(
+            expected_pulses, synchronized=not (args.raw or args.overlap or args.cartesian)
+        )
         result['expected_pulses'] = expected_pulses
         result['failures'].extend(errors)
         result['passed'] = not result['failures']
         result['sha256_raw'] = digest.hexdigest()
-        (args.output/'result.json').write_text(json.dumps(result, indent=2)+'\n')
+        (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
         print(json.dumps(result, indent=2))
         if not result['passed']:
             raise SystemExit(1)

@@ -7,6 +7,8 @@ namespace ui
 }
 namespace ui::opcua::catalog
 {
+    inline constexpr std::size_t HELD_JOB_CAPACITY{ 8 }, REQUEST_HISTORY{ 8 };
+    using HeldJobs = std::array<std::uint64_t, HELD_JOB_CAPACITY>;
     struct Session
     {
         struct Previous
@@ -16,9 +18,13 @@ namespace ui::opcua::catalog
             Receipt receipt{};
         };
         bool occupied{};
-        std::uint64_t source{}, lastRequest{};
+        std::uint64_t source{}, last_request{};
         unsigned next{};
-        std::array<Previous, 8> previous;
+        std::array<Previous, REQUEST_HISTORY> previous{};
+    };
+    struct RequestIdentity
+    {
+        std::uint64_t generation{}, request{};
     };
     class Call
     {
@@ -29,8 +35,8 @@ namespace ui::opcua::catalog
         {
         }
         std::uint64_t begin();
-        bool heartbeat(std::uint64_t generation, const std::array<std::uint64_t, 8>& held);
-        Receipt submit(std::uint64_t generation, std::uint64_t request, const services::Command& command);
+        bool heartbeat(std::uint64_t generation, const HeldJobs& held);
+        Receipt submit(RequestIdentity ids, const services::Command& command);
         Receipt result(std::uint64_t operation);
         JobPage jobs(std::uint32_t offset, bool previews);
         PreviewResult preview(std::uint64_t job);
@@ -45,7 +51,10 @@ namespace ui::opcua::catalog
         FrontendQueues queues();
 
       private:
+        // Each UA binding borrows its session and services for one synchronous invocation.
+        // NOLINTNEXTLINE(cppcoreguidelines-avoid-const-or-ref-data-members)
         Services& m_services;
+        // NOLINTNEXTLINE(cppcoreguidelines-avoid-const-or-ref-data-members)
         Session& m_session;
     };
     // A controlled handler can submit only for the generation and request decoded
@@ -53,20 +62,18 @@ namespace ui::opcua::catalog
     class CommandCall
     {
       public:
-        CommandCall(Call& call, std::uint64_t generation, std::uint64_t request)
+        CommandCall(Call& call, RequestIdentity ids)
           : m_call{ call }
-          , m_generation{ generation }
-          , m_request{ request }
+          , m_ids{ ids }
         {
         }
-        Receipt submit(const services::Command& command)
-        {
-            return m_call.submit(m_generation, m_request, command);
-        }
+        Receipt submit(const services::Command& command) { return m_call.submit(m_ids, command); }
 
       private:
+        // The authorized view borrows the active binding for this invocation.
+        // NOLINTNEXTLINE(cppcoreguidelines-avoid-const-or-ref-data-members)
         Call& m_call;
-        std::uint64_t m_generation, m_request;
+        RequestIdentity m_ids;
     };
 
 }

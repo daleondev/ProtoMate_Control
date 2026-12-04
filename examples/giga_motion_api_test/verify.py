@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Short real-application regression; ONLY use the motor-disabled electrical fixture."""
+
 import argparse
 import glob
 import json
-from pathlib import Path
 import time
+from pathlib import Path
 
 import serial
 from console import Console, require_successful_motion
@@ -13,8 +14,12 @@ from console import Console, require_successful_motion
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--overlap-cycles", type=int, default=1,
-                        help="Repeat jog + independent move/stop to exercise ICC allocation peaks")
+    parser.add_argument(
+        "--overlap-cycles",
+        type=int,
+        default=1,
+        help="Repeat jog + independent move/stop to exercise ICC allocation peaks",
+    )
     args = parser.parse_args()
     if not 1 <= args.overlap_cycles <= 32:
         parser.error("--overlap-cycles must be between 1 and 32")
@@ -23,21 +28,24 @@ def main():
     if len(ports) != 1:
         raise RuntimeError("Expected exactly one GIGA USB console")
     results = []
-    with serial.Serial(ports[0], 115200, timeout=.05, exclusive=True) as port, \
-         (args.output / "console.log").open("w") as log:
+    with (
+        serial.Serial(ports[0], 115200, timeout=0.05, exclusive=True) as port,
+        (args.output / "console.log").open("w") as log,
+    ):
         cli = Console(port, log)
         cli.synchronize()
 
         def submit(command):
             start = time.monotonic()
             job = cli.submit(command)
-            results.append(dict(command=command, job=job,
-                                submission_ack_seconds=time.monotonic() - start))
+            results.append(
+                {"command": command, "job": job, "submission_ack_seconds": time.monotonic() - start}
+            )
             return job
 
         def finished(job, expected="completed"):
             result = cli.wait(job, expected, timeout=40)
-            results.append(dict(job=job, terminal=result))
+            results.append({"job": job, "terminal": result})
             if expected in ('completed', 'stopped'):
                 require_successful_motion(result, ('cancelled',) if expected == 'stopped' else ())
 
@@ -47,7 +55,7 @@ def main():
             cli.command("motion enable")
             home = submit("robot home")
             cli.wait(home, "running", timeout=10)
-            time.sleep(.15)
+            time.sleep(0.15)
             cli.command("motion stop")
             finished(home, "stopped")
             finished(submit("robot home"))
@@ -60,7 +68,7 @@ def main():
             # back-and-forth moves and hard-limit checks.
             finished(submit("axis move z -.1"))
             for sign in (-1, 1, -1, 1):
-                finished(submit(f"robot move joints {sign} {sign} {sign * .01} --speed 1"))
+                finished(submit(f"robot move joints {sign} {sign} {sign * 0.01} --speed 1"))
 
             for cycle in range(args.overlap_cycles):
                 jog = submit("axis jog shoulder -.2 --continuous")
@@ -68,7 +76,7 @@ def main():
                 finished(submit("motor move m2 -1 --speed 10"), "rejected")
                 finished(submit("robot move joints -1 -1 -.01"), "rejected")
                 # Vary the admission phase against periodic maintenance/ICC.
-                time.sleep((cycle % 8) * .01)
+                time.sleep((cycle % 8) * 0.01)
                 finished(submit("axis move elbow -1"))
                 cli.command("axis stop shoulder")
                 finished(jog, "stopped")
@@ -80,7 +88,7 @@ def main():
 
             group = submit("robot move joints -20 -20 -2 --speed .5")
             cli.wait(group, "running", timeout=10)
-            time.sleep(.2)
+            time.sleep(0.2)
             cli.command("axis stop z")
             finished(group, "stopped")
             finished(submit("axis jog z -1"), "stopped")
@@ -115,7 +123,7 @@ def main():
             cli.command("motion stop")
             for command in ("motion status", "motor status all", "heap io", "stack io", "heap ui"):
                 cli.command(command)
-            results.append(dict(passed=True))
+            results.append({"passed": True})
         finally:
             try:
                 cli.command("motion disable")

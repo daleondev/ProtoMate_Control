@@ -22,8 +22,8 @@ namespace motion_bench::compact
                 return false;
             const unsigned from = first - run.first;
             const unsigned count = std::min<unsigned>(run.count - from, out.size());
-            auto time = run.start + from * run.interval +
-                        (std::int64_t(from) * (from - (from != 0)) / 2) * run.add;
+            auto time =
+              run.start + from * run.interval + (std::int64_t(from) * (from - (from != 0)) / 2) * run.add;
             auto interval = run.interval + from * run.add;
             for (unsigned n = 0; n < count; ++n) {
                 out[n] = ceiling(time) + correction(run, from + n);

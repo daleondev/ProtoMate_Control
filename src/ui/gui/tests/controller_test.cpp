@@ -141,8 +141,12 @@ class ScreenFixture final : public ui::gui::hmi::Backend
     {
         constexpr const char* execution_states[]{ "Running", "Completed", "Rejected" };
         constexpr const char* preview_states[]{ "Planning", "Preview ready", "Rejected" };
-        constexpr const char* execution_details[]{ "Axis 1 move", "Robot joint destination", "Busy: robot job #42" };
-        constexpr const char* preview_details[]{ "Calculating path", "Joint destination", "Destination outside limits" };
+        constexpr const char* execution_details[]{ "Axis 1 move",
+                                                   "Robot joint destination",
+                                                   "Busy: robot job #42" };
+        constexpr const char* preview_details[]{ "Calculating path",
+                                                 "Joint destination",
+                                                 "Destination outside limits" };
         unsigned count{};
         const unsigned available = preview && gui_test_scenario() == 3 ? 0 : 8;
         if (total)
@@ -157,8 +161,14 @@ class ScreenFixture final : public ui::gui::hmi::Backend
             j.endpoint = { 200, -100, 320 };
             const auto outcome = i == 0 ? 0 : 1 + i % 2;
             j.severity = outcome == 2 ? ui::gui::hmi::Severity::Warning : ui::gui::hmi::Severity::Info;
-            std::snprintf(j.status.data(), j.status.size(), "%s", preview ? preview_states[outcome] : execution_states[outcome]);
-            std::snprintf(j.detail.data(), j.detail.size(), "%s", preview ? preview_details[outcome] : execution_details[outcome]);
+            std::snprintf(j.status.data(),
+                          j.status.size(),
+                          "%s",
+                          preview ? preview_states[outcome] : execution_states[outcome]);
+            std::snprintf(j.detail.data(),
+                          j.detail.size(),
+                          "%s",
+                          preview ? preview_details[outcome] : execution_details[outcome]);
         }
         return count;
     }

@@ -1,15 +1,17 @@
-#include <gtest/gtest.h>
 #include "ByteAccess.h"
 #include <array>
 #include <cstring>
+#include <gtest/gtest.h>
 
 TEST(SdramByteAccess, CopiesEveryRelativeAlignmentAndCrossesCacheLines)
 {
     std::array<unsigned char, 640> source{}, actual{}, expected{};
-    for (unsigned i{}; i < source.size(); ++i) source[i] = static_cast<unsigned char>(i * 37 + 11);
+    for (unsigned i{}; i < source.size(); ++i)
+        source[i] = static_cast<unsigned char>(i * 37 + 11);
     for (unsigned from{}; from < 32; ++from) {
         for (unsigned to{}; to < 32; ++to) {
-            actual.fill(0xCC); expected.fill(0xCC);
+            actual.fill(0xCC);
+            expected.fill(0xCC);
             std::memcpy(expected.data() + to, source.data() + from, 257);
             network_memcpy(actual.data() + to, source.data() + from, 257);
             EXPECT_EQ(actual, expected);
@@ -22,7 +24,8 @@ TEST(SdramByteAccess, OverlappingMovesAndZeroLength)
     std::array<unsigned char, 640> expected{}, actual{};
     for (unsigned from{}; from < 32; ++from) {
         for (unsigned to{}; to < 32; ++to) {
-            for (unsigned i{}; i < actual.size(); ++i) actual[i] = expected[i] = static_cast<unsigned char>(i);
+            for (unsigned i{}; i < actual.size(); ++i)
+                actual[i] = expected[i] = static_cast<unsigned char>(i);
             std::memmove(expected.data() + to, expected.data() + from, 257);
             network_memmove(actual.data() + to, actual.data() + from, 257);
             EXPECT_EQ(actual, expected);
@@ -45,6 +48,7 @@ TEST(SdramByteAccess, StringsAndBoundedPadding)
         EXPECT_EQ(network_strchr(value, 0), value + std::strlen(value));
         network_strncpy(value, "ab", 8);
         EXPECT_EQ(network_strlen(value), 2U);
-        for (unsigned i{ 2 }; i < 8; ++i) EXPECT_EQ(value[i], 0);
+        for (unsigned i{ 2 }; i < 8; ++i)
+            EXPECT_EQ(value[i], 0);
     }
 }

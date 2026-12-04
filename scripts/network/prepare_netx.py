@@ -1,6 +1,7 @@
 """Apply measured ThreadX IP priority/stack budgets without vendor edits."""
-from pathlib import Path
+
 import sys
+from pathlib import Path
 
 source, output = map(Path, sys.argv[1:])
 text = source.read_text()

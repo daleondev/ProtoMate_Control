@@ -22,7 +22,7 @@ namespace motion
         constexpr unsigned VELOCITY_SEARCH_ITERATIONS{ 64 };
         constexpr unsigned TIME_SEARCH_ITERATIONS{ 48 };
 
-        Profile::State advance(Profile::State s, double t, double jerk) noexcept
+        Profile::State advance(const Profile::State& s, double t, double jerk) noexcept
         {
             return { .position =
                        s.position +
@@ -48,9 +48,9 @@ namespace motion
         }
     }
 
-    void Profile::append(PhaseChange change) noexcept
+    void Profile::append(const PhaseChange& change) noexcept
     {
-        const auto [duration, jerk, acceleration]{ change };
+        const auto& [duration, jerk, acceleration]{ change };
         if (duration <= 0.0) {
             return;
         }
@@ -65,9 +65,9 @@ namespace motion
         m_duration += duration;
     }
 
-    void Profile::changeVelocity(VelocityChange change) noexcept
+    void Profile::changeVelocity(const VelocityChange& change) noexcept
     {
-        const auto [target, acceleration, jerk]{ change };
+        const auto& [target, acceleration, jerk]{ change };
         const auto difference{ target - m_state.velocity };
         if (difference == 0.0) {
             return;
@@ -89,7 +89,7 @@ namespace motion
         m_state.acceleration = 0.0;
     }
 
-    bool Profile::normalizeAcceleration(Limits limits) noexcept
+    bool Profile::normalizeAcceleration(const Limits& limits) noexcept
     {
         // A live splice retains acceleration as well as velocity. Bring that
         // acceleration continuously to zero before the usual seven phases.
@@ -109,7 +109,7 @@ namespace motion
         return true;
     }
 
-    Profile::Preparation Profile::normalizeVelocity(Limits limits) noexcept
+    Profile::Preparation Profile::normalizeVelocity(const Limits& limits) noexcept
     {
         if (m_state.velocity > std::max(limits.velocity, m_endVelocity)) {
             const auto available{ m_distance - m_state.position };
@@ -157,7 +157,7 @@ namespace motion
         return Preparation::Continue;
     }
 
-    bool Profile::appendCruise(Limits limits) noexcept
+    bool Profile::appendCruise(const Limits& limits) noexcept
     {
         const auto from{ m_state.velocity };
         const auto remaining{ m_distance - m_state.position };

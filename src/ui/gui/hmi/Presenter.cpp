@@ -53,12 +53,17 @@ namespace ui::gui::hmi
             return;
         }
         m_model.backend->read(m_model.state);
-        const auto outcomeRevision{ m_model.state.outcome.sequence ? m_model.state.outcome.sequence
-                                                                   : m_model.state.outcome.operation };
-        if (outcomeRevision && outcomeRevision != m_model.last_operation) {
-            m_model.last_operation = outcomeRevision;
+        const auto outcome_revision{ m_model.state.outcome.sequence ? m_model.state.outcome.sequence
+                                                                    : m_model.state.outcome.operation };
+        if (outcome_revision && outcome_revision != m_model.last_operation) {
+            m_model.last_operation = outcome_revision;
             m_model.report(m_model.state.outcome.message.data(), m_model.state.outcome.severity);
         }
+        refreshJobs();
+        refreshMessages();
+    }
+    void Presenter::refreshJobs()
+    {
         unsigned total{};
         const bool watched{ m_model.watched_job != 0 };
         if (watched) {
@@ -77,18 +82,24 @@ namespace ui::gui::hmi
         }
         if (m_model.page == Page::Jobs) {
             if (!watched || m_model.job_offset != 0 || m_model.previews) {
-                m_model.job_count = m_model.backend->jobs(m_model.job_offset, m_model.jobs, m_model.previews, &total);
+                m_model.job_count =
+                  m_model.backend->jobs(m_model.job_offset, m_model.jobs, m_model.previews, &total);
             }
             if (!m_model.job_count && m_model.job_offset) {
                 m_model.job_offset = total ? (total - 1) / JOBS_PER_PAGE * JOBS_PER_PAGE : 0;
-                if (total)
-                    m_model.job_count = m_model.backend->jobs(m_model.job_offset, m_model.jobs, m_model.previews, &total);
+                if (total) {
+                    m_model.job_count =
+                      m_model.backend->jobs(m_model.job_offset, m_model.jobs, m_model.previews, &total);
+                }
             }
             m_model.job_has_next = m_model.job_offset + m_model.job_count < total;
         }
-        const auto messagesRevision{ m_model.backend->messageRevision() };
-        if (messagesRevision != m_model.message_revision && m_model.message_detail >= NO_MESSAGE) {
-            m_model.message_revision = messagesRevision;
+    }
+    void Presenter::refreshMessages()
+    {
+        const auto messages_revision{ m_model.backend->messageRevision() };
+        if (messages_revision != m_model.message_revision && m_model.message_detail >= NO_MESSAGE) {
+            m_model.message_revision = messages_revision;
             m_model.message_count = 0;
             services::Message item{};
             // The shared history is newest-first; the presentation ring is oldest-first.
@@ -270,8 +281,9 @@ namespace ui::gui::hmi
             return;
         }
         ++m_model.interactions;
-        if (networkActions(a))
+        if (networkActions(a)) {
             return;
+        }
         if (a >= Field0 && a <= FieldLast) {
             if (m_model.backend) {
                 m_model.backend->release();
@@ -713,8 +725,9 @@ namespace ui::gui::hmi
                 m_pending.changed = true;
                 break;
             case Acknowledge:
-                if (m_model.backend)
+                if (m_model.backend) {
                     m_model.backend->acknowledgeMessages();
+                }
                 m_model.message_count = 0;
                 m_model.message_offset = 0;
                 m_model.message_detail = NO_MESSAGE;

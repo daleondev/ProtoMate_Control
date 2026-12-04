@@ -1,3 +1,4 @@
+#include "common/diagnostics/Memory.hpp"
 #include "ui/cli/Parser.hpp"
 #include "ui/cli/filesystem.hpp"
 #include "ui/cli/utilities.hpp"
@@ -232,7 +233,8 @@ TEST(CliUtilities, PrintsHeapInformation)
 
     ASSERT_TRUE(result) << result.message;
     EXPECT_NE(output.str().find("Allocator"), std::string::npos);
-    EXPECT_NE(output.str().find("glibc"), std::string::npos);
+    EXPECT_NE(output.str().find(diagnostics::allocator_name(diagnostics::LOCAL_ALLOCATOR)),
+              std::string::npos);
     EXPECT_NE(output.str().find("Capacity [bytes]"), std::string::npos);
     EXPECT_NE(output.str().find("Reserved [bytes]"), std::string::npos);
     EXPECT_NE(output.str().find("Used [bytes]"), std::string::npos);

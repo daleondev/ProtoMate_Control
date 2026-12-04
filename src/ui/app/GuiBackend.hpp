@@ -20,7 +20,10 @@ namespace ui
         void connection(icc::ConnectionStatus state, const char* detail = nullptr);
         void read(gui::hmi::Snapshot& result) override;
         gui::hmi::Outcome submit(const gui::hmi::Command& command) override;
-        unsigned jobs(unsigned offset, std::span<gui::hmi::Job> output, bool previews, unsigned* total) override;
+        unsigned jobs(unsigned offset,
+                      std::span<gui::hmi::Job> output,
+                      bool previews,
+                      unsigned* total) override;
         gui::hmi::Outcome hold(const gui::hmi::Command& command, gui::hmi::layout::Bounds bounds) override;
         void input(const gui::hmi::Input& input) override;
         void release() override;
@@ -41,8 +44,8 @@ namespace ui
             m_server = &server;
         }
         gui::hmi::NetworkStatus networkStatus() const override;
-        bool networkEntry(unsigned, gui::hmi::NetworkEntry&) const override;
-        bool networkAction(gui::hmi::NetworkAction) override;
+        bool networkEntry(unsigned offset, gui::hmi::NetworkEntry& out) const override;
+        bool networkAction(gui::hmi::NetworkAction action) override;
         bool configureNetwork(std::string_view ssid, std::string_view password) override;
 
       private:

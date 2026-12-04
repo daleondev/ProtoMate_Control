@@ -995,9 +995,9 @@ hardware; STM32 behavior requires separate hardware validation.
 ## Application, HAL and runtime linting
 
 Run the configured readability, naming, bug-prone, modernization, performance,
-static-analyzer and Core Guidelines checks on production code in **`src/`,
-`platform/hal/` and `platform/runtime/`**, including both Linux and STM32
-implementations, with:
+static-analyzer and Core Guidelines checks on the application, HAL, runtime,
+simulator and project-owned Linux ThreadX stack adapter. The runner analyzes
+the production Linux and STM32 compilation commands.
 
 ```sh
 cmake --preset debug-linux
@@ -1028,8 +1028,10 @@ dependency declarations and application sources are not rewritten.
 
 The runner configures private STM32 CMake directories under
 `<build-directory>/clang-tidy/configurations/stm32-io/` and `stm32-ui/` to obtain the HAL and runtime's
-actual includes and definitions. It generates the M7 GUI/scene assets needed by
-the real headers without building or flashing firmware. Separate analysis
+actual includes and definitions. The Linux and M7 analyses generate their GUI,
+scene, open62541 and OPC UA standard metadata headers. The container mounts the
+configured stdexec headers read-only when FetchContent uses a cache outside the
+checkout. Separate analysis
 databases preserve Linux, M4 and M7 contexts for shared sources. Every active production
 HAL/runtime C/C++ source must have a compilation command; retained unbuilt board
 implementations are excluded from that inventory; setup fails if a newly
@@ -1047,14 +1049,39 @@ parsed when required by a production source. Static analysis does not replace GC
 builds or hardware tests.
 
 The runner generates `reflection-include/` from the pinned Clang `<meta>` and
-consteval-type-trait headers. Only their library includes, namespace wrappers and
-library-specific declaration macros are adapted for libstdc++; the reflection
-implementations and compiler intrinsics are preserved. No lint-specific HAL,
-ThreadX or callback stubs are used. STM32 sources are checked against the real
+consteval-type-trait headers. The adapter supplies the libstdc++ includes and
+namespace wrappers. It implements the newer `current_function()` query using
+the declaring scope from the fork's real `access_context::current()` intrinsic,
+including calls through default arguments. Compilation enables P3096 parameter
+reflection for targets that use reflection, with a constexpr evaluation budget
+for the full node catalog. STM32 sources are checked against the real
 hardware headers in their ARM context.
 Pneumo selects its existing Clang reflection workaround by the
 reflection header instead of the surrounding standard library. Updating the image
 requires revalidating this adaptation; missing expected header markers fail setup.
+
+The pinned Clang/P2996 revision rejects annotation queries on function parameters
+and diagnoses its generated expansion-statement declarations as project
+identifiers. The optional verifier collects parameter annotations across redeclarations in
+source order,
+marks the compiler-generated `template for` index and range temporary implicit,
+and preserves the range's const qualification when selecting its iterator.
+These commands build and run the pinned verifier.
+
+```sh
+bash scripts/clang-tidy/build-reflection-tool.sh
+python3 scripts/clang_tidy.py --strict
+```
+
+The first invocation builds LLVM and clang-tidy in the project build cache; set
+`PROTOMATE_STYLE_JOBS` to choose the build parallelism. Subsequent invocations
+reuse the verifier automatically in strict mode. Use `--reflection-verifier <path>`
+to select a separate build. The runner uses include traces from the production compilation
+commands to identify all reflection-enabled sources that use the affected syntax,
+including through first-party headers. It runs the verifier on these sources and
+on every primary result with a finding or failure. Both executables load the same
+style plugin and check configuration. Pass `--clang-tidy <path>` to use the
+verifier as the primary tool for every source instead.
 
 The runner invokes clang-tidy directly for each source, without a separate syntax
 precheck. Each invocation's raw output is printed as it finishes, keeping the
@@ -1080,7 +1107,8 @@ Reports are saved separately in `<build-directory>/clang-tidy/`:
 - Per-context directories containing per-source `.log` and `.yaml` files: full
   diagnostics and suggested replacements. `analysis.json` lists the selected
   commands and their databases; the JSON report records each invocation's context
-  and duration.
+  and duration, the executables used and the reflection dependencies that triggered
+  a second pass. A second pass preserves the primary diagnostics in `.primary.log`.
   Replacements are **never applied automatically**.
 
 Exit status is `1` for findings in fully parsed files, and `2` for tool failures or

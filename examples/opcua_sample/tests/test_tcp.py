@@ -1,4 +1,5 @@
 """Transport behavior, usable unchanged against POSIX or GIGA NetX endpoints."""
+
 import asyncio
 import socket
 import struct
@@ -26,11 +27,11 @@ def test_fragmented_hello_and_disconnect_cleanup(endpoint):
         with socket.create_connection((address.hostname, address.port), timeout=5) as connection:
             connection.settimeout(5)
             for offset in range(0, len(hello), cut):
-                connection.sendall(hello[offset:offset + cut])
+                connection.sendall(hello[offset : offset + cut])
                 time.sleep(0.002)
             header = receive_exact(connection, 8)
             assert header[:4] == b"ACKF", header
-            size, = struct.unpack("<I", header[4:])
+            (size,) = struct.unpack("<I", header[4:])
             assert size == 28
             receive_exact(connection, size - 8)
         time.sleep(0.1)
@@ -49,7 +50,7 @@ def test_requests_through_fragmenting_proxy(endpoint):
         async def copy(reader, writer):
             while data := await reader.read(8192):
                 for start in range(0, len(data), 37):
-                    writer.write(data[start:start + 37])
+                    writer.write(data[start : start + 37])
                     await writer.drain()
                     await asyncio.sleep(0)
 
@@ -59,8 +60,7 @@ def test_requests_through_fragmenting_proxy(endpoint):
             pumps = []
             try:
                 incoming, peer = await asyncio.open_connection(remote.hostname, remote.port)
-                pumps = [asyncio.create_task(copy(reader, peer)),
-                         asyncio.create_task(copy(incoming, writer))]
+                pumps = [asyncio.create_task(copy(reader, peer)), asyncio.create_task(copy(incoming, writer))]
                 await asyncio.wait(pumps, return_when=asyncio.FIRST_COMPLETED)
             finally:
                 for task in pumps:
@@ -84,4 +84,5 @@ def test_requests_through_fragmenting_proxy(endpoint):
                 assert await node.read_value() == 42.25
             if tasks:
                 await asyncio.wait_for(asyncio.gather(*tuple(tasks)), timeout=5)
+
     asyncio.run(scenario())

@@ -48,16 +48,16 @@ namespace ui::opcua::catalog
         {
             return c.submit({ .kind = services::Kind::MotorAbort, .axis = Index });
         }
-        static constexpr auto FEEDBACK_QUALITY{ Index == 0   ? Quality::Motor1Feedback
-                                                : Index == 1 ? Quality::Motor2Feedback
-                                                             : Quality::Motor3Feedback };
+        static constexpr auto FEEDBACK_QUALITY{
+            std::array{ Quality::Motor1Feedback, Quality::Motor2Feedback, Quality::Motor3Feedback }.at(Index)
+        };
         [[= Variable{ "CommandedPosition", "Shaft degrees", Units::deg }]] pnm::units::Angle commanded{};
         [[= Variable{ "FeedbackPosition",
                       "Shaft feedback degrees; validity published separately",
                       Units::deg,
                       FEEDBACK_QUALITY }]] pnm::units::Angle feedback{};
         [[= Variable{ "Shaft speed", Units::rpm }]] pnm::units::AngularVelocity velocity{};
-        [[= Variable{ "Configured driver type" }]] services::Text<32> driver{};
+        [[= Variable{ "Configured driver type" }]] services::Text<services::text_capacity::SHORT> driver{};
         [[= Variable{ "Reported driver readiness" }]] bool ready{};
         [[= Variable{ "Active or latched driver fault" }]] bool fault{};
         [[= Variable{ "Typed driver fault code", Role::Index }]] std::uint32_t fault_code{};

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Render and record the two robot detail levels using the actual TGX tests."""
+
 import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
+from pathlib import Path
 
 from PIL import Image, ImageDraw
 
@@ -29,13 +30,17 @@ def main():
     env = dict(os.environ, SCENE3D_CAPTURE_DIR=str(args.captures.resolve()))
     output = subprocess.check_output([str(args.binary.resolve())], env=env, text=True)
     views = {int(i): float(iou) for i, iou in re.findall(r'LOD view=(\d+) silhouette_iou=([.\d]+)', output)}
-    if len(views) != 36 or min(views.values()) <= .98:
+    if len(views) != 36 or min(views.values()) <= 0.98:
         raise RuntimeError('Incomplete or unacceptable visual comparison')
     manifest = json.loads((ASSETS / 'interactive/manifest.json').read_text())
     compiled = {}
     for name, source in manifest['links'].items():
         result = json.loads((args.compiled / f'robot_interactive_{name}.json').read_text())
-        if result['triangles'] != source['triangles'] or not result['watertight_enabled'] or result['textures']:
+        if (
+            result['triangles'] != source['triangles']
+            or not result['watertight_enabled']
+            or result['textures']
+        ):
             raise RuntimeError('Compiled mesh does not match the source')
         compiled[name] = result
     for pose in range(3):
@@ -55,13 +60,17 @@ def main():
         comparison.paste(Image.open(args.captures / f'{name}-0.ppm'), (col * 640, 30))
         draw.text((col * 640 + 10, 8), name, fill='white')
     comparison.save(args.output / 'comparison.png')
-    report = dict(manifest_sha256=digest(ASSETS / 'interactive/manifest.json'),
-                  full_manifest_sha256=digest(ASSETS / 'manifest.json'),
-                  test_source_sha256=digest(ROOT / 'src/ui/gui/scene3d/tests/robot_assets_test.cpp'),
-                  renderer_sha256=digest(ROOT / 'src/ui/gui/scene3d/Renderer.cpp'),
-                  converter_sha256=digest(ROOT / 'scripts/scene3d_assets.py'),
-                  script_sha256=digest(Path(__file__)),
-                  minimum_silhouette_iou=min(views.values()), views=views, tgx=compiled)
+    report = {
+        'manifest_sha256': digest(ASSETS / 'interactive/manifest.json'),
+        'full_manifest_sha256': digest(ASSETS / 'manifest.json'),
+        'test_source_sha256': digest(ROOT / 'src/ui/gui/scene3d/tests/robot_assets_test.cpp'),
+        'renderer_sha256': digest(ROOT / 'src/ui/gui/scene3d/Renderer.cpp'),
+        'converter_sha256': digest(ROOT / 'scripts/scene3d_assets.py'),
+        'script_sha256': digest(Path(__file__)),
+        'minimum_silhouette_iou': min(views.values()),
+        'views': views,
+        'tgx': compiled,
+    }
     (args.output / 'verification.json').write_text(json.dumps(report, indent=2) + '\n')
     print(f"36 matched views, minimum silhouette IoU {report['minimum_silhouette_iou']:.3%}")
 

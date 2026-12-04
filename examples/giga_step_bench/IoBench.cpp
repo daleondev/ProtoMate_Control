@@ -306,43 +306,7 @@ int main()
     try {
         bench::Link link{ bench::Publisher::IO };
         Bench test;
-        auto ping = link.bus.service<^^bench::Services::bench_ping>().serve(
-          [](std::uint32_t value) { return value ^ 0xA55AA55Au; });
-        auto control_worker = runtime::thread::create_jthread(
-          { .name = "bench.control", .priority = 10, .stack_size = 8192 }, [&](std::stop_token stop) {
-            while (!stop.stop_requested()) {
-                ping.poll(10ms);
-            }
-        });
-        std::atomic_uint32_t received{}, errors{};
-        auto load = link.bus.topic<^^bench::Topics::bench_load>().subscribe([&](const bench::Load& data) {
-            ++received;
-            if (data != bench::packet(data.sequence)) {
-                ++errors;
-            }
-            link.bus.topic<^^bench::Topics::bench_echo>().publish(data);
-        }, pnm::msg::SubscriptionOptions::latestOnly());
-        auto worker = runtime::thread::create_jthread(
-          { .name = "bench.load", .priority = 20, .stack_size = 8192 }, [&](std::stop_token stop) {
-            while (!stop.stop_requested()) {
-                load.poll(10ms);
-            }
-        });
-        auto commands =
-          link.bus.topic<^^bench::Topics::bench_command>().subscribe([&](const bench::Command& command) {
-            const auto before = received.load();
-            const auto prior_errors = errors.load();
-            auto result = test.run(command);
-            result.load_received = received.load() - before;
-            result.load_errors = errors.load() - prior_errors;
-            // Latest-only subscriptions may coalesce during CPU saturation. Require
-            // verified bidirectional traffic during motion, not lossless delivery.
-            result.passed &= result.load_errors == 0 && (command.test != 8 || result.load_received >= 10);
-            link.bus.topic<^^bench::Topics::bench_report>().publish(result);
-        });
-        for (;;) {
-            commands.poll(1s);
-        }
+        link.serve_io([&test](const bench::Command& command) { return test.run(command); });
     } catch (const std::exception& error) {
         hal::panic("M4 STEP bench", error.what());
     }

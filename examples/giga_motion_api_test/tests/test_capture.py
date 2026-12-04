@@ -1,12 +1,14 @@
 import importlib.util
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-spec = importlib.util.spec_from_file_location("motion_api_capture", Path(__file__).resolve().parents[1]/"capture.py")
+spec = importlib.util.spec_from_file_location(
+    "motion_api_capture", Path(__file__).resolve().parents[1] / "capture.py"
+)
 capture = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(capture)
 

@@ -5,6 +5,7 @@ else()
     add_subdirectory(${PROJECT_SOURCE_DIR}/src/ui/gui ${PROJECT_BINARY_DIR}/gui)
     target_link_libraries(${PROJECT_NAME} PRIVATE proto::ui::gui)
 endif()
-target_sources(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/${entry})
+# Keep ICC registration and teardown outside the M4 benchmark's instruction RAM.
+target_sources(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/${entry} Link.cpp)
 target_link_libraries(${PROJECT_NAME} PRIVATE proto::common)
 target_compile_options(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:-Og>)

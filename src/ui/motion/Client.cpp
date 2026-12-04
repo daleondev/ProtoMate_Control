@@ -71,8 +71,9 @@ namespace ui::motion
             m_connected = connected;
             if (!connected) {
                 m_remotePermission = false;
-                for (auto& remote : m_remote)
+                for (auto& remote : m_remote) {
                     remote.active = false;
+                }
                 m_boot = 0;
                 for (const auto& job : m_jobs) {
                     if (!terminal(job->info.state)) {
@@ -337,12 +338,16 @@ namespace ui::motion
             auto deadline{ m_nextRenew };
             {
                 std::scoped_lock lock{ m_mutex };
-                for (const auto& job : m_jobs)
-                    if (job->inputDeadline)
-                        deadline = std::min(deadline, *job->inputDeadline);
-                for (const auto& remote : m_remote)
-                    if (remote.active)
+                for (const auto& job : m_jobs) {
+                    if (job->input_deadline) {
+                        deadline = std::min(deadline, *job->input_deadline);
+                    }
+                }
+                for (const auto& remote : m_remote) {
+                    if (remote.active) {
                         deadline = std::min(deadline, remote.deadline);
+                    }
+                }
             }
             m_notification->waitUntil(deadline);
         }

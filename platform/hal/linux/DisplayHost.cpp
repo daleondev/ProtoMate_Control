@@ -161,8 +161,9 @@ namespace hal::linux::display
         void key_event(char key)
         {
             Lock lock{};
-            if (!text_editor || key < ' ' || key > '~')
+            if (!text_editor || key < ' ' || key > '~') {
                 enqueue_key(key);
+            }
         }
         void* kernel_entry(void* argument)
         {
@@ -296,7 +297,8 @@ namespace hal::linux::display
             switch (event.type) {
                 case SDL_TEXTINPUT:
                     if (pointer.focused) {
-                        textInput(event.text.text);
+                        const auto* const end{ std::ranges::find(event.text.text, '\0') };
+                        text_input({ std::begin(event.text.text), end });
                     }
                     break;
                 case SDL_KEYDOWN:
@@ -411,13 +413,14 @@ namespace hal::linux::display
         Lock lock{};
         return drops;
     }
-    void textInput(std::string_view text) noexcept
+    void text_input(std::string_view text) noexcept
     {
         Lock lock{};
         if (text_editor) {
             for (const char key : text) {
-                if (key >= ' ' && key <= '~')
+                if (key >= ' ' && key <= '~') {
                     enqueue_key(key);
+                }
             }
         }
     }

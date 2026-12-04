@@ -33,6 +33,8 @@ namespace ui::gui::hmi
         Updates& pending() noexcept { return m_pending; }
 
       private:
+        void refreshJobs();
+        void refreshMessages();
         void editNumber(Action action);
         bool navigation(Action action);
         void releaseHeld() const;
@@ -42,6 +44,9 @@ namespace ui::gui::hmi
         bool historyActions(Action action);
         bool networkActions(Action action);
         void editText(char key);
+        void openNetworkEditor(Action action);
+        bool networkKeyboardAction(Action action);
+        bool submitNetworkAction(Action action);
         void jogAxis(Action action);
         void executeMove(Action action);
         void jogCartesian(Action action);

@@ -1,7 +1,7 @@
 #include "Link.hpp"
+#include "hal/drivers/factory/gpio.hpp"
 #include "hal/stm32/InterruptGuard.hpp"
 #include "hal/util/InterCoreMemory.hpp"
-#include "hal/drivers/factory/gpio.hpp"
 
 namespace
 {
@@ -47,13 +47,15 @@ namespace
         auto send(std::span<const std::byte> bytes)
         {
             auto result = memory.push(1 - SIDE, bytes, hal::intercore::Lane::Urgent);
-            if (result) notifyPeer();
+            if (result)
+                notifyPeer();
             return result;
         }
         auto receive(std::span<std::byte> bytes)
         {
             auto result = memory.pop(SIDE, bytes, hal::intercore::Lane::Urgent);
-            if (result) notifyPeer();
+            if (result)
+                notifyPeer();
             return result;
         }
     };
@@ -76,7 +78,8 @@ namespace motion_bench
         tx_thread_priority_change(tx_thread_identify(), SIDE == 0 ? 1 : 2, &oldPriority);
         protectedAdmission = true;
         auto& ordinary = link(channel);
-        if (!ordinary.protectedScheduling) hal::panic("fast requires fresh link; reset first");
+        if (!ordinary.protectedScheduling)
+            hal::panic("fast requires fresh link; reset first");
         ordinary.start();
         Endpoint fast;
         std::atomic_uint normalCount{}, backgroundCount{};
@@ -84,27 +87,31 @@ namespace motion_bench
         if (r.fixture) {
             background = runtime::thread::create_jthread(
               { .name = "bench.bulk", .priority = 12, .stack_size = 8192 }, [&](std::stop_token stop) {
-                  if constexpr (SIDE == 0) {
-                      auto n = ordinary.bus.topic<^^Topics::data>().subscribe([&](const auto&) { ++normalCount; }, pnm::msg::SubscriptionOptions::latestOnly());
-                      auto b = ordinary.bus.topic<^^Topics::log>().subscribe([&](const auto&) { ++backgroundCount; }, { .capacity = 8 });
-                      while (!stop.stop_requested()) {
-                          n.poll(); b.poll();
-                          std::this_thread::sleep_for(1ms);
-                      }
-                  }
-                  else {
-                      const std::string normal(1536, 'n'), log(480, 'b');
-                      auto n = ordinary.bus.topic<^^Topics::data>();
-                      auto b = ordinary.bus.topic<^^Topics::log>();
-                      while (!stop.stop_requested()) {
-                          for (unsigned i = 0; i < 16; ++i) {
-                              n.publish(normal); b.publish(log);
-                              ++normalCount;
-                          }
-                          std::this_thread::sleep_for(1ms);
-                      }
-                  }
-              });
+                if constexpr (SIDE == 0) {
+                    auto n = ordinary.bus.topic<^^Topics::data>().subscribe(
+                      [&](const auto&) { ++normalCount; }, pnm::msg::SubscriptionOptions::latestOnly());
+                    auto b = ordinary.bus.topic<^^Topics::log>().subscribe(
+                      [&](const auto&) { ++backgroundCount; }, { .capacity = 8 });
+                    while (!stop.stop_requested()) {
+                        n.poll();
+                        b.poll();
+                        std::this_thread::sleep_for(1ms);
+                    }
+                }
+                else {
+                    const std::string normal(1536, 'n'), log(480, 'b');
+                    auto n = ordinary.bus.topic<^^Topics::data>();
+                    auto b = ordinary.bus.topic<^^Topics::log>();
+                    while (!stop.stop_requested()) {
+                        for (unsigned i = 0; i < 16; ++i) {
+                            n.publish(normal);
+                            b.publish(log);
+                            ++normalCount;
+                        }
+                        std::this_thread::sleep_for(1ms);
+                    }
+                }
+            });
         }
         static std::shared_ptr<hal::IStepGenerator> generator;
         std::jthread reserve;
@@ -113,25 +120,30 @@ namespace motion_bench
         std::atomic_uint reservePeriods{};
         if constexpr (SIDE == 0) {
             if (r.fixture >= 2) {
-                if (motorEnable->read() != hal::gpio::Level::High) hal::panic("fast enable active");
-                if (!generator) generator = hal::core::create_stepper_generator();
+                if (motorEnable->read() != hal::gpio::Level::High)
+                    hal::panic("fast enable active");
+                if (!generator)
+                    generator = hal::core::create_stepper_generator();
                 expectedPulses = (std::uint64_t(r.count) * 100000 / r.rate) + 100000;
                 for (unsigned axis = 0; axis < 3; ++axis) {
                     auto out = generator->output(static_cast<hal::step::Axis>(axis));
-                    if (!out->prepare({10us, 5us}, expectedPulses)) hal::panic("fast steps prepare");
+                    if (!out->prepare({ 10us, 5us }, expectedPulses))
+                        hal::panic("fast steps prepare");
                 }
                 if (!generator->setProgressCallback([&](const auto& status) noexcept {
-                        if (status.state == hal::step::State::Underrun || status.state == hal::step::State::DmaError ||
-                            std::ranges::all_of(status.axes, [](auto s) { return s == hal::step::State::Completed; }))
-                            steps.signal();
-                    }) ||
-                    !generator->start() || !generator->startPrepared({1ms, 1ms, 1ms}))
+                    if (status.state == hal::step::State::Underrun ||
+                        status.state == hal::step::State::DmaError ||
+                        std::ranges::all_of(status.axes,
+                                            [](auto s) { return s == hal::step::State::Completed; }))
+                        steps.signal();
+                }) ||
+                    !generator->start() || !generator->startPrepared({ 1ms, 1ms, 1ms }))
                     hal::panic("fast steps start");
                 reserve = runtime::thread::create_jthread(
-                  {.name="bench.reserve", .priority=3, .stack_size=4096}, [&](std::stop_token stop) {
-                    static auto marker = hal::gpio::create_output({.pin={hal::gpio::Port::B, 11}});
+                  { .name = "bench.reserve", .priority = 3, .stack_size = 4096 }, [&](std::stop_token stop) {
+                    static auto marker = hal::gpio::create_output({ .pin = { hal::gpio::Port::B, 11 } });
                     const auto burn = [](unsigned count) {
-                        asm volatile("1: subs %0, %0, #1\n bne 1b" : "+r"(count) :: "cc");
+                        asm volatile("1: subs %0, %0, #1\n bne 1b" : "+r"(count)::"cc");
                     };
                     unsigned calibration{};
                     {
@@ -150,12 +162,12 @@ namespace motion_bench
                         ++reservePeriods;
                         std::this_thread::sleep_until(next);
                     }
-                  });
+                });
             }
         }
         std::array<std::byte, 32> frame{};
         const auto timeout = std::chrono::steady_clock::now() +
-                             std::chrono::microseconds{std::uint64_t(r.count) * 1'000'000 / r.rate} + 10s;
+                             std::chrono::microseconds{ std::uint64_t(r.count) * 1'000'000 / r.rate } + 10s;
         if constexpr (SIDE == 0) {
             release(shared.armed, acquire(shared.sequence));
             while (report.received < r.count && std::chrono::steady_clock::now() < timeout) {
@@ -168,13 +180,16 @@ namespace motion_bench
                     ++report.received;
                     while (!fast.send(frame)) {
                         ++report.rejected;
-                        if (std::chrono::steady_clock::now() >= timeout) break;
+                        if (std::chrono::steady_clock::now() >= timeout)
+                            break;
                         fast.changed.waitUntil(timeout);
                     }
                 }
-                else fast.changed.waitUntil(timeout);
+                else
+                    fast.changed.waitUntil(timeout);
             }
-            if (report.received != r.count) ++report.errors;
+            if (report.received != r.count)
+                ++report.errors;
         }
         else {
             while (acquire(shared.armed) != acquire(shared.sequence))
@@ -184,12 +199,14 @@ namespace motion_bench
             const auto start = now();
             for (unsigned i = 0; i < r.count; ++i) {
                 const auto scheduled = start + i * (1'000'000 / r.rate);
-                while (!reached(scheduled)) std::this_thread::sleep_for(1ms);
+                while (!reached(scheduled))
+                    std::this_thread::sleep_for(1ms);
                 const auto sent = now();
                 packet(frame, i, scheduled, sent);
                 while (!fast.send(frame)) {
                     ++report.rejected;
-                    if (std::chrono::steady_clock::now() >= timeout) break;
+                    if (std::chrono::steady_clock::now() >= timeout)
+                        break;
                     fast.changed.waitUntil(timeout);
                 }
                 auto result = fast.receive(frame);
@@ -212,16 +229,23 @@ namespace motion_bench
                 const auto end = std::chrono::steady_clock::now() + 3s;
                 while (std::chrono::steady_clock::now() < end) {
                     const auto status = generator->status();
-                    if (std::ranges::all_of(status.axes, [](auto s) { return s == hal::step::State::Completed; })) break;
-                    if (status.state == hal::step::State::Underrun || status.state == hal::step::State::DmaError) break;
+                    if (std::ranges::all_of(status.axes,
+                                            [](auto s) { return s == hal::step::State::Completed; }))
+                        break;
+                    if (status.state == hal::step::State::Underrun ||
+                        status.state == hal::step::State::DmaError)
+                        break;
                     steps.waitUntil(end);
                 }
                 const auto status = generator->stop();
                 static_cast<void>(generator->setProgressCallback({}));
-                if (!status.counts_exact || std::ranges::any_of(status.pulses, [&](auto n) { return n != expectedPulses; }) ||
-                    motorEnable->read() != hal::gpio::Level::High) ++report.errors;
+                if (!status.counts_exact ||
+                    std::ranges::any_of(status.pulses, [&](auto n) { return n != expectedPulses; }) ||
+                    motorEnable->read() != hal::gpio::Level::High)
+                    ++report.errors;
                 report.checksum = status.pulses[0];
-                reserve.request_stop(); reserve.join();
+                reserve.request_stop();
+                reserve.join();
                 report.clock = reservePeriods;
             }
         }

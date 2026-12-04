@@ -10,14 +10,17 @@ namespace motion_bench
     {
       public:
         explicit FixedSequence(const motion::Profile& profile)
-          : m_profile(profile), m_program(m_profile), m_count(unsigned(std::floor(profile.distance())))
+          : m_profile(profile)
+          , m_program(m_profile)
+          , m_count(unsigned(std::floor(profile.distance())))
         {
             FixedCrossing::Cursor cursor;
             m_first = m_program.next(1, cursor);
             FixedCrossing::Cursor ending;
             const auto previous = m_count > 1 ? m_program.next(m_count - 1, ending) : 0;
             m_lastPeriod = m_program.next(m_count, ending) - previous;
-            m_maximum = std::chrono::nanoseconds(std::uint64_t(std::ceil(profile.maximumStepInterval(1) * 1e7) + 4) * 100);
+            m_maximum = std::chrono::nanoseconds(
+              std::uint64_t(std::ceil(profile.maximumStepInterval(1) * 1e7) + 4) * 100);
         }
         FixedSequence(const FixedSequence&) = delete;
         FixedSequence& operator=(const FixedSequence&) = delete;
@@ -34,7 +37,8 @@ namespace motion_bench
                 return std::unexpected(result.error());
             return value;
         }
-        hal::util::Result<> generate(hal::step::PulseCount first, std::span<hal::step::Timing> out) const noexcept override
+        hal::util::Result<> generate(hal::step::PulseCount first,
+                                     std::span<hal::step::Timing> out) const noexcept override
         {
             if (!valid() || first >= m_count || out.size() > m_count - first)
                 return std::unexpected(std::make_error_code(std::errc::invalid_argument));
@@ -42,14 +46,17 @@ namespace motion_bench
             auto previous = m_program.next(unsigned(first + 1), cursor);
             for (auto& timing : out) {
                 ++first;
-                const auto next = first < m_count ? m_program.next(unsigned(first + 1), cursor) : previous + m_lastPeriod;
+                const auto next =
+                  first < m_count ? m_program.next(unsigned(first + 1), cursor) : previous + m_lastPeriod;
                 if (next < previous || next - previous < 400)
                     return std::unexpected(std::make_error_code(std::errc::result_out_of_range));
-                timing = {std::chrono::nanoseconds(std::uint64_t(next - previous) * 100), std::chrono::microseconds(5)};
+                timing = { std::chrono::nanoseconds(std::uint64_t(next - previous) * 100),
+                           std::chrono::microseconds(5) };
                 previous = next;
             }
             return {};
         }
+
       private:
         motion::Profile m_profile;
         FixedCrossing m_program;

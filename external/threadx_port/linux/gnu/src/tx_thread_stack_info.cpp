@@ -1,370 +1,267 @@
 #include "tx_thread_stack_info.hpp"
-
-#include "pthread.h"
 #include "tx_thread.h"
-
 #include <algorithm>
-#include <cassert>
+#include <atomic>
+#include <bit>
 #include <csignal>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-
-#include <atomic>
+#include <limits>
 #include <memory>
-#include <optional>
-#include <ranges>
-#include <system_error>
+#include <new>
+#include <pthread.h>
+#include <ucontext.h>
+#include <unistd.h>
+#include <utility>
+#include <vector>
 
 namespace tx::linux
 {
     namespace
     {
-        std::atomic_size_t live_stack_info_count{};
-
-        using ErrorType = decltype(TX_SUCCESS);
-        enum class Error : ErrorType
+        auto& live_count() noexcept
         {
-            DELETED = TX_DELETED,
-            POOL_ERROR,
-            PTR_ERROR,
-            WAIT_ERROR,
-            SIZE_ERROR,
-            GROUP_ERROR,
-            NO_EVENTS,
-            OPTION_ERROR,
-            QUEUE_ERROR,
-            QUEUE_EMPTY,
-            QUEUE_FULL,
-            SEMAPHORE_ERROR,
-            NO_INSTANCE,
-            THREAD_ERROR,
-            PRIORITY_ERROR,
-            NO_MEMORY,
-            START_ERROR,
-            DELETE_ERROR,
-            RESUME_ERROR,
-            CALLER_ERROR,
-            SUSPEND_ERROR,
-            TIMER_ERROR,
-            TICK_ERROR,
-            ACTIVATE_ERROR,
-            THRESH_ERROR,
-            SUSPEND_LIFTED,
-            WAIT_ABORTED,
-            WAIT_ABORT_ERROR,
-            MUTEX_ERROR,
-            NOT_AVAILABLE,
-            NOT_OWNED,
-            INHERIT_ERROR,
-            NOT_DONE,
-            CEILING_EXCEEDED,
-            INVALID_CEILING,
-            FEATURE_NOT_ENABLED = TX_FEATURE_NOT_ENABLED
-        };
-
-        class StatusCategory : public std::error_category
-        {
-          public:
-            const char* name() const noexcept override { return "TxStatus"; }
-            std::string message(int ev) const override { return std::to_string(static_cast<ErrorType>(ev)); }
-        };
-
-        std::error_code make_error_code(Error e)
-        {
-            return std::error_code(static_cast<int>(e), []() -> std::error_category& {
-                static StatusCategory instance;
-                return instance;
-            }());
+            static constinit std::atomic_size_t count{};
+            return count;
         }
 
-        template<auto DeleteFn>
-        struct CustomDeleter
+        auto& registered_thread() noexcept
         {
-            template<typename T>
-            void operator()(T* ptr) const noexcept
-            {
-                if (ptr) {
-                    DeleteFn(ptr);
-                }
-            }
+            static_assert(std::atomic<TX_THREAD*>::is_always_lock_free);
+            static thread_local constinit std::atomic<TX_THREAD*> thread{};
+            return thread;
+        }
+
+        struct AlignedDelete
+        {
+            std::align_val_t alignment;
+            void operator()(std::byte* ptr) const noexcept { ::operator delete(ptr, alignment); }
         };
 
         struct StackInfo
         {
-            std::unique_ptr<std::byte[], CustomDeleter<free>> host_stack_base;
-            size_t host_stack_size{ 0 };
-            stack_t signal_stack{};
-            std::byte* baseline_host_stack_ptr{ nullptr };
+            std::unique_ptr<std::byte, AlignedDelete> host;
+            std::size_t host_size;
+            std::vector<std::byte> signal_stack;
+            std::atomic_uintptr_t baseline{};
+            static_assert(std::atomic_uintptr_t::is_always_lock_free);
 
-            StackInfo(std::unique_ptr<std::byte[], CustomDeleter<free>>&& host_stack_base)
-              : host_stack_base(std::move(host_stack_base))
+            StackInfo(std::size_t bytes, std::align_val_t alignment, std::size_t signal_bytes)
+              : host{ static_cast<std::byte*>(::operator new(bytes, alignment)), AlignedDelete{ alignment } }
+              , host_size{ bytes }
+              , signal_stack{ signal_bytes }
             {
-                live_stack_info_count.fetch_add(1U, std::memory_order_relaxed);
+                std::fill_n(host.get(), host_size, std::byte{ static_cast<unsigned char>(TX_STACK_FILL) });
+                live_count().fetch_add(1, std::memory_order_relaxed);
             }
+            ~StackInfo() { live_count().fetch_sub(1, std::memory_order_relaxed); }
+            StackInfo(const StackInfo&) = delete;
+            StackInfo& operator=(const StackInfo&) = delete;
+            StackInfo(StackInfo&&) = delete;
+            StackInfo& operator=(StackInfo&&) = delete;
 
-            ~StackInfo()
+            static StackInfo* of(const TX_THREAD* thread) noexcept
             {
-                if (signal_stack.ss_sp) {
-                    delete[] static_cast<std::byte*>(signal_stack.ss_sp);
-                }
-                live_stack_info_count.fetch_sub(1U, std::memory_order_relaxed);
-            }
-
-            static StackInfo* of(TX_THREAD* thread)
-            {
-                if (!thread || !thread->tx_thread_extension_ptr) {
-                    return nullptr;
-                }
-                return static_cast<StackInfo*>(thread->tx_thread_extension_ptr);
+                return thread ? static_cast<StackInfo*>(thread->tx_thread_extension_ptr) : nullptr;
             }
         };
 
-        void* stackPtr()
+        UINT prepare(TX_THREAD* thread)
         {
-            void* stack_ptr;
-            __asm__ volatile("movq %%rsp, %0" : "=r"(stack_ptr));
-            return (stack_ptr);
-        }
-
-        thread_local TX_THREAD* g_thread{ nullptr };
-
-        constexpr std::uintptr_t LOGICAL_STACK_ALIGNMENT{ alignof(ULONG) };
-        static_assert((LOGICAL_STACK_ALIGNMENT & (LOGICAL_STACK_ALIGNMENT - 1U)) == 0U);
-
-        [[nodiscard]] std::uintptr_t align_down(std::uintptr_t address) noexcept
-        {
-            return address & ~(LOGICAL_STACK_ALIGNMENT - 1U);
-        }
-
-        std::optional<std::error_code> prepare(TX_THREAD* thread_ptr)
-        {
-            assert(thread_ptr);
-
-            auto requested_size{ thread_ptr->tx_thread_stack_size };
-            if (requested_size == 0U) {
-                return make_error_code(Error::SIZE_ERROR);
+            if (!thread) {
+                return TX_PTR_ERROR;
             }
-
-            if (auto stack_info{ StackInfo::of(thread_ptr) }; stack_info) {
-                delete stack_info;
-                thread_ptr->tx_thread_extension_ptr = nullptr;
+            const auto page{ sysconf(_SC_PAGESIZE) };
+            const auto minimum{ PTHREAD_STACK_MIN };
+            const auto signal_bytes{ SIGSTKSZ };
+            if (!thread->tx_thread_stack_size || page <= 0 || minimum <= 0 || signal_bytes <= 0) {
+                return TX_SIZE_ERROR;
             }
-
-            auto page_size{ sysconf(_SC_PAGESIZE) };
-            if (page_size <= 0) {
-                page_size = 4096;
+            const auto alignment{ static_cast<std::size_t>(page) };
+            const auto extra{ static_cast<std::size_t>(minimum) + sizeof(ULONG) };
+            const auto requested{ static_cast<std::size_t>(thread->tx_thread_stack_size) };
+            if (!std::has_single_bit(alignment) ||
+                requested > std::numeric_limits<std::size_t>::max() - extra - (alignment - 1)) {
+                return TX_SIZE_ERROR;
             }
-
-            auto stackRoundUp = [](size_t size, size_t alignment) -> size_t {
-                return (size + alignment - 1) & ~(alignment - 1);
-            };
-
-            auto minimum_host_size{ requested_size + PTHREAD_STACK_MIN + sizeof(ULONG) };
-#if defined(__SANITIZE_ADDRESS__)
-            // Instrumented frames and ASan's pthread teardown require substantially
-            // more native stack; the logical ThreadX stack remains unchanged.
-            minimum_host_size = std::max<size_t>(minimum_host_size, 1024U * 1024U);
+            auto bytes{ requested + extra };
+#if __has_feature(address_sanitizer)
+            // Instrumented functions require more native stack; the logical ThreadX limit stays unchanged.
+            constexpr std::size_t sanitizer_stack_minimum{ 1024U * 1024U };
+            bytes = std::max(bytes, sanitizer_stack_minimum);
 #endif
-            auto host_stack_size{ stackRoundUp(minimum_host_size, page_size) };
-
-            void* host_stack_base_ptr{ nullptr };
-            if (posix_memalign(&host_stack_base_ptr, page_size, host_stack_size) != 0) {
-                return make_error_code(Error::NO_MEMORY);
-            }
-
-            auto host_stack_base{ std::unique_ptr<std::byte[], CustomDeleter<free>>{
-              static_cast<std::byte*>(host_stack_base_ptr) } };
-            std::fill_n(host_stack_base.get(), host_stack_size, static_cast<std::byte>(TX_STACK_FILL));
-
+            bytes = (bytes + alignment - 1) & ~(alignment - 1);
             try {
-                auto signal_stack_size{ static_cast<size_t>(SIGSTKSZ) };
-                std::unique_ptr<std::byte[]> signal_stack_base{ std::make_unique<std::byte[]>(
-                  signal_stack_size) };
-
-                auto stack_info{ std::make_unique<StackInfo>(std::move(host_stack_base)) };
-                stack_info->host_stack_size = host_stack_size;
-                stack_info->signal_stack = stack_t{ .ss_sp = signal_stack_base.release(),
-                                                    .ss_flags = 0,
-                                                    .ss_size = signal_stack_size };
-
-                thread_ptr->tx_thread_extension_ptr = stack_info.release();
+                auto replacement{ std::make_unique<StackInfo>(
+                  bytes, static_cast<std::align_val_t>(alignment), static_cast<std::size_t>(signal_bytes)) };
+                // On reset the port has joined the preceding pthread. Keep its storage if allocation fails.
+                std::unique_ptr<StackInfo> previous{ StackInfo::of(thread) };
+                thread->tx_thread_extension_ptr = replacement.release();
             } catch (const std::bad_alloc&) {
-                return make_error_code(Error::NO_MEMORY);
+                return TX_NO_MEMORY;
             }
-
-            return std::nullopt;
+            return TX_SUCCESS;
         }
 
-        std::optional<std::error_code> update(TX_THREAD* thread_ptr, void* stack_ptr = nullptr)
+        std::uintptr_t stack_pointer() noexcept
         {
-            if (!thread_ptr || (thread_ptr->tx_thread_id != TX_THREAD_ID) || !stack_ptr ||
-                !thread_ptr->tx_thread_stack_start || !thread_ptr->tx_thread_stack_end) {
-                return make_error_code(Error::PTR_ERROR);
-            }
+            std::uintptr_t pointer{};
+            __asm__ volatile("movq %%rsp, %0" : "=r"(pointer));
+            return pointer;
+        }
 
-            auto stack_info{ tx::linux::StackInfo::of(thread_ptr) };
-            if (!stack_info) {
-                return make_error_code(Error::PTR_ERROR);
-            }
+        std::uintptr_t address(const void* ptr) noexcept
+        {
+            // Compare native stack addresses numerically, including rejected addresses from another stack.
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+            return reinterpret_cast<std::uintptr_t>(ptr);
+        }
 
-            auto stack_start{ reinterpret_cast<std::byte*>(thread_ptr->tx_thread_stack_start) };
-            auto stack_end{ reinterpret_cast<std::byte*>(thread_ptr->tx_thread_stack_end) };
-            auto current_stack_ptr{ reinterpret_cast<std::byte*>(stack_ptr) };
-            auto host_stack_base{ reinterpret_cast<std::byte*>(stack_info->host_stack_base.get()) };
-            const auto logical_stack_bottom_address{
-              reinterpret_cast<std::uintptr_t>(stack_start) + sizeof(ULONG)
-            };
-            const auto logical_stack_top_address{
-              align_down(reinterpret_cast<std::uintptr_t>(stack_end) + 1U)
-            };
-            // Keep the same two-word reserve used by tx_thread_stack_build.
-            // ThreadX's stack checker also reads one ULONG before the reported
-            // high-water pointer, so the lowest representable pointer must
-            // remain at least one word above the lower guard.
-            if (logical_stack_top_address < logical_stack_bottom_address + (2U * sizeof(ULONG))) {
-                return make_error_code(Error::SIZE_ERROR);
+        void update(TX_THREAD* thread, std::uintptr_t current, bool calibrate = false) noexcept
+        {
+            const auto* const start{ thread ? static_cast<std::byte*>(thread->tx_thread_stack_start)
+                                            : nullptr };
+            auto* const info{ StackInfo::of(thread) };
+            if (!info || thread->tx_thread_id != TX_THREAD_ID || !start || !thread->tx_thread_stack_end) {
+                return;
             }
-            const auto logical_stack_high_address{ logical_stack_top_address - (2U * sizeof(ULONG)) };
-
-            if ((current_stack_ptr < host_stack_base) ||
-                (current_stack_ptr >= (host_stack_base + stack_info->host_stack_size))) {
-                return make_error_code(Error::PTR_ERROR);
+            const auto base{ address(info->host.get()) };
+            if (current < base || current - base >= info->host_size) {
+                return;
             }
-
-            if (!stack_info->baseline_host_stack_ptr) {
-                stack_info->baseline_host_stack_ptr = current_stack_ptr;
+            const auto lower{ address(start) };
+            const auto last{ address(thread->tx_thread_stack_end) };
+            if (last < lower || last == std::numeric_limits<std::uintptr_t>::max()) {
+                return;
             }
+            constexpr auto word{ sizeof(ULONG) };
+            constexpr std::uintptr_t mask{ alignof(ULONG) - 1 };
+            const auto top{ (last + 1) & ~mask };
+            // The port seeds stack_ptr two words below top and checks one word below high-water.
+            if (top < lower || top - lower < 3 * word) {
+                return;
+            }
+            const auto bottom{ lower + word };
+            const auto high{ top - (2 * word) };
 
-            std::uintptr_t logical_stack_address{};
-            if (current_stack_ptr >= stack_info->baseline_host_stack_ptr) {
-                logical_stack_address = logical_stack_high_address;
+            if (calibrate) {
+                info->baseline.store(current, std::memory_order_relaxed);
+            }
+            const auto baseline{ info->baseline.load(std::memory_order_relaxed) };
+            if (!baseline) {
+                return;
+            }
+            const auto depth{ baseline - std::min(baseline, current) };
+            const auto logical{ std::max(bottom, (high - std::min(depth, high - bottom)) & ~mask) };
+            auto* const ptr{ static_cast<std::byte*>(thread->tx_thread_stack_start) + (logical - lower) };
+
+            // A suspend signal can interrupt a voluntary sample. Preserve the deepest observation.
+            static_assert(std::atomic_ref<void*>::is_always_lock_free);
+            std::atomic_ref{ thread->tx_thread_stack_ptr }.store(ptr, std::memory_order_relaxed);
+#ifdef TX_ENABLE_STACK_CHECKING
+            std::atomic_ref highest{ thread->tx_thread_stack_highest_ptr };
+            if (calibrate) {
+                highest.store(ptr, std::memory_order_relaxed);
             }
             else {
-                const size_t host_stack_delta{ static_cast<size_t>(stack_info->baseline_host_stack_ptr -
-                                                                   current_stack_ptr) };
-                if (host_stack_delta >= logical_stack_high_address - logical_stack_bottom_address) {
-                    logical_stack_address = logical_stack_bottom_address;
+                auto* previous{ highest.load(std::memory_order_relaxed) };
+                while ((!previous || logical < address(previous)) &&
+                       !highest.compare_exchange_weak(previous, ptr, std::memory_order_relaxed)) {
                 }
-                else {
-                    logical_stack_address = align_down(logical_stack_high_address - host_stack_delta);
-                    if (logical_stack_address < logical_stack_bottom_address) {
-                        logical_stack_address = logical_stack_bottom_address;
-                    }
-                }
-            }
-
-            auto* const logical_stack_ptr{ reinterpret_cast<std::byte*>(logical_stack_address) };
-            thread_ptr->tx_thread_stack_ptr = logical_stack_ptr;
-
-#ifdef TX_ENABLE_STACK_CHECKING
-            if (!thread_ptr->tx_thread_stack_highest_ptr ||
-                (logical_stack_ptr < (static_cast<std::byte*>(thread_ptr->tx_thread_stack_highest_ptr)))) {
-                thread_ptr->tx_thread_stack_highest_ptr = logical_stack_ptr;
             }
 #endif
-            return std::nullopt;
         }
     }
 
     void refresh_all_threads_stack_info()
     {
-        auto* first_thread{ _tx_thread_created_ptr };
-        if (!first_thread || _tx_thread_created_count == 0U) {
-            return;
-        }
-
-        auto* current_thread{ first_thread };
-        do {
-            _tx_linux_thread_stack_refresh(current_thread);
-            current_thread = current_thread->tx_thread_created_next;
-        } while (current_thread != first_thread);
+        // Other pthreads publish their own stack pointer when ThreadX suspends them.
+        _tx_linux_thread_stack_refresh(registered_thread().load(std::memory_order_relaxed));
     }
 }
 
-UINT _tx_linux_thread_stack_prepare_host(TX_THREAD* thread_ptr)
-{
-    if (auto error{ tx::linux::prepare(thread_ptr) }; error) {
-        return static_cast<UINT>(error->value());
-    }
-    return TX_SUCCESS;
-}
+UINT _tx_linux_thread_stack_prepare_host(TX_THREAD* thread_ptr) { return tx::linux::prepare(thread_ptr); }
 
 VOID* _tx_linux_thread_stack_host_base(TX_THREAD* thread_ptr)
 {
-    if (auto stack_info{ tx::linux::StackInfo::of(thread_ptr) }; stack_info) {
-        return stack_info->host_stack_base.get();
-    }
-    return nullptr;
+    const auto* const info{ tx::linux::StackInfo::of(thread_ptr) };
+    return info ? info->host.get() : nullptr;
 }
 
 size_t _tx_linux_thread_stack_host_size(TX_THREAD* thread_ptr)
 {
-    if (auto stack_info{ tx::linux::StackInfo::of(thread_ptr) }; stack_info) {
-        return stack_info->host_stack_size;
-    }
-    return 0;
+    const auto* const info{ tx::linux::StackInfo::of(thread_ptr) };
+    return info ? info->host_size : 0;
 }
 
-VOID _tx_linux_thread_stack_register(TX_THREAD* thread_ptr) { tx::linux::g_thread = thread_ptr; }
+VOID _tx_linux_thread_stack_register(TX_THREAD* thread_ptr)
+{
+    tx::linux::registered_thread().store(thread_ptr, std::memory_order_relaxed);
+}
 
-VOID _tx_linux_thread_stack_unregister(VOID) { tx::linux::g_thread = nullptr; }
+VOID _tx_linux_thread_stack_unregister(VOID)
+{
+    tx::linux::registered_thread().store(nullptr, std::memory_order_relaxed);
+}
 
 VOID _tx_linux_thread_stack_enable_signal_altstack(TX_THREAD* thread_ptr)
 {
-    if (auto stack_info{ tx::linux::StackInfo::of(thread_ptr) }; stack_info) {
-        sigaltstack(&stack_info->signal_stack, nullptr);
+    auto* const info{ tx::linux::StackInfo::of(thread_ptr) };
+    if (!info) {
+        return;
+    }
+    stack_t current{};
+    if (sigaltstack(nullptr, &current) != 0) {
+        std::abort();
+    }
+    if ((current.ss_flags & SS_DISABLE) != 0) {
+        // Preserve an alternate stack already owned by the host runtime (including ASan).
+        const stack_t alternate{ .ss_sp = info->signal_stack.data(),
+                                 .ss_flags = 0,
+                                 .ss_size = info->signal_stack.size() };
+        if (sigaltstack(&alternate, nullptr) != 0) {
+            std::abort();
+        }
     }
 }
 
 VOID _tx_linux_thread_stack_calibrate(TX_THREAD* thread_ptr)
 {
-    if (auto stack_info{ tx::linux::StackInfo::of(thread_ptr) }; stack_info) {
-        stack_info->baseline_host_stack_ptr = static_cast<std::byte*>(tx::linux::stackPtr());
-        if (tx::linux::update(thread_ptr, stack_info->baseline_host_stack_ptr)) {
-            return;
-        }
-#ifdef TX_ENABLE_STACK_CHECKING
-        thread_ptr->tx_thread_stack_highest_ptr = thread_ptr->tx_thread_stack_ptr;
-#endif
-    }
+    tx::linux::update(thread_ptr, tx::linux::stack_pointer(), true);
 }
 
 VOID _tx_linux_thread_stack_capture_current(TX_THREAD* thread_ptr)
 {
-    (void)tx::linux::update(thread_ptr, tx::linux::stackPtr());
+    tx::linux::update(thread_ptr, tx::linux::stack_pointer());
 }
 
 VOID _tx_linux_thread_stack_capture_signal_context(VOID* context)
 {
-    if (!tx::linux::g_thread || !context) {
-        return;
+    if (context) {
+        const auto* const state{ static_cast<const ucontext_t*>(context) };
+        tx::linux::update(tx::linux::registered_thread().load(std::memory_order_relaxed),
+                          static_cast<std::uintptr_t>(state->uc_mcontext.gregs[REG_RSP]));
     }
-
-    auto ucontext{ static_cast<ucontext_t*>(context) };
-    auto stack_ptr{ reinterpret_cast<void*>(ucontext->uc_mcontext.gregs[REG_RSP]) };
-    (void)tx::linux::update(tx::linux::g_thread, stack_ptr);
 }
 
 VOID _tx_linux_thread_stack_refresh(TX_THREAD* thread_ptr)
 {
-    if (!thread_ptr || (thread_ptr->tx_thread_id != TX_THREAD_ID)) {
-        return;
-    }
-
-    if (pthread_equal(thread_ptr->tx_thread_linux_thread_id, pthread_self())) {
+    if (thread_ptr && thread_ptr->tx_thread_id == TX_THREAD_ID &&
+        pthread_equal(thread_ptr->tx_thread_linux_thread_id, pthread_self())) {
         _tx_linux_thread_stack_capture_current(thread_ptr);
     }
 }
 
 VOID _tx_linux_thread_stack_release(TX_THREAD* thread_ptr)
 {
-    if (auto* stack_info{ tx::linux::StackInfo::of(thread_ptr) }; stack_info != nullptr) {
+    if (thread_ptr) {
+        std::unique_ptr<tx::linux::StackInfo> released{ tx::linux::StackInfo::of(thread_ptr) };
         thread_ptr->tx_thread_extension_ptr = nullptr;
-        delete stack_info;
     }
 }
 
 size_t _tx_linux_thread_stack_live_count(VOID)
 {
-    return tx::linux::live_stack_info_count.load(std::memory_order_relaxed);
+    return tx::linux::live_count().load(std::memory_order_relaxed);
 }

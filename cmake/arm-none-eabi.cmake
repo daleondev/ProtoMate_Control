@@ -35,13 +35,31 @@ set(CMAKE_C_FLAGS_INIT "${ARM_CPU_FLAGS} -fdata-sections -ffunction-sections")
 set(CMAKE_CXX_FLAGS_INIT "${ARM_CPU_FLAGS} -fdata-sections -ffunction-sections -Wno-psabi")
 set(CMAKE_ASM_FLAGS_INIT "${ARM_CPU_FLAGS} -x assembler-with-cpp")
 
-set(CMAKE_C_FLAGS_DEBUG "-O0 -g3" CACHE STRING "C debug flags")
-set(CMAKE_CXX_FLAGS_DEBUG "-O0 -g3" CACHE STRING "C++ debug flags")
-set(CMAKE_ASM_FLAGS_DEBUG "-g3" CACHE STRING "ASM debug flags")
+set(CMAKE_C_FLAGS_DEBUG
+    "-O0 -g3"
+    CACHE STRING "C debug flags"
+)
+set(CMAKE_CXX_FLAGS_DEBUG
+    "-O0 -g3"
+    CACHE STRING "C++ debug flags"
+)
+set(CMAKE_ASM_FLAGS_DEBUG
+    "-g3"
+    CACHE STRING "ASM debug flags"
+)
 
-set(CMAKE_C_FLAGS_RELEASE "-Os -g3 -DNDEBUG" CACHE STRING "C release flags")
-set(CMAKE_CXX_FLAGS_RELEASE "-Os -g3 -DNDEBUG" CACHE STRING "C++ release flags")
-set(CMAKE_ASM_FLAGS_RELEASE "-g3" CACHE STRING "ASM release flags")
+set(CMAKE_C_FLAGS_RELEASE
+    "-Os -g3 -DNDEBUG"
+    CACHE STRING "C release flags"
+)
+set(CMAKE_CXX_FLAGS_RELEASE
+    "-Os -g3 -DNDEBUG"
+    CACHE STRING "C++ release flags"
+)
+set(CMAKE_ASM_FLAGS_RELEASE
+    "-g3"
+    CACHE STRING "ASM release flags"
+)
 
 # Search host tools on the host and headers/libraries/packages in the target
 # toolchain sysroot inferred by the Arm compiler.

@@ -1,12 +1,15 @@
 #include "Text.hpp"
 #include "View.hpp"
+#include "common/diagnostics/Memory.hpp"
 #include "ui/gui/frontend/Theme.hpp"
 #include <algorithm>
 #include <array>
+#include <utility>
 namespace ui::gui::hmi
 {
     namespace
     {
+        constexpr unsigned CONDITION_SUMMARY_BYTES{ 52 }, MESSAGE_SUMMARY_BYTES{ 68 };
         constexpr unsigned INPUT_LABEL_BYTES{ 80 }, DRIVER_BUTTON_BYTES{ 12 };
         constexpr unsigned AXIS_COUNT{ 3 }, NOTE_CAPACITY{ 96 };
         constexpr unsigned DRIVER_COLUMNS{ 4 };
@@ -57,10 +60,12 @@ namespace ui::gui::hmi
         const char* allocator_name(unsigned allocator)
         {
             switch (allocator) {
-                case 0:
+                case std::to_underlying(diagnostics::Allocator::Newlib):
                     return "newlib";
-                case 1:
+                case std::to_underlying(diagnostics::Allocator::Glibc):
                     return "glibc";
+                case std::to_underlying(diagnostics::Allocator::Sanitizer):
+                    return "Sanitizer";
                 default:
                     return "Unknown allocator";
             }
@@ -223,39 +228,54 @@ namespace ui::gui::hmi
         }
     }
 
+    void View::alarmDetails(Severity severity)
+    {
+        const auto& s{ m_model.state };
+        const bool condition{ m_model.message_detail == CURRENT_CONDITION };
+        const auto* message{ condition ? nullptr : &m_model.messages[m_model.message_detail] };
+        const auto level{ condition ? severity : message->severity };
+        label(condition ? "Current condition" : "Unacknowledged message",
+              layout::maintenance::HISTORY_TITLE,
+              true);
+        label(severity_name(level),
+              layout::maintenance::HISTORY_RANGE,
+              false,
+              touchgfx::LEFT,
+              Typography::Small,
+              severity_color(level));
+        std::string_view remaining{ condition ? s.condition.data() : message->text.data() };
+        if (remaining.empty()) {
+            remaining = "Awaiting controller status";
+        }
+        // The service retains 159 UTF-8 bytes. Reuse pooled labels and place each
+        // piece directly beneath the previous measured lines; preserve the full text.
+        auto bounds{ layout::maintenance::MESSAGE_DETAIL_TEXT };
+        while (!remaining.empty()) {
+            constexpr unsigned segment_bytes{ 72 };
+            auto length{ std::min<std::size_t>(segment_bytes, remaining.size()) };
+            if (length < remaining.size()) {
+                if (const auto space{ remaining.substr(0, length).rfind(' ') };
+                    space != std::string_view::npos && space > length / 2) {
+                    length = space + 1;
+                }
+                // Malformed input can begin with a run of continuation bytes. Always consume a byte.
+                length = std::max<std::size_t>(1, utf8_boundary(remaining, length));
+            }
+            Text<segment_bytes + 1> segment{};
+            remaining.copy(segment.data(), length);
+            label(segment.data(), bounds, true);
+            bounds.y += m_labels[m_labelCount - 1].getTextHeight();
+            remaining.remove_prefix(length);
+        }
+        control(CloseMessage, "Back to alarms", layout::maintenance::MESSAGE_BACK);
+    }
+
     void View::alarmsPage()
     {
         const auto& s{ m_model.state };
         const auto severity{ system_severity(s) };
         if (m_model.message_detail != NO_MESSAGE) {
-            const bool condition{ m_model.message_detail == CURRENT_CONDITION };
-            const auto* message{ condition ? nullptr : &m_model.messages[m_model.message_detail] };
-            const auto level{ condition ? severity : message->severity };
-            label(condition ? "Current condition" : "Unacknowledged message", layout::maintenance::HISTORY_TITLE, true);
-            label(severity_name(level), layout::maintenance::HISTORY_RANGE, false, touchgfx::LEFT, Typography::Small, severity_color(level));
-            std::string_view remaining{ condition ? s.condition.data() : message->text.data() };
-            if (remaining.empty())
-                remaining = "Awaiting controller status";
-            // The service retains 159 UTF-8 bytes. Reuse pooled labels and place each
-            // piece directly beneath the previous measured lines; preserve the full text.
-            int y{ 184 };
-            while (!remaining.empty()) {
-                constexpr unsigned segment_bytes{ 72 };
-                auto length{ std::min<std::size_t>(segment_bytes, remaining.size()) };
-                if (length < remaining.size()) {
-                    if (const auto space{ remaining.substr(0, length).rfind(' ') };
-                        space != std::string_view::npos && space > length / 2)
-                        length = space + 1;
-                    while (length > 1 && (static_cast<unsigned char>(remaining[length]) & 0xc0U) == 0x80U)
-                        --length;
-                }
-                Text<segment_bytes + 1> segment{};
-                remaining.copy(segment.data(), length);
-                label(segment.data(), 128, y, 864, 130, true);
-                y += m_labels[m_labelCount - 1].getTextHeight();
-                remaining.remove_prefix(length);
-            }
-            control(CloseMessage, "Back to alarms", layout::maintenance::MESSAGE_BACK);
+            alarmDetails(severity);
             return;
         }
         label("Current condition",
@@ -265,7 +285,9 @@ namespace ui::gui::hmi
               Typography::Small,
               theme::MUTED);
         Text<text_capacity::LABEL> summary{};
-        message_summary(summary, s.condition[0] ? s.condition.data() : "Awaiting controller status", 52);
+        message_summary(summary,
+                        s.condition[0] ? s.condition.data() : "Awaiting controller status",
+                        CONDITION_SUMMARY_BYTES);
         label(summary.data(),
               layout::maintenance::LABEL_S_CONDITION_DATA,
               true,
@@ -304,7 +326,7 @@ namespace ui::gui::hmi
             const auto* name{ severity_name(message->severity) };
             centeredLabel(
               name, layout::maintenance::MESSAGE_LEVELS[i], false, touchgfx::LEFT, Typography::Small, color);
-            message_summary(summary, message->text.data(), 68);
+            message_summary(summary, message->text.data(), MESSAGE_SUMMARY_BYTES);
             centeredLabel(summary.data(), layout::maintenance::MESSAGE_TEXTS[i]);
             control(Message0 + i, "Read", layout::maintenance::MESSAGE_OPEN[i]);
         }
@@ -379,8 +401,12 @@ namespace ui::gui::hmi
             format(r.name, "M{} {}", i + 1, a.driver.data());
             text(r.values[0], reported(usable, a.ready ? "Yes" : "No"));
             text(r.values[1], reported(usable, a.fault ? "ACTIVE" : "Clear"));
-            text(r.values[2], reported(usable, a.valid ? (a.encoder ? "Encoder" : "INDEX") : "Invalid"));
-            r.color = !usable ? theme::MUTED : (a.fault ? theme::RED : theme::TEXT);
+            const auto* feedback{ a.encoder ? "Encoder" : "INDEX" };
+            text(r.values[2], reported(usable, a.valid ? feedback : "Invalid"));
+            r.color = usable ? theme::TEXT : theme::MUTED;
+            if (usable && a.fault) {
+                r.color = theme::RED;
+            }
         }
         layout::position(m_table, layout::maintenance::DRIVER_TABLE);
         m_table.data(d);
@@ -397,12 +423,13 @@ namespace ui::gui::hmi
         const auto& a{ s.motor(m_model.driver_detail) };
         std::array<char, text_capacity::LABEL> t{};
         if (usable) {
+            const auto* feedback{ a.encoder ? "Encoder feedback" : "Driver-phase estimate" };
             format(t,
                    "M{}  ·  Fault code {}  ·  Warning {}  ·  {}",
                    m_model.driver_detail + 1,
                    a.fault_code,
                    a.warning ? "active" : "clear",
-                   a.valid ? (a.encoder ? "Encoder feedback" : "Driver-phase estimate") : "Feedback invalid");
+                   a.valid ? feedback : "Feedback invalid");
         }
         else {
             format(t, "M{}  ·  Awaiting live driver telemetry", m_model.driver_detail + 1);
@@ -426,10 +453,8 @@ namespace ui::gui::hmi
     {
         const bool live{ m_model.liveTelemetry() };
         const bool configured{ live && m_model.state.configured };
-        label(!live ? "Awaiting robot telemetry"
-                    : (configured ? "Configured axis limits" : "Configuration unavailable"),
-              layout::settings::CONFIGURATION_STATE,
-              true);
+        const auto* configuration{ configured ? "Configured axis limits" : "Configuration unavailable" };
+        label(live ? configuration : "Awaiting robot telemetry", layout::settings::CONFIGURATION_STATE, true);
         std::array<char, text_capacity::LABEL> t{};
         if (configured) {
             format(t, "Configuration ID  {}", m_model.state.configuration);
@@ -570,18 +595,20 @@ namespace ui::gui::hmi
     void View::memoryDiagnosticTable(const DiagnosticPage& page)
     {
         Table::Data d{};
-        d.columns = page.stacks ? (m_model.thread_names ? 1 : STACK_COLUMNS) : 2;
+        d.columns = 2;
         std::array<char, NOTE_CAPACITY> note{};
         const auto* snapshot_name{ m_model.diagnostic_io ? "IO snapshot" : "UI snapshot" };
         d.count = std::min<unsigned>(page.count, d.rows.size());
-        text(d.heading.name, page.stacks ? (m_model.thread_names ? "Thread name" : "Thread") : "Metric");
         if (page.stacks) {
+            d.columns = m_model.thread_names ? 1 : STACK_COLUMNS;
+            text(d.heading.name, m_model.thread_names ? "Thread name" : "Thread");
             constexpr std::array heads{ "Prio", "Size [B]", "Now [B]", "Peak [B]", "Peak %" };
             for (unsigned i{ 0 }; i < heads.size(); ++i) {
                 text(d.heading.values[i], heads[i]);
             }
         }
         else {
+            text(d.heading.name, "Metric");
             text(d.heading.values[0], "Value");
         }
         populate_memory_rows(d, page, m_model.diagnostic_offset);

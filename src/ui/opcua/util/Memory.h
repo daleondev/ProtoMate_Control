@@ -4,7 +4,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-typedef struct
+struct OpcUaMemoryStats
 {
     size_t capacity;
     size_t used;
@@ -13,7 +13,10 @@ typedef struct
     size_t allocations;
     size_t failed_size;
     size_t largest_free_at_failure;
-} OpcUaMemoryStats;
+};
+#ifndef __cplusplus
+typedef struct OpcUaMemoryStats OpcUaMemoryStats;
+#endif
 /* Single server-owner thread. Install before any open62541 allocation.
  * Storage must be max_align_t aligned and remain alive until all UA objects die. */
 int opcua_memory_install(void* storage, size_t size);

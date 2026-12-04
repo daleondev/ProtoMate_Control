@@ -21,20 +21,27 @@ typedef struct
 {
     uintptr_t begin, end;
 } Region;
-static Region regions[4];
-static unsigned region_count;
-static Block* free_head;
-static OpcUaMemoryStats stats;
+/* open62541's C allocator callbacks have no user-data parameter. The server
+ * owner installs and operates one arena through these file-local callbacks. */
+static struct
+{
+    Region regions[4];
+    unsigned region_count;
+    Block* free_head;
+    OpcUaMemoryStats stats;
+} memory; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 static size_t block_size(const Block* b) { return b->size_flags & ~(size_t)1; }
 static int available(const Block* b) { return (b->size_flags & 1) != 0; }
 static FreeLinks* links(Block* b) { return (FreeLinks*)(b + 1); }
 static Block* next_block(Block* b)
 {
     uintptr_t address = (uintptr_t)b;
-    uintptr_t next = (uintptr_t)(b + 1) + block_size(b);
-    for (unsigned i = 0; i < region_count; ++i)
-        if (address >= regions[i].begin && address < regions[i].end)
-            return next < regions[i].end ? (Block*)next : NULL;
+    unsigned char* next = (unsigned char*)(b + 1) + block_size(b);
+    for (unsigned i = 0; i < memory.region_count; ++i) {
+        if (address >= memory.regions[i].begin && address < memory.regions[i].end) {
+            return (uintptr_t)next < memory.regions[i].end ? (Block*)next : NULL;
+        }
+    }
     return NULL;
 }
 static Block* previous_block(Block* b)
@@ -43,27 +50,32 @@ static Block* previous_block(Block* b)
 }
 static void insert_free(Block* b)
 {
-    *links(b) = (FreeLinks){ free_head, NULL };
-    if (free_head)
-        links(free_head)->previous = b;
-    free_head = b;
+    *links(b) = (FreeLinks){ memory.free_head, NULL };
+    if (memory.free_head) {
+        links(memory.free_head)->previous = b;
+    }
+    memory.free_head = b;
 }
 static void remove_free(Block* b)
 {
     FreeLinks value = *links(b);
-    if (value.previous)
+    if (value.previous) {
         links(value.previous)->next = value.next;
-    else
-        free_head = value.next;
-    if (value.next)
+    }
+    else {
+        memory.free_head = value.next;
+    }
+    if (value.next) {
         links(value.next)->previous = value.previous;
+    }
 }
 static void merge_next(Block* b, Block* next)
 {
     b->size_flags = (block_size(b) + sizeof(Block) + block_size(next)) | 1;
     Block* following = next_block(b);
-    if (following)
+    if (following) {
         following->previous_size = block_size(b);
+    }
 }
 static int valid_region(void* storage, size_t size)
 {
@@ -72,20 +84,21 @@ static int valid_region(void* storage, size_t size)
 }
 static void add_region(void* storage, size_t size)
 {
-    regions[region_count++] = (Region){ (uintptr_t)storage, (uintptr_t)storage + size };
+    memory.regions[memory.region_count++] = (Region){ (uintptr_t)storage, (uintptr_t)storage + size };
     Block* first = storage;
     *first = (Block){ (size - sizeof(Block)) | 1, 0 };
     insert_free(first);
-    stats.capacity += size;
+    memory.stats.capacity += size;
 }
 int opcua_memory_install(void* storage, size_t size)
 {
-    if (!valid_region(storage, size) || (region_count && stats.used))
+    if (!valid_region(storage, size) || (memory.region_count && memory.stats.used)) {
         return 0;
+    }
     size -= size % _Alignof(max_align_t);
-    region_count = 0;
-    free_head = NULL;
-    stats = (OpcUaMemoryStats){ 0 };
+    memory.region_count = 0;
+    memory.free_head = NULL;
+    memory.stats = (OpcUaMemoryStats){ 0 };
     add_region(storage, size);
     UA_mallocSingleton = opcua_memory_allocate;
     UA_freeSingleton = opcua_memory_release;
@@ -95,37 +108,45 @@ int opcua_memory_install(void* storage, size_t size)
 }
 int opcua_memory_add_region(void* storage, size_t size)
 {
-    if (!region_count || region_count == 4 || stats.allocations || !valid_region(storage, size) ||
-        stats.capacity > SIZE_MAX - size)
+    if (!memory.region_count || memory.region_count == sizeof(memory.regions) / sizeof(memory.regions[0]) ||
+        memory.stats.allocations || !valid_region(storage, size) || memory.stats.capacity > SIZE_MAX - size) {
         return 0;
+    }
     size -= size % _Alignof(max_align_t);
-    for (unsigned i = 0; i < region_count; ++i)
-        if ((uintptr_t)storage < regions[i].end && (uintptr_t)storage + size > regions[i].begin)
+    for (unsigned i = 0; i < memory.region_count; ++i) {
+        if ((uintptr_t)storage < memory.regions[i].end &&
+            (uintptr_t)storage + size > memory.regions[i].begin) {
             return 0;
+        }
+    }
     add_region(storage, size);
     return 1;
 }
 void* opcua_memory_allocate(size_t size)
 {
     const size_t alignment = _Alignof(max_align_t);
-    if (size < sizeof(FreeLinks))
+    if (size < sizeof(FreeLinks)) {
         size = sizeof(FreeLinks);
+    }
     if (size > SIZE_MAX - (alignment - 1)) {
-        ++stats.failures;
+        ++memory.stats.failures;
         return NULL;
     }
     size = (size + alignment - 1) / alignment * alignment;
     size_t largest = 0;
     Block* best = NULL;
     /* Best-fit preserves the fixed 8 KiB network chunks amid tiny metadata. */
-    for (Block* b = free_head; b; b = links(b)->next) {
+    for (Block* b = memory.free_head; b; b = links(b)->next) {
         const size_t extent = block_size(b);
-        if (extent > largest)
+        if (extent > largest) {
             largest = extent;
-        if (extent >= size && (!best || extent < block_size(best)))
+        }
+        if (extent >= size && (!best || extent < block_size(best))) {
             best = b;
-        if (best && block_size(best) == size)
+        }
+        if (best && block_size(best) == size) {
             break;
+        }
     }
     if (best) {
         Block* b = best;
@@ -136,29 +157,33 @@ void* opcua_memory_allocate(size_t size)
             *next = (Block){ (extent - size - sizeof(Block)) | 1, size };
             b->size_flags = size;
             Block* following = next_block(next);
-            if (following)
+            if (following) {
                 following->previous_size = block_size(next);
+            }
             insert_free(next);
         }
-        else
+        else {
             b->size_flags = extent;
-        stats.used += sizeof(Block) + block_size(b);
-        if (stats.used > stats.peak)
-            stats.peak = stats.used;
-        ++stats.allocations;
+        }
+        memory.stats.used += sizeof(Block) + block_size(b);
+        if (memory.stats.used > memory.stats.peak) {
+            memory.stats.peak = memory.stats.used;
+        }
+        ++memory.stats.allocations;
         return b + 1;
     }
-    ++stats.failures;
-    stats.failed_size = size;
-    stats.largest_free_at_failure = largest;
+    ++memory.stats.failures;
+    memory.stats.failed_size = size;
+    memory.stats.largest_free_at_failure = largest;
     return NULL;
 }
 void opcua_memory_release(void* ptr)
 {
-    if (!ptr)
+    if (!ptr) {
         return;
+    }
     Block* b = (Block*)ptr - 1;
-    stats.used -= sizeof(Block) + block_size(b);
+    memory.stats.used -= sizeof(Block) + block_size(b);
     b->size_flags |= 1;
     Block* next = next_block(b);
     if (next && available(next)) {
@@ -175,18 +200,23 @@ void opcua_memory_release(void* ptr)
 }
 void* opcua_memory_resize(void* ptr, size_t size)
 {
-    if (!ptr)
+    if (!ptr) {
         return opcua_memory_allocate(size);
+    }
     if (!size) {
         opcua_memory_release(ptr);
         return NULL;
     }
     Block* b = (Block*)ptr - 1;
-    if (size <= block_size(b))
+    if (size <= block_size(b)) {
         return ptr;
+    }
     void* next = opcua_memory_allocate(size);
-    if (!next)
+    if (!next) {
         return NULL;
+    }
+    /* The replacement block is strictly larger than the original payload. */
+    // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
     memcpy(next, ptr, block_size(b));
     opcua_memory_release(ptr);
     return next;
@@ -194,13 +224,16 @@ void* opcua_memory_resize(void* ptr, size_t size)
 void* opcua_memory_callocate(size_t count, size_t size)
 {
     if (size && count > SIZE_MAX / size) {
-        ++stats.failures;
+        ++memory.stats.failures;
         return NULL;
     }
     size *= count;
     void* p = opcua_memory_allocate(size);
-    if (p)
+    if (p) {
+        /* Multiplication was checked before allocating exactly this span. */
+        // NOLINTNEXTLINE(clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling)
         memset(p, 0, size);
+    }
     return p;
 }
-OpcUaMemoryStats opcua_memory_stats(void) { return stats; }
+OpcUaMemoryStats opcua_memory_stats(void) { return memory.stats; }

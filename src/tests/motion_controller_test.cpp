@@ -407,7 +407,8 @@ TEST(MotionController, PreparedExecutorOwnsAxesAndTracksPositionThroughCompletio
                s == io::motion::Executor::State::Faulted;
     }));
     const auto status = controller.executionStatus();
-    EXPECT_EQ(status.state, io::motion::Executor::State::Completed);
+    EXPECT_EQ(status.state, io::motion::Executor::State::Completed)
+      << "stop reason=" << static_cast<unsigned>(status.reason) << ", elapsed ticks=" << status.elapsed;
     EXPECT_EQ(status.pulses[0], 100U);
     EXPECT_NEAR((controller.motor(Id::Motor1).setpointPosition() - homed).get<pnm::units::AngleUnits::deg>(),
                 -11.25,
@@ -1009,7 +1010,9 @@ TEST(MotionController, RobotHomeRetainsOwnershipThroughNeutralReturnAndCanCancel
         }
         ASSERT_EQ(terminal.wait_for(3s), std::future_status::ready);
         const auto result = terminal.get();
-        EXPECT_EQ(result.state, cancel_return ? motion::JobState::Stopped : motion::JobState::Completed);
+        EXPECT_EQ(result.state, cancel_return ? motion::JobState::Stopped : motion::JobState::Completed)
+          << "cancel requested=" << cancel_return << ", job=" << result.job
+          << ", trajectory error=" << tr::name(result.error);
         for (unsigned i = 0; i < 3; ++i) {
             auto& motor = controller.motor(Id(i));
             EXPECT_EQ(motor.setpointVelocity(), 0_rpm);

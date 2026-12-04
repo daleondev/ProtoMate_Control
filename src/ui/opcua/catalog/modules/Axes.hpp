@@ -6,7 +6,7 @@
 
 namespace ui::opcua::catalog
 {
-    enum class AxisKind
+    enum class AxisKind : std::uint8_t
     {
         Rotary,
         Linear
@@ -70,8 +70,9 @@ namespace ui::opcua::catalog
     template<AxisKind Kind, unsigned Joint>
     struct Axis : AxisTelemetry<Kind>
     {
-        static constexpr auto FEEDBACK_QUALITY =
-          std::array{ Quality::Axis1Feedback, Quality::Axis2Feedback, Quality::Axis3Feedback }.at(Joint);
+        static constexpr auto FEEDBACK_QUALITY{
+            std::array{ Quality::Axis1Feedback, Quality::Axis2Feedback, Quality::Axis3Feedback }.at(Joint)
+        };
         [[= Method{ "Relative axis move; native axis units and configured defaults" }]] static Receipt
           moveRelative(CommandCall& c,
                        [[= Field{

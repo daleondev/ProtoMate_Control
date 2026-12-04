@@ -28,6 +28,7 @@ namespace
         }
         close(fd);
         session.start();
+        EXPECT_THROW(session.start(), std::logic_error);
         const auto deadline{ std::chrono::steady_clock::now() + std::chrono::seconds{ 5 } };
         while (session.running() && std::chrono::steady_clock::now() < deadline)
             std::this_thread::sleep_for(std::chrono::milliseconds{ 10 });

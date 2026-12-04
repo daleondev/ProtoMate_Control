@@ -228,7 +228,7 @@ namespace ui::gui::hmi
             }
             const auto target{ m_badges[i] };
             const touchgfx::Rect box{ target.x,
-                                      std::int16_t(target.y + (target.height - MARKER_HEIGHT) / 2),
+                                      std::int16_t(target.y + ((target.height - MARKER_HEIGHT) / 2)),
                                       target.width,
                                       MARKER_HEIGHT };
             const int end_x{ box.x + (box.width / 2) };
@@ -268,7 +268,7 @@ namespace ui::gui::hmi
             label.text(text.data());
             const auto text_height{ std::min<int>(label.getTextHeight(), box.height) };
             label.setPosition(static_cast<std::int16_t>(origin.x + box.x),
-                              static_cast<std::int16_t>(origin.y + box.y + (box.height - text_height) / 2),
+                              static_cast<std::int16_t>(origin.y + box.y + ((box.height - text_height) / 2)),
                               box.width,
                               static_cast<std::int16_t>(text_height));
             label.setColor(m_fresh ? theme::TEXT : theme::AMBER);

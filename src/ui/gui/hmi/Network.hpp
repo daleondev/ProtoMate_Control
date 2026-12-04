@@ -1,4 +1,5 @@
 #pragma once
+#include "ui/app/services/Limits.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -13,7 +14,7 @@ namespace ui::gui::hmi
         Symbols
     };
     inline constexpr unsigned NETWORKS_PER_PAGE{ 3 };
-    enum class NetworkAction
+    enum class NetworkAction : std::uint8_t
     {
         Scan,
         Connect,
@@ -30,11 +31,11 @@ namespace ui::gui::hmi
         unsigned clients{}, scan_count{}, scan_omitted{};
         int error{}, scan_error{};
         std::uint32_t address{};
-        std::array<char, 33> ssid{};
+        std::array<char, services::limits::WIFI_SSID_BYTES + 1> ssid{};
     };
     struct NetworkEntry
     {
-        std::array<char, 33> ssid{};
+        std::array<char, services::limits::WIFI_SSID_BYTES + 1> ssid{};
         int signal{};
         unsigned channel{};
     };
@@ -42,8 +43,8 @@ namespace ui::gui::hmi
     // message history, telemetry, snapshots, or the OPC UA address space.
     struct NetworkForm
     {
-        std::array<char, 33> ssid{};
-        std::array<char, 64> password{}, editor{};
+        std::array<char, services::limits::WIFI_SSID_BYTES + 1> ssid{};
+        std::array<char, services::limits::WIFI_PASSWORD_MAX_BYTES + 1> password{}, editor{};
         KeyboardLayer layer{ KeyboardLayer::Lower };
         std::uint8_t editing{};
         unsigned scan_page{};
@@ -54,12 +55,14 @@ namespace ui::gui::hmi
         bool validEntry() const noexcept
         {
             const auto length{ std::string_view{ editor.data() }.size() };
-            return editing == 1 ? length != 0 : editing == 2 && length >= 8;
+            return editing == 1 ? length != 0
+                                : editing == 2 && length >= services::limits::WIFI_PASSWORD_MIN_BYTES;
         }
         const char* editorLabel() const noexcept
         {
-            if (editing == 2)
+            if (editing == 2) {
                 return editor[0] ? "********" : "Enter password";
+            }
             return editor[0] ? editor.data() : "Enter SSID";
         }
         std::string_view selectedSsid(const NetworkStatus& status) const noexcept
@@ -77,10 +80,12 @@ namespace ui::gui::hmi
         }
         void selectSsid(std::string_view name) noexcept
         {
-            if (name == ssid.data())
+            if (name == ssid.data()) {
                 return;
-            if (ssid[0])
+            }
+            if (ssid[0]) {
                 wipe(password);
+            }
             ssid.fill(0);
             std::copy_n(name.begin(), std::min(name.size(), ssid.size() - 1), ssid.begin());
         }
@@ -99,10 +104,11 @@ namespace ui::gui::hmi
         }
 
       private:
-        static void wipe(std::array<char, 64>& secret) noexcept
+        static void wipe(std::array<char, services::limits::WIFI_PASSWORD_MAX_BYTES + 1>& secret) noexcept
         {
-            for (auto& c : secret)
+            for (auto& c : secret) {
                 *static_cast<volatile char*>(&c) = 0;
+            }
         }
     };
 }

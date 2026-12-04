@@ -147,6 +147,8 @@ namespace ui::gui::hmi
         MessagesNext = 348,
         ThreadNames = 349,
         Message0 = 350,
+        Message1 = 351,
+        Message2 = 352,
         Message3 = 353,
         ConditionDetail = 354,
         CloseMessage = 355,

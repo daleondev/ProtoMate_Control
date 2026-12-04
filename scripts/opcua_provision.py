@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Configure the full application's Wi-Fi locally; save one profile on the GIGA."""
+
 import argparse
 import getpass
 import json
-from pathlib import Path
 import re
 import time
+from pathlib import Path
 
 import serial
 from serial.tools import list_ports
@@ -25,8 +26,8 @@ def main():
         parser.error("SSID must be 1–32 bytes; password 8–63 bytes")
     if any(ord(c) < 32 or ord(c) == 127 for c in ssid + password):
         parser.error("Control characters are not supported")
-    with serial.Serial(args.port or candidates[0], 115200, timeout=.2) as console:
-        time.sleep(.4)
+    with serial.Serial(args.port or candidates[0], 115200, timeout=0.2) as console:
+        time.sleep(0.4)
         console.reset_input_buffer()
 
         def wait_for(marker, timeout=10):
@@ -55,10 +56,16 @@ def main():
             if match:
                 address = match[1].decode()
                 args.report.parent.mkdir(parents=True, exist_ok=True)
-                args.report.write_text(json.dumps({"address": address, "endpoint": f"opc.tcp://{address}:4840"}, indent=2) + "\n")
+                args.report.write_text(
+                    json.dumps({"address": address, "endpoint": f"opc.tcp://{address}:4840"}, indent=2) + "\n"
+                )
                 if b"saved=1" not in response:
-                    raise RuntimeError("Connected, but profile persistence failed; inspect network diagnostics")
-                print(f"Connected: opc.tcp://{address}:4840. Profile saved on GIGA; remote motion remains unavailable.")
+                    raise RuntimeError(
+                        "Connected, but profile persistence failed; inspect network diagnostics"
+                    )
+                print(
+                    f"Connected: opc.tcp://{address}:4840. Profile saved on GIGA; remote motion remains unavailable."
+                )
                 return
             if re.search(rb"network state=5\b", response):
                 error = re.search(rb"result=(-?\d+)", response)

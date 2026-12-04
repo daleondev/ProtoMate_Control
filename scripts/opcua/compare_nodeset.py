@@ -1,9 +1,9 @@
 """Compare the stable nodes, attributes and references of a NodeSet with a running server."""
+
 from collections import defaultdict
 from xml.etree import ElementTree
 
 from asyncua import ua
-
 
 NODESET = "{http://opcfoundation.org/UA/2011/03/UANodeSet.xsd}"
 STANDARD = "http://opcfoundation.org/UA/"
@@ -36,10 +36,21 @@ async def compare_nodeset(client, path):
         key = (uri, identifier)
         node = client.get_node(ua.NodeId(identifier, live.index(uri)))
         # A single bounded Read per node also checks that the stable NodeId resolves.
-        attributes = [ua.AttributeIds.NodeClass, ua.AttributeIds.BrowseName,
-                      ua.AttributeIds.DisplayName, ua.AttributeIds.Description]
-        for name in ("AccessLevel", "DataType", "ValueRank", "ArrayDimensions",
-                     "MinimumSamplingInterval", "Executable", "UserExecutable"):
+        attributes = [
+            ua.AttributeIds.NodeClass,
+            ua.AttributeIds.BrowseName,
+            ua.AttributeIds.DisplayName,
+            ua.AttributeIds.Description,
+        ]
+        for name in (
+            "AccessLevel",
+            "DataType",
+            "ValueRank",
+            "ArrayDimensions",
+            "MinimumSamplingInterval",
+            "Executable",
+            "UserExecutable",
+        ):
             if name in element.attrib:
                 attributes.append(ua.AttributeIds[name])
         values = await node.read_attributes(attributes)
@@ -71,10 +82,21 @@ async def compare_nodeset(client, path):
             target = id_key(ref.NodeId, live)
             # open62541 instantiates the standard CommonName Property of SyntaxReferenceEntryType.
             # Its assigned numeric NodeId is local to this server.
-            if (uri == UCUM and relation == (STANDARD, ua.ObjectIds.HasProperty) and ref.IsForward
-                    and ref.NodeClass == ua.NodeClass.Variable and target[0] == UCUM
-                    and isinstance(target[1], int) and ref.BrowseName == ua.QualifiedName("CommonName", 0)):
+            if (
+                uri == UCUM
+                and relation == (STANDARD, ua.ObjectIds.HasProperty)
+                and ref.IsForward
+                and ref.NodeClass == ua.NodeClass.Variable
+                and target[0] == UCUM
+                and isinstance(target[1], int)
+                and ref.BrowseName == ua.QualifiedName("CommonName", 0)
+            ):
                 continue
             observed.add((relation, ref.IsForward, target))
         assert observed == references[key], (
-            key, "missing", references[key] - observed, "unexpected", observed - references[key])
+            key,
+            "missing",
+            references[key] - observed,
+            "unexpected",
+            observed - references[key],
+        )

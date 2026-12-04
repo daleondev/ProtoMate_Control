@@ -3,35 +3,44 @@
 
 These geometry/resistance checks do not qualify load transients or temperatures.
 """
+
 import hashlib
 import json
+
 import pcbnew as k
-from shapely.geometry import Point, Polygon
-from shapely.ops import unary_union
 from design import ROOT
 from power_routes import resistance_path
+from shapely.geometry import Point, Polygon
+from shapely.ops import unary_union
 
 k.SwigPyIterator.next = k.SwigPyIterator.__next__
+
 
 def xy(p):
     return k.ToMM(p.x), k.ToMM(p.y)
 
+
 def zone_copper(board, net, layer):
     polygons = []
+
     def contour(c):
         return [xy(c.CPoint(i)) for i in range(c.PointCount())]
+
     for zone in board.Zones():
         if zone.GetIsRuleArea() or zone.GetNetname() != net or zone.GetLayer() != layer:
             continue
         fill = zone.GetFilledPolysList(layer)
         for i in range(fill.OutlineCount()):
-            polygons.append(Polygon(contour(fill.COutline(i)), [
-                contour(fill.CHole(i, j)) for j in range(fill.HoleCount(i))]).buffer(0))
+            polygons.append(
+                Polygon(
+                    contour(fill.COutline(i)), [contour(fill.CHole(i, j)) for j in range(fill.HoleCount(i))]
+                ).buffer(0)
+            )
     return unary_union(polygons)
 
+
 def main():
-    paths = {name: ROOT/name/(name+'.kicad_pcb')
-             for name in ['display-adapter', 'giga-adapter']}
+    paths = {name: ROOT / name / (name + '.kicad_pcb') for name in ['display-adapter', 'giga-adapter']}
     boards = {name: k.LoadBoard(str(path)) for name, path in paths.items()}
     g = boards['giga-adapter']
     # F1's manufacturer land pattern must not be conflated with F2's stock 1206.
@@ -41,8 +50,8 @@ def main():
     fuse_pads = sorted(f1.Pads(), key=lambda p: p.GetNumber())
     assert len(fuse_pads) == 2
     assert all(xy(p.GetSize()) == (1.45, 1.8) for p in fuse_pads)
-    spacing = abs(k.ToMM(fuse_pads[1].GetPosition().x-fuse_pads[0].GetPosition().x))
-    assert abs(spacing-2.95) < .000001
+    spacing = abs(k.ToMM(fuse_pads[1].GetPosition().x - fuse_pads[0].GetPosition().x))
+    assert abs(spacing - 2.95) < 0.000001
     routes = []
     # Actual copper paths, independently of the pad net labels.
     for name, start, end in [
@@ -63,13 +72,17 @@ def main():
         *[('display-adapter', ('U3', 1), ('J2', pin)) for pin in [54, 55, 56]],
     ]:
         resistance, _ = resistance_path(boards[name], *start, *end)
-        routes.append(dict(board=name, start=f'{start[0]}.{start[1]}',
-                           end=f'{end[0]}.{end[1]}', hot_copper_ohm=resistance))
-    fused = [t for t in g.GetTracks() if not isinstance(t, k.PCB_VIA)
-             and t.GetNetname() == '+24V_FUSED']
-    assert fused and min(k.ToMM(t.GetWidth()) for t in fused) >= .6-1e-6
-    thermal = [t for t in g.GetTracks() if isinstance(t, k.PCB_VIA)
-               and t.GetNetname() == 'PWR_RTN']
+        routes.append(
+            {
+                'board': name,
+                'start': f'{start[0]}.{start[1]}',
+                'end': f'{end[0]}.{end[1]}',
+                'hot_copper_ohm': resistance,
+            }
+        )
+    fused = [t for t in g.GetTracks() if not isinstance(t, k.PCB_VIA) and t.GetNetname() == '+24V_FUSED']
+    assert fused and min(k.ToMM(t.GetWidth()) for t in fused) >= 0.6 - 1e-6
+    thermal = [t for t in g.GetTracks() if isinstance(t, k.PCB_VIA) and t.GetNetname() == 'PWR_RTN']
     assert len(thermal) == 4
     thermal_area = {}
     for layer in [k.F_Cu, k.B_Cu]:
@@ -82,21 +95,32 @@ def main():
     assert exposed.GetNetname() == 'PWR_RTN'
     assert zone_copper(g, 'PWR_RTN', k.F_Cu).covers(Point(xy(exposed.GetPosition())))
     # Smartwin p12: BKL 5..8, TFT 10, touch 49.
-    loads = json.loads((ROOT/'manufacturing/verification/power-routing.json').read_text())
-    assert {l['pad'] for l in loads['loads'] if l['load'] == 'backlight'} == {
-        'J1.5', 'J1.6', 'J1.7', 'J1.8'}
+    loads = json.loads((ROOT / 'manufacturing/verification/power-routing.json').read_text())
+    assert {l['pad'] for l in loads['loads'] if l['load'] == 'backlight'} == {'J1.5', 'J1.6', 'J1.7', 'J1.8'}
     assert next(l['pad'] for l in loads['loads'] if l['load'] == 'TFT') == 'J1.10'
-    report = dict(result='PASS — routed power connectivity and geometry',
-        source_sha256={name: hashlib.sha256(p.read_bytes()).hexdigest() for name,p in paths.items()},
-        routes=routes, fused_input_minimum_track_width_mm=.6,
-        input_fuse=dict(mpn='SF-1206SA200M-2',pad_size_mm=[1.45,1.8],
-                        pad_centre_spacing_mm=spacing,gap_mm=1.5),
-        RTN_thermal_vias=len(thermal), RTN_zone_area_mm2=thermal_area,
-        backlight_contacts=[5,6,7,8], TFT_contact=10, touch_contact=49,
-        ground_isolation='RTN is separate from GND; verified by fresh-fill DRC and schematic parity.',
-        assumptions='35um copper, 1.3 hot-resistance factor; route estimates omit contact and fuse resistance.',
-        physical_qualification='PENDING — load steps, startup, current sharing, thermal and fault tests')
-    (ROOT/'manufacturing/verification/power-review.json').write_text(json.dumps(report,indent=2)+'\n')
+    report = {
+        'result': 'PASS — routed power connectivity and geometry',
+        'source_sha256': {name: hashlib.sha256(p.read_bytes()).hexdigest() for name, p in paths.items()},
+        'routes': routes,
+        'fused_input_minimum_track_width_mm': 0.6,
+        'input_fuse': {
+            'mpn': 'SF-1206SA200M-2',
+            'pad_size_mm': [1.45, 1.8],
+            'pad_centre_spacing_mm': spacing,
+            'gap_mm': 1.5,
+        },
+        'RTN_thermal_vias': len(thermal),
+        'RTN_zone_area_mm2': thermal_area,
+        'backlight_contacts': [5, 6, 7, 8],
+        'TFT_contact': 10,
+        'touch_contact': 49,
+        'ground_isolation': 'RTN is separate from GND; verified by fresh-fill DRC and schematic parity.',
+        'assumptions': '35um copper, 1.3 hot-resistance factor; route estimates omit contact and fuse resistance.',
+        'physical_qualification': 'PENDING — load steps, startup, current sharing, thermal and fault tests',
+    }
+    (ROOT / 'manufacturing/verification/power-review.json').write_text(json.dumps(report, indent=2) + '\n')
     print('Power route / RTN thermal checks PASS')
 
-if __name__ == '__main__':main()
+
+if __name__ == '__main__':
+    main()

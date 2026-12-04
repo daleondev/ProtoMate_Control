@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """Motor-disabled GIGA profiling soak: GUI, ICC, CLI, bounded capture, then SWD export."""
+
 import argparse
 import glob
 import json
-from pathlib import Path
 import re
-import serial
 import subprocess
 import sys
 import time
+from pathlib import Path
+
+import serial
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT/'examples/giga_motion_api_test'))
+sys.path.insert(0, str(ROOT / 'examples/giga_motion_api_test'))
 from console import Console
 
 
@@ -30,28 +32,42 @@ def main():
         raise RuntimeError('Specify the GIGA CDC port with --port')
     args.output.mkdir(parents=True, exist_ok=False)
     samples = []
-    with serial.Serial(ports[0], 115200, timeout=.1, exclusive=True) as port, (args.output/'console.log').open('w') as log:
+    with (
+        serial.Serial(ports[0], 115200, timeout=0.1, exclusive=True) as port,
+        (args.output / 'console.log').open('w') as log,
+    ):
         console = Console(port, log)
         console.synchronize()
 
         def command(text):
             started = time.monotonic()
             response = console.command(text)
-            samples.append(dict(command=text, elapsed_s=time.monotonic()-started,
-                                response=response, time_s=started))
-            (args.output/'observations.json').write_text(json.dumps(samples, indent=2)+'\n')
+            samples.append(
+                {
+                    'command': text,
+                    'elapsed_s': time.monotonic() - started,
+                    'response': response,
+                    'time_s': started,
+                }
+            )
+            (args.output / 'observations.json').write_text(json.dumps(samples, indent=2) + '\n')
             if text == 'state':
-                assert all(value in response for value in ('ICC: Connected', 'IO: Ready', 'UI: Ready')), response
+                assert all(value in response for value in ('ICC: Connected', 'IO: Ready', 'UI: Ready')), (
+                    response
+                )
             if text == 'motion status':
-                assert 'enabled=0' in response, 'Motors must stay disabled: '+response
+                assert 'enabled=0' in response, 'Motors must stay disabled: ' + response
             if text == 'display status':
-                assert all(value in response for value in ('underruns=0; errors=0', 'DMA errors=0', 'render failures=0')), response
+                assert all(
+                    value in response
+                    for value in ('underruns=0; errors=0', 'DMA errors=0', 'render failures=0')
+                ), response
             return response
 
         command('state')
         command('motion status')
         status = command('profile status')
-        assert not re.search(r'profile state=[024]', status), 'Load idle profiling firmware first: '+status
+        assert not re.search(r'profile state=[024]', status), 'Load idle profiling firmware first: ' + status
         command('profile freeze')
         for _ in range(5):
             command('state')
@@ -63,18 +79,20 @@ def main():
         try:
             index = 0
             while True:
-                due = min(index*args.interval, args.seconds)
-                while time.monotonic() < started+due:
-                    time.sleep(min(.5, max(0, started+due-time.monotonic())))
+                due = min(index * args.interval, args.seconds)
+                while time.monotonic() < started + due:
+                    time.sleep(min(0.5, max(0, started + due - time.monotonic())))
                 command('state')
                 command('motion status')
                 command('display status')
                 status = command('profile status')
-                assert len(re.findall(r'profile state=2 ', status)) == 2, 'Capture stopped unexpectedly: '+status
+                assert len(re.findall(r'profile state=2 ', status)) == 2, (
+                    'Capture stopped unexpectedly: ' + status
+                )
                 if index and index % 5 == 0 and due < args.seconds:
                     command('display bars')
                     command('display gui')
-                print(f'{time.monotonic()-started:.1f}s: both cores healthy', flush=True)
+                print(f'{time.monotonic() - started:.1f}s: both cores healthy', flush=True)
                 if due == args.seconds:
                     break
                 index += 1
@@ -85,8 +103,17 @@ def main():
         command('stack io')
         command('stack ui')
         command('profile status')
-    subprocess.run([sys.executable, str(ROOT/'scripts/profile.py'), 'export',
-                    '--output', str(args.output/'capture')], cwd=ROOT, check=True)
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / 'scripts/profile.py'),
+            'export',
+            '--output',
+            str(args.output / 'capture'),
+        ],
+        cwd=ROOT,
+        check=True,
+    )
 
 
 if __name__ == '__main__':

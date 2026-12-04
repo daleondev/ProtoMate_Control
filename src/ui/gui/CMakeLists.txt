@@ -1,22 +1,65 @@
 include(${PROJECT_SOURCE_DIR}/cmake/touchgfx.cmake)
 add_subdirectory(scene3d)
-add_library(proto_ui_gui STATIC
-    Controller.hpp Controller.cpp util/FrameTimer.hpp util/DirtyRegions.hpp util/WheelQueue.hpp
-    hmi/Actions.hpp hmi/Text.hpp hmi/Backend.hpp hmi/Model.hpp hmi/Presenter.hpp hmi/Presenter.cpp
-    hmi/NumericField.hpp hmi/NumericField.cpp hmi/Network.hpp hmi/NetworkPage.cpp hmi/NetworkPresenter.cpp
-    hmi/Keyboard.hpp hmi/Keyboard.cpp
-    hmi/Layout.hpp hmi/Gestures.hpp hmi/Annotations.hpp hmi/Table.hpp hmi/Table.cpp hmi/HomePage.cpp hmi/MovePage.cpp hmi/MaintenancePage.cpp
-    hmi/View.hpp hmi/View.cpp hmi/Viewport.hpp hmi/Viewport.cpp hmi/Widgets.hpp hmi/Widgets.cpp
-    frontend/Frontend.hpp frontend/Frontend.cpp
-    frontend/Components.hpp frontend/Components.cpp
-    scene3d/Robot.hpp scene3d/Robot.cpp scene3d/DetailPolicy.hpp
-    integration/OS.hpp integration/OS.cpp
-    integration/GraphicsDMA.hpp integration/GraphicsDMA.cpp
-    scene3d/RenderService.hpp scene3d/RenderService.cpp)
+add_library(
+    proto_ui_gui STATIC
+    Controller.hpp
+    Controller.cpp
+    util/FrameTimer.hpp
+    util/DirtyRegions.hpp
+    util/WheelQueue.hpp
+    hmi/Actions.hpp
+    hmi/Text.hpp
+    hmi/Backend.hpp
+    hmi/Model.hpp
+    hmi/Presenter.hpp
+    hmi/Presenter.cpp
+    hmi/NumericField.hpp
+    hmi/NumericField.cpp
+    hmi/Network.hpp
+    hmi/NetworkPage.cpp
+    hmi/NetworkPresenter.cpp
+    hmi/Keyboard.hpp
+    hmi/Keyboard.cpp
+    hmi/Layout.hpp
+    hmi/Gestures.hpp
+    hmi/Annotations.hpp
+    hmi/Table.hpp
+    hmi/Table.cpp
+    hmi/HomePage.cpp
+    hmi/MovePage.cpp
+    hmi/MaintenancePage.cpp
+    hmi/View.hpp
+    hmi/View.cpp
+    hmi/Viewport.hpp
+    hmi/Viewport.cpp
+    hmi/Widgets.hpp
+    hmi/Widgets.cpp
+    frontend/Frontend.hpp
+    frontend/Frontend.cpp
+    frontend/Components.hpp
+    frontend/Components.cpp
+    scene3d/Robot.hpp
+    scene3d/Robot.cpp
+    scene3d/DetailPolicy.hpp
+    integration/OS.hpp
+    integration/OS.cpp
+    integration/GraphicsDMA.hpp
+    integration/GraphicsDMA.cpp
+    scene3d/RenderService.hpp
+    scene3d/RenderService.cpp
+)
 add_library(proto::ui::gui ALIAS proto_ui_gui)
 target_include_directories(proto_ui_gui PUBLIC ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(proto_ui_gui PUBLIC runtime::runtime platform::hal PRIVATE touchgfx::support pneumo::logging)
-target_link_libraries(proto_ui_gui PUBLIC proto::ui::gui::scene3d PRIVATE proto::ui::gui::robot_assets)
+target_link_libraries(
+    proto_ui_gui
+    PUBLIC runtime::runtime platform::hal
+    PRIVATE touchgfx::support pneumo::logging
+)
+target_link_libraries(
+    proto_ui_gui
+    PUBLIC proto::ui::gui::scene3d
+    PRIVATE proto::ui::gui::robot_assets
+)
 add_dependencies(proto_ui_gui gui-assets)
 # Rendering must be optimized even in Debug; preserve symbols.
 target_compile_options(proto_ui_gui PRIVATE -O2)
@@ -24,8 +67,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_library(gui_automation_native OBJECT tests/automation_host.cpp)
     target_include_directories(gui_automation_native PRIVATE ${PROJECT_SOURCE_DIR}/platform ${PROJECT_SOURCE_DIR}/src)
     target_link_libraries(gui_automation_native PRIVATE PkgConfig::SDL2)
-    target_sources(${PROTOMATE_CONTROLLER_TARGET} PRIVATE $<TARGET_OBJECTS:gui_automation_native>
- ${CMAKE_CURRENT_SOURCE_DIR}/integration/Host.cpp)
+    target_sources(
+        ${PROTOMATE_CONTROLLER_TARGET} PRIVATE $<TARGET_OBJECTS:gui_automation_native>
+                                               ${CMAKE_CURRENT_SOURCE_DIR}/integration/Host.cpp
+    )
 endif()
 
 if(STM32_CORE STREQUAL "CM7")
@@ -34,8 +79,9 @@ endif()
 if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(hmi_tests tests/hmi_test.cpp)
     # The widget tests also exercise the engine, which calls back into our OS port.
-    target_link_libraries(hmi_tests PRIVATE
-        "$<LINK_GROUP:RESCAN,proto_ui_gui,touchgfx_support,touchgfx_engine>" GTest::gtest_main)
+    target_link_libraries(
+        hmi_tests PRIVATE "$<LINK_GROUP:RESCAN,proto_ui_gui,touchgfx_support,touchgfx_engine>" GTest::gtest_main
+    )
     runtime_attach(hmi_tests)
     add_test(NAME gui.hmi COMMAND hmi_tests)
     add_executable(gui_port_tests tests/graphics_test.cpp)
@@ -67,25 +113,34 @@ if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_tests_properties(gui.messages PROPERTIES TIMEOUT 20 ENVIRONMENT "SDL_VIDEODRIVER=dummy;GUI_TEST_MESSAGES=1")
     add_test(NAME gui.keyboard COMMAND gui_integration_tests)
     set_tests_properties(gui.keyboard PROPERTIES TIMEOUT 20 ENVIRONMENT "SDL_VIDEODRIVER=dummy;GUI_TEST_KEYBOARD=1")
-    set_tests_properties(gui.wheel PROPERTIES TIMEOUT 40 ENVIRONMENT "SDL_VIDEODRIVER=dummy;GUI_TEST_WHEEL=1")
+    # Wheel events expire after 100 ms of wall time. Competing instrumented
+    # processes can otherwise delay dispatch beyond that production limit.
+    set_tests_properties(
+        gui.wheel PROPERTIES RUN_SERIAL TRUE TIMEOUT 40 ENVIRONMENT "SDL_VIDEODRIVER=dummy;GUI_TEST_WHEEL=1"
+    )
     set_tests_properties(gui.pages PROPERTIES TIMEOUT 65 ENVIRONMENT "SDL_VIDEODRIVER=dummy;GUI_TEST_PAGES=1")
     set_tests_properties(gui.detail PROPERTIES TIMEOUT 15 ENVIRONMENT "SDL_VIDEODRIVER=dummy;GUI_TEST_DETAIL=1")
-    set_tests_properties(gui.presentation_timeout PROPERTIES TIMEOUT 10 ENVIRONMENT "SDL_VIDEODRIVER=dummy;GUI_TEST_STALL=1")
+    set_tests_properties(
+        gui.presentation_timeout PROPERTIES TIMEOUT 10 ENVIRONMENT "SDL_VIDEODRIVER=dummy;GUI_TEST_STALL=1"
+    )
     set_tests_properties(gui.integration PROPERTIES TIMEOUT 35 ENVIRONMENT "SDL_VIDEODRIVER=dummy")
     set_tests_properties(gui.integration gui.pages gui.messages gui.keyboard PROPERTIES FIXTURES_SETUP hmi_frames)
-    add_test(NAME gui.screenshots COMMAND ${Python3_EXECUTABLE} -m pytest -q -ra
-        ${PROJECT_SOURCE_DIR}/scripts/tests/gui/test_screenshots.py
-        -o cache_dir=${PROJECT_BINARY_DIR}/pytest-cache/hmi)
-    set_tests_properties(gui.screenshots PROPERTIES FIXTURES_REQUIRED hmi_frames TIMEOUT 20
-        ENVIRONMENT "HMI_CAPTURE_DIR=${CMAKE_CURRENT_BINARY_DIR}")
+    add_test(NAME gui.screenshots
+             COMMAND ${Python3_EXECUTABLE} -m pytest -q -ra ${PROJECT_SOURCE_DIR}/scripts/tests/gui/test_screenshots.py
+                     -o cache_dir=${PROJECT_BINARY_DIR}/pytest-cache/hmi
+    )
+    set_tests_properties(
+        gui.screenshots PROPERTIES FIXTURES_REQUIRED hmi_frames TIMEOUT 20 ENVIRONMENT
+                                   "HMI_CAPTURE_DIR=${CMAKE_CURRENT_BINARY_DIR}"
+    )
     find_program(XVFB_RUN xvfb-run)
     if(XVFB_RUN)
-        add_test(NAME gui.x11 COMMAND ${XVFB_RUN} -a -s "-screen 0 1600x900x24"
-            ${CMAKE_COMMAND} -E env SDL_VIDEODRIVER=x11 $<TARGET_FILE:gui_integration_tests>)
+        add_test(NAME gui.x11 COMMAND ${XVFB_RUN} -a -s "-screen 0 1600x900x24 -noreset" ${CMAKE_COMMAND} -E env
+                                      SDL_VIDEODRIVER=x11 $<TARGET_FILE:gui_integration_tests>
+        )
         # Exercise the real SDL/Mesa shared-library ABI, independently of the
         # dummy renderer. Isolate its captures from the parallel dummy test.
         file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/x11)
-        set_tests_properties(gui.x11 PROPERTIES TIMEOUT 30
-            WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/x11)
+        set_tests_properties(gui.x11 PROPERTIES TIMEOUT 30 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/x11)
     endif()
 endif()

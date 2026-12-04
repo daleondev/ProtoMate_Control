@@ -13,14 +13,16 @@ namespace ui::opcua::catalog
         template for (constexpr auto unit :
                       std::array{ deg, mm, deg_s, mm_s, deg_s2, mm_s2, deg_s3, mm_s3, mm_rev })
         {
-            if constexpr (std::same_as<Q, typename pnm::units::UnitTraits<unit>::Quantity>)
+            if constexpr (std::same_as<Q, typename pnm::units::UnitTraits<unit>::Quantity>) {
                 return unit;
+            }
         }
         template for (constexpr auto unit : pnm::meta::enumeration::enumerators<pnm::units::Units>())
         {
             using Traits = pnm::units::UnitTraits<unit>;
-            if constexpr (std::same_as<Q, typename Traits::Quantity> && Traits::Type::IS_BASE)
+            if constexpr (std::same_as<Q, typename Traits::Quantity> && Traits::Type::IS_BASE) {
                 return unit;
+            }
         }
         throw "No public unit for this dimension";
     }
@@ -40,16 +42,18 @@ namespace ui::opcua::catalog
     constexpr auto from_wire(const std::array<double, N>& numbers)
     {
         std::array<typename pnm::units::UnitTraits<Unit>::Quantity, N> values{};
-        for (std::size_t i{}; i < N; ++i)
+        for (std::size_t i{}; i < N; ++i) {
             values[i] = from_wire<Unit>(numbers[i]);
+        }
         return values;
     }
     template<pnm::units::Units Unit, std::size_t N>
     constexpr auto to_wire(const std::array<typename pnm::units::UnitTraits<Unit>::Quantity, N>& values)
     {
         std::array<double, N> numbers{};
-        for (std::size_t i{}; i < N; ++i)
+        for (std::size_t i{}; i < N; ++i) {
             numbers[i] = to_wire<Unit>(values[i]);
+        }
         return numbers;
     }
 }

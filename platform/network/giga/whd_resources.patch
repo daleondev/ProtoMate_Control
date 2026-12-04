@@ -1,0 +1,5 @@
+--- whd_resources.c
++++ whd_resources.c
+@@ -90 +90 @@
+-void *dynamic_nvram_image = &wifi_nvram_image;
++const void *dynamic_nvram_image = wifi_nvram_image;

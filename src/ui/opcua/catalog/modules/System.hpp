@@ -20,8 +20,7 @@ namespace ui::opcua::catalog
                                                     [[= Field{ "Supervised control generation",
                                                                Role::Identifier }]] std::uint64_t generation,
                                                     [[= Field{ "Held job identities; zero entries are unused",
-                                                               Role::Identifier }]] std::array<std::uint64_t,
-                                                                                               8> held_jobs)
+                                                               Role::Identifier }]] HeldJobs held_jobs)
         {
             return call.heartbeat(generation, held_jobs);
         }
@@ -65,7 +64,8 @@ namespace ui::opcua::catalog
         [[= Variable{ "ICC connection available", Quality::Local }]] bool connected{};
         [[= Variable{ "Initialization never enables motors" }]] bool initialized{};
         [[= Variable{ "Commanded shared motor enable, not proof of energization" }]] bool enabled{};
-        [[= Variable{ "Actionable application readiness condition", Quality::Local }]] services::Text<160>
+        [[= Variable{ "Actionable application readiness condition",
+                      Quality::Local }]] services::Text<services::text_capacity::MESSAGE>
           readiness{};
         [[= Variable{ "IO boot identity", Role::Identifier }]] std::uint64_t boot{};
         [[= Variable{ "Mechanical configuration identity", Role::Identifier }]] std::uint64_t configuration{};

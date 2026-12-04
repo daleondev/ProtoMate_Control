@@ -1,10 +1,12 @@
 """Compare reviewed HMI fixtures; never update the approved images automatically."""
+
+import itertools
 import json
 import os
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw
 import pytest
+from PIL import Image, ImageChops, ImageDraw
 
 BASELINE = Path(__file__).resolve().parents[3] / "src/ui/gui/tests/golden"
 SPEC = json.loads((BASELINE / "regions.json").read_text())
@@ -45,14 +47,17 @@ def caption_bounds(image, box, vertical_inset):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-@pytest.mark.parametrize("name,box", [
-    ("page-axis-jog", (456, 160, 176, 56)),  # tab
-    ("page-axis-jog", (820, 288, 92, 92)),  # large circular control
-    ("gui-keypad", (230, 210, 120, 56)),
-    ("page-cartesian", (456, 288, 120, 68)),
-    ("page-home", (12, 12, 80, 92)),  # icon and caption centered as one group
-    ("page-home", (12, 492, 80, 92)),
-])
+@pytest.mark.parametrize(
+    "name,box",
+    [
+        ("page-axis-jog", (456, 160, 176, 56)),  # tab
+        ("page-axis-jog", (820, 288, 92, 92)),  # large circular control
+        ("gui-keypad", (230, 210, 120, 56)),
+        ("page-cartesian", (456, 288, 120, 68)),
+        ("page-home", (12, 12, 80, 92)),  # icon and caption centered as one group
+        ("page-home", (12, 492, 80, 92)),
+    ],
+)
 def test_caption_ink_is_centered(name, box):
     directory = os.environ.get("HMI_CAPTURE_DIR")
     if not directory:
@@ -91,12 +96,9 @@ def test_footer_notice_is_vertically_centered(name, lines):
         pytest.skip("Run through CTest gui.screenshots")
     image = Image.open(Path(directory) / f"{name}.bmp").convert("RGB")
     # White, blue and severity-colored type all stand out from the dark footer.
-    ink_rows = [
-        y for y in range(533, 591)
-        if any(max(image.getpixel((x, y))) > 155 for x in range(231, 865))
-    ]
+    ink_rows = [y for y in range(533, 591) if any(max(image.getpixel((x, y))) > 155 for x in range(231, 865))]
     assert ink_rows
-    assert 1 + sum(b > a + 1 for a, b in zip(ink_rows, ink_rows[1:])) == lines
+    assert 1 + sum(b > a + 1 for a, b in itertools.pairwise(ink_rows)) == lines
     assert abs((ink_rows[0] + ink_rows[-1]) / 2 - 561.5) <= 3
 
 
@@ -114,11 +116,21 @@ def test_footer_button_faces_have_even_gutters():
     assert all(image.getpixel((x, 561)) != surface for x in (112, 1007))
 
 
-@pytest.mark.parametrize("name", [
-    "page-settings-general", "page-settings-io-stacks", "page-settings-network",
-    "page-axis-jog", "page-cartesian", "page-io-digital", "page-io-drivers",
-    "page-jobs", "messages-all", "page-home",
-])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "page-settings-general",
+        "page-settings-io-stacks",
+        "page-settings-network",
+        "page-axis-jog",
+        "page-cartesian",
+        "page-io-digital",
+        "page-io-drivers",
+        "page-jobs",
+        "messages-all",
+        "page-home",
+    ],
+)
 def test_page_has_an_even_outer_gutter(name):
     directory = os.environ.get("HMI_CAPTURE_DIR")
     if not directory:
@@ -127,8 +139,7 @@ def test_page_has_an_even_outer_gutter(name):
     background = image.getpixel((0, 0))
     # The outer border accounts for the eighth pixel on each edge. Sample the
     # seven pixels inside its straight sections, clear of the rounded corners.
-    for box in ((120, 81, 1000, 88), (120, 516, 1000, 523),
-                (105, 96, 112, 508), (1008, 96, 1015, 508)):
+    for box in ((120, 81, 1000, 88), (120, 516, 1000, 523), (105, 96, 112, 508), (1008, 96, 1015, 508)):
         strip = image.crop(box)
         assert strip.getcolors() == [(strip.width * strip.height, background)], (name, box)
     if name == "page-settings-general":

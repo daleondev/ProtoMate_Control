@@ -11,7 +11,5 @@ execute_process(
 )
 
 if(NOT result EQUAL 42)
-    message(FATAL_ERROR
-        "Panic override probe returned ${result}, expected 42\nstdout:\n${output}\nstderr:\n${error}"
-    )
+    message(FATAL_ERROR "Panic override probe returned ${result}, expected 42\nstdout:\n${output}\nstderr:\n${error}")
 endif()

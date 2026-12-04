@@ -1,27 +1,46 @@
 --- a/tx_initialize_low_level.c
 +++ b/tx_initialize_low_level.c
-@@ -33,6 +33,7 @@
- #include <unistd.h>
+@@ -34,4 +34,5 @@
  #include <errno.h>
  #include <sys/sysinfo.h>
 +#include "tx_thread_stack_info.hpp"
- 
- 
- /* Define various Linux objects used by the ThreadX port.  */
-@@ -62,8 +63,8 @@
- sem_t               _tx_linux_isr_semaphore;
+
+
+@@ -63,6 +64,6 @@
  void               *_tx_linux_timer_interrupt(void *p);
- 
+
 -void    _tx_linux_thread_resume_handler(int sig);
 -void    _tx_linux_thread_suspend_handler(int sig);
 +void    _tx_linux_thread_resume_handler(int sig, siginfo_t* info, void* context);
 +void    _tx_linux_thread_suspend_handler(int sig, siginfo_t* info, void* context);
  void    _tx_linux_thread_suspend(pthread_t thread_id);
- 
- #ifdef TX_LINUX_DEBUG_ENABLE
-@@ -376,14 +377,27 @@
- }
- 
+
+@@ -313,4 +314,7 @@
+    in a similar way.  */
+
++extern int protomate_sim_wait_interrupt(void) __attribute__((weak));
++extern void protomate_sim_dispatch_interrupt(void) __attribute__((weak));
++extern void protomate_sim_ack_interrupt(void) __attribute__((weak));
+ void    *_tx_linux_timer_interrupt(void *p)
+ {
+@@ -331,4 +335,15 @@
+     {
+
++        if (protomate_sim_wait_interrupt) {
++            int flags = protomate_sim_wait_interrupt();
++            if (flags >= 0) {
++                _tx_thread_context_save();
++                if (flags & 1) _tx_timer_interrupt();
++                protomate_sim_dispatch_interrupt();
++                protomate_sim_ack_interrupt();
++                _tx_thread_context_restore();
++                continue;
++            }
++        }
+         clock_gettime(CLOCK_REALTIME, &ts);
+         ts.tv_nsec += timer_periodic_nsec;
+@@ -377,12 +392,25 @@
+
  /* Define functions for linux thread. */
 -void    _tx_linux_thread_resume_handler(int sig)
 +void    _tx_linux_thread_resume_handler(int sig, siginfo_t* info, void* context)
@@ -34,7 +53,7 @@
 +    (VOID)context;
 +    errno = saved_errno;
  }
- 
+
 -void    _tx_linux_thread_suspend_handler(int sig)
 +void    _tx_linux_thread_suspend_handler(int sig, siginfo_t* info, void* context)
  {
@@ -46,31 +65,31 @@
 +
 +    if(_tx_linux_threadx_thread)
 +        _tx_linux_thread_stack_capture_signal_context(context);
- 
+
      if(pthread_equal(pthread_self(), _tx_linux_timer_id))
-         tx_linux_sem_post_nolock(&_tx_linux_thread_timer_wait);
-@@ -393,2 +407,5 @@
+@@ -392,9 +420,13 @@
+
      if(_tx_linux_thread_suspended)
 +    {
 +        errno = saved_errno;
          return;
 +    }
-@@ -396,4 +413,5 @@
+
      _tx_linux_thread_suspended = 1;
      sigsuspend(&_tx_linux_thread_wait_mask);
      _tx_linux_thread_suspended = 0;
 +    errno = saved_errno;
  }
-@@ -434,11 +452,11 @@
-     sigdelset(&_tx_linux_thread_wait_mask, RESUME_SIG);
- 
+
+@@ -435,9 +467,9 @@
+
      sigfillset(&sa.sa_mask);
 -    sa.sa_flags = 0;
 -    sa.sa_handler = _tx_linux_thread_resume_handler;
 +    sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
 +    sa.sa_sigaction = _tx_linux_thread_resume_handler;
      sigaction(RESUME_SIG, &sa, NULL);
- 
+
 -    sa.sa_handler = _tx_linux_thread_suspend_handler;
 +    sa.sa_sigaction = _tx_linux_thread_suspend_handler;
      sigaction(SUSPEND_SIG, &sa, NULL);

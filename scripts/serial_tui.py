@@ -29,9 +29,10 @@ import sys
 import threading
 import time
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import BinaryIO, Iterable, Optional, Union
+from typing import BinaryIO
 
 try:
     import serial
@@ -119,7 +120,7 @@ class TerminalBuffer:
         self.saved_cursor = (0, 0)
         self.style = DEFAULT_STYLE
 
-    def _line(self, row: Optional[int] = None) -> list[Cell]:
+    def _line(self, row: int | None = None) -> list[Cell]:
         target = self.cursor_row if row is None else max(0, row)
         while len(self.lines) <= target:
             self.lines.append([])
@@ -159,9 +160,7 @@ class TerminalBuffer:
                     line[index].text += ch
             return
 
-        if self.cursor_col >= self.width or (
-            width == 2 and self.cursor_col == self.width - 1
-        ):
+        if self.cursor_col >= self.width or (width == 2 and self.cursor_col == self.width - 1):
             self._newline()
 
         line = self._line()
@@ -170,10 +169,7 @@ class TerminalBuffer:
         # Overwriting either half of a wide character clears the other half.
         if line[self.cursor_col].continuation and self.cursor_col > 0:
             line[self.cursor_col - 1] = self._blank(self.style)
-        elif (
-            self.cursor_col + 1 < len(line)
-            and line[self.cursor_col + 1].continuation
-        ):
+        elif self.cursor_col + 1 < len(line) and line[self.cursor_col + 1].continuation:
             line[self.cursor_col + 1] = self._blank(self.style)
 
         line[self.cursor_col] = Cell(ch, self.style)
@@ -358,10 +354,7 @@ class TerminalBuffer:
                     style = replace(style, **({"fg": color} if is_fg else {"bg": color}))
                     index += 2
                 elif index + 4 < len(params) and params[index + 1] == 2:
-                    red, green, blue = (
-                        max(0, min(255, value))
-                        for value in params[index + 2 : index + 5]
-                    )
+                    red, green, blue = (max(0, min(255, value)) for value in params[index + 2 : index + 5])
                     color = rgb_to_xterm(red, green, blue)
                     style = replace(style, **({"fg": color} if is_fg else {"bg": color}))
                     index += 4
@@ -495,8 +488,7 @@ def xterm_to_ansi(color: int, palette_size: int) -> int:
     return min(
         range(palette_size),
         key=lambda index: sum(
-            (actual - wanted) ** 2
-            for actual, wanted in zip(XTERM_16_RGB[index], (red, green, blue))
+            (actual - wanted) ** 2 for actual, wanted in zip(XTERM_16_RGB[index], (red, green, blue))
         ),
     )
 
@@ -605,7 +597,7 @@ class SerialConfig:
 @dataclass(frozen=True)
 class WorkerEvent:
     kind: str
-    payload: Union[bytes, str, None] = None
+    payload: bytes | str | None = None
     when: float = field(default_factory=time.monotonic)
 
 
@@ -635,38 +627,42 @@ class SerialWorker(threading.Thread):
         self.stop_event.set()
         self.reopen_event.set()
 
-    def _emit(self, kind: str, payload: Union[bytes, str, None] = None) -> None:
+    def _emit(self, kind: str, payload: bytes | str | None = None) -> None:
         self.events.put(WorkerEvent(kind, payload))
 
     def _open(self):
-        kwargs = dict(
-            port=self.config.port,
-            baudrate=self.config.baud,
-            bytesize=self.config.bytesize,
-            parity=self.config.parity,
-            stopbits=self.config.stopbits,
-            timeout=0.05,
-            write_timeout=0.5,
-            rtscts=self.config.rtscts,
-            xonxoff=self.config.xonxoff,
-            dsrdtr=self.config.dsrdtr,
-        )
+        kwargs = {
+            "port": self.config.port,
+            "baudrate": self.config.baud,
+            "bytesize": self.config.bytesize,
+            "parity": self.config.parity,
+            "stopbits": self.config.stopbits,
+            "timeout": 0.05,
+            "write_timeout": 0.5,
+            "rtscts": self.config.rtscts,
+            "xonxoff": self.config.xonxoff,
+            "dsrdtr": self.config.dsrdtr,
+        }
         if os.name != "nt" and self.config.exclusive:
             kwargs["exclusive"] = True
         handle = serial.Serial(**kwargs)
-        if self.config.reset_pulse_ms:
-            handle.dtr = False
-            time.sleep(self.config.reset_pulse_ms / 1000)
-            handle.reset_input_buffer()
-            handle.dtr = True
+        try:
+            if self.config.reset_pulse_ms:
+                handle.dtr = False
+                time.sleep(self.config.reset_pulse_ms / 1000)
+                handle.reset_input_buffer()
+                handle.dtr = True
+        except (OSError, ValueError):
+            handle.close()
+            raise
         return handle
 
     def _close(self) -> None:
         if self._serial is not None:
             try:
                 self._serial.close()
-            except Exception:
-                pass
+            except OSError as exc:
+                self._emit("error", str(exc))
             self._serial = None
         if self.connected:
             self.connected = False
@@ -691,7 +687,7 @@ class SerialWorker(threading.Thread):
                     self.connected = True
                     last_error = ""
                     self._emit("connected")
-                except Exception as exc:
+                except (OSError, ValueError) as exc:
                     message = str(exc)
                     if message != last_error:
                         self._emit("error", message)
@@ -717,7 +713,7 @@ class SerialWorker(threading.Thread):
                     self._serial.flush()
                     self.tx_bytes += len(outgoing)
                     self._emit("sent", outgoing)
-            except Exception as exc:
+            except (OSError, ValueError) as exc:
                 self._emit("error", str(exc))
                 self._close()
                 retry_at = time.monotonic() + 1.0
@@ -810,7 +806,7 @@ class LineEditor:
         self.text = ""
         self.cursor = 0
         self.history: list[str] = []
-        self.history_index: Optional[int] = None
+        self.history_index: int | None = None
         self.saved_text = ""
 
     def insert(self, text: str) -> None:
@@ -869,8 +865,8 @@ class SerialTui:
         self.ansi = AnsiParser(self.terminal)
         self.decoder = codecs.getincrementaldecoder(args.encoding)(errors=args.errors)
         self.editor = LineEditor()
-        self.worker: Optional[SerialWorker] = None
-        self.config: Optional[SerialConfig] = None
+        self.worker: SerialWorker | None = None
+        self.config: SerialConfig | None = None
         self.running = True
         self.mode = args.mode
         self.local_echo = args.local_echo
@@ -879,7 +875,7 @@ class SerialTui:
         self.status_kind = "warn"
         self.status_until = 0.0
         self.last_error = ""
-        self.log_handle: Optional[BinaryIO] = None
+        self.log_handle: BinaryIO | None = None
         self.log_path = Path(args.log).expanduser() if args.log else None
         self.rx_bytes = 0
         self.tx_bytes = 0
@@ -921,7 +917,7 @@ class SerialTui:
             except OSError as exc:
                 self.set_status(f"Cannot open log: {exc}", "error", sticky=True)
 
-    def make_config(self, port: str, baud: Optional[int] = None) -> SerialConfig:
+    def make_config(self, port: str, baud: int | None = None) -> SerialConfig:
         flow = self.args.flow
         return SerialConfig(
             port=port,
@@ -1003,9 +999,13 @@ class SerialTui:
             elif event.kind == "error":
                 self.last_error = str(event.payload)
                 self.set_status(self.last_error, "error", duration=6.0)
-            elif event.kind == "stopped" and self.worker and not self.worker.connected:
-                if self.args.no_reconnect:
-                    self.set_status("Serial connection stopped", "error", sticky=True)
+            elif (
+                event.kind == "stopped"
+                and self.worker
+                and not self.worker.connected
+                and self.args.no_reconnect
+            ):
+                self.set_status("Serial connection stopped", "error", sticky=True)
         if changed:
             self.force_render = True
 
@@ -1060,7 +1060,7 @@ class SerialTui:
 
         return 0
 
-    def handle_key(self, key: Union[int, str]) -> None:
+    def handle_key(self, key: int | str) -> None:
         if key in (curses.KEY_F10, "\x11"):  # F10 or Ctrl-Q
             self.running = False
             return
@@ -1133,7 +1133,7 @@ class SerialTui:
             self.new_data_while_scrolled = False
         self.force_render = True
 
-    def handle_raw_key(self, key: Union[int, str]) -> None:
+    def handle_raw_key(self, key: int | str) -> None:
         mappings = {
             curses.KEY_UP: b"\x1b[A",
             curses.KEY_DOWN: b"\x1b[B",
@@ -1161,7 +1161,7 @@ class SerialTui:
         else:
             self.send(self.encode(key))
 
-    def handle_line_key(self, key: Union[int, str]) -> None:
+    def handle_line_key(self, key: int | str) -> None:
         if key in ("\n", "\r", curses.KEY_ENTER):
             value = self.editor.commit()
             self.send(self.encode(value) + self.newline)
@@ -1189,9 +1189,7 @@ class SerialTui:
         elif key == "\x17":  # Ctrl-W
             left = self.editor.text[: self.editor.cursor].rstrip()
             split = left.rfind(" ") + 1
-            self.editor.text = (
-                self.editor.text[:split] + self.editor.text[self.editor.cursor :]
-            )
+            self.editor.text = self.editor.text[:split] + self.editor.text[self.editor.cursor :]
             self.editor.cursor = split
         elif key == "\x03":
             self.send(b"\x03")
@@ -1236,22 +1234,18 @@ class SerialTui:
         left = f" {APP_NAME}  {state}  {port} @ {baud:,} "
         available = max(0, width - len(stats))
         text = left[:available].ljust(available) + stats[-min(len(stats), width) :]
-        self.safe_addstr(
-            0, 0, text.ljust(width), self.colors.ui("header", curses.A_BOLD), width
-        )
+        self.safe_addstr(0, 0, text.ljust(width), self.colors.ui("header", curses.A_BOLD), width)
 
     def render_terminal_line(self, row: int, line: list[Cell], width: int) -> None:
         col = 0
         run_text = ""
-        run_style: Optional[Style] = None
+        run_style: Style | None = None
         run_start = 0
 
         def flush() -> None:
             nonlocal run_text
             if run_text and run_style is not None:
-                self.safe_addstr(
-                    row, run_start, run_text, self.colors.attr(run_style), width - run_start
-                )
+                self.safe_addstr(row, run_start, run_text, self.colors.attr(run_style), width - run_start)
             run_text = ""
 
         for cell in line[:width]:
@@ -1332,10 +1326,10 @@ class SerialTui:
         window.keypad(True)
         return window
 
-    def choose_port(self, startup: bool = False) -> Optional[str]:
+    def choose_port(self, startup: bool = False) -> str | None:
         selected = 0
         while True:
-            ports = sorted(list(list_ports.comports()), key=lambda item: item.device)
+            ports = sorted(list_ports.comports(), key=lambda item: item.device)
             rows = max(8, min(20, len(ports) + 6))
             window = self.centered_window(rows, 78)
             window.erase()
@@ -1349,19 +1343,11 @@ class SerialTui:
                 else:
                     visible_rows = rows - 4
                     selected = min(selected, len(ports) - 1)
-                    first = max(
-                        0, min(selected - visible_rows // 2, len(ports) - visible_rows)
-                    )
-                    for line_no, info in enumerate(
-                        ports[first : first + visible_rows], start=2
-                    ):
+                    first = max(0, min(selected - visible_rows // 2, len(ports) - visible_rows))
+                    for line_no, info in enumerate(ports[first : first + visible_rows], start=2):
                         index = first + line_no - 2
                         label = f"{info.device:<18} {info.description or 'Serial device'}"
-                        attr = (
-                            self.colors.ui("selection", curses.A_BOLD)
-                            if index == selected
-                            else 0
-                        )
+                        attr = self.colors.ui("selection", curses.A_BOLD) if index == selected else 0
                         window.addnstr(line_no, 2, label.ljust(73), 73, attr)
                     window.addnstr(
                         rows - 2,
@@ -1397,7 +1383,7 @@ class SerialTui:
                     self.set_status("Port selection cancelled", "hint")
                 return None
 
-    def choose_baud(self) -> Optional[int]:
+    def choose_baud(self) -> int | None:
         current = self.config.baud if self.config else self.args.baud
         choices = sorted(set(COMMON_BAUDS + [current]))
         selected = choices.index(current)
@@ -1409,24 +1395,12 @@ class SerialTui:
             try:
                 window.addstr(0, 2, " Select baud rate ", curses.A_BOLD)
                 visible_rows = rows - 3
-                first = max(
-                    0, min(selected - visible_rows // 2, len(choices) - visible_rows)
-                )
-                for line_no, baud in enumerate(
-                    choices[first : first + visible_rows], start=1
-                ):
+                first = max(0, min(selected - visible_rows // 2, len(choices) - visible_rows))
+                for line_no, baud in enumerate(choices[first : first + visible_rows], start=1):
                     index = first + line_no - 1
-                    attr = (
-                        self.colors.ui("selection", curses.A_BOLD)
-                        if index == selected
-                        else 0
-                    )
-                    window.addnstr(
-                        line_no, 2, f"{baud:,}".ljust(37), 37, attr
-                    )
-                window.addnstr(
-                    rows - 2, 2, "Enter: select  M: custom  Esc: cancel", 37, curses.A_DIM
-                )
+                    attr = self.colors.ui("selection", curses.A_BOLD) if index == selected else 0
+                    window.addnstr(line_no, 2, f"{baud:,}".ljust(37), 37, attr)
+                window.addnstr(rows - 2, 2, "Enter: select  M: custom  Esc: cancel", 37, curses.A_DIM)
             except curses.error:
                 pass
             window.refresh()
@@ -1456,7 +1430,7 @@ class SerialTui:
                 self.force_render = True
                 return None
 
-    def prompt_text(self, title: str, initial: str) -> Optional[str]:
+    def prompt_text(self, title: str, initial: str) -> str | None:
         value = initial
         cursor = len(value)
         while True:
@@ -1590,16 +1564,10 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument("port", nargs="?", help="serial device, e.g. /dev/ttyACM0 or COM5")
     parser.add_argument("-b", "--baud", type=int, default=115_200)
     parser.add_argument("--bytesize", type=int, choices=(5, 6, 7, 8), default=8)
-    parser.add_argument(
-        "--parity", choices=("N", "E", "O", "M", "S", "n", "e", "o", "m", "s"), default="N"
-    )
+    parser.add_argument("--parity", choices=("N", "E", "O", "M", "S", "n", "e", "o", "m", "s"), default="N")
     parser.add_argument("--stopbits", type=float, choices=(1, 1.5, 2), default=1)
-    parser.add_argument(
-        "--flow", choices=("none", "rtscts", "xonxoff", "dsrdtr"), default="none"
-    )
-    parser.add_argument(
-        "--newline", choices=("lf", "crlf", "cr", "none"), default="crlf"
-    )
+    parser.add_argument("--flow", choices=("none", "rtscts", "xonxoff", "dsrdtr"), default="none")
+    parser.add_argument("--newline", choices=("lf", "crlf", "cr", "none"), default="crlf")
     parser.add_argument("--encoding", type=existing_encoding, default="utf-8")
     parser.add_argument(
         "--errors",
@@ -1636,9 +1604,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="request exclusive access on supported POSIX systems",
     )
-    parser.add_argument(
-        "--self-test", action="store_true", help="run built-in parser tests and exit"
-    )
+    parser.add_argument("--self-test", action="store_true", help="run built-in parser tests and exit")
     return parser
 
 
@@ -1734,7 +1700,7 @@ def curses_main(screen, args: argparse.Namespace) -> int:
         app.close()
 
 
-def main(argv: Optional[Iterable[str]] = None) -> int:
+def main(argv: Iterable[str] | None = None) -> int:
     args = build_argument_parser().parse_args(argv)
     if args.baud <= 0:
         raise SystemExit("--baud must be a positive integer")
@@ -1746,8 +1712,7 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
         return run_self_test()
     if serial is None or list_ports is None:
         print(
-            "pyserial is required. Install it with:\n"
-            f"  {sys.executable} -m pip install pyserial",
+            f"pyserial is required. Install it with:\n  {sys.executable} -m pip install pyserial",
             file=sys.stderr,
         )
         return 2

@@ -12,8 +12,10 @@ namespace ui
     void GuiBackend::connection(icc::ConnectionStatus state, const char* detail)
     {
         m_services.connection(state, detail);
-        if (state.state == icc::ConnectionState::Failed || state.reason == icc::ConnectionReason::PeerStopped)
+        if (state.state == icc::ConnectionState::Failed ||
+            state.reason == icc::ConnectionReason::PeerStopped) {
             release();
+        }
     }
     void GuiBackend::read(hmi::Snapshot& result)
     {
@@ -26,8 +28,9 @@ namespace ui
     hmi::Outcome GuiBackend::submit(const hmi::Command& command)
     {
         if (command.kind == hmi::Kind::Disable || command.kind == hmi::Kind::Stop ||
-            command.kind == hmi::Kind::Abort)
+            command.kind == hmi::Kind::Abort) {
             release();
+        }
         return m_services.submit(command);
     }
     unsigned GuiBackend::jobs(unsigned offset, std::span<hmi::Job> output, bool previews, unsigned* total)
@@ -123,8 +126,9 @@ namespace ui
 {
     gui::hmi::NetworkStatus GuiBackend::networkStatus() const
     {
-        if (!m_network || !m_server)
+        if (!m_network || !m_server) {
             return {};
+        }
         const auto network{ m_network->status() };
         const auto server{ m_server->status() };
         const auto scan{ m_network->scanStatus() };
@@ -145,11 +149,13 @@ namespace ui
     }
     bool GuiBackend::networkEntry(unsigned offset, gui::hmi::NetworkEntry& out) const
     {
-        if (!m_network)
+        if (!m_network) {
             return false;
+        }
         const auto scan{ m_network->scanStatus() };
-        if (offset >= scan.count)
+        if (offset >= scan.count) {
             return false;
+        }
         const auto& row{ scan.entries[offset] };
         out = { .ssid = row.ssid, .signal = row.signal, .channel = row.channel };
         return true;
@@ -161,8 +167,9 @@ namespace ui
     bool GuiBackend::networkAction(gui::hmi::NetworkAction action)
     {
         using enum gui::hmi::NetworkAction;
-        if (!m_network || !m_server)
+        if (!m_network || !m_server) {
             return false;
+        }
         switch (action) {
             case Scan:
                 return m_network->scan();

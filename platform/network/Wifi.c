@@ -25,8 +25,9 @@ int wifi_initialize(void)
     initialization_result = -4;
     /* NOLOAD network statics are owned here, not cleared after workers start. */
     extern unsigned char __network_sdram_start[], __network_sdram_end[];
-    for (volatile unsigned char* p = __network_sdram_start; p < __network_sdram_end; ++p)
-        *p = 0;
+    for (uintptr_t address = (uintptr_t)__network_sdram_start; address < (uintptr_t)__network_sdram_end;
+         ++address)
+        *(volatile unsigned char*)address = 0;
     if (!network_memory_initialize())
         return initialization_result;
     int status = wifi_board_initialize();

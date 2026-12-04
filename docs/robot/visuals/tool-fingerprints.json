@@ -1,0 +1,18 @@
+{
+  "scripts/prepare_robot_visuals.py": {
+    "at_capture": "58fdab5017eb2d3b4a5d919ffa473845c0db1cefd5cef52bd182eb5c2fb0fc6e",
+    "reviewed": "a5cbedf5417e5a6400fc62af70e78ebcebbe870f6d7fe9bd5ff68a2d3caa677d"
+  },
+  "scripts/prepare_robot_interactive.py": {
+    "at_capture": "5318813d598698fb41d948ddf1dbee05d747a90bbe0566f3405cb41ddcf9a981",
+    "reviewed": "fdc9b9810c4b559b07cac6a8263d987063e1339ea14cab3e1fe026aef3714034"
+  },
+  "scripts/review_robot_visuals.py": {
+    "at_capture": "81182378794d73cdd1a650c9e954e1b256334a3d8558cd56056ba3af2ecc2f2a",
+    "reviewed": "87b3b00f052cdb76d2b5b59e7381980f752cde953d58121cf41d2397b5eec176"
+  },
+  "scripts/scene3d_assets.py": {
+    "at_capture": "51e9811c71b85b6166fb8895a0818fa9b41a77d5aae45a8dee66bfc187174b91",
+    "reviewed": "0624d8e4f2c26ebf90e3df9b5bebdf07dd59a3c1682ba6f1765808a3e671a487"
+  }
+}

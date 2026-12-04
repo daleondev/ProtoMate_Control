@@ -14,6 +14,7 @@ namespace ui::gui::hmi
         constexpr unsigned OPAQUE_ALPHA{ 255 };
         constexpr int ICON_GROUP_HEIGHT{ 34 }, ICON_SIZE{ 26 }, CONTROL_PADDING{ 8 };
         constexpr unsigned DEFAULT_CONTROL_WIDTH{ 160 };
+        constexpr int RAIL_MARKER_OFFSET_DIVISOR{ 6 };
         constexpr double HALF_PIXEL{ .5 };
         constexpr unsigned alignment_column(touchgfx::Alignment alignment)
         {
@@ -112,18 +113,22 @@ namespace ui::gui::hmi
             paint({ .x = 1,
                     .y = radius_value,
                     .width = getWidth() - 2,
-                    .height = getHeight() - 2 * radius_value },
+                    .height = getHeight() - (2 * radius_value) },
                   color);
         }
         if (active_tab) {
             paint({ .x = radius_value,
                     .y = getHeight() - 3,
-                    .width = getWidth() - 2 * radius_value,
+                    .width = getWidth() - (2 * radius_value),
                     .height = 2 },
                   theme::ACCENT);
         }
         if (active_rail) {
-            paint({ .x = 0, .y = getHeight() / 6, .width = 3, .height = getHeight() / 3 }, theme::ACCENT);
+            paint({ .x = 0,
+                    .y = getHeight() / RAIL_MARKER_OFFSET_DIVISOR,
+                    .width = 3,
+                    .height = getHeight() / 3 },
+                  theme::ACCENT);
         }
     }
     template<std::size_t Capacity>
@@ -310,9 +315,10 @@ namespace ui::gui::hmi
     void Control::alignLabel()
     {
         const bool numeric_field{ m_id >= Field0 && m_id <= FieldLast };
-        const int inset{ m_icon.isVisible() ? ICON_GROUP_HEIGHT
-                         : numeric_field    ? layout::shell::FIELD_CAPTION_HEIGHT
-                                            : 0 };
+        int inset{ numeric_field ? layout::shell::FIELD_CAPTION_HEIGHT : 0 };
+        if (m_icon.isVisible()) {
+            inset = ICON_GROUP_HEIGHT;
+        }
         const int height{ std::min<int>(m_label.getTextHeight(), getHeight() - inset - 2) };
         const int top{ (getHeight() - inset - height) / 2 };
         m_label.setPosition(
@@ -347,7 +353,7 @@ namespace ui::gui::hmi
         m_panel.setPosition(0,
                             static_cast<std::int16_t>(face_inset_y),
                             static_cast<std::int16_t>(width),
-                            static_cast<std::int16_t>(height - 2 * face_inset_y));
+                            static_cast<std::int16_t>(height - (2 * face_inset_y)));
         m_label.setWidth(static_cast<std::int16_t>(width - (m_icon.isVisible() ? 4 : 2 * CONTROL_PADDING)));
         alignLabel();
         invalidate();

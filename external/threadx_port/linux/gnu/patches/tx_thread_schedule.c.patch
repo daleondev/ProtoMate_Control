@@ -8,7 +8,26 @@
  #include <stdio.h>
  #include <errno.h>
  
-@@ -225,6 +226,7 @@ VOID   _tx_thread_schedule(VOID)
+@@ -75,6 +76,7 @@
+ /*    _tx_initialize_kernel_enter          ThreadX entry function         */
+ /*                                                                        */
+ /**************************************************************************/
++extern void protomate_sim_scheduler_idle(void) __attribute__((weak));
+ VOID   _tx_thread_schedule(VOID)
+ {
+ struct timespec ts;
+@@ -105,6 +107,10 @@
+             else
+             {
+
++                /* Publish quiescence only after all interrupt-woken work ran. */
++                if (_tx_thread_execute_ptr == TX_NULL && _tx_thread_system_state == 0 && protomate_sim_scheduler_idle)
++                    protomate_sim_scheduler_idle();
++
+                 /* Unlock linux mutex. */
+                 tx_linux_mutex_unlock(_tx_linux_mutex);
+
+@@ -225,6 +231,7 @@ VOID   _tx_thread_schedule(VOID)
          nanosleep(&ts, &ts);
      } while (1);
      pthread_join(thread_id, NULL);

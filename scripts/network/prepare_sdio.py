@@ -5,8 +5,9 @@ buffer for a full-size transfer. Round up, without adding an extra cache line.
 Read completion invalidates DMA-written lines rather than cleaning them back.
 All changes live in build output; the pinned vendor tree remains unchanged.
 """
-from pathlib import Path
+
 import sys
+from pathlib import Path
 
 source, output = map(Path, sys.argv[1:])
 text = source.read_text()

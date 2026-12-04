@@ -89,13 +89,14 @@ namespace simulation
     }
     void Session::start()
     {
+        // The worker owns the child PID until it has been joined.
+        if (m_worker.joinable()) {
+            throw std::logic_error{ "session already started" };
+        }
         if (!m_process.running()) {
             throw std::logic_error{ "launch controller before simulation worker" };
         }
-        if (m_running.exchange(true)) {
-            throw std::logic_error{ "session already started" };
-        }
-        m_worker = std::jthread{ [this](const std::stop_token& stop) {
+        const auto run{ [this](const std::stop_token& stop) {
             try {
                 work(stop);
             } catch (const std::exception& e) {
@@ -115,6 +116,13 @@ namespace simulation
             }
             m_running = false;
         } };
+        m_running = true;
+        try {
+            m_worker = std::jthread{ run };
+        } catch (...) {
+            m_running = false;
+            throw;
+        }
     }
     void Session::stop() noexcept
     {

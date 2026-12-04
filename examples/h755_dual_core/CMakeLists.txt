@@ -16,7 +16,8 @@ set(image ${controller}-controller)
 
 # Generated startup and peripheral configuration, linked against our existing
 # driver submodules rather than the workstation-specific Cube repository paths.
-add_library(h755_platform OBJECT
+add_library(
+    h755_platform OBJECT
     ${core}/Startup/startup_stm32h755xx_${H755_CORE}.s
     ${core}/Src/main.c
     ${core}/Src/gpio.c
@@ -36,18 +37,16 @@ add_library(h755_platform OBJECT
     ${hal}/Src/stm32h7xx_hal_flash_ex.c
     ${hal}/Src/stm32h7xx_hal_hsem.c
 )
-target_include_directories(h755_platform PUBLIC
-    ${core}/Inc
-    ${hal}/Inc
-    ${hal}/Inc/Legacy
-    ${PROJECT_SOURCE_DIR}/external/cmsis-device-h7/Include
-    ${PROJECT_SOURCE_DIR}/external/cmsis-core/CMSIS/Core/Include
+target_include_directories(
+    h755_platform
+    PUBLIC ${core}/Inc ${hal}/Inc ${hal}/Inc/Legacy ${PROJECT_SOURCE_DIR}/external/cmsis-device-h7/Include
+           ${PROJECT_SOURCE_DIR}/external/cmsis-core/CMSIS/Core/Include
 )
-target_compile_definitions(h755_platform PUBLIC
-    CORE_${H755_CORE} STM32H755xx USE_HAL_DRIVER USE_PWR_DIRECT_SMPS_SUPPLY
-    # Explicit per-core vector tables: bank 1 for M7, bank 2 for M4.
-    USER_VECT_TAB_ADDRESS
-    $<$<CONFIG:Debug>:DEBUG>
+target_compile_definitions(
+    h755_platform
+    PUBLIC CORE_${H755_CORE} STM32H755xx USE_HAL_DRIVER USE_PWR_DIRECT_SMPS_SUPPLY
+           # Explicit per-core vector tables: bank 1 for M7, bank 2 for M4.
+           USER_VECT_TAB_ADDRESS $<$<CONFIG:Debug>:DEBUG>
 )
 target_compile_features(h755_platform PRIVATE c_std_11)
 
@@ -55,21 +54,24 @@ add_executable(${image} ${controller}/main.cpp)
 target_link_libraries(${image} PRIVATE h755_platform)
 target_compile_features(${image} PRIVATE cxx_std_26)
 target_compile_options(${image} PRIVATE -Wall -Wextra -Wpedantic)
-target_link_options(${image} PRIVATE
+target_link_options(
+    ${image}
+    PRIVATE
     -T${linker_script}
-    --specs=nano.specs --specs=nosys.specs
+    --specs=nano.specs
+    --specs=nosys.specs
     -Wl,--gc-sections
     -Wl,-Map=${CMAKE_BINARY_DIR}/${image}.map
 )
-set_target_properties(${image} PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
-    LINK_DEPENDS ${linker_script}
-)
-add_custom_command(TARGET ${image} POST_BUILD
+set_target_properties(${image} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR} LINK_DEPENDS ${linker_script})
+add_custom_command(
+    TARGET ${image}
+    POST_BUILD
     COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${image}> ${CMAKE_BINARY_DIR}/${image}.hex
     COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${image}> ${CMAKE_BINARY_DIR}/${image}.bin
     COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${image}>
     VERBATIM
+    COMMENT "Exporting ${image} firmware images"
 )
 
 include(${PROJECT_SOURCE_DIR}/cmake/memory_usage.cmake)

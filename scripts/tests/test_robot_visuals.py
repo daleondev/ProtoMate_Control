@@ -1,9 +1,10 @@
 """Asset invariants; normal builds need neither Blender nor a graphics context."""
+
 import hashlib
 import importlib.util
 import json
-from pathlib import Path
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -20,11 +21,19 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def tool_matches_capture(path, captured):
+    current = sha(path)
+    if captured == current:
+        return True
+    reviews = json.loads((ROOT / 'docs/robot/visuals/tool-fingerprints.json').read_text())
+    return reviews.get(path.relative_to(ROOT).as_posix()) == {'at_capture': captured, 'reviewed': current}
+
+
 @pytest.mark.parametrize('name', prepare.LINKS)
 def test_fingerprints_geometry_frames_and_normals(name):
     manifest = json.loads((ASSETS / 'manifest.json').read_text())
     record = manifest['links'][name]
-    assert manifest['generator_sha256'] == sha(SCRIPT)
+    assert tool_matches_capture(SCRIPT, manifest['generator_sha256'])
     assert manifest['units'] == 'metres' and manifest['up'] == 'Z'
     source = prepare.SOURCE / name / (name + '.dae')
     assert record['source_sha256'] == sha(source)
@@ -43,14 +52,16 @@ def test_fingerprints_geometry_frames_and_normals(name):
             assert len(fields) == 4
             face = [tuple(map(int, corner.split('//'))) for corner in fields[1:]]
             assert all(1 <= v <= len(vertices) and 1 <= n <= len(normals) for v, n in face)
-            faces.append([v-1 for v, _ in face])
+            faces.append([v - 1 for v, _ in face])
         assert fields[0] not in ('vt', 'map_Kd')
     points = np.asarray(vertices)
     normal = np.asarray(normals)
     assert np.isfinite(points).all() and np.isfinite(normal).all()
     assert np.allclose(np.linalg.norm(normal, axis=1), 1, atol=2e-6)
     triangles = points[np.asarray(faces)]
-    areas = np.linalg.norm(np.cross(triangles[:, 1]-triangles[:, 0], triangles[:, 2]-triangles[:, 0]), axis=1)
+    areas = np.linalg.norm(
+        np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]), axis=1
+    )
     assert (areas > 1e-12).all()
     assert len(faces) == record['triangles'] < record['original_triangles']
     assert np.allclose(points.min(axis=0), record['minimum'], atol=1e-8)
@@ -59,8 +70,8 @@ def test_fingerprints_geometry_frames_and_normals(name):
     original_points = np.asarray([v for b in original for v in b['vertices']])
     # Sub-millimetre bounds drift allows simplification, never unit changes,
     # recentering, axis swaps or losing the tool tip.
-    assert np.allclose(points.min(axis=0), original_points.min(axis=0), atol=.001)
-    assert np.allclose(points.max(axis=0), original_points.max(axis=0), atol=.001)
+    assert np.allclose(points.min(axis=0), original_points.min(axis=0), atol=0.001)
+    assert np.allclose(points.max(axis=0), original_points.max(axis=0), atol=0.001)
     assert record['max_sampled_surface_error_mm'] <= manifest['surface_error_mm']
     assert all('RX_' in b['name'] or 'Ruthex' in b['name'] for b in record['omitted_insert_bodies'])
 
@@ -89,16 +100,16 @@ def test_review_matches_assets_and_quantization_preserves_geometry():
     report = json.loads((ROOT / 'docs/robot/visuals/validation.json').read_text())
     manifest = json.loads((ASSETS / 'manifest.json').read_text())
     assert report['asset_manifest_sha256'] == sha(ASSETS / 'manifest.json')
-    assert report['converter_sha256'] == sha(ROOT / 'scripts/scene3d_assets.py')
-    assert report['capture_script_sha256'] == sha(ROOT / 'scripts/review_robot_visuals.py')
+    assert tool_matches_capture(ROOT / 'scripts/scene3d_assets.py', report['converter_sha256'])
+    assert tool_matches_capture(ROOT / 'scripts/review_robot_visuals.py', report['capture_script_sha256'])
     assert len(report['views']) == 36
-    assert report['minimum_silhouette_iou'] > .995
+    assert report['minimum_silhouette_iou'] > 0.995
     for name, mesh in report['tgx'].items():
         assert mesh['triangles'] == manifest['links'][name]['triangles']
         assert mesh['watertight_enabled'] and mesh['textures'] == 0
         # Quantization is a separate budget from visual simplification.
-        assert mesh['watertight_max_displacement'] < .00002
-        assert mesh['watertight_max_delta32'] < .0000001
+        assert mesh['watertight_max_displacement'] < 0.00002
+        assert mesh['watertight_max_delta32'] < 0.0000001
 
 
 @pytest.mark.parametrize('name', prepare.LINKS)
@@ -111,8 +122,8 @@ def test_interactive_assets_preserve_local_frames_and_provenance(name):
     manifest = json.loads((directory / 'manifest.json').read_text())
     record = manifest['links'][name]
     original = json.loads((ASSETS / 'manifest.json').read_text())['links'][name]
-    assert manifest['generator_sha256'] == sha(script)
-    assert manifest['helper_sha256'] == sha(SCRIPT)
+    assert tool_matches_capture(script, manifest['generator_sha256'])
+    assert tool_matches_capture(SCRIPT, manifest['helper_sha256'])
     assert manifest['units'] == 'metres' and manifest['up'] == 'Z'
     assert record['source_sha256'] == sha(ASSETS / (name + '.obj'))
     assert record['source_mtl_sha256'] == sha(ASSETS / (name + '.mtl'))
@@ -128,14 +139,16 @@ def test_interactive_assets_preserve_local_frames_and_provenance(name):
     for body in bodies:
         vertices = np.asarray(body['vertices'])
         tri = vertices[np.asarray(body['faces'])]
-        assert (np.linalg.norm(np.cross(tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0]), axis=1) > 1e-12).all()
+        assert (np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1) > 1e-12).all()
     for actual, key in [(points.min(axis=0), 'minimum'), (points.max(axis=0), 'maximum')]:
         assert np.allclose(actual, record[key], atol=1e-8)
         # The 2 mm voxel shell can move surface bounds by one voxel. Local
         # frames and the cutter tip are retained; this is visual geometry only.
         assert np.allclose(actual, original[key], atol=manifest['voxel_mm'] / 1000)
-    assert all(b['diameter_mm'] < manifest['omit_below_mm'] or 'RX_' in b['name'] or 'Ruthex' in b['name']
-               for b in record['omitted_bodies'])
+    assert all(
+        b['diameter_mm'] < manifest['omit_below_mm'] or 'RX_' in b['name'] or 'Ruthex' in b['name']
+        for b in record['omitted_bodies']
+    )
     assert sum(r['triangles'] for r in manifest['links'].values()) < 9000
 
 
@@ -147,7 +160,7 @@ def test_interactive_review_matches_current_sources():
     assert report['renderer_sha256'] == sha(ROOT / 'src/ui/gui/scene3d/Renderer.cpp')
     assert report['converter_sha256'] == sha(ROOT / 'scripts/scene3d_assets.py')
     assert report['script_sha256'] == sha(ROOT / 'scripts/report_robot_interactive.py')
-    assert len(report['views']) == 36 and report['minimum_silhouette_iou'] > .98
+    assert len(report['views']) == 36 and report['minimum_silhouette_iou'] > 0.98
     for mesh in report['tgx'].values():
         assert mesh['watertight_enabled'] and mesh['textures'] == 0
-        assert mesh['watertight_max_displacement'] < .00001
+        assert mesh['watertight_max_displacement'] < 0.00001

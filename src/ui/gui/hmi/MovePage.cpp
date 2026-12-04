@@ -83,18 +83,15 @@ namespace ui::gui::hmi
             label(
               text.data(), layout::axis::SOFT_LIMITS, false, touchgfx::LEFT, Typography::Small, theme::MUTED);
         }
-        const char* reference{ axis.encoder ? "Referenced · encoder" : "Referenced · INDEX estimate" };
-        if (!current) {
-            reference = "Feedback unavailable";
-        }
-        else if (!s.configured) {
+        const char* reference{ "Feedback unavailable" };
+        if (current && !s.configured) {
             reference = "Calibration required";
         }
-        else if (!axis.referenced) {
+        else if (current && !axis.referenced) {
             reference = "Reference required";
         }
-        else if (!axis.valid) {
-            reference = "Feedback unavailable";
+        else if (valid) {
+            reference = axis.encoder ? "Referenced · encoder" : "Referenced · INDEX estimate";
         }
         label(reference,
               layout::axis::REFERENCE_STATUS,
@@ -179,10 +176,11 @@ namespace ui::gui::hmi
         control(Relative, "Relative", layout::axis::CONTROL_RELATIVE, true, !m_model.absolute);
         control(Absolute, "Absolute", layout::axis::CONTROL_ABSOLUTE, true, m_model.absolute);
         const bool linear{ m_model.axis == 2 };
-        field(fields::POSITION_1,
-              m_model.absolute ? (linear ? "Position mm" : "Position °")
-                               : (linear ? "Distance mm" : "Angle °"),
-              layout::axis::DESTINATION);
+        const auto* destination{ linear ? "Distance mm" : "Angle °" };
+        if (m_model.absolute) {
+            destination = linear ? "Position mm" : "Position °";
+        }
+        field(fields::POSITION_1, destination, layout::axis::DESTINATION);
         field(fields::SPEED, m_model.axis == 2 ? "Speed mm/s" : "Speed °/s", layout::axis::SPEED);
         control(Execute, "Move", layout::axis::CONTROL_EXECUTE, enabled, true);
         control(AxisStop, "Stop axis", layout::axis::CONTROL_AXIS_STOP_2, usable);
@@ -194,7 +192,7 @@ namespace ui::gui::hmi
                                      layout::axis::FIELD_JERK };
         for (unsigned i{}; i < inputs.size(); ++i) {
             const auto id{ fields::ACCELERATION + i };
-            field(id, NumericField::dynamicsName(Page::Axes, m_model.axis, id), inputs[i]);
+            field(id, NumericField::dynamicsName(m_model, id), inputs[i]);
         }
         field(fields::TIMEOUT, "Timeout s", layout::axis::FIELD_TIMEOUT_S);
         label("0 uses the configured default for the next move.",

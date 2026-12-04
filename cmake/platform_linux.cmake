@@ -33,16 +33,6 @@ find_package(Threads REQUIRED)
 
 add_library(platform INTERFACE)
 
-target_link_libraries(platform
-    INTERFACE
-        filex
-        levelx
-        threadx
-        Threads::Threads
-        rt
-)
+target_link_libraries(platform INTERFACE filex levelx threadx Threads::Threads rt)
 
-target_compile_definitions(platform
-    INTERFACE
-        $<$<CONFIG:Debug>:DEBUG>
-)
+target_compile_definitions(platform INTERFACE $<$<CONFIG:Debug>:DEBUG>)

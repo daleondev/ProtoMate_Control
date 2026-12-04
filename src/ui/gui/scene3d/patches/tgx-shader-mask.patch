@@ -1,0 +1,26 @@
+--- a/ShaderParams.h
++++ b/ShaderParams.h
+@@ -42,3 +42,7 @@
+     */
+-    enum Shader
++    enum
++#if __has_cpp_attribute(clang::flag_enum)
++        [[clang::flag_enum]]
++#endif
++        Shader
+         {
+@@ -82,9 +86,13 @@
+     /** Enable bitwise `&=` operator for enum */
+     inline Shader& operator&=(Shader& a1, Shader a2) { a1 = a1 & a2; return a1; }
+
+     /** Enable bitwise `~` operator for enum */
+-    inline constexpr Shader operator~(Shader a) { return (Shader)(~((int)a)); }
++    inline constexpr Shader operator~(Shader a)
++        {
++        constexpr unsigned mask = (static_cast<unsigned>(SHADER_TEXTURE_CLAMP) << 1U) - 1U;
++        return static_cast<Shader>((~static_cast<unsigned>(a)) & mask);
++        }
+
+
+
+     #define TGX_SHADER_MASK_PROJECTION      (SHADER_PERSPECTIVE | SHADER_ORTHO)

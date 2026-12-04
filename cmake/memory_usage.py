@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
 """Report linker-region occupancy from the final ELF and GNU ld memory map."""
+
 import argparse
-from pathlib import Path
 import re
 import subprocess
+from pathlib import Path
 
 
 def memory_usage(map_text, sections_text):
-    configuration = map_text.split("Memory Configuration\n", 1)[1].split(
-        "Linker script and memory map", 1)[0]
+    configuration = map_text.split("Memory Configuration\n", 1)[1].split("Linker script and memory map", 1)[0]
     regions = {}
     for name, origin, length in re.findall(
-            r"^([^\s*]+)\s+0x([\da-fA-F]+)\s+0x([\da-fA-F]+)", configuration, re.M):
+        r"^([^\s*]+)\s+0x([\da-fA-F]+)\s+0x([\da-fA-F]+)", configuration, re.MULTILINE
+    ):
         regions[name] = [int(origin, 16), int(length, 16), 0]
     if not regions:
         raise ValueError("No named linker memory regions found")
     sections = re.findall(
         r"^\s*\d+\s+\S+\s+([\da-fA-F]+)\s+([\da-fA-F]+)\s+([\da-fA-F]+)"
-        r"[^\n]*\n\s*([^\n]*)", sections_text, re.M)
+        r"[^\n]*\n\s*([^\n]*)",
+        sections_text,
+        re.MULTILINE,
+    )
     allocated = 0
     for size, vma, lma, flags in sections:
         flags = set(flags.replace(",", " ").split())
@@ -28,8 +32,7 @@ def memory_usage(map_text, sections_text):
         # Initialized RAM consumes both run-address RAM and load-address flash.
         # NOLOAD heap/stack/BSS consume only their run-address region.
         for address in {vma, lma} if "LOAD" in flags else {vma}:
-            matches = [region for region in regions.values()
-                       if region[0] <= address < region[0] + region[1]]
+            matches = [region for region in regions.values() if region[0] <= address < region[0] + region[1]]
             if len(matches) != 1:
                 raise ValueError(f"Section at {address:#x} does not select exactly one memory region")
             region = matches[0]

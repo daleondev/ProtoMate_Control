@@ -3,13 +3,15 @@
 OPCUA_ENDPOINT must name the application server. No permission or motion
 commands are issued. Temporary clients always close their own connections.
 """
+
 import asyncio
 import contextlib
 import os
 
-from asyncua import ua
-from scripts.opcua.sdk_client import Client
 import pytest
+from asyncua import ua
+
+from scripts.opcua.sdk_client import Client
 
 
 @pytest.mark.skipif(not os.environ.get("OPCUA_ENDPOINT"), reason="Set OPCUA_ENDPOINT to an integrated server")
@@ -42,12 +44,13 @@ def test_two_sessions_four_subscriptions_sixty_four_items():
                     subscription = await client.create_subscription(100, Handler(index))
                     subscriptions.append(subscription)
                     handles = await subscription.subscribe_data_change(
-                        [node(client, "System/SnapshotRevision")] * 16)
+                        [node(client, "System/SnapshotRevision")] * 16
+                    )
                     assert len(handles) == 16 and all(isinstance(handle, int) for handle in handles), handles
                 deadline = asyncio.get_running_loop().time() + 5
                 while any(len(handles) != 16 for handles in received):
                     assert asyncio.get_running_loop().time() < deadline, received
-                    await asyncio.sleep(.05)
+                    await asyncio.sleep(0.05)
                 # Exhaustion must be an explicit protocol error, not pool
                 # corruption or starvation of existing sessions.
                 third = Client(endpoint, timeout=10)
@@ -63,11 +66,20 @@ def test_two_sessions_four_subscriptions_sixty_four_items():
                 assert rejected.value.code == ua.StatusCodes.BadTooManyMonitoredItems
                 # Capacity includes useful monitoring while subscriptions are
                 # active, not just their initial registration and notification.
-                for parent, method in (("Jobs", "ReadPage"), ("Messages", "ReadPage"), ("Diagnostics", "ReadStacks")):
-                    await node(clients[0], parent).call_method(node(clients[0], parent + "/" + method),
-                        ua.Variant(0, ua.VariantType.UInt32))
-                for parent, method in (("Settings", "ReadConfiguration"), ("Diagnostics", "ReadNetwork"),
-                                       ("Diagnostics", "ReadGraphics"), ("Motors/M1", "ReadDefaults")):
+                for parent, method in (
+                    ("Jobs", "ReadPage"),
+                    ("Messages", "ReadPage"),
+                    ("Diagnostics", "ReadStacks"),
+                ):
+                    await node(clients[0], parent).call_method(
+                        node(clients[0], parent + "/" + method), ua.Variant(0, ua.VariantType.UInt32)
+                    )
+                for parent, method in (
+                    ("Settings", "ReadConfiguration"),
+                    ("Diagnostics", "ReadNetwork"),
+                    ("Diagnostics", "ReadGraphics"),
+                    ("Motors/M1", "ReadDefaults"),
+                ):
                     await node(clients[0], parent).call_method(node(clients[0], parent + "/" + method))
                 # The four-channel budget includes two transient discovery
                 # connections alongside two live sessions, not four sessions.
@@ -82,16 +94,19 @@ def test_two_sessions_four_subscriptions_sixty_four_items():
                         assert await transient.get_endpoints()
                     assert await node(clients[0], "System/Simulation").read_value() in (False, True)
                 finally:
-                    for transient in discovery:
-                        try:
-                            await transient.close_secure_channel()
-                        except Exception:
-                            pass
-                        transient.disconnect_socket()
+                    try:
+                        await asyncio.gather(
+                            *(client.close_secure_channel() for client in discovery), return_exceptions=True
+                        )
+                    finally:
+                        for client in discovery:
+                            client.disconnect_socket()
                 assert await node(clients[0], "Diagnostics/OpcUaAllocationFailures").read_value() == failures
                 peak = await node(clients[0], "Diagnostics/OpcUaPeak").read_value()
                 capacity = await node(clients[0], "Diagnostics/OpcUaCapacity").read_value()
-                print(f"arena baseline={baseline}, peak={peak}, capacity={capacity}; received all 64 initial values")
+                print(
+                    f"arena baseline={baseline}, peak={peak}, capacity={capacity}; received all 64 initial values"
+                )
             finally:
                 # Attempt every deletion even if a prior channel has failed.
                 await asyncio.gather(*(sub.delete() for sub in subscriptions), return_exceptions=True)

@@ -14,8 +14,9 @@ namespace ui::motion
     unsigned Client::copyJobs(unsigned offset, std::span<JobInfo> output, unsigned* total) const
     {
         std::scoped_lock lock{ m_mutex };
-        if (total)
+        if (total) {
             *total = m_history->count + static_cast<unsigned>(m_jobs.size());
+        }
         // Select newest IDs without allocating or duplicating the history pool.
         std::uint64_t before{ UINT64_MAX };
         unsigned written{};
@@ -51,10 +52,11 @@ namespace ui::motion
             return false;
         }
         if (value.operation == ::motion::MotorOperation::Speed ||
-            value.operation == ::motion::MotorOperation::Defaults)
+            value.operation == ::motion::MotorOperation::Defaults) {
             checkRawOwnerLocked(
               value.motor == ::motion::MotorId::All ? ALL_AXES : std::uint8_t(1U << unsigned(value.motor)),
               source);
+        }
         if (value.operation == ::motion::MotorOperation::Disable) {
             if (m_disable) {
                 return false;

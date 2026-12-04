@@ -72,10 +72,10 @@ namespace icc::util
     // Dispatch must finish before that buffer is reused.
     struct IncomingFrame
     {
-        FrameKind kind;
+        FrameKind kind{};
         std::string name;
-        std::uint64_t id;
-        std::uint32_t budget;
+        std::uint64_t id{};
+        std::uint32_t budget{};
         std::span<const std::byte> payload;
     };
 

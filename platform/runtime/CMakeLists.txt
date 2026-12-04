@@ -7,17 +7,14 @@ option(RUNTIME_FILESYSTEM "Build FileX/LevelX filesystem support" ON)
 # ABI definitions without making the lower HAL depend on runtime binaries.
 add_library(runtime_cxx_abi INTERFACE)
 add_library(runtime::cxx_abi ALIAS runtime_cxx_abi)
-target_include_directories(runtime_cxx_abi BEFORE INTERFACE
-    ${PROJECT_SOURCE_DIR}/platform
-    ${PROJECT_SOURCE_DIR}/platform/runtime
-    ${CMAKE_CURRENT_SOURCE_DIR}/libstdcxx/include
+target_include_directories(
+    runtime_cxx_abi BEFORE INTERFACE ${PROJECT_SOURCE_DIR}/platform ${PROJECT_SOURCE_DIR}/platform/runtime
+                                     ${CMAKE_CURRENT_SOURCE_DIR}/libstdcxx/include
 )
-target_compile_definitions(runtime_cxx_abi INTERFACE
-    THREADX_STD_ENABLED=1
-    _GLIBCXX_HAS_GTHREADS=1
-    _GLIBCXX_HAVE_POSIX_SEMAPHORE=1
-    _GLIBCXX_USE_SCHED_YIELD=1
-    $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Generic>:RUNTIME_LIBSTDCXX_HAVE_TLS=1>
+target_compile_definitions(
+    runtime_cxx_abi
+    INTERFACE THREADX_STD_ENABLED=1 _GLIBCXX_HAS_GTHREADS=1 _GLIBCXX_HAVE_POSIX_SEMAPHORE=1 _GLIBCXX_USE_SCHED_YIELD=1
+              $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Generic>:RUNTIME_LIBSTDCXX_HAVE_TLS=1>
 )
 target_link_libraries(runtime_cxx_abi INTERFACE threadx)
 
@@ -29,13 +26,9 @@ add_subdirectory(synchronization)
 add_subdirectory(libc)
 add_subdirectory(libstdcxx)
 
-target_link_libraries(runtime
-    INTERFACE
-        platform::profiling
-        runtime::synchronization
-        runtime::libc
-        runtime::libstdcxx
-        project_compiler_settings
+target_link_libraries(
+    runtime INTERFACE platform::profiling runtime::synchronization runtime::libc runtime::libstdcxx
+                      project_compiler_settings
 )
 
 add_library(runtime_threads INTERFACE)
@@ -47,39 +40,32 @@ if(NOT DEFINED PROTOMATE_CONTROLLER_TARGET)
     set(PROTOMATE_CONTROLLER_TARGET ${PROJECT_NAME})
 endif()
 
+# Link the platform runtime and startup code into the executable.
 function(runtime_attach target_name)
     if(NOT TARGET ${target_name})
         message(FATAL_ERROR "Unknown runtime executable target: ${target_name}")
     endif()
 
-    target_sources(${target_name}
-        PRIVATE
-            ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/startup.cpp
-    )
+    target_sources(${target_name} PRIVATE ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/startup.cpp)
     if(NOT RUNTIME_FILESYSTEM)
         target_compile_definitions(${target_name} PRIVATE RUNTIME_SKIP_STORAGE_INIT)
     endif()
 
-    target_link_libraries(${target_name}
-        PRIVATE
-            runtime::runtime
-            platform::hal
-    )
+    target_link_libraries(${target_name} PRIVATE runtime::runtime platform::hal)
 
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         target_link_options(${target_name} PRIVATE LINKER:--undefined=protomate_sim_wait_interrupt)
         if(NOT "${target_name}" STREQUAL "${PROTOMATE_CONTROLLER_TARGET}")
-            target_sources(${target_name} PRIVATE
-                ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/Hardware.cpp
-                ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/LegacyStepHardware.cpp
-                ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/SimulatedStepHardware.cpp
-                ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/Tmc2209Model.cpp)
+            target_sources(
+                ${target_name}
+                PRIVATE ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/Hardware.cpp
+                        ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/LegacyStepHardware.cpp
+                        ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/SimulatedStepHardware.cpp
+                        ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/Tmc2209Model.cpp
+            )
         endif()
     endif()
-    target_link_options(${target_name}
-        PRIVATE
-            LINKER:--wrap=main
-    )
+    target_link_options(${target_name} PRIVATE LINKER:--wrap=main)
 endfunction()
 
 runtime_attach(${PROTOMATE_CONTROLLER_TARGET})

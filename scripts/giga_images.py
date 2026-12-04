@@ -5,18 +5,24 @@ Only allocated file data in the two application partitions is programmed.
 RAM initialization records are explicit; NOLOAD heaps, stacks and ICC are never
 cleared by the application loader. No third-party Python packages are required.
 """
+
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import re
 import struct
 import zlib
+from pathlib import Path
 
 MAGIC = 0x41474947
-LAYOUT = {name: int(value, 0) for name, value in re.findall(
-    r"^#define (GIGA_\w+) (0x[0-9A-Fa-f]+|[0-9]+)u$",
-    (Path(__file__).resolve().parents[1] / 'platform/boot/giga/SdramLayout.h').read_text(), re.M)}
+LAYOUT = {
+    name: int(value, 0)
+    for name, value in re.findall(
+        r"^#define (GIGA_\w+) (0x[0-9A-Fa-f]+|[0-9]+)u$",
+        (Path(__file__).resolve().parents[1] / 'platform/boot/giga/SdramLayout.h').read_text(),
+        re.MULTILINE,
+    )
+}
 VERSION = LAYOUT['GIGA_LAYOUT_VERSION']
 MAX_SEGMENTS = 16
 MANIFEST_SIZE = 624
@@ -36,31 +42,42 @@ class Elf:
             raise ValueError('Expected linked Arm executable')
         self.entry, phoff, shoff = header[3:6]
         phsize, phnum, shsize, shnum, names_index = header[8:13]
-        self.loads = [struct.unpack_from('<8I', self.data, phoff + i * phsize)
-                      for i in range(phnum)]
+        self.loads = [struct.unpack_from('<8I', self.data, phoff + i * phsize) for i in range(phnum)]
         self.loads = [p for p in self.loads if p[0] == 1]
-        raw = [struct.unpack_from('<10I', self.data, shoff + i * shsize)
-               for i in range(shnum)]
+        raw = [struct.unpack_from('<10I', self.data, shoff + i * shsize) for i in range(shnum)]
         names = raw[names_index]
-        table = self.data[names[4]:names[4] + names[5]]
-        self.sections = [(table[s[0]:].split(b'\0')[0].decode(), s) for s in raw]
+        table = self.data[names[4] : names[4] + names[5]]
+        self.sections = [(table[s[0] :].split(b'\0')[0].decode(), s) for s in raw]
 
     def load_address(self, section):
         _, kind, _, address, offset, size, *_ = section
         if kind == 8:
             return None
         for _, start, vma, lma, file_size, *_ in self.loads:
-            if start <= offset and offset + size <= start + file_size and vma <= address:
-                if offset - start == address - vma:
-                    return lma + address - vma
+            if (
+                start <= offset
+                and offset + size <= start + file_size
+                and vma <= address
+                and offset - start == address - vma
+            ):
+                return lma + address - vma
         raise ValueError(f'Allocated section at {address:#x} lacks a load segment')
 
 
 def destination(core, address, length, m4_sdram_code):
-    regions = ([(0x10000000, 194 << 10), (0x30030800, 86 << 10), (0x24040000, 256 << 10)] +
-               ([(0xC0480000, 1536 << 10)] if m4_sdram_code else [])) if core == 4 else [
-                   (0, 64 << 10), (0x20000000, 112 << 10), (0x24000000, 256 << 10),
-                   (LAYOUT['GIGA_UI_BUFFERS_BASE'], LAYOUT['GIGA_UI_BUFFERS_BYTES'])]
+    regions = (
+        (
+            [(0x10000000, 194 << 10), (0x30030800, 86 << 10), (0x24040000, 256 << 10)]
+            + ([(0xC0480000, 1536 << 10)] if m4_sdram_code else [])
+        )
+        if core == 4
+        else [
+            (0, 64 << 10),
+            (0x20000000, 112 << 10),
+            (0x24000000, 256 << 10),
+            (LAYOUT['GIGA_UI_BUFFERS_BASE'], LAYOUT['GIGA_UI_BUFFERS_BYTES']),
+        ]
+    )
     return any(start <= address and address + length <= start + size for start, size in regions)
 
 
@@ -82,7 +99,7 @@ def image(path, core):
         load = elf.load_address(s)
         if not base <= load or load + size > base + limit:
             raise ValueError(f'{name}: load address outside application partition')
-        contents = elf.data[offset:offset + size]
+        contents = elf.data[offset : offset + size]
         if len(contents) != size:
             raise ValueError(f'{name}: truncated ELF')
         chunks.append((load, contents))
@@ -105,8 +122,11 @@ def image(path, core):
             previous = merged[-1]
             if previous[1] + previous[2] > run:
                 raise ValueError('Overlapping RAM sections')
-            if previous[1] + previous[2] == run and previous[3] == flags and (
-                    flags == 2 or previous[0] + previous[2] == load):
+            if (
+                previous[1] + previous[2] == run
+                and previous[3] == flags
+                and (flags == 2 or previous[0] + previous[2] == load)
+            ):
                 merged[-1] = (previous[0], previous[1], previous[2] + size, flags)
                 continue
         merged.append((load, run, size, flags))
@@ -118,13 +138,22 @@ def image(path, core):
     for address, data in sorted(chunks):
         if address < previous_end:
             raise ValueError('Overlapping flash sections')
-        payload[address - base:address - base + len(data)] = data
+        payload[address - base : address - base + len(data)] = data
         previous_end = address + len(data)
-    metadata = dict(core=core, storage=base, size=len(payload), crc=zlib.crc32(payload),
-                    entry=elf.entry, vectors=vectors, stack=stack, flags=int(m4_sdram_code),
-                    segments=[dict(load=r[0], run=r[1], size=r[2], flags=r[3]) for r in merged])
-    descriptor = struct.pack('<8I', base, len(payload), metadata['crc'], elf.entry,
-                             vectors, stack, len(merged), int(m4_sdram_code))
+    metadata = {
+        "core": core,
+        "storage": base,
+        "size": len(payload),
+        "crc": zlib.crc32(payload),
+        "entry": elf.entry,
+        "vectors": vectors,
+        "stack": stack,
+        "flags": int(m4_sdram_code),
+        "segments": [{"load": r[0], "run": r[1], "size": r[2], "flags": r[3]} for r in merged],
+    }
+    descriptor = struct.pack(
+        '<8I', base, len(payload), metadata['crc'], elf.entry, vectors, stack, len(merged), int(m4_sdram_code)
+    )
     descriptor += b''.join(struct.pack('<4I', *record) for record in merged)
     descriptor += bytes(16 * (MAX_SEGMENTS - len(merged)))
     return bytes(payload), descriptor, metadata
@@ -134,12 +163,14 @@ def pair(m4, m7):
     io, io_descriptor, io_meta = image(m4, 4)
     ui, ui_descriptor, ui_meta = image(m7, 7)
     pair_id = hashlib.sha256(io + ui).digest()
+
     def tag(payload, descriptor, metadata):
         payload += pair_id
         metadata['size'] = len(payload)
         metadata['crc'] = zlib.crc32(payload)
         descriptor = descriptor[:4] + struct.pack('<II', len(payload), metadata['crc']) + descriptor[12:]
         return payload, descriptor
+
     io, io_descriptor = tag(io, io_descriptor, io_meta)
     ui, ui_descriptor = tag(ui, ui_descriptor, ui_meta)
     if len(io) > PARTITIONS[4][1] or len(ui) > PARTITIONS[7][1]:
@@ -147,7 +178,7 @@ def pair(m4, m7):
     body = pair_id + io_descriptor + ui_descriptor
     manifest = struct.pack('<4I', MAGIC, VERSION, MANIFEST_SIZE, zlib.crc32(body)) + body
     assert len(manifest) == MANIFEST_SIZE
-    return io, ui, manifest, dict(format=VERSION, pair_id=pair_id.hex(), images=[io_meta, ui_meta])
+    return io, ui, manifest, {"format": VERSION, "pair_id": pair_id.hex(), "images": [io_meta, ui_meta]}
 
 
 def main():

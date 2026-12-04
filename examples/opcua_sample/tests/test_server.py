@@ -1,8 +1,8 @@
 import asyncio
 import math
 
-from asyncua import Client, ua
 import pytest
+from asyncua import Client, ua
 
 NAMESPACE = "urn:protomate:opcua:sample"
 
@@ -15,6 +15,7 @@ def test_discovery_is_anonymous_and_unencrypted(endpoint):
             assert item.SecurityMode == ua.MessageSecurityMode.None_
             assert item.SecurityPolicyUri == "http://opcfoundation.org/UA/SecurityPolicy#None"
             assert {token.TokenType for token in item.UserIdentityTokens} == {ua.UserTokenType.Anonymous}
+
     asyncio.run(scenario())
 
 
@@ -47,15 +48,18 @@ def test_browse_values_methods_and_validation(endpoint):
             await sample.call_method(ua.NodeId("ResetCounter", ns))
             assert await counter.read_value() == 0
             assert await client.get_node(ua.NodeId("Uptime", ns)).read_value() >= 0
+
     asyncio.run(scenario())
 
 
 def test_subscription_and_twenty_reconnections(endpoint):
     async def scenario():
         values = []
+
         class Handler:
             def datachange_notification(self, node, value, data):
                 values.append(value)
+
         async with Client(endpoint) as client:
             ns = await client.get_namespace_index(NAMESPACE)
             subscription = await client.create_subscription(100, Handler())
@@ -69,6 +73,7 @@ def test_subscription_and_twenty_reconnections(endpoint):
             async with Client(endpoint) as client:
                 ns = await client.get_namespace_index(NAMESPACE)
                 assert await client.get_node(ua.NodeId("Uptime", ns)).read_value() >= 0
+
     asyncio.run(scenario())
 
 
@@ -80,9 +85,11 @@ def test_session_and_subscription_capacity(endpoint):
                 await second.connect()
             assert failure.value.code == ua.StatusCodes.BadTooManySessions
             subscriptions = []
+
             class Handler:
                 def datachange_notification(self, node, value, data):
                     pass
+
             for _ in range(2):
                 subscriptions.append(await first.create_subscription(100, Handler()))
             ns = await first.get_namespace_index(NAMESPACE)
@@ -97,4 +104,5 @@ def test_session_and_subscription_capacity(endpoint):
             assert failure.value.code == ua.StatusCodes.BadTooManySubscriptions
             for subscription in subscriptions:
                 await subscription.delete()
+
     asyncio.run(scenario())

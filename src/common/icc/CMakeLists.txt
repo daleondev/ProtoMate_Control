@@ -5,12 +5,9 @@ add_subdirectory(catalog)
 add_library(proto_common_icc INTERFACE)
 add_library(proto::common::icc ALIAS proto_common_icc)
 
-target_link_libraries(proto_common_icc
-    INTERFACE
-        pneumo::coroutines
-        proto::common::icc::bridge
-        proto::common::icc::transport
-        proto::common::icc::catalog
+target_link_libraries(
+    proto_common_icc INTERFACE pneumo::coroutines proto::common::icc::bridge proto::common::icc::transport
+                               proto::common::icc::catalog
 )
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic")

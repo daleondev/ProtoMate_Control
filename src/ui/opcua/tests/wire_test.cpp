@@ -25,7 +25,8 @@ namespace
         [[ = c::Field{}, = c::Bounds{ -100, 100 } ]] double limited{};
     };
 }
-template<> inline constexpr std::string_view c::ENUM_NAME<Example>{ "Example" };
+template<>
+inline constexpr std::string_view c::ENUM_NAME<Example>{ "Example" };
 
 TEST(OpcUaWire, ReflectedRecordsHaveSeparateWireLayoutsAndRoundTrip)
 {
@@ -160,6 +161,26 @@ TEST(OpcUaWire, VariableLengthPagesEncodeOnlyPopulatedRecords)
     UA_Variant_clear(&value);
     page.count = 9;
     EXPECT_EQ(types.variant(page, value), UA_STATUSCODE_BADOUTOFRANGE);
+    UA_Server_delete(server);
+}
+TEST(OpcUaWire, LongMultibyteJobDetailsRetainCompleteCharacters)
+{
+    auto* server = UA_Server_new();
+    ASSERT_NE(server, nullptr);
+    c::Types types{ server, UA_Server_addNamespace(server, "urn:protomate:control:v1") };
+    c::Job job{};
+    ui::services::DetailedJob source{};
+    const std::string prefix(job.detail.size() - 2, 'x');
+    ui::services::format(source.detail, "{}€ diagnostic", prefix);
+    ui::services::copy_text(job.detail, source.detail);
+    UA_Variant encoded{};
+    EXPECT_EQ(types.variant(job, encoded), UA_STATUSCODE_GOOD);
+    c::Job decoded{};
+    EXPECT_EQ(types.extract(encoded, decoded), UA_STATUSCODE_GOOD);
+    EXPECT_EQ(std::string_view{ decoded.detail.data() }, prefix);
+    ui::services::format(job.detail, "{}€ diagnostic", prefix);
+    EXPECT_EQ(std::string_view{ job.detail.data() }, prefix);
+    UA_Variant_clear(&encoded);
     UA_Server_delete(server);
 }
 TEST(OpcUaWire, RejectsMalformedUtf8AndNeverPartiallyUpdatesOutput)

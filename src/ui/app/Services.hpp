@@ -39,13 +39,16 @@ namespace ui
         }
         void closeRemote(std::uint64_t source) { m_client.closeRemote(source); }
         bool remoteAuthorized(std::uint64_t source) const { return m_client.remoteAuthorized(source); }
-        unsigned jobs(unsigned offset, std::span<services::Job> output, bool previews, unsigned* total = nullptr);
+        unsigned jobs(unsigned offset,
+                      std::span<services::Job> output,
+                      bool previews,
+                      unsigned* total = nullptr);
         unsigned detailedJobs(unsigned offset, std::span<services::DetailedJob> output, bool previews);
         services::PreviewResult previewResult(std::uint64_t id) const;
-        void diagnostics(unsigned /*unused*/, services::DiagnosticPage& /*result*/);
-        void memoryPage(unsigned offset, services::MemoryPage& result);
+        void diagnostics(unsigned offset, services::DiagnosticPage& out);
+        void memoryPage(unsigned offset, services::MemoryPage& out);
         bool refreshDiagnostics(bool io, bool stacks);
-        void message(const char* text, services::Severity severity, std::uint64_t operation = 0);
+        void message(const char* value, services::Severity severity, std::uint64_t operation = 0);
         unsigned messages(unsigned offset,
                           std::span<services::Message> output,
                           std::uint64_t* revision = nullptr) const;
@@ -99,13 +102,14 @@ namespace ui
         {
             services::Snapshot state;
             diagnostics::MemorySnapshot memory;
-            std::array<Operation, services::limits::PENDING_OPERATIONS + services::limits::URGENT_OPERATIONS> operations;
+            std::array<Operation, services::limits::PENDING_OPERATIONS + services::limits::URGENT_OPERATIONS>
+              operations;
             std::array<services::Message, services::limits::MESSAGE_HISTORY> messages;
         };
         static_assert(std::is_trivially_copyable_v<Storage>);
         struct ReleaseStorage
         {
-            void operator()(Storage* storage) const noexcept;
+            void operator()(Storage* value) const noexcept;
         };
         static std::unique_ptr<Storage, ReleaseStorage> reserveStorage();
         std::unique_ptr<Storage, ReleaseStorage> m_storage;

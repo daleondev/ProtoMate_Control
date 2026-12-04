@@ -26,17 +26,19 @@ foreach(role io ui)
     if(role STREQUAL "io")
         list(APPEND core_options -DGIGA_M4_SDRAM_CODE=${GIGA_M4_SDRAM_CODE})
     endif()
-    add_custom_target(${role}-controller
+    add_custom_target(
+        ${role}-controller
         COMMAND ${CMAKE_COMMAND} --preset ${preset} ${core_options}
         COMMAND ${CMAKE_COMMAND} --build --preset ${preset}
         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
         COMMENT "Building ${role} controller (${CMAKE_BUILD_TYPE})"
-        USES_TERMINAL VERBATIM)
+        USES_TERMINAL VERBATIM
+    )
 endforeach()
 
 # Always invoke the inner builds so source changes and their memory reports
 # are handled even when the orchestration project itself has not changed.
-add_custom_target(controllers ALL)
+add_custom_target(controllers ALL COMMENT "Building both GIGA controller cores")
 add_dependencies(controllers io-controller ui-controller)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -62,15 +64,25 @@ if(PROTOMATE_OPCUA_SAMPLE)
     set(io_build giga-io-opcua-${configuration})
     set(ui_build giga-ui-opcua-${configuration})
 endif()
-file(GENERATE OUTPUT ${PROJECT_BINARY_DIR}/firmware-paths.json CONTENT
-    "{\"io\":\"${PROJECT_SOURCE_DIR}/build/${io_build}\",\"ui\":\"${PROJECT_SOURCE_DIR}/build/${ui_build}\"}\n")
-add_custom_target(images ALL
-    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/giga_images.py
-        --m4 ${PROJECT_SOURCE_DIR}/build/${io_build}/io-controller.elf
-        --m7 ${PROJECT_SOURCE_DIR}/build/${ui_build}/ui-controller.elf
-        --output ${PROJECT_BINARY_DIR}/images
-    DEPENDS controllers VERBATIM)
-add_custom_target(flash
-    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/giga_program.py flash
-        --build ${PROJECT_BINARY_DIR}
-    DEPENDS images USES_TERMINAL VERBATIM)
+file(
+    GENERATE
+    OUTPUT ${PROJECT_BINARY_DIR}/firmware-paths.json
+    CONTENT "{\"io\":\"${PROJECT_SOURCE_DIR}/build/${io_build}\",\"ui\":\"${PROJECT_SOURCE_DIR}/build/${ui_build}\"}\n"
+)
+add_custom_target(
+    images ALL
+    COMMAND
+        ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/giga_images.py --m4
+        ${PROJECT_SOURCE_DIR}/build/${io_build}/io-controller.elf --m7
+        ${PROJECT_SOURCE_DIR}/build/${ui_build}/ui-controller.elf --output ${PROJECT_BINARY_DIR}/images
+    DEPENDS controllers
+    VERBATIM
+    COMMENT "Packaging the matched M4 and M7 images"
+)
+add_custom_target(
+    flash
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/giga_program.py flash --build ${PROJECT_BINARY_DIR}
+    DEPENDS images
+    USES_TERMINAL VERBATIM
+    COMMENT "Programming the GIGA controller image pair"
+)

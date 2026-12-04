@@ -1,5 +1,6 @@
 #pragma once
 
+#include "UaText.hpp"
 #include <algorithm>
 #include <array>
 #include <open62541/types_generated.h>
@@ -13,7 +14,7 @@
 namespace ui::opcua::catalog
 {
     // OPC UA Part 8, Syntax Reference URI for case-sensitive UCUM expressions.
-    inline constexpr std::string_view UCUM_UNIT_NAMESPACE{ "https://ucum.org" };
+    inline constexpr const char* UCUM_UNIT_NAMESPACE{ "https://ucum.org" };
 
     struct EngineeringUnit
     {
@@ -27,40 +28,40 @@ namespace ui::opcua::catalog
     namespace util
     {
         template<pnm::units::Units Unit>
-        consteval EngineeringUnit engineeringUnit()
+        consteval EngineeringUnit engineering_unit_descriptor()
         {
             using Traits = pnm::units::UnitTraits<Unit>;
-            using Quantity = Traits::Quantity;
             using Type = Traits::Type;
-            constexpr auto code{ pnm::units::ucumCode(Unit) };
-            static_assert(code.has_value() && !code->empty(), "Missing pneumo UCUM expression");
-            static_assert(Type::UCUM_CODE == *code);
-            const auto symbol{ std::define_static_string(Quantity::template suffix<Type>()) };
-            const auto description{ std::define_static_string(
-              std::string(std::meta::identifier_of(std::meta::dealias(^^Quantity))) + " in " +
-              std::string(pnm::meta::enumeration::enumerator_name<Unit>())) };
-            return { Unit, UCUM_UNIT_NAMESPACE, *code, symbol, description };
+            constexpr auto code{ pnm::units::ucumCode(Unit).value_or(std::string_view{}) };
+            static_assert(!code.empty(), "Missing pneumo UCUM expression");
+            static_assert(Type::UCUM_CODE == code);
+            const auto* const description{ std::define_static_string(
+              std::string(std::meta::identifier_of(std::meta::dealias(^^typename Traits::Quantity))) +
+              " in " + std::string(pnm::meta::enumeration::enumerator_name<Unit>())) };
+            return { Unit, UCUM_UNIT_NAMESPACE, code, Type::SUFFIX, description };
         }
 
-        consteval auto engineeringUnits()
+        consteval auto engineering_units()
         {
             constexpr auto units{ pnm::meta::enumeration::enumerators<pnm::units::Units>() };
             return [units]<std::size_t... Index>(std::index_sequence<Index...>) {
-                return std::array{ engineeringUnit<units[Index]>()... };
+                return std::array{ engineering_unit_descriptor<units[Index]>()... };
             }(std::make_index_sequence<units.size()>{});
         }
     }
 
     // Entirely reflected. Runtime.hpp retains only entries reached by the model.
-    inline constexpr auto ENGINEERING_UNITS{ util::engineeringUnits() };
+    inline constexpr auto ENGINEERING_UNITS{ util::engineering_units() };
 
     constexpr const EngineeringUnit& engineering_unit_definition(
       pnm::units::Units unit,
       std::span<const EngineeringUnit> definitions = ENGINEERING_UNITS)
     {
-        for (const auto& entry : definitions)
-            if (entry.unit == unit)
+        for (const auto& entry : definitions) {
+            if (entry.unit == unit) {
                 return entry;
+            }
+        }
         throw std::invalid_argument("Unknown pneumo engineering unit");
     }
 
@@ -76,15 +77,9 @@ namespace ui::opcua::catalog
                                              std::span<const EngineeringUnit> definitions = ENGINEERING_UNITS)
     {
         const auto& definition{ engineering_unit_definition(unit, definitions) };
-        const auto text = [](std::string_view value) -> UA_String {
-            return { value.size(), reinterpret_cast<UA_Byte*>(const_cast<char*>(value.data())) };
-        };
-        const auto localized = [&](std::string_view value) -> UA_LocalizedText {
-            return { text("en"), text(value) };
-        };
-        return { text(definition.namespace_uri),
+        return { ua_string(definition.namespace_uri),
                  -1, // UCUM has string identities, not OPC UA numeric unit IDs.
-                 localized(definition.symbol),
-                 localized(definition.description) };
+                 ua_text(definition.symbol),
+                 ua_text(definition.description) };
     }
 }

@@ -14,9 +14,16 @@ if(PROTOMATE_PROFILING)
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
     target_sources(platform_profiling PRIVATE Allocator.c)
-    target_link_options(platform_profiling INTERFACE
-        LINKER:--undefined=__wrap__malloc_r LINKER:--undefined=__wrap__calloc_r
-        LINKER:--undefined=__wrap__realloc_r LINKER:--undefined=__wrap__memalign_r
-        LINKER:--wrap=_malloc_r LINKER:--wrap=_calloc_r
-        LINKER:--wrap=_realloc_r LINKER:--wrap=_memalign_r)
+    target_link_options(
+        platform_profiling
+        INTERFACE
+        LINKER:--undefined=__wrap__malloc_r
+        LINKER:--undefined=__wrap__calloc_r
+        LINKER:--undefined=__wrap__realloc_r
+        LINKER:--undefined=__wrap__memalign_r
+        LINKER:--wrap=_malloc_r
+        LINKER:--wrap=_calloc_r
+        LINKER:--wrap=_realloc_r
+        LINKER:--wrap=_memalign_r
+    )
 endif()

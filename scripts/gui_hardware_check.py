@@ -4,7 +4,9 @@
 The old technical showcase's continuous 60 fps assertion does not apply to the
 normal, dirty-region HMI. Use the same memory/ICC/error checks as its short screen.
 """
+
 import sys
+
 from hmi_hardware_check import main
 
 if __name__ == '__main__':

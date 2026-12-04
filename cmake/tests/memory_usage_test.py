@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Check load/run addresses, padding and reserved memory in the build report."""
+
 import sys
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from memory_usage import memory_usage
@@ -33,9 +34,10 @@ SECTIONS = """ 0 .text 00000030 08000000 08000000 00001000 2**2
 
 class MemoryUsageTest(unittest.TestCase):
     def test_load_addresses_and_reserved_sections(self):
-        self.assertEqual(memory_usage(MAP, SECTIONS), {
-            "FLASH": (0x50, 0x1000), "RAM": (0x70, 0x100),
-            "STACK": (0x100, 0x100), "UNUSED": (0, 0x100)})
+        self.assertEqual(
+            memory_usage(MAP, SECTIONS),
+            {"FLASH": (0x50, 0x1000), "RAM": (0x70, 0x100), "STACK": (0x100, 0x100), "UNUSED": (0, 0x100)},
+        )
 
     def test_missing_allocations_fail(self):
         with self.assertRaises(ValueError):

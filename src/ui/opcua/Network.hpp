@@ -13,7 +13,7 @@ namespace ui::opcua
     class Network final
     {
       public:
-        enum class State : unsigned
+        enum class State : std::uint8_t
         {
             Starting,
             Unavailable,
@@ -36,7 +36,7 @@ namespace ui::opcua
             std::uint32_t address{};
             int result{};
             bool saved{}, busy{};
-            std::array<char, 33> ssid{};
+            std::array<char, services::limits::WIFI_SSID_BYTES + 1> ssid{};
         };
         bool configure(std::string_view ssid, std::string_view password, bool persist);
         bool connect();
@@ -44,13 +44,13 @@ namespace ui::opcua
         bool forget();
         struct AccessPoint
         {
-            std::array<char, 33> ssid{};
+            std::array<char, services::limits::WIFI_SSID_BYTES + 1> ssid{};
             int signal{};
             unsigned channel{};
         };
         struct Scan
         {
-            std::array<AccessPoint, 16> entries{};
+            std::array<AccessPoint, services::limits::WIFI_SCAN_ENTRIES> entries{};
             unsigned count{}, omitted{};
             bool running{};
             int result{};
@@ -63,19 +63,27 @@ namespace ui::opcua
         void run(const std::stop_token& stop);
 
       private:
-        enum class Request
+        enum class Request : std::uint8_t
         {
             None,
             Connect,
             Disconnect,
             Forget,
+            Save,
             Scan
         };
         using Credentials = util::WifiCredentials;
         std::uint64_t m_profileGeneration{};
         bool request(Request value);
         bool load();
-        bool save(const Credentials& value);
+        int save(const Credentials& value);
+#if defined(CORE_CM7)
+        Request waitForRequest(const std::stop_token& stop, bool retry, Credentials& credentials);
+        void runConnect(const Credentials& credentials);
+        void runDisconnect(Request operation);
+        void persist(const Credentials& credentials);
+        void runScan(const std::stop_token& stop);
+#endif
         mutable std::mutex m_mutex;
         std::condition_variable_any m_changed;
         Credentials m_credentials{};

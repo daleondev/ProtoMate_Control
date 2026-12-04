@@ -83,12 +83,14 @@ namespace ui
         [[= CLI_THREAD]] void cliThread();
         [[= LOG_THREAD]] void logThread();
 #if defined(CORE_CM7)
+        static constexpr std::size_t NETWORK_STACK_ALIGNMENT{ 8 }, OPCUA_STACK_BYTES{ 14UZ * 1024UZ },
+          NETWORK_STACK_BYTES{ 8UZ * 1024UZ };
         struct NetworkStacks
         {
             // The measured 12 KiB stack peaked at 78.5% before paginated
             // records. Use the remaining private DTCM for bounded call depth.
-            alignas(8) std::array<std::byte, 14UZ * 1024UZ> opcua;
-            alignas(8) std::array<std::byte, 8UZ * 1024UZ> network;
+            alignas(NETWORK_STACK_ALIGNMENT) std::array<std::byte, OPCUA_STACK_BYTES> opcua;
+            alignas(NETWORK_STACK_ALIGNMENT) std::array<std::byte, NETWORK_STACK_BYTES> network;
         };
         static NetworkStacks s_networkStacks;
         static constexpr runtime::thread::Definition OPCUA_THREAD{ .priority = 12,

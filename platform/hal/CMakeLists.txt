@@ -11,10 +11,15 @@ target_sources(hal PRIVATE console.hpp)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
     set(HAL_PLATFORM_DIRECTORY stm32)
-    target_sources(hal PRIVATE stm32/FaultShutdown.cpp stm32/FaultShutdown.hpp stm32/TimerClock.hpp stm32/console.cpp stm32/UsbConsole.h)
+    target_sources(
+        hal PRIVATE stm32/FaultShutdown.cpp stm32/FaultShutdown.hpp stm32/TimerClock.hpp stm32/console.cpp
+                    stm32/UsbConsole.h
+    )
     if(STM32_CORE STREQUAL "CM4")
-        set_source_files_properties(stm32/FaultShutdown.cpp PROPERTIES COMPILE_OPTIONS
-            "-O2;-include;${PROJECT_SOURCE_DIR}/platform/boot/giga/fast_unwind.h")
+        set_source_files_properties(
+            stm32/FaultShutdown.cpp PROPERTIES COMPILE_OPTIONS
+                                               "-O2;-include;${PROJECT_SOURCE_DIR}/platform/boot/giga/fast_unwind.h"
+        )
     endif()
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(HAL_PLATFORM_DIRECTORY linux)
@@ -27,17 +32,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(hal PRIVATE linux/startup.cpp linux/console.cpp)
 endif()
 
-target_link_libraries(hal
-    PUBLIC
-        platform::profiling
-        hal::core
-        platform
-        project_compiler_settings
-)
+target_link_libraries(hal PUBLIC platform::profiling hal::core platform project_compiler_settings)
 
-target_compile_definitions(hal PUBLIC
-    $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Generic>:HAL_PLATFORM_STM32>
-    $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Linux>:HAL_PLATFORM_LINUX>)
+target_compile_definitions(
+    hal PUBLIC $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Generic>:HAL_PLATFORM_STM32>
+               $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Linux>:HAL_PLATFORM_LINUX>
+)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(PkgConfig REQUIRED)
@@ -50,7 +50,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    add_library(hal_linux_simulation STATIC ../simulation/SharedMemory.cpp ../simulation/Client.cpp ../simulation/MediaClient.cpp)
+    add_library(
+        hal_linux_simulation STATIC ../simulation/SharedMemory.cpp ../simulation/Client.cpp
+                                    ../simulation/MediaClient.cpp
+    )
     target_include_directories(hal_linux_simulation PUBLIC ${PROJECT_SOURCE_DIR}/platform)
     target_link_libraries(hal_linux_simulation PRIVATE project_compiler_settings threadx)
     target_link_libraries(hal_drivers PUBLIC hal_linux_simulation)

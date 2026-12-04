@@ -27,32 +27,32 @@ if(DEFINED STM32_CORE)
     add_subdirectory(${application_role})
 
     if(GIGA_MOTION_API_TEST)
-        target_sources(${PROJECT_NAME} PRIVATE
-            ${PROJECT_SOURCE_DIR}/examples/giga_motion_api_test/${application_role}.cpp
-            ${PROJECT_SOURCE_DIR}/examples/giga_motion_api_test/Trace.cpp)
+        target_sources(
+            ${PROJECT_NAME} PRIVATE ${PROJECT_SOURCE_DIR}/examples/giga_motion_api_test/${application_role}.cpp
+                                    ${PROJECT_SOURCE_DIR}/examples/giga_motion_api_test/Trace.cpp
+        )
+        if(STM32_CORE STREQUAL "CM4")
+            # Unoptimized inline helpers from the fixture can displace the RAM-resident
+            # versions used by the production IRQ and feedback paths.
+            set_property(
+                SOURCE ${PROJECT_SOURCE_DIR}/examples/giga_motion_api_test/io.cpp TARGET_DIRECTORY ${PROJECT_NAME}
+                APPEND
+                PROPERTY COMPILE_OPTIONS $<$<CONFIG:Debug>:-Os>
+            )
+        endif()
     else()
         target_sources(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/${application_role}/main.cpp)
     endif()
 
-    target_link_libraries(${PROJECT_NAME} 
-        PRIVATE 
-            proto::${application_role}
-    )
+    target_link_libraries(${PROJECT_NAME} PRIVATE proto::${application_role})
 
 else()
     add_subdirectory(io)
     add_subdirectory(ui)
 
-    target_sources(${PROTOMATE_CONTROLLER_TARGET}
-        PRIVATE 
-            ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp
-    )
+    target_sources(${PROTOMATE_CONTROLLER_TARGET} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp)
 
-    target_link_libraries(${PROTOMATE_CONTROLLER_TARGET}
-        PRIVATE 
-            proto::io 
-            proto::ui
-    )
+    target_link_libraries(${PROTOMATE_CONTROLLER_TARGET} PRIVATE proto::io proto::ui)
 endif()
 
 if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")

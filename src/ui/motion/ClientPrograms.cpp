@@ -22,10 +22,12 @@ namespace ui::motion
                                                       std::uint8_t axes,
                                                       std::uint64_t source)
     {
-        if (source && !remoteAuthorizedLocked(source))
+        if (source && !remoteAuthorizedLocked(source)) {
             throw std::runtime_error("Remote control expired or permission revoked");
-        if (family == ::motion::Family::Motor)
+        }
+        if (family == ::motion::Family::Motor) {
             checkRawOwnerLocked(axes, source);
+        }
         if (m_stopped || !m_connected) {
             throw std::runtime_error("IO controller unavailable");
         }
@@ -59,8 +61,9 @@ namespace ui::motion
     {
         std::scoped_lock lock{ m_mutex };
         auto job{ createLocked(family, axes, source) };
-        if (held && source)
-            job->inputDeadline = std::chrono::steady_clock::now() + REMOTE_TIMEOUT;
+        if (held && source) {
+            job->input_deadline = std::chrono::steady_clock::now() + REMOTE_TIMEOUT;
+        }
         return job->info.id;
     }
     std::stop_token Client::cancellation(std::uint64_t id) const

@@ -45,6 +45,19 @@ separate recorded errors. The latter is below 0.01 mm for these assets.
 source/output manifest and conversion scripts. Full-resolution comparison
 images can be regenerated into `build/robot-visuals/views`.
 
+The manifests record the exact generator sources used for the published meshes.
+[Tool fingerprints](tool-fingerprints.json) pairs those source hashes with the
+reviewed tool revisions. With Blender 4.0.2, the old and formatted tools
+produced byte-identical OBJ and MTL files from the same inputs on this host.
+The interactive comparison used single-CPU affinity and one Blender thread to
+avoid variation from parallel voxel remeshing. The 24 TGX mesh sources, declarations
+and statistics files matched byte for byte. The eight C++ wrappers now name their
+initializer fields. Compile-time comparisons verified identical mesh pointers,
+triangle counts and bit patterns for all six bounds coordinates. The Blender
+capture function retained the same Python syntax tree, and all 36 interactive
+views reproduced their recorded metrics.
+The source checks require an exact hash pair for each tool.
+
 ## Verification scope
 
 - Linux rendering and source-invariant tests pass, including deterministic

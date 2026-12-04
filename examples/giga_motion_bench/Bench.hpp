@@ -47,7 +47,9 @@ namespace motion_bench
         Histogram latency, processing, scheduling;
         std::uint32_t sent{}, received{}, rejected{}, errors{}, elapsed{}, value{}, clock{},
           maximum_backlog{}, heap_used{}, heap_free{}, stack_free{}, stack_size{}, cpu_ticks{}, wall_us{},
-          minimum_stack_permill{}, refill_cycles{}, refill_budget_ticks{}, executor_build_us{}, executor_splice_us{}, executor_error{}, executor_cut{}, executor_reason{}, executor_request{}, icc_state{}, icc_reason{};
+          minimum_stack_permill{}, refill_cycles{}, refill_budget_ticks{}, executor_build_us{},
+          executor_splice_us{}, executor_error{}, executor_cut{}, executor_reason{}, executor_request{},
+          icc_state{}, icc_reason{};
         std::uint64_t checksum{};
         std::array<std::array<std::uint32_t, 8>, 3> startup{};
         std::array<char, 32> minimum_stack_thread{};

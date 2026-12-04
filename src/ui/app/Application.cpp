@@ -144,8 +144,9 @@ namespace ui
         }
         m_started = true;
         try {
-            if (!opcua::initialize_storage())
+            if (!opcua::initialize_storage()) {
                 throw std::runtime_error("OPC UA SDRAM integrity/alignment test failed");
+            }
             m_threads.start(*this, "ui");
             m_bridge.start();
             m_systemState.setLocal(app::State::Ready);

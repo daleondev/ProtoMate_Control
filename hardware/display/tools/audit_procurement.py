@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Reconcile purchasing with the current KiCad components and generator data."""
+
 import csv
 import hashlib
 import json
 from collections import Counter
-from design import ROOT, BOARDS, PARTS
-from sexpr import parse, children, property_value
+
+from design import BOARDS, PARTS, ROOT
+from sexpr import children, parse, property_value
 
 
 def main():
@@ -20,8 +22,9 @@ def main():
         parts = json.loads((ROOT / name / 'components.json').read_text())
         fitted = {p['ref']: p for p in parts if p['assembly'] != 'PCB'}
         pcb = ROOT / name / (name + '.kicad_pcb')
-        footprints = {property_value(n, 'Reference'): n
-                      for n in children(parse(pcb.read_text()), 'footprint')}
+        footprints = {
+            property_value(n, 'Reference'): n for n in children(parse(pcb.read_text()), 'footprint')
+        }
         symbols = {}
         sources = [pcb, ROOT / name / 'components.json', ROOT / name / 'Adapter.kicad_sym']
         for path in sorted((ROOT / name).glob('*.kicad_sch')):
@@ -74,14 +77,23 @@ def main():
     current_hashes['tools/design.py'] = hashlib.sha256((ROOT / 'tools/design.py').read_bytes()).hexdigest()
     sourcing['current_kicad_sha256'] = current_hashes
     (folder / 'sourcing.json').write_text(json.dumps(sourcing, indent=2) + '\n')
-    report = dict(result='PASS', fitted_components=sum(int(r['Installed quantity']) for r in rows),
-                  purchased_pieces=sum(purchased.values()), distinct_order_lines=len(purchased),
-                  source_bom_sha256=hashes, stock='Indexed evidence only; confirm live basket availability.')
+    report = {
+        'result': 'PASS',
+        'fitted_components': sum(int(r['Installed quantity']) for r in rows),
+        'purchased_pieces': sum(purchased.values()),
+        'distinct_order_lines': len(purchased),
+        'source_bom_sha256': hashes,
+        'stock': 'Indexed evidence only; confirm live basket availability.',
+    }
     report['current_kicad_sha256'] = current_hashes
-    (ROOT / 'manufacturing/verification/procurement-audit.json').write_text(json.dumps(report, indent=2) + '\n')
-    print(f"PASS: {report['fitted_components']} fitted components agree across KiCad, "
-          f"generator data and procurement; {len(purchased)} order lines, "
-          f"{sum(purchased.values())} purchased pieces.")
+    (ROOT / 'manufacturing/verification/procurement-audit.json').write_text(
+        json.dumps(report, indent=2) + '\n'
+    )
+    print(
+        f"PASS: {report['fitted_components']} fitted components agree across KiCad, "
+        f"generator data and procurement; {len(purchased)} order lines, "
+        f"{sum(purchased.values())} purchased pieces."
+    )
 
 
 if __name__ == '__main__':

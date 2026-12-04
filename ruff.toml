@@ -1,0 +1,5 @@
+line-length = 110
+extend-exclude = ["build", "external"]
+
+[format]
+quote-style = "preserve"

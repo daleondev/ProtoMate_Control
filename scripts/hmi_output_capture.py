@@ -5,12 +5,13 @@ D0=A7, D1=D3, D2=D2, D3=D15, analyzer GND=GIGA GND. This checks
 absence of unintended output; it is NOT a qualification of executing motion.
 Run while hmi_hardware_check.py rotates the full-detail model.
 """
+
 import argparse
 import gzip
 import hashlib
 import json
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import numpy as np
 
@@ -30,12 +31,27 @@ def main():
     previous = None
     samples = 0
     checksum = hashlib.sha256()
-    with (args.output / 'sigrok.log').open('w') as log, \
-            gzip.open(args.output / 'logic.bin.gz', 'wb', compresslevel=1) as archive:
-        capture = subprocess.Popen([
-            'sigrok-cli', '--driver', 'fx2lafw', '--config', f'samplerate={rate}',
-            '--channels', 'D0,D1,D2,D3', '--samples', str(wanted),
-            '--output-format', 'binary'], stdout=subprocess.PIPE, stderr=log)
+    with (
+        (args.output / 'sigrok.log').open('w') as log,
+        gzip.open(args.output / 'logic.bin.gz', 'wb', compresslevel=1) as archive,
+    ):
+        capture = subprocess.Popen(
+            [
+                'sigrok-cli',
+                '--driver',
+                'fx2lafw',
+                '--config',
+                f'samplerate={rate}',
+                '--channels',
+                'D0,D1,D2,D3',
+                '--samples',
+                str(wanted),
+                '--output-format',
+                'binary',
+            ],
+            stdout=subprocess.PIPE,
+            stderr=log,
+        )
         try:
             while data := capture.stdout.read(1 << 20):
                 archive.write(data)
@@ -55,9 +71,12 @@ def main():
                 capture.kill()
                 capture.wait()
     result = {
-        'rate': rate, 'samples': samples, 'seconds': samples / rate,
+        'rate': rate,
+        'samples': samples,
+        'seconds': samples / rate,
         'sha256_uncompressed': checksum.hexdigest(),
-        'high_samples': counts.tolist(), 'transitions': transitions.tolist(),
+        'high_samples': counts.tolist(),
+        'transitions': transitions.tolist(),
         'passed': samples == wanted and counts.tolist() == [0, 0, 0, samples],
     }
     (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')

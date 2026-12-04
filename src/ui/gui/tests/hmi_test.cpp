@@ -823,7 +823,9 @@ TEST(Hmi, FieldValidationChecksNumericSyntaxLimitsAndDefaults)
     Model m;
     m.page = Page::Axes;
     m.state.connected = m.state.configured = m.state.fresh = true;
-    m.state.axes[0] = { .commanded = 20, .minimum = -100, .maximum = 100, .max_speed = 30, .referenced = true };
+    m.state.axes[0] = {
+        .commanded = 20, .minimum = -100, .maximum = 100, .max_speed = 30, .referenced = true
+    };
     m.field = 0;
     auto r = NumericField::forModel(m);
     EXPECT_TRUE(r.parse("80"));
@@ -976,7 +978,8 @@ TEST(Hmi, JobHistoryOnlyPagesToExistingRecords)
         {
             unsigned count{};
             const auto total{ preview ? previews : executions };
-            if (available) *available = total;
+            if (available)
+                *available = total;
             for (unsigned i{ offset }; i < total && count < rows.size(); ++i)
                 rows[count++].id = total - i;
             return count;

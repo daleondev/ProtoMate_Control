@@ -128,8 +128,15 @@ namespace ui::motion
         const auto id{ m_client->create(request.family, request.axes, request.source, request.continuous) };
         Client::Requested description{};
         description.relative = request.relative;
-        if (request.family == ::motion::Family::Axis)
-            description.axis = request.axes & 1 ? 0 : request.axes & 2 ? 1 : 2;
+        if (request.family == ::motion::Family::Axis) {
+            description.axis = 2;
+            if (request.axes & 1) {
+                description.axis = 0;
+            }
+            else if (request.axes & 2) {
+                description.axis = 1;
+            }
+        }
         if (request.kind == ExecutionRequest::Kind::Home) {
             description.space = Client::RequestSpace::Home;
         }

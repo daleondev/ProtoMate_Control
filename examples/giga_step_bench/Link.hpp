@@ -8,6 +8,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <thread>
 
 namespace bench
@@ -70,27 +71,9 @@ namespace bench
         std::jthread worker;
         icc::Bridge bridge{ bus, context, transport };
 
-        explicit Link(Publisher publisher)
-        {
-            bridge.registerTopics<Topics>(publisher);
-            bridge.registerServices<Services>(publisher);
-            worker = runtime::thread::create_jthread({ .name = "bench.icc",
-                                                       .priority = publisher == Publisher::IO ? 2 : 4,
-                                                       .stack_size = 32U * 1024U },
-                                                     [this](std::stop_token stop) {
-                std::stop_callback cancel{ stop, [this] { context.stop(); } };
-                context.run();
-            });
-            bridge.start();
-        }
-        ~Link()
-        {
-            bridge.stop();
-            context.stop();
-            if (worker.joinable()) {
-                worker.join();
-            }
-        }
+        explicit Link(Publisher publisher);
+        ~Link();
+        [[noreturn]] void serve_io(std::function_ref<Report(const Command&)> run);
         Link(const Link&) = delete;
         Link& operator=(const Link&) = delete;
         bool connected() const { return bridge.connectionStatus().state == icc::ConnectionState::Connected; }

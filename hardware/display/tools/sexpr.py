@@ -1,4 +1,5 @@
 """Small reader for inspecting KiCad/Specctra documents; no design mutation."""
+
 import json
 import re
 

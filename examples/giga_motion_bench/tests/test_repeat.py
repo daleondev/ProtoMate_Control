@@ -58,7 +58,7 @@ def test_reset_keeps_usb_open_and_verifies_new_boot(repeat, monkeypatch):
     events = reset_environment(repeat, monkeypatch, [17, 17, 18])
     repeat.reset()
     reset_sent = events.index(b'reset\n')
-    assert events[reset_sent + 1:reset_sent + 3] == [('sleep', 1), 'close']
+    assert events[reset_sent + 1 : reset_sent + 3] == [('sleep', 1), 'close']
     assert events.count('open') == 3
 
 

@@ -81,7 +81,6 @@ namespace
     constexpr int FAT_YEAR_LIMIT{ 2108 };
     constexpr unsigned FAT_YEAR_SHIFT{ 9U }, FAT_MONTH_SHIFT{ 5U };
     constexpr unsigned FAT_HOUR_SHIFT{ 11U }, FAT_MINUTE_SHIFT{ 5U };
-    constexpr std::uint32_t NANOSECONDS_PER_MICROSECOND{ 1'000U };
 
     struct ResolvedPath
     {
@@ -1788,31 +1787,6 @@ extern "C" int _utime(const char* path, const struct utimbuf* times)
     return 0;
 }
 
-// Required Newlib/BSP ABI spelling.
-// NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
-extern "C" int _gettimeofday(struct timeval* value, void* /*unused*/)
-{
-    if (value == nullptr) {
-        errno = EFAULT;
-        return -1;
-    }
-    const auto rtc{ hal::rtc::create() };
-    if (!rtc) {
-        errno = ENODEV;
-        return -1;
-    }
-    const auto timestamp{ rtc->getTime() };
-    if (!timestamp || timestamp->nanoseconds >= hal::IRtc::NANOSECONDS_PER_SECOND ||
-        !std::in_range<decltype(value->tv_sec)>(timestamp->seconds_since_epoch)) {
-        errno = timestamp ? EOVERFLOW : EIO;
-        return -1;
-    }
-    value->tv_sec = static_cast<decltype(value->tv_sec)>(timestamp->seconds_since_epoch);
-    value->tv_usec =
-      static_cast<decltype(value->tv_usec)>(timestamp->nanoseconds / NANOSECONDS_PER_MICROSECOND);
-    return 0;
-}
-
 #if defined(HAL_PLATFORM_STM32)
 namespace
 {
@@ -1896,14 +1870,6 @@ extern "C" int _unlink_r(_reent* context, const char* path)
 extern "C" int _rename_r(_reent* context, const char* _old, const char* _new)
 {
     return copy_errno_to_reent(context, _rename(_old, _new));
-}
-// NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
-
-// Match the parameter names in Newlib declarations.
-// NOLINTBEGIN(bugprone-reserved-identifier,readability-identifier-naming)
-extern "C" int _gettimeofday_r(_reent* context, struct timeval* __tp, void* __tzp)
-{
-    return copy_errno_to_reent(context, _gettimeofday(__tp, __tzp));
 }
 // NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
 

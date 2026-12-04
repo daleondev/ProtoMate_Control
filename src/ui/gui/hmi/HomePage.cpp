@@ -18,25 +18,25 @@ namespace ui::gui::hmi
         MotionStatus readiness(const Snapshot& state)
         {
             if (!usable(state)) {
-                return { "Unavailable", state.failed ? theme::RED : theme::AMBER };
+                return { .text = "Unavailable", .color = state.failed ? theme::RED : theme::AMBER };
             }
             if (std::ranges::any_of(state.axes, &services::Axis::fault)) {
-                return { "Driver fault", theme::RED };
+                return { .text = "Driver fault", .color = theme::RED };
             }
             if (!state.configured) {
-                return { "Unconfigured", theme::AMBER };
+                return { .text = "Unconfigured", .color = theme::AMBER };
             }
             if (!state.initialized) {
-                return { "Uninitialized", theme::AMBER };
+                return { .text = "Uninitialized", .color = theme::AMBER };
             }
             if (!state.enabled) {
-                return { "Disabled", theme::MUTED };
+                return { .text = "Disabled", .color = theme::MUTED };
             }
             if (state.family || std::ranges::any_of(state.axes, &services::Axis::owner)) {
-                return { "Busy", theme::ACCENT };
+                return { .text = "Busy", .color = theme::ACCENT };
             }
-            return state.pose_valid ? MotionStatus{ "Ready", theme::GREEN }
-                                    : MotionStatus{ "Unreferenced", theme::AMBER };
+            return state.pose_valid ? MotionStatus{ .text = "Ready", .color = theme::GREEN }
+                                    : MotionStatus{ .text = "Unreferenced", .color = theme::AMBER };
         }
         struct LifecycleAction
         {
@@ -173,8 +173,10 @@ namespace ui::gui::hmi
     {
         const auto& s{ m_model.state };
         const auto* issue{ pose_issue(s) };
-        const auto* source{ *issue ? (m_livePose ? "Frozen pose · " : "Nominal CAD · ")
-                                   : "Encoder + INDEX estimates" };
+        const char* source{ "Encoder + INDEX estimates" };
+        if (*issue) {
+            source = m_livePose ? "Frozen pose · " : "Nominal CAD · ";
+        }
         const auto now{ std::chrono::steady_clock::now().time_since_epoch() };
         Text<STATUS_TEXT_BYTES> text{};
         if (m_livePose && m_viewport.sourceTimeUs() && (*issue || m_viewport.posePending())) {

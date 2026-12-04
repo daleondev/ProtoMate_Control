@@ -1,4 +1,5 @@
 """Application-model transport tests; OPCUA_ENDPOINT selects Linux or NetX."""
+
 import asyncio
 import contextlib
 import os
@@ -7,9 +8,10 @@ import struct
 import time
 from urllib.parse import urlsplit
 
-from asyncua import ua
-from scripts.opcua.sdk_client import Client
 import pytest
+from asyncua import ua
+
+from scripts.opcua.sdk_client import Client
 
 pytestmark = pytest.mark.skipif(not os.environ.get('OPCUA_ENDPOINT'), reason='Set OPCUA_ENDPOINT')
 
@@ -30,20 +32,21 @@ def test_abandoned_handshakes_and_fragmented_hello():
                 connection.sendall(hello[:11])
             else:
                 for offset in range(0, len(hello), 7):
-                    connection.sendall(hello[offset:offset+7])
-                    time.sleep(.002)
+                    connection.sendall(hello[offset : offset + 7])
+                    time.sleep(0.002)
                 response = bytearray()
                 while len(response) < 28:
-                    part = connection.recv(28-len(response))
+                    part = connection.recv(28 - len(response))
                     assert part
                     response.extend(part)
                 assert response[:4] == b'ACKF'
-        time.sleep(.15)
+        time.sleep(0.15)
 
     async def healthy():
         async with Client(endpoint, timeout=10) as client:
             ns = await client.get_namespace_index('urn:protomate:control:v1')
             assert await client.get_node(ua.NodeId('ProtoMate/System/Connected', ns)).read_value()
+
     asyncio.run(healthy())
 
 
@@ -55,7 +58,7 @@ def test_application_reads_through_fragmenting_proxy():
         async def copy(reader, writer):
             while data := await reader.read(8192):
                 for start in range(0, len(data), 37):
-                    writer.write(data[start:start+37])
+                    writer.write(data[start : start + 37])
                     await writer.drain()
                     await asyncio.sleep(0)
 
@@ -68,11 +71,13 @@ def test_application_reads_through_fragmenting_proxy():
                 # otherwise an unreachable endpoint leaves this proxy waiting
                 # for the operating system's multi-minute SYN timeout.
                 incoming, peer = await asyncio.wait_for(
-                    asyncio.open_connection(remote.hostname, remote.port), 5)
+                    asyncio.open_connection(remote.hostname, remote.port), 5
+                )
                 pumps = [asyncio.create_task(copy(reader, peer)), asyncio.create_task(copy(incoming, writer))]
                 await asyncio.wait(pumps, return_when=asyncio.FIRST_COMPLETED)
             finally:
-                for task in pumps: task.cancel()
+                for task in pumps:
+                    task.cancel()
                 await asyncio.gather(*pumps, return_exceptions=True)
                 for stream in (writer, peer):
                     if stream:
@@ -86,10 +91,14 @@ def test_application_reads_through_fragmenting_proxy():
             async with Client(f'opc.tcp://127.0.0.1:{port}', timeout=10) as client:
                 ns = await client.get_namespace_index('urn:protomate:control:v1')
                 node = client.get_node(ua.NodeId('ProtoMate/System/Connected', ns))
-                for _ in range(10): assert await node.read_value()
+                for _ in range(10):
+                    assert await node.read_value()
                 await client.load_data_type_definitions()
                 config = await client.get_node(ua.NodeId('ProtoMate/Settings', ns)).call_method(
-                    client.get_node(ua.NodeId('ProtoMate/Settings/ReadConfiguration', ns)))
+                    client.get_node(ua.NodeId('ProtoMate/Settings/ReadConfiguration', ns))
+                )
                 assert len(config.links_mm) == 2
-            if tasks: await asyncio.wait_for(asyncio.gather(*tuple(tasks)), 5)
+            if tasks:
+                await asyncio.wait_for(asyncio.gather(*tuple(tasks)), 5)
+
     asyncio.run(scenario())

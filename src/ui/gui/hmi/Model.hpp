@@ -89,11 +89,13 @@ namespace ui::gui::hmi
             }
             format(notice, "{}", text);
             notice_severity = severity;
-            if (backend)
+            if (backend) {
                 backend->recordMessage(text, severity);
+            }
             const auto index{ message_count++ % messages.size() };
-            if (message_detail == index)
+            if (message_detail == index) {
                 message_detail = NO_MESSAGE;
+            }
             auto& slot{ messages[index] };
             format(slot.text, "{}", text);
             slot.severity = severity;

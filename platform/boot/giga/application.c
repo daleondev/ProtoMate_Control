@@ -50,10 +50,12 @@ extern uint32_t __fast_start[], __fast_end[], __fast_exidx_start[], __fast_exidx
 extern uint32_t __exidx_start[], __exidx_end[];
 uintptr_t __gnu_Unwind_Find_exidx(uintptr_t pc, int* count)
 {
+    uintptr_t begin = (uintptr_t)__exidx_start, end = (uintptr_t)__exidx_end;
     if (pc >= (uintptr_t)__fast_start && pc < (uintptr_t)__fast_end) {
-        *count = (__fast_exidx_end - __fast_exidx_start) / 2;
-        return (uintptr_t)__fast_exidx_start;
+        begin = (uintptr_t)__fast_exidx_start;
+        end = (uintptr_t)__fast_exidx_end;
     }
-    *count = (__exidx_end - __exidx_start) / 2;
-    return (uintptr_t)__exidx_start;
+    /* Each ARM exception index entry consists of two 32-bit words. */
+    *count = (int)((end - begin) / (2 * sizeof(uint32_t)));
+    return begin;
 }

@@ -5,7 +5,9 @@
 
 namespace ui::opcua::catalog
 {
-    struct[[= Record{ "ResourceLimits" }]] ResourceLimits
+    inline constexpr std::size_t DIAGNOSTIC_ERROR_BYTES{ 48 };
+    inline constexpr std::uint32_t MAX_STACK_OFFSET{ 64 };
+    struct[[= Record{ .id = "ResourceLimits" }]] ResourceLimits
     {
         [[= Field{ "Maximum nodes in one Read request",
                    Role::Count }]] std::uint32_t max_nodes_per_read{ opcua::limits::MAX_NODES_PER_READ };
@@ -30,7 +32,7 @@ namespace ui::opcua::catalog
         [[= Field{ "Application control lease",
                    Units::ms }]] std::uint32_t expiry{ services::limits::REMOTE_EXPIRY.count() };
     };
-    struct[[= Record{ "PreviewResult" }]] PreviewResult
+    struct[[= Record{ .id = "PreviewResult" }]] PreviewResult
     {
         [[= Field{ "Available" }]] bool available{};
         [[= Field{ "Preview lifecycle state", Role::Index }]] std::uint32_t state{};
@@ -51,7 +53,7 @@ namespace ui::opcua::catalog
           "Second derivative of STEP event frequency" }]] std::array<pnm::units::FrequencyAcceleration, 3>
           peak_jerk{};
     };
-    struct[[= Record{ "FrontendQueues" }]] FrontendQueues
+    struct[[= Record{ .id = "FrontendQueues" }]] FrontendQueues
     {
         [[= Field{ "Pending", Role::Count }]] std::uint32_t pending{};
         [[= Field{ "Urgent", Role::Count }]] std::uint32_t urgent{};
@@ -60,7 +62,7 @@ namespace ui::opcua::catalog
         [[= Field{ "Peak", Role::Count }]] std::uint32_t peak{};
         [[= Field{ "Rejected", Role::Count }]] std::uint64_t rejected{};
     };
-    struct[[= Record{ "NetworkDiagnostics" }]] NetworkDiagnostics
+    struct[[= Record{ .id = "NetworkDiagnostics" }]] NetworkDiagnostics
     {
         [[= Field{ "Wifi" }]] bool wifi{};
         [[= Field{ "Connected" }]] bool connected{};
@@ -81,21 +83,21 @@ namespace ui::opcua::catalog
         [[= Field{ "Receive available", Role::Count }]] std::uint64_t receive_available{};
         [[= Field{ "Receive empty requests", Role::Count }]] std::uint64_t receive_empty_requests{};
     };
-    struct[[= Record{ "ApplicationMessage" }]] Message
+    struct[[= Record{ .id = "ApplicationMessage" }]] Message
     {
         [[= Field{ "Message sequence", Role::Identifier }]] std::uint64_t sequence{};
         [[= Field{ "Monotonic timestamp", Units::ms }]] std::uint64_t time_ms{};
         [[= Field{ "Related operation", Role::Identifier }]] std::uint64_t operation{};
         [[= Field{ "Severity" }]] services::Severity severity{};
         [[= Field{ "Acknowledged" }]] bool acknowledged{};
-        [[= Field{ "Text" }]] std::array<char, 160> text{};
+        [[= Field{ "Text" }]] services::Text<services::text_capacity::MESSAGE> text{};
     };
-    struct[[= Record{ "MessagePage" }]] MessagePage
+    struct[[= Record{ .id = "MessagePage" }]] MessagePage
     {
         [[= Field{ "Revision", Role::Identifier }]] std::uint64_t revision{};
         [[= Field{ "Records" }]] BoundedSequence<Message, opcua::limits::PAGE_ROWS> records{};
     };
-    struct[[= Record{ "Graphics" }]] Graphics
+    struct[[= Record{ .id = "Graphics" }]] Graphics
     {
         [[= Field{ "Available" }]] bool available{};
         [[= Field{ "Applied brightness", Units::percent }]] std::uint32_t brightness{};
@@ -109,7 +111,7 @@ namespace ui::opcua::catalog
         [[= Field{ "Maximum render duration", Units::us }]] std::uint64_t maximum_render_us{};
         [[= Field{ "Scene presentation latency", Units::us }]] std::uint64_t scene_latency_us{};
     };
-    struct[[= Record{ "MechanicalConfiguration" }]] Configuration
+    struct[[= Record{ .id = "MechanicalConfiguration" }]] Configuration
     {
         [[= Field{ "Available" }]] bool available{};
         [[= Field{ "Calibrated" }]] bool calibrated{};
@@ -140,26 +142,33 @@ namespace ui::opcua::catalog
         [[= Field{
           "Numerical approximation budget; excludes quantization and mechanics" }]] pnm::units::Distance
           approximation_mm{};
+        static Configuration from(const services::Configuration& value);
     };
-    struct[[= Record{ "MotorDefaults" }]] MotorDefaults
+    struct[[= Record{ .id = "MotorDefaults" }]] MotorDefaults
     {
         [[= Field{ "Available" }]] bool available{};
         [[= Field{ "Shaft acceleration", Units::rpm_s }]] pnm::units::AngularAcceleration acceleration{},
           deceleration{};
         [[= Field{ "Shaft jerk", Units::rpm_s2 }]] pnm::units::AngularJerk jerk{};
     };
-    struct[[= Record{ "Receipt" }]] Receipt
+    struct[[= Record{ .id = "Receipt" }]] Receipt
     {
         [[= Field{ "Operation", Role::Identifier }]] std::uint64_t operation{};
         [[= Field{ "Job", Role::Identifier }]] std::uint64_t job{};
         [[= Field{ "Submitted" }]] bool submitted{};
         [[= Field{ "Phase" }]] services::Outcome::Phase phase{};
-        [[= Field{ "Reason" }]] std::array<char, 160> reason{};
+        [[= Field{ "Reason" }]] services::Text<services::text_capacity::MESSAGE> reason{};
         static Receipt from(const services::Outcome& value)
         {
-            return { value.operation, value.job, value.accepted, value.phase, value.message };
+            return { .operation = value.operation,
+                     .job = value.job,
+                     .submitted = value.accepted,
+                     .phase = value.phase,
+                     .reason = value.message };
         }
     };
+    // The catalog declares UA Enumeration values as signed 32-bit wire integers.
+    // NOLINTNEXTLINE(performance-enum-size)
     enum class CoordinateKind : std::int32_t
     {
         None,
@@ -170,7 +179,7 @@ namespace ui::opcua::catalog
         JointJog,
         CartesianJog
     };
-    struct[[= Record{ "JobTarget" }]] JobTarget
+    struct[[= Record{ .id = "JobTarget" }]] JobTarget
     {
         [[= Field{ "Only the selected coordinate payload is valid" }]] CoordinateKind kind{};
         [[= Field{ "Raw motor shaft target" }]] std::array<pnm::units::Angle, 3> motor{};
@@ -181,7 +190,7 @@ namespace ui::opcua::catalog
         [[= Field{ "Jog duration before stopping is requested" }]] pnm::units::Time duration{};
         [[= Field{ "Jog requires held-input supervision" }]] bool held{};
     };
-    struct[[= Record{ "Job" }]] Job
+    struct[[= Record{ .id = "Job" }]] Job
     {
         [[= Field{ "Id", Role::Identifier }]] std::uint64_t id{};
         [[= Field{ "Source", Role::Identifier }]] std::uint64_t source{};
@@ -196,14 +205,14 @@ namespace ui::opcua::catalog
           endpoint_steps{};
         [[= Field{ "Requested target with explicit coordinate space" }]] JobTarget requested{};
         [[= Field{ "Relative" }]] bool relative{};
-        [[= Field{ "Detail" }]] std::array<char, 96> detail{};
+        [[= Field{ "Detail" }]] services::Text<services::text_capacity::LABEL> detail{};
     };
-    struct[[= Record{ "JobPage" }]] JobPage
+    struct[[= Record{ .id = "JobPage" }]] JobPage
     {
         [[= Field{ "Offset", Role::Index }]] std::uint32_t offset{};
         [[= Field{ "Records" }]] BoundedSequence<Job, opcua::limits::PAGE_ROWS> records{};
     };
-    struct[[= Record{ "HeapSnapshot" }]] HeapSnapshot
+    struct[[= Record{ .id = "HeapSnapshot" }]] HeapSnapshot
     {
         [[= Field{ "Snapshot available" }]] bool available{};
         [[= Field{ "Query pending" }]] bool busy{};
@@ -216,16 +225,16 @@ namespace ui::opcua::catalog
         [[= Field{ "Free block count", Role::Count }]] std::uint64_t free_blocks{};
         [[= Field{ "Mapped region count", Role::Count }]] std::uint64_t mapped_regions{};
         [[= Field{ "Used capacity", Units::percent }]] pnm::units::Ratio usage{};
-        [[= Field{ "Query error" }]] std::array<char, 48> error{};
+        [[= Field{ "Query error" }]] std::array<char, DIAGNOSTIC_ERROR_BYTES> error{};
     };
-    struct[[= Record{ "StackRow" }]] StackRow
+    struct[[= Record{ .id = "StackRow" }]] StackRow
     {
-        [[= Field{ "Thread name" }]] std::array<char, 32> name{};
+        [[= Field{ "Thread name" }]] std::array<char, diagnostics::THREAD_NAME_BYTES> name{};
         [[= Field{ "Thread priority; lower number is higher priority",
                    Role::Index }]] std::uint32_t priority{};
         [[= Field{ "Stack byte accounting", Units::bytes }]] std::uint64_t capacity{}, current{}, peak{};
     };
-    struct[[= Record{ "StackPage" }]] StackPage
+    struct[[= Record{ .id = "StackPage" }]] StackPage
     {
         [[= Field{ "Snapshot available" }]] bool available{};
         [[= Field{ "Query pending" }]] bool busy{};
@@ -235,7 +244,8 @@ namespace ui::opcua::catalog
         [[= Field{ "First thread index", Role::Index }]] std::uint32_t offset{};
         [[= Field{ "Available thread count", Role::Count }]] std::uint32_t total{};
         [[= Field{ "Rows omitted by the underlying snapshot", Role::Count }]] std::uint32_t omitted{};
-        [[= Field{ "At most six thread records" }]] BoundedSequence<StackRow, 6> records{};
-        [[= Field{ "Query error" }]] std::array<char, 48> error{};
+        [[= Field{ "At most six thread records" }]] BoundedSequence<StackRow, services::DIAGNOSTIC_ROWS>
+          records{};
+        [[= Field{ "Query error" }]] std::array<char, DIAGNOSTIC_ERROR_BYTES> error{};
     };
 }

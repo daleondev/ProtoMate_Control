@@ -5,13 +5,14 @@ Provision once first. --ssid supplies the AP name solely for a deliberately
 incorrect-password test. The device retains the successful password in RAM
 and reconnects itself. No credentials are extracted from the device.
 """
+
 import argparse
 import json
-from pathlib import Path
 import re
 import socket
 import time
 import uuid
+from pathlib import Path
 
 import serial
 
@@ -62,8 +63,7 @@ class Console:
         self.command(ssid, b"Password (hidden): ")
         # Deliberately invalid. Never supplied by the user or used elsewhere.
         self.command("invalid-" + uuid.uuid4().hex, b"Association requested.")
-        result = self.wait_status(lambda s: "network=1 " in s and
-                                  "result=0x00000000" not in s, timeout=90)
+        result = self.wait_status(lambda s: "network=1 " in s and "result=0x00000000" not in s, timeout=90)
         assert "ua_used=0 " in result
         self.reconnect()
         return int(re.search(r"result=0x([0-9a-fA-F]+)", result)[1], 16)

@@ -180,10 +180,10 @@ int main()
               "[step-bench] GUI frames=%lu presented=%lu late=%lu max_us=%lu errors=%lu verified=%u\n",
               static_cast<unsigned long>(guiStatus.frames),
               static_cast<unsigned long>(guiStatus.presented),
-              static_cast<unsigned long>(guiStatus.missedDeadlines),
-              static_cast<unsigned long>(guiStatus.maximumRenderUs),
+              static_cast<unsigned long>(guiStatus.missed_deadlines),
+              static_cast<unsigned long>(guiStatus.maximum_render_us),
               static_cast<unsigned long>(guiStatus.errors),
-              guiStatus.graphicsVerified);
+              guiStatus.graphics_verified);
             if (test == 8) {
                 const auto stats = link.bridge.topicStatistics("bench/load");
                 std::printf(

@@ -29,7 +29,5 @@ endif()
 
 string(FIND "${error}" "[hal][panic] ${EXPECTED_PANIC}" panic_position)
 if(panic_position EQUAL -1)
-    message(FATAL_ERROR
-        "Terminate probe did not reach the panic handler\nstdout:\n${output}\nstderr:\n${error}"
-    )
+    message(FATAL_ERROR "Terminate probe did not reach the panic handler\nstdout:\n${output}\nstderr:\n${error}")
 endif()

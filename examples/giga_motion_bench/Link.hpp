@@ -46,20 +46,22 @@ namespace motion_bench
             bridge.registerServices<Services>(SIDE == 0 ? Peer::IO : Peer::UI);
             bridge.registerTopics<Topics>(SIDE == 0 ? Peer::IO : Peer::UI);
             bridge.registerActions<Actions>(SIDE == 0 ? Peer::IO : Peer::UI);
-            worker = runtime::thread::create_jthread(
-              { .name = "bench.icc", .priority = SIDE == 0 ? (protectedScheduling ? 5 : 4) : 4, .stack_size = 32U * 1024 },
-              [this](std::stop_token stop) {
-                  if (dispatchMode != 2) {
-                      context.run();
-                      return;
-                  }
-                  // Bounded scheduling experiment. The producer is below motion
-                  // admission; periodic suspension lets background workers run.
-                  while (!stop.stop_requested()) {
-                      context.poll(8);
-                      std::this_thread::sleep_for(1ms);
-                  }
-              });
+            worker =
+              runtime::thread::create_jthread({ .name = "bench.icc",
+                                                .priority = SIDE == 0 ? (protectedScheduling ? 5 : 4) : 4,
+                                                .stack_size = 32U * 1024 },
+                                              [this](std::stop_token stop) {
+                if (dispatchMode != 2) {
+                    context.run();
+                    return;
+                }
+                // Bounded scheduling experiment. The producer is below motion
+                // admission; periodic suspension lets background workers run.
+                while (!stop.stop_requested()) {
+                    context.poll(8);
+                    std::this_thread::sleep_for(1ms);
+                }
+            });
         }
         ~Link()
         {

@@ -7,7 +7,7 @@
 static SD_HandleTypeDef sdio;
 static char nvram[2048];
 extern uint32_t dynamic_nvram_size;
-extern void* dynamic_nvram_image;
+extern const void* dynamic_nvram_image;
 void _tx_execution_isr_enter(void);
 void _tx_execution_isr_exit(void);
 
@@ -15,7 +15,7 @@ int wifi_board_initialize(void)
 {
     if (dynamic_nvram_size > sizeof(nvram))
         return -2;
-    memcpy(nvram, dynamic_nvram_image, dynamic_nvram_size);
+    memmove(nvram, dynamic_nvram_image, dynamic_nvram_size);
     const uint32_t a = HAL_GetUIDw0() ^ HAL_GetUIDw2();
     const uint32_t b = HAL_GetUIDw1();
     int mac_found = 0;

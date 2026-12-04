@@ -40,5 +40,3 @@ def endpoint(request, tmp_path_factory):
         text = path.read_text()
         assert process.returncode == 0, text
         assert "used=0 " in text and "failures=0 " in text, text
-
-

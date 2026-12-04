@@ -33,7 +33,7 @@ namespace hal::linux::display
     // A new editor session discards old keys. Session zero closes the mailbox.
     // Text editors use SDL's layout-aware text input for printable characters.
     unsigned keyboard(std::uint32_t session, bool text_editor, std::span<char> output) noexcept;
-    void textInput(std::string_view text) noexcept;
+    void text_input(std::string_view text) noexcept;
     std::uint32_t input_drops() noexcept;
     void brightness(unsigned percent) noexcept;
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare the 36 matched Blender renders and retain review contact sheets."""
+
 import argparse
 import hashlib
 import json
@@ -50,21 +51,32 @@ def main():
                 union = ma | mb
                 if not union.any():
                     raise ValueError(f'Empty captures: {view}')
-                records.append(dict(view=view, original_sha256=sha(paths[0]), optimized_sha256=sha(paths[1]),
-                                    silhouette_iou=float(np.count_nonzero(ma & mb) / np.count_nonzero(union)),
-                                    mean_rgb_error_on_union=float(np.abs(a[:, :, :3].astype(float) -
-                                                                        b[:, :, :3]).mean(axis=2)[union].mean())))
+                records.append(
+                    {
+                        'view': view,
+                        'original_sha256': sha(paths[0]),
+                        'optimized_sha256': sha(paths[1]),
+                        'silhouette_iou': float(np.count_nonzero(ma & mb) / np.count_nonzero(union)),
+                        'mean_rgb_error_on_union': float(
+                            np.abs(a[:, :, :3].astype(float) - b[:, :, :3]).mean(axis=2)[union].mean()
+                        ),
+                    }
+                )
             canvas.save(args.output / f'pose{pose}-pitch{pitch}.png')
-    report = dict(asset_manifest_sha256=sha(manifest_path),
-                  preparation_sha256=manifest['generator_sha256'],
-                  capture_script_sha256=sha(ROOT / 'scripts/review_robot_visuals.py'),
-                  converter_sha256=sha(ROOT / 'scripts/scene3d_assets.py'),
-                  original_triangles=sum(v['original_triangles'] for v in manifest['links'].values()),
-                  optimized_triangles=sum(v['triangles'] for v in manifest['links'].values()),
-                  minimum_silhouette_iou=min(v['silhouette_iou'] for v in records), views=records)
+    report = {
+        'asset_manifest_sha256': sha(manifest_path),
+        'preparation_sha256': manifest['generator_sha256'],
+        'capture_script_sha256': sha(ROOT / 'scripts/review_robot_visuals.py'),
+        'converter_sha256': sha(ROOT / 'scripts/scene3d_assets.py'),
+        'original_triangles': sum(v['original_triangles'] for v in manifest['links'].values()),
+        'optimized_triangles': sum(v['triangles'] for v in manifest['links'].values()),
+        'minimum_silhouette_iou': min(v['silhouette_iou'] for v in records),
+        'views': records,
+    }
     if args.compiled:
-        report['tgx'] = {name: json.loads((args.compiled / f'robot_{name}.json').read_text())
-                         for name in manifest['links']}
+        report['tgx'] = {
+            name: json.loads((args.compiled / f'robot_{name}.json').read_text()) for name in manifest['links']
+        }
     if args.tgx_captures:
         report['host_tgx_captures'] = {}
         for index in range(3):
@@ -73,8 +85,10 @@ def main():
             Image.open(source).save(target)
             report['host_tgx_captures'][target.name] = sha(target)
     (args.output / 'validation.json').write_text(json.dumps(report, indent=2) + '\n')
-    print(f"36 matched views; worst silhouette IoU {report['minimum_silhouette_iou']:.6f}; "
-          f"{report['original_triangles']} -> {report['optimized_triangles']} triangles")
+    print(
+        f"36 matched views; worst silhouette IoU {report['minimum_silhouette_iou']:.6f}; "
+        f"{report['original_triangles']} -> {report['optimized_triangles']} triangles"
+    )
 
 
 if __name__ == '__main__':

@@ -5,19 +5,20 @@ Run the export, electrical, mechanical, routing and independent Gerber audits
 first. Packaging requires a complete, current per-region visual review for each
 board. There is no blanket flag that can substitute for recorded inspection.
 """
+
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import shutil
 import tempfile
 import zipfile
+from pathlib import Path
 
-from design import ROOT, REVISION, BOARDS, release_name, copper_layers
 from aisler import SUPPORT
+from design import BOARDS, REVISION, ROOT, copper_layers, release_name
+from layout_policy import validate_policy
 from release import design_hashes
 from review_atlas import validate as validate_visual_review
-from layout_policy import validate_policy
 
 
 def digest(path):
@@ -25,14 +26,29 @@ def digest(path):
 
 
 def copy_tree(source, destination):
-    shutil.copytree(source, destination, ignore=shutil.ignore_patterns(
-        '.history', '.git', '__pycache__', '*.pyc', '*.kicad_prl', '~*.lck',
-        '*-backups', '_restore_backup_*'), dirs_exist_ok=True)
+    shutil.copytree(
+        source,
+        destination,
+        ignore=shutil.ignore_patterns(
+            '.history',
+            '.git',
+            '__pycache__',
+            '*.pyc',
+            '*.kicad_prl',
+            '~*.lck',
+            '*-backups',
+            '_restore_backup_*',
+        ),
+        dirs_exist_ok=True,
+    )
 
 
 def checksums(folder):
-    entries = [(digest(p), p.relative_to(folder).as_posix())
-               for p in sorted(folder.rglob('*')) if p.is_file() and p.name != 'SHA256SUMS']
+    entries = [
+        (digest(p), p.relative_to(folder).as_posix())
+        for p in sorted(folder.rglob('*'))
+        if p.is_file() and p.name != 'SHA256SUMS'
+    ]
     (folder / 'SHA256SUMS').write_text(''.join(f'{sha}  {name}\n' for sha, name in entries))
 
 
@@ -96,24 +112,33 @@ No manufacturing order has been placed. SHA256SUMS identifies these exact files.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--boards', nargs='+', choices=list(BOARDS), default=list(BOARDS))
-    args=parser.parse_args()
+    args = parser.parse_args()
     manufacturing = ROOT / 'manufacturing'
     verification = manufacturing / 'verification'
     for name in BOARDS:
-        policy=validate_policy(ROOT/name/(name+'.kicad_pcb'),
-                               ROOT/'references/layout-baselines'/(name+'.json'))
-        if policy['result']!='PASS':
-            raise RuntimeError(name+': layout feasibility/policy gate has not passed: '+
-                               '; '.join(policy['errors']))
-    visual = {name: validate_visual_review(verification / (name+'-visual') / 'review.json')
-              for name in BOARDS}
+        policy = validate_policy(
+            ROOT / name / (name + '.kicad_pcb'), ROOT / 'references/layout-baselines' / (name + '.json')
+        )
+        if policy['result'] != 'PASS':
+            raise RuntimeError(
+                name + ': layout feasibility/policy gate has not passed: ' + '; '.join(policy['errors'])
+            )
+    visual = {
+        name: validate_visual_review(verification / (name + '-visual') / 'review.json') for name in BOARDS
+    }
     status = json.loads((manufacturing / 'release-status.json').read_text())
     assert status['digital_release_checks'] == 'PASS' and status['revision'] == REVISION
-    assert design_hashes() == status['checked_design_sha256'], 'Design changed since verification; rerun release.py'
+    assert design_hashes() == status['checked_design_sha256'], (
+        'Design changed since verification; rerun release.py'
+    )
     names = ['display-adapter', 'giga-adapter']
     for name in names:
-        for suffix,expected in status['boards'][name]['checked_source_sha256'].items():
-            assert digest(ROOT/name/(name+suffix))==expected,(name,'Source changed since verification',suffix)
+        for suffix, expected in status['boards'][name]['checked_source_sha256'].items():
+            assert digest(ROOT / name / (name + suffix)) == expected, (
+                name,
+                'Source changed since verification',
+                suffix,
+            )
         assert status['boards'][name]['revision'] == BOARDS[name]['revision']
         assert status['boards'][name]['copper_layers'] == BOARDS[name]['layers']
         erc = json.loads((verification / (name + '-erc.json')).read_text())
@@ -122,52 +147,60 @@ def main():
         assert not any(s['violations'] for s in erc['sheets'])
         assert not drc['violations'] and not drc['unconnected_items'] and not drc['schematic_parity']
         for suffix in ['bom-placement', 'gerber-audit', 'aisler-audit', 'odb-audit', 'copper-audit']:
-            assert json.loads((verification / (name + '-' + suffix + '.json')).read_text())['result'] == 'PASS'
-        job = json.loads((manufacturing / release_name(name) / 'gerbers' /
-                          (name + '-job.gbrjob')).read_text())
+            assert (
+                json.loads((verification / (name + '-' + suffix + '.json')).read_text())['result'] == 'PASS'
+            )
+        job = json.loads(
+            (manufacturing / release_name(name) / 'gerbers' / (name + '-job.gbrjob')).read_text()
+        )
         assert job['GeneralSpecs']['LayerNumber'] == BOARDS[name]['layers']
         project = json.loads((ROOT / name / (name + '.kicad_pro')).read_text())
         assert not project['board']['design_settings']['drc_exclusions']
         assert not project['erc']['erc_exclusions']
 
-    (verification / 'source-sha256.json').write_text(json.dumps(
-        design_hashes(), indent=2) + '\n')
-    status['visual_review'] = dict(result='PASS — recorded local inspection', boards=visual)
-    (manufacturing/'release-status.json').write_text(json.dumps(status,indent=2)+'\n')
+    (verification / 'source-sha256.json').write_text(json.dumps(design_hashes(), indent=2) + '\n')
+    status['visual_review'] = {'result': 'PASS — recorded local inspection', 'boards': visual}
+    (manufacturing / 'release-status.json').write_text(json.dumps(status, indent=2) + '\n')
     order_path = verification / 'order-review.json'
     order = json.loads(order_path.read_text())
     for relative, expected in order['evidence_sha256'].items():
         assert digest(verification / relative) == expected, ('Order evidence changed', relative)
     for name, result in visual.items():
-        assert order['boards'][name]['PCB_sha256'] == digest(ROOT/name/(name+'.kicad_pcb'))
+        assert order['boards'][name]['PCB_sha256'] == digest(ROOT / name / (name + '.kicad_pcb'))
         assert order['boards'][name]['upload_sha256'] == digest(
-            manufacturing/release_name(name)/(release_name(name)+'-aisler-odb.zip'))
-        order['evidence_sha256'][name+'-visual/review.json'] = result['manifest_sha256']
+            manufacturing / release_name(name) / (release_name(name) + '-aisler-odb.zip')
+        )
+        order['evidence_sha256'][name + '-visual/review.json'] = result['manifest_sha256']
     order['routing'] = (
         'PASS — local copper/layout checks and complete hash-bound regional visual '
         'inspection. Every retained geometry candidate has an individual reason; '
-        'this is not physical signal-integrity qualification or AISLER CAM acceptance.')
+        'this is not physical signal-integrity qualification or AISLER CAM acceptance.'
+    )
     order['visual_review'] = status['visual_review']
-    order_path.write_text(json.dumps(order, indent=2)+'\n')
+    order_path.write_text(json.dumps(order, indent=2) + '\n')
 
     progress_path = manufacturing / 'layout-unification-status.json'
     progress = json.loads(progress_path.read_text())
-    progress.update(status='LOCAL RELEASE CHECKS PASS — AISLER PROCESSING PENDING',
-                    local_visual_inspection='PASS — complete hash-bound regional inspection',
-                    new_revision_issued=True)
+    progress.update(
+        status='LOCAL RELEASE CHECKS PASS — AISLER PROCESSING PENDING',
+        local_visual_inspection='PASS — complete hash-bound regional inspection',
+        new_revision_issued=True,
+    )
     progress['revisions'] = progress.pop('draft_revisions', progress.get('revisions'))
     for name, result in visual.items():
         progress['boards'][name].update(
-            source_sha256=digest(ROOT/name/(name+'.kicad_pcb')),
+            source_sha256=digest(ROOT / name / (name + '.kicad_pcb')),
             release_eligible=True,
             verification='Local electrical, manufacturing, export and visual checks PASS',
             reviewed_regions=result['regions'],
             reviewed_geometry_candidates=result['reviewed_geometry_candidates'],
-            review_manifest_sha256=result['manifest_sha256'])
+            review_manifest_sha256=result['manifest_sha256'],
+        )
     progress['remaining_work'] = [
         'Inspect AISLER processed jobs for these exact ODB++ archives before ordering.',
-        'Qualify first-board mechanical fit, assembly, power, thermal and display operation.']
-    progress_path.write_text(json.dumps(progress, indent=2)+'\n')
+        'Qualify first-board mechanical fit, assembly, power, thermal and display operation.',
+    ]
+    progress_path.write_text(json.dumps(progress, indent=2) + '\n')
     releases = ROOT / 'releases'
     releases.mkdir(exist_ok=True)
     # The package guide omits repository-specific archive links.
@@ -182,18 +215,21 @@ def main():
             folder = temporary / release_name(name)
             copy_tree(manufacturing / folder.name, folder)
             copy_tree(verification, folder / 'verification')
-            upload=manufacturing / folder.name / (folder.name+'-aisler-odb.zip')
-            shutil.copy2(upload, releases/upload.name)
+            upload = manufacturing / folder.name / (folder.name + '-aisler-odb.zip')
+            shutil.copy2(upload, releases / upload.name)
             for part in [name, 'libraries', 'references']:
                 copy_tree(ROOT / part, folder / 'source' / part)
             for item in ['cable-specification.pdf', 'connections.csv', 'cable-conductors.csv']:
                 shutil.copy2(ROOT / item, folder / item)
             shutil.copy2(manufacturing / 'release-status.json', folder / 'release-status.json')
             shutil.copy2(progress_path, folder / progress_path.name)
-            (folder/'REVIEW.md').write_text((manufacturing/'REVIEW.md').read_text().replace(
-                '`../references/`', '`source/references/`').replace(
-                '(../references/', '(source/references/').replace(
-                '(../releases/SHA256SUMS)', '(SHA256SUMS)'))
+            (folder / 'REVIEW.md').write_text(
+                (manufacturing / 'REVIEW.md')
+                .read_text()
+                .replace('`../references/`', '`source/references/`')
+                .replace('(../references/', '(source/references/')
+                .replace('(../releases/SHA256SUMS)', '(SHA256SUMS)')
+            )
             (folder / 'AISLER_ORDER.txt').write_text(order_notes(name))
             (folder / 'design-guide.md').write_text(guide)
             archive(folder, releases / (folder.name + '-aisler-review.zip'))
@@ -201,15 +237,23 @@ def main():
         folder = temporary / ('smartwin-giga-rev-' + REVISION)
         for part in [*names, 'libraries', 'references', 'tools', 'assembly', 'procurement']:
             copy_tree(ROOT / part, folder / part)
-        for item in ['README.md', 'cable-specification.pdf', 'connections.csv', 'cable-conductors.csv', '.gitignore']:
+        for item in [
+            'README.md',
+            'cable-specification.pdf',
+            'connections.csv',
+            'cable-conductors.csv',
+            '.gitignore',
+        ]:
             shutil.copy2(ROOT / item, folder / item)
         copy_tree(verification, folder / 'manufacturing' / 'verification')
-        copy_tree(SUPPORT, folder/'aisler-support')
-        (folder/'aisler-support'/'.git').unlink(missing_ok=True)
-        shutil.copy2(manufacturing/'aisler-support-lock.json',folder/'manufacturing'/'aisler-support-lock.json')
+        copy_tree(SUPPORT, folder / 'aisler-support')
+        (folder / 'aisler-support' / '.git').unlink(missing_ok=True)
+        shutil.copy2(
+            manufacturing / 'aisler-support-lock.json', folder / 'manufacturing' / 'aisler-support-lock.json'
+        )
         shutil.copy2(manufacturing / 'release-status.json', folder / 'manufacturing' / 'release-status.json')
         shutil.copy2(progress_path, folder / 'manufacturing' / progress_path.name)
-        shutil.copy2(manufacturing/'REVIEW.md', folder/'manufacturing'/'REVIEW.md')
+        shutil.copy2(manufacturing / 'REVIEW.md', folder / 'manufacturing' / 'REVIEW.md')
         archive(folder, releases / (folder.name + '-source.zip'))
     checksums(releases)
     print('Verified archives:')

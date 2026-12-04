@@ -28,7 +28,7 @@
 #include <sys/reent.h>
 #endif
 
-struct TX_THREAD_STRUCT;
+struct TX_THREAD_STRUCT; // NOLINT(readability-identifier-naming): ThreadX public C tag.
 
 #if defined(__x86_64__)
 typedef unsigned int runtime_thread_entry_parameter_t;

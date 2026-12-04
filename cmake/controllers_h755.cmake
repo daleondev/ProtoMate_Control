@@ -10,15 +10,17 @@ foreach(role io ui)
     if(H755_STEP_BENCH)
         set(preset h755-step-${role}-${configuration})
     endif()
-    add_custom_target(${role}-controller
+    add_custom_target(
+        ${role}-controller
         COMMAND ${CMAKE_COMMAND} --preset ${preset}
         COMMAND ${CMAKE_COMMAND} --build --preset ${preset}
         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
         COMMENT "Building ${role} controller (${CMAKE_BUILD_TYPE})"
-        USES_TERMINAL VERBATIM)
+        USES_TERMINAL VERBATIM
+    )
 endforeach()
 
 # Always invoke the inner builds so source changes and their memory reports
 # are handled even when the orchestration project itself has not changed.
-add_custom_target(controllers ALL)
+add_custom_target(controllers ALL COMMENT "Building both STM32H755 controller cores")
 add_dependencies(controllers io-controller ui-controller)

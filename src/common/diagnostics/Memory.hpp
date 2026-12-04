@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <string_view>
 
 namespace diagnostics
 {
@@ -14,8 +15,32 @@ namespace diagnostics
     enum class Allocator : std::uint8_t
     {
         Newlib,
-        Glibc
+        Glibc,
+        Sanitizer
     };
+
+#if defined(PNM_PLATFORM_LINUX)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+    inline constexpr auto LOCAL_ALLOCATOR{ Allocator::Sanitizer };
+#else
+    inline constexpr auto LOCAL_ALLOCATOR{ Allocator::Glibc };
+#endif
+#else
+    inline constexpr auto LOCAL_ALLOCATOR{ Allocator::Newlib };
+#endif
+
+    constexpr std::string_view allocator_name(Allocator allocator)
+    {
+        switch (allocator) {
+            case Allocator::Newlib:
+                return "Newlib";
+            case Allocator::Glibc:
+                return "glibc";
+            case Allocator::Sanitizer:
+                return "Sanitizer";
+        }
+        return "Unknown allocator";
+    }
 
     // Value-only snapshots shared by the local CLI and the IO diagnostic service.
     // Fixed bounds keep the complete response below one ICC frame (2048 bytes).

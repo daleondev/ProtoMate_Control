@@ -11,7 +11,8 @@ namespace motion_fixture
         {
             // HAL clear/start can reset the per-sequence count in Idle as well
             // as Running. A reset is not motion in the newly selected direction.
-            if (pulses < accounted) accounted = 0;
+            if (pulses < accounted)
+                accounted = 0;
             const auto delta = std::int64_t(pulses - accounted);
             accounted = pulses;
             physical += forward ? delta : -delta;

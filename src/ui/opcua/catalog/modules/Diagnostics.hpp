@@ -6,6 +6,7 @@ namespace ui::opcua::catalog
 {
     struct Diagnostics
     {
+        static constexpr Bounds STACK_OFFSET{ .minimum = 0, .maximum = MAX_STACK_OFFSET };
         [[= Method{ "Bounded ordinary/urgent application admission; full queues return explicit rejection",
                     Access::ReadOnly }]] static FrontendQueues readQueues(Call& call)
         {
@@ -41,7 +42,7 @@ namespace ui::opcua::catalog
                                                                      [[
                                                                          = Field{ "Zero-based page offset",
                                                                                   Role::Index },
-                                                                         = Bounds{ 0, 64 }
+                                                                         = STACK_OFFSET
                                                                      ]] std::uint32_t offset)
         {
             return call.stacks(offset);

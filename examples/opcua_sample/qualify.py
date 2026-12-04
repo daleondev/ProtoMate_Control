@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Bounded subscription endurance check; stores measurements, never credentials."""
+
 import argparse
 import asyncio
+import itertools
 import json
-from pathlib import Path
 import re
 import time
+from pathlib import Path
 
-from asyncua import Client, ua
 import serial
+from asyncua import Client, ua
 
 
 def usb_status(port):
@@ -58,15 +60,19 @@ async def measure(args):
         await sub.delete()
     elapsed = time.monotonic() - started
     assert len(values) >= args.seconds - 3, len(values)
-    assert all(b[1] > a[1] for a, b in zip(values, values[1:])), values[-10:]
-    gaps = [b[0] - a[0] for a, b in zip(values, values[1:])]
+    assert all(b[1] > a[1] for a, b in itertools.pairwise(values)), values[-10:]
+    gaps = [b[0] - a[0] for a, b in itertools.pairwise(values)]
     if len(samples) > 3:
         steady = samples[2:]
         assert max(x["heap_used"] for x in steady) - min(x["heap_used"] for x in steady) < 1024, steady
         assert max(x["ua_used"] for x in steady) - min(x["ua_used"] for x in steady) < 4096, steady
-    report = {"endpoint": args.endpoint, "duration_seconds": elapsed,
-              "notifications": len(values), "max_notification_gap_seconds": max(gaps, default=0),
-              "usb_samples": samples}
+    report = {
+        "endpoint": args.endpoint,
+        "duration_seconds": elapsed,
+        "notifications": len(values),
+        "max_notification_gap_seconds": max(gaps, default=0),
+        "usb_samples": samples,
+    }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n")
     print(f"PASS: {len(values)} notifications in {elapsed:.1f} seconds; report {args.output}")

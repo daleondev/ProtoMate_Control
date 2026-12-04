@@ -43,8 +43,8 @@ namespace ui::gui::hmi::layout
         inline constexpr int PAGE_INSET{ 8 }, TAB_HEIGHT{ 56 };
         inline constexpr Bounds PAGE_INNER{ .x = CONTENT.x + PAGE_INSET,
                                             .y = CONTENT.y + PAGE_INSET,
-                                            .width = CONTENT.width - 2 * PAGE_INSET,
-                                            .height = CONTENT.height - 2 * PAGE_INSET };
+                                            .width = CONTENT.width - (2 * PAGE_INSET),
+                                            .height = CONTENT.height - (2 * PAGE_INSET) };
         inline constexpr Bounds TABBED_BODY{ .x = PAGE_INNER.x,
                                              .y = PAGE_INNER.y + TAB_HEIGHT + PAGE_INSET,
                                              .width = PAGE_INNER.width,
@@ -159,10 +159,8 @@ namespace ui::gui::hmi::layout
     }
     namespace axis
     {
-        inline constexpr RepeatedBounds SELECTORS{
-            .first = { .x = 120, .y = 160, .width = 98, .height = 56 },
-            .dx = 107
-        };
+        inline constexpr RepeatedBounds SELECTORS{ .first = { .x = 120, .y = 160, .width = 98, .height = 56 },
+                                                   .dx = 107 };
         inline constexpr std::int16_t ILLUSTRATION_X{ 124 }, ILLUSTRATION_Y{ 262 };
         inline constexpr Bounds TIMED_SPEED{ .x = 456, .y = 388, .width = 268, .height = 56 };
         inline constexpr Bounds HOLD_SPEED{ .x = 456, .y = 388, .width = 544, .height = 56 };
@@ -277,7 +275,7 @@ namespace ui::gui::hmi::layout
     namespace motor
     {
         inline constexpr RepeatedBounds SELECTORS{ .first = { .x = 120, .y = 160, .width = 88, .height = 56 },
-                                                  .dx = 96 };
+                                                   .dx = 96 };
         inline constexpr Bounds CONTROL_MOTOR_MOVE_TAB{ .x = 416, .y = 160, .width = 188, .height = 56 };
         inline constexpr Bounds CONTROL_MOTOR_HOME_TAB{ .x = 612, .y = 160, .width = 188, .height = 56 };
         inline constexpr Bounds CONTROL_MOTOR_DEFAULTS_TAB{ .x = 808, .y = 160, .width = 192, .height = 56 };
@@ -314,6 +312,7 @@ namespace ui::gui::hmi::layout
     }
     namespace maintenance
     {
+        inline constexpr Bounds MESSAGE_DETAIL_TEXT{ .x = 128, .y = 184, .width = 864, .height = 130 };
         inline constexpr RepeatedBounds REFERENCE_LAMPS{
             .first = { .x = 132, .y = 230, .width = 0, .height = 0 },
             .dx = 0,
@@ -420,14 +419,35 @@ namespace ui::gui::hmi::layout
         inline constexpr Bounds EMPTY_PAGE_TITLE{ .x = 160, .y = 228, .width = 800, .height = 48 };
         inline constexpr Bounds EMPTY_PAGE_HELP{ .x = 160, .y = 296, .width = 800, .height = 48 };
     }
+    namespace network
+    {
+        inline constexpr Bounds EDITOR_TITLE{ .x = 128, .y = 88, .width = 680, .height = 34 };
+        inline constexpr Bounds EDITOR_COUNT{ .x = 820, .y = 92, .width = 172, .height = 32 };
+        inline constexpr Bounds EDITOR_FIELD{ .x = 120, .y = 126, .width = 880, .height = 48 };
+        inline constexpr Bounds EDITOR_VALUE{ .x = 136, .y = 136, .width = 840, .height = 32 };
+        inline constexpr Bounds EDITOR_HELP{ .x = 128, .y = 179, .width = 864, .height = 26 };
+        inline constexpr Bounds KEYBOARD{ .x = 128, .y = 207, .width = 864, .height = 242 };
+        inline constexpr Bounds SHIFT{ .x = 128, .y = 458, .width = 98, .height = 56 };
+        inline constexpr Bounds SYMBOLS{ .x = 234, .y = 458, .width = 98, .height = 56 };
+        inline constexpr Bounds SPACE{ .x = 340, .y = 458, .width = 222, .height = 56 };
+        inline constexpr Bounds DELETE_KEY{ .x = 570, .y = 458, .width = 126, .height = 56 };
+        inline constexpr Bounds APPLY{ .x = 704, .y = 458, .width = 138, .height = 56 };
+        inline constexpr Bounds CANCEL{ .x = 850, .y = 458, .width = 142, .height = 56 };
+        inline constexpr Bounds SERVER_TITLE{ .x = 124, .y = 158, .width = 520, .height = 34 };
+        inline constexpr Bounds SERVER_CLIENTS{ .x = 660, .y = 163, .width = 336, .height = 26 };
+        inline constexpr Bounds SERVER_ENDPOINT{ .x = 124, .y = 188, .width = 872, .height = 24 };
+        inline constexpr int STATUS_HEIGHT{ 22 };
+    }
     namespace settings
     {
         inline constexpr Bounds BRIGHTNESS_TRACK{ .x = 120, .y = 248, .width = 880, .height = 56 };
         inline constexpr Bounds CONFIGURATION_TABLE{ .x = 136, .y = 270, .width = 848, .height = 128 };
         inline constexpr Bounds DIAGNOSTIC_TABLE{ .x = 120, .y = 222, .width = 880, .height = 224 };
-        inline constexpr RepeatedBounds TABS{
-            .first = { .x = shell::PAGE_INNER.x, .y = shell::PAGE_INNER.y, .width = 218, .height = shell::TAB_HEIGHT },
-            .dx = 226 };
+        inline constexpr RepeatedBounds TABS{ .first = { .x = shell::PAGE_INNER.x,
+                                                         .y = shell::PAGE_INNER.y,
+                                                         .width = 218,
+                                                         .height = shell::TAB_HEIGHT },
+                                              .dx = 226 };
         inline constexpr auto CONTENTS_CARD{ shell::TABBED_BODY };
         inline constexpr Bounds LABEL_SCREEN_BRIGHTNESS{ .x = 136, .y = 176, .width = 500, .height = 36 };
         inline constexpr Bounds BRIGHTNESS_VALUE{ .x = 804, .y = 176, .width = 180, .height = 0 };

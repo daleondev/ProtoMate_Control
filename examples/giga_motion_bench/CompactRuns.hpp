@@ -13,9 +13,9 @@ namespace motion_bench::compact
     inline constexpr unsigned CAPACITY = 512;
     inline constexpr double TICKS_PER_SECOND = 10'000'000.;
     inline constexpr double Q = 4294967296.;
-    inline constexpr std::int64_t MAX_START = std::int64_t{100'000'000} << 32;
-    inline constexpr std::int64_t MAX_INTERVAL = std::int64_t{1'000'000} << 32;
-    inline constexpr std::int64_t MAX_ADD = std::int64_t{10'000} << 32;
+    inline constexpr std::int64_t MAX_START = std::int64_t{ 100'000'000 } << 32;
+    inline constexpr std::int64_t MAX_INTERVAL = std::int64_t{ 1'000'000 } << 32;
+    inline constexpr std::int64_t MAX_ADD = std::int64_t{ 10'000 } << 32;
 
     // Exact integer-grid representation: quadratic Q32 prediction and signed
     // one-tick corrections. No native layout is used as a wire format.
@@ -39,19 +39,18 @@ namespace motion_bench::compact
     }
     inline int correction(const Run& run, unsigned n) noexcept
     {
-        return int((run.plus[n / 64] >> (n % 64)) & 1) -
-               int((run.minus[n / 64] >> (n % 64)) & 1);
+        return int((run.plus[n / 64] >> (n % 64)) & 1) - int((run.minus[n / 64] >> (n % 64)) & 1);
     }
     inline std::uint32_t tick(const Run& run, unsigned n) noexcept
     {
-        const auto value = run.start + n * run.interval +
-                           (std::int64_t(n) * (n - (n != 0)) / 2) * run.add;
+        const auto value = run.start + n * run.interval + (std::int64_t(n) * (n - (n != 0)) / 2) * run.add;
         return ceiling(value) + correction(run, n);
     }
     inline bool valid(const Run& run) noexcept
     {
-        if (!run.count || run.count > RUN_LENGTH || run.first > UINT32_MAX - run.count || run.start < 0 || run.start > MAX_START ||
-            run.interval < 0 || run.interval > MAX_INTERVAL || run.add < -MAX_ADD || run.add > MAX_ADD)
+        if (!run.count || run.count > RUN_LENGTH || run.first > UINT32_MAX - run.count || run.start < 0 ||
+            run.start > MAX_START || run.interval < 0 || run.interval > MAX_INTERVAL || run.add < -MAX_ADD ||
+            run.add > MAX_ADD)
             return false;
         for (unsigned word = 0; word < 2; ++word)
             if (run.plus[word] & run.minus[word])
@@ -60,15 +59,15 @@ namespace motion_bench::compact
         // INT64_MAX, including deliberately malformed combinations.
         std::uint32_t previous{};
         for (unsigned i = 0; i < run.count; ++i) {
-            const auto q = run.start + i * run.interval +
-                           (std::int64_t(i) * (i - (i != 0)) / 2) * run.add;
+            const auto q = run.start + i * run.interval + (std::int64_t(i) * (i - (i != 0)) / 2) * run.add;
             if (q < 0 || q > MAX_START)
                 return false;
             const auto raw = ceiling(q);
             if ((!raw && correction(run, i) < 0) || raw > 100'000'000U)
                 return false;
             const auto current = raw + correction(run, i);
-            if (current > 100'000'000U) return false;
+            if (current > 100'000'000U)
+                return false;
             if (i && current <= previous)
                 return false;
             previous = current;
@@ -81,7 +80,9 @@ namespace motion_bench::compact
     class Curve
     {
       public:
-        explicit Curve(const motion::Profile& profile) : m_profile(profile), m_phases(profile.description())
+        explicit Curve(const motion::Profile& profile)
+          : m_profile(profile)
+          , m_phases(profile.description())
         {
             for (unsigned i = 1; i < m_phases.size; ++i)
                 m_starts[i] = m_starts[i - 1] + m_phases.phases[i - 1].duration;
@@ -126,6 +127,7 @@ namespace motion_bench::compact
             return m_phases.distance;
         }
         unsigned count() const noexcept { return unsigned(std::floor(m_phases.distance)); }
+
       private:
         const motion::Profile& m_profile;
         motion::Profile::Description m_phases;
@@ -149,8 +151,10 @@ namespace motion_bench::compact
                 return false;
             while (lo < hi) {
                 const auto mid = lo + (hi - lo) / 2;
-                if (curve.crossed(mid, first + 1.)) hi = mid;
-                else lo = mid + 1;
+                if (curve.crossed(mid, first + 1.))
+                    hi = mid;
+                else
+                    lo = mid + 1;
             }
             run.start = std::int64_t(lo) << 32;
             ++checked;
@@ -185,18 +189,20 @@ namespace motion_bench::compact
             if (!crossed(predicted)) {
                 change = 1;
                 ++predicted;
-                if (!crossed(predicted)) return false;
+                if (!crossed(predicted))
+                    return false;
             }
             else if (predicted && crossed(predicted - 1)) {
                 change = -1;
                 --predicted;
-                if (predicted && crossed(predicted - 1)) return false;
+                if (predicted && crossed(predicted - 1))
+                    return false;
             }
             ++checked;
             if (change > 0)
-                run.plus[n / 64] |= std::uint64_t{1} << (n % 64);
+                run.plus[n / 64] |= std::uint64_t{ 1 } << (n % 64);
             if (change < 0)
-                run.minus[n / 64] |= std::uint64_t{1} << (n % 64);
+                run.minus[n / 64] |= std::uint64_t{ 1 } << (n % 64);
         }
         return valid(run);
     }

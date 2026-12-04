@@ -41,19 +41,25 @@ namespace ui::gui::hmi
         virtual ~Backend() = default;
         virtual void read(Snapshot& result) = 0;
         virtual Outcome submit(const Command& command) = 0;
-        virtual unsigned jobs(unsigned offset, std::span<Job> output, bool previews, unsigned* total = nullptr) = 0;
+        virtual unsigned jobs(unsigned offset,
+                              std::span<Job> output,
+                              bool previews,
+                              unsigned* total = nullptr) = 0;
         // Begin from the GUI, supervise from the acquisition/client workers.
         virtual Outcome hold(const Command& command, layout::Bounds bounds) = 0;
         virtual void input(const Input& input) = 0;
         virtual void release() = 0;
         virtual void diagnostics(unsigned /*unused*/, DiagnosticPage& result) { result = {}; }
-        virtual void recordMessage(const char*, Severity) {}
+        virtual void recordMessage(const char* /*text*/, Severity /*severity*/) {}
         virtual std::uint64_t messageRevision() const { return 0; }
-        virtual bool message(unsigned, services::Message&) { return false; }
+        virtual bool message(unsigned /*offset*/, services::Message& /*result*/) { return false; }
         virtual void acknowledgeMessages() {}
         virtual NetworkStatus networkStatus() const { return {}; }
-        virtual bool networkEntry(unsigned, NetworkEntry&) const { return false; }
-        virtual bool networkAction(NetworkAction) { return false; }
-        virtual bool configureNetwork(std::string_view, std::string_view) { return false; }
+        virtual bool networkEntry(unsigned /*offset*/, NetworkEntry& /*entry*/) const { return false; }
+        virtual bool networkAction(NetworkAction /*action*/) { return false; }
+        virtual bool configureNetwork(std::string_view /*ssid*/, std::string_view /*password*/)
+        {
+            return false;
+        }
     };
 }

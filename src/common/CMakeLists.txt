@@ -10,25 +10,14 @@ add_subdirectory(util)
 add_library(proto_common STATIC)
 add_library(proto::common ALIAS proto_common)
 
-target_include_directories(proto_common 
-    PUBLIC 
-        ${CMAKE_CURRENT_SOURCE_DIR}/..
-)
+target_include_directories(proto_common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
-target_link_libraries(proto_common 
-    PUBLIC 
-        project_compiler_settings
-        hal::drivers
-        pneumo::coroutines
-    PRIVATE
-        proto::common::app
-        proto::common::diagnostics
-        proto::common::icc
-        proto::common::motion
-        proto::common::util
+target_link_libraries(
+    proto_common
+    PUBLIC project_compiler_settings hal::drivers pneumo::coroutines
+    PRIVATE proto::common::app proto::common::diagnostics proto::common::icc proto::common::motion proto::common::util
 )
 
 if(TARGET runtime::cxx_abi)
     target_link_libraries(proto_common PUBLIC runtime::cxx_abi)
 endif()
-

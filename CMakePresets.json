@@ -30,7 +30,7 @@
         },
         {
             "name": "clang-tidy-linux",
-            "displayName": "Clang-Tidy Linux (partial coverage)",
+            "displayName": "Clang-Tidy for Linux and GIGA",
             "inherits": "debug-linux"
         },
         {
@@ -512,7 +512,7 @@
             "name": "sanitize-linux",
             "configurePreset": "sanitize-linux",
             "environment": {
-                "ASAN_OPTIONS": "use_sigaltstack=0",
+                "ASAN_OPTIONS": "detect_leaks=1",
                 "UBSAN_OPTIONS": "print_stacktrace=1"
             },
             "output": {

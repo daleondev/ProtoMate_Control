@@ -28,7 +28,9 @@ namespace ui::opcua::catalog
           Access::ReadOnly }]] static JobPage readPage(Call& call,
                                                        [[
                                                            = Field{ "Zero-based page offset", Role::Index },
-                                                           = Bounds{ 0, services::limits::JOB_HISTORY }
+                                                           = Bounds{ .minimum = 0,
+                                                                     .maximum =
+                                                                       services::limits::JOB_HISTORY }
                                                        ]] std::uint32_t offset)
         {
             return call.jobs(offset, true);

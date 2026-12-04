@@ -12,7 +12,7 @@ namespace ui::gui::hmi
         double minimum{ -std::numeric_limits<double>::max() };
         double maximum{ std::numeric_limits<double>::max() };
         bool minimum_exclusive{}, maximum_exclusive{};
-        static const char* dynamicsName(Page page, unsigned axis, unsigned field);
+        static const char* dynamicsName(const Model& model, unsigned field);
         static NumericField forModel(const Model& model);
         bool signedValue() const { return minimum < 0; }
         std::optional<double> parse(const char* text) const;

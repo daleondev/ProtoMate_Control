@@ -1,4 +1,5 @@
 """CLI driver for the real application; command return never owns a motion."""
+
 import re
 import time
 
@@ -81,5 +82,5 @@ class Console:
                 return line
             if any(state in line for state in ("rejected", "faulted", "unknown", "stopped", "completed")):
                 raise RuntimeError("Unexpected terminal result: " + line)
-            time.sleep(.1)
+            time.sleep(0.1)
         raise TimeoutError(f"Job {job} did not reach {expected}")

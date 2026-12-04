@@ -106,12 +106,12 @@ void giga_start(void)
     __DSB();
     __ISB();
 #endif
-    uint32_t* to = &_sdata;
-    for (const uint32_t* from = &_sidata; to < &_edata;) {
-        *to++ = *from++;
+    for (uintptr_t to = (uintptr_t)&_sdata, from = (uintptr_t)&_sidata; to < (uintptr_t)&_edata;
+         to += sizeof(uint32_t), from += sizeof(uint32_t)) {
+        *(uint32_t*)to = *(const uint32_t*)from;
     }
-    for (to = &_sbss; to < &_ebss;) {
-        *to++ = 0;
+    for (uintptr_t to = (uintptr_t)&_sbss; to < (uintptr_t)&_ebss; to += sizeof(uint32_t)) {
+        *(uint32_t*)to = 0;
     }
     SCB->VTOR = (uint32_t)g_pfnVectors;
     __HAL_RCC_HSEM_CLK_ENABLE();

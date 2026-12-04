@@ -1,4 +1,5 @@
 """Native process fixtures; the controller keeps its own ThreadX runtime."""
+
 import subprocess
 from pathlib import Path
 
@@ -10,10 +11,19 @@ def pytest_addoption(parser):
     for name in ("simulator", "controller", "launcher", "client-probe", "storage-probe"):
         group.addoption(f"--{name}", help=f"Path to the built {name} executable")
     group.addoption("--nm", default="nm", help="Symbol inspection tool")
-    group.addoption("--wall-time-factor", type=int, default=1, choices=(1, 3),
-                    help="Host wait budget multiplier for instrumented workflows; never changes simulated time")
-    group.addoption("--native-test", action="append", default=[],
-                    help="Native GoogleTest executable to audit for runtime isolation")
+    group.addoption(
+        "--wall-time-factor",
+        type=int,
+        default=1,
+        choices=(1, 3),
+        help="Host wait budget multiplier for instrumented workflows; never changes simulated time",
+    )
+    group.addoption(
+        "--native-test",
+        action="append",
+        default=[],
+        help="Native GoogleTest executable to audit for runtime isolation",
+    )
 
 
 def binary(request, name):
@@ -28,6 +38,18 @@ def binary(request, name):
 @pytest.fixture
 def wall_time_factor(request):
     return request.config.getoption("wall_time_factor")
+
+
+@pytest.fixture
+def motion_deadline(wall_time_factor, simulation_deadline):
+    def poll(command, seconds):
+        budget = simulation_deadline(command("sim status"), seconds, stall_timeout=15 * wall_time_factor)
+        while True:
+            yield
+            if budget.sample_due() and budget.expired(command("sim status")):
+                return
+
+    return poll
 
 
 @pytest.fixture

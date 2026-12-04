@@ -1,4 +1,7 @@
 #pragma once
+#include <algorithm>
+#include <array>
+#include <cstdint>
 #include <meta>
 #include <optional>
 #include <pneumo/meta.hpp>
@@ -18,19 +21,22 @@ namespace ui::opcua::catalog
         std::size_t length{};
         constexpr Literal() = default;
         template<std::size_t M>
+        // Preserve the complete literal extent, including its terminating NUL.
+        // NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays,modernize-avoid-c-arrays)
         consteval Literal(const char (&text)[M])
           : length{ M - 1 }
         {
             static_assert(M <= N);
-            std::copy_n(text, M, bytes.begin());
+            std::ranges::copy(text, bytes.begin());
         }
         constexpr operator std::string_view() const { return { bytes.data(), length }; }
         constexpr bool empty() const { return length == 0; }
         constexpr auto find(char c) const { return std::string_view(*this).find(c); }
     };
-    using Identity = Literal<64>;
-    using Description = Literal<192>;
-    enum class Quality
+    inline constexpr std::size_t IDENTITY_BYTES{ 64 }, DESCRIPTION_BYTES{ 192 };
+    using Identity = Literal<IDENTITY_BYTES>;
+    using Description = Literal<DESCRIPTION_BYTES>;
+    enum class Quality : std::uint8_t
     {
         Local,
         Telemetry,
@@ -46,7 +52,7 @@ namespace ui::opcua::catalog
         Motor3Feedback,
         ObjectFeedback // Resolved from the owning object's FEEDBACK_QUALITY during reflection.
     };
-    enum class Access
+    enum class Access : std::uint8_t
     {
         ReadOnly,
         Command,
@@ -57,7 +63,7 @@ namespace ui::opcua::catalog
         Identity id{};
         Description description{};
     };
-    enum class Role
+    enum class Role : std::uint8_t
     {
         Unspecified,
         Quantity,
@@ -75,19 +81,19 @@ namespace ui::opcua::catalog
         Access access{ Access::ReadOnly };
         Role role{ Role::Unspecified };
         constexpr Variable(Description text, Quality q = Quality::Telemetry)
-          : Variable(Identity{}, text, Role::Unspecified, q)
+          : Variable{ Identity{}, text, Role::Unspecified, q }
         {
         }
         constexpr Variable(Identity id, Description text, Quality q = Quality::Telemetry)
-          : Variable(id, text, Role::Unspecified, q)
+          : Variable{ id, text, Role::Unspecified, q }
         {
         }
         constexpr Variable(Description text, Units units, Quality q = Quality::Telemetry)
-          : Variable(Identity{}, text, units, q)
+          : Variable{ Identity{}, text, units, q }
         {
         }
         constexpr Variable(Description text, Role role, Quality q = Quality::Telemetry)
-          : Variable(Identity{}, text, role, q)
+          : Variable{ Identity{}, text, role, q }
         {
         }
         constexpr Variable(Identity name,
@@ -109,8 +115,9 @@ namespace ui::opcua::catalog
           , quality{ q }
           , role{ r }
         {
-            if (r == Role::Quantity)
+            if (r == Role::Quantity) {
                 throw "Quantity variables require an explicit engineering unit";
+            }
         }
     };
     struct Method
@@ -166,21 +173,45 @@ namespace ui::opcua::catalog
         double minimum{}, maximum{};
     };
 
+    namespace bounds
+    {
+        inline constexpr Bounds POSITION{ .minimum = -1e6, .maximum = 1e6 };
+        inline constexpr Bounds SHAFT_POSITION{ .minimum = -1e9, .maximum = 1e9 };
+        inline constexpr Bounds SIGNED_SPEED{ .minimum = -1e6, .maximum = 1e6 };
+        inline constexpr Bounds SPEED{ .minimum = 0, .maximum = 1e6 };
+        inline constexpr Bounds ACCELERATION{ .minimum = 0, .maximum = 1e12 };
+        inline constexpr Bounds JERK{ .minimum = 0, .maximum = 1e15 };
+        inline constexpr Bounds SECONDS{ .minimum = 0, .maximum = 3600 };
+        inline constexpr Bounds FACTOR{ .minimum = 0, .maximum = 1 };
+        inline constexpr Bounds DIRECTION{ .minimum = -1, .maximum = 1 };
+        inline constexpr Bounds PERCENT{ .minimum = 0, .maximum = 100 };
+    }
+
     template<class A>
     consteval std::optional<A> annotation(std::meta::info member)
     {
         // Local using declarations (including array element aliases) have no
         // record annotations of their own. Inspect the underlying declaration.
         member = std::meta::dealias(member);
-        std::optional<A> found;
+        std::optional<A> found{};
         for (auto value : std::meta::annotations_of(member)) {
             if (std::meta::is_same_type(std::meta::remove_const(std::meta::type_of(value)), ^^A)) {
-                if (found)
+                if (found) {
                     throw "Duplicate OPC UA annotation";
+                }
                 found = std::meta::extract<A>(value);
             }
         }
         return found;
+    }
+    template<class A>
+    consteval A required_annotation(std::meta::info member)
+    {
+        const auto value{ annotation<A>(member) };
+        if (!value) {
+            throw "Missing required OPC UA annotation";
+        }
+        return *value;
     }
     template<class T>
     consteval auto fields()

@@ -18,7 +18,7 @@ namespace ui::opcua
         struct Status
         {
             bool running{}, storage_verified{};
-            std::array<char, 192> message{};
+            std::array<char, services::text_capacity::DETAIL> message{};
             std::uint64_t log_sequence{};
             std::uint32_t error{};
             unsigned clients{};

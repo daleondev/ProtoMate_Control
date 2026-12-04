@@ -185,7 +185,8 @@ namespace motion_bench
                 std::this_thread::sleep_for(1ms);
             std::uint32_t published{};
             auto producer = runtime::thread::create_jthread(
-              { .name = "bench.flood", .priority = dispatchMode ? 12 : 1, .stack_size = 8192 }, [&](std::stop_token stop) {
+              { .name = "bench.flood", .priority = dispatchMode ? 12 : 1, .stack_size = 8192 },
+              [&](std::stop_token stop) {
                 auto normal = endpoint.bus.topic<^^Topics::data>();
                 auto background = endpoint.bus.topic<^^Topics::log>();
                 const auto deadline = now() + 2'000'000U;

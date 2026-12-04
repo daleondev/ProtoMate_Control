@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
+#include <string>
 #include <unistd.h>
 namespace
 {
@@ -41,9 +42,9 @@ namespace
         if (!coherent) {
             return;
         }
-        char name[800];
-        std::snprintf(name, sizeof(name), "%s.json", path);
-        if (auto* file = std::fopen(name, "w")) {
+        const auto name{ std::string{ path } + ".json" };
+        const auto temporary{ name + ".tmp" };
+        if (auto* file = std::fopen(temporary.c_str(), "w")) {
             std::fprintf(file,
                          "{\"flags\":%u,\"encoder_mask\":%u,\"controls\":%u,\"pose\":[",
                          state,
@@ -53,7 +54,10 @@ namespace
                 std::fprintf(file, "%s%.12g", i ? "," : "", values[i]);
             }
             std::fputs("]}\n", file);
-            std::fclose(file);
+            const bool written{ std::ferror(file) == 0 };
+            if (std::fclose(file) != 0 || !written || std::rename(temporary.c_str(), name.c_str()) != 0) {
+                std::remove(temporary.c_str());
+            }
         }
     }
     void execute(const char* value, const hal::display::State& state, std::uint32_t window)

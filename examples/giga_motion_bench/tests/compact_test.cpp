@@ -18,7 +18,9 @@ TEST(CompactRuns, BrakingPreservesEveryIntegerCrossing)
             for (unsigned i = 0; i < ticks.size(); ++i) {
                 EXPECT_TRUE(curve.crossed(ticks[i], i + 1.));
                 EXPECT_FALSE(curve.crossed(ticks[i] - 1, i + 1.));
-                if (i) EXPECT_GT(ticks[i], ticks[i - 1]);
+                if (i) {
+                    EXPECT_GT(ticks[i], ticks[i - 1]);
+                }
                 EXPECT_NEAR(ticks[i], profile->timeAt(i + 1.) * 1e7, 1.01);
             }
             for (unsigned first = 0; first < ticks.size(); first += 137) {
@@ -53,7 +55,7 @@ TEST(CompactRuns, AccelerationAndZeroVelocityBoundaries)
 
 TEST(CompactRuns, ExactMaximumRateCruiseHasNoNinetyNineTickIntervals)
 {
-    const auto profile = motion::Profile::create(10000, {100000, 1e6, 1e6, 1e7}, 100000, 0, 100000);
+    const auto profile = motion::Profile::create(10000, { 100000, 1e6, 1e6, 1e7 }, 100000, 0, 100000);
     ASSERT_TRUE(profile);
     Program program;
     ASSERT_TRUE(compile(Curve(*profile), program));
@@ -64,7 +66,9 @@ TEST(CompactRuns, ExactMaximumRateCruiseHasNoNinetyNineTickIntervals)
 
 TEST(CompactRuns, MalformedRunsAreRejectedBeforeExpansion)
 {
-    motion_bench::compact::Run run{ .count = 2, .start = std::int64_t{100} << 32, .interval = std::int64_t{100} << 32 };
+    motion_bench::compact::Run run{ .count = 2,
+                                    .start = std::int64_t{ 100 } << 32,
+                                    .interval = std::int64_t{ 100 } << 32 };
     ASSERT_TRUE(valid(run));
     run.plus[0] = run.minus[0] = 1;
     EXPECT_FALSE(valid(run));

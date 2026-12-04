@@ -45,15 +45,14 @@ The SWD control/failure mailbox and runtime CPU-sampling counter use uncached
 DTCM on M7 and uncached D2 SRAM on M4. The export tools reject symbols outside
 those regions; `volatile` alone would not make cacheable M7 RAM coherent with SWD.
 
-The profiling M4 image currently uses 196,568 of 196,608 bytes of instruction
-RAM (40 bytes remain). Adding more hot instrumentation requires another linked
-memory/call-path review. Ordinary Release uses 193,264 bytes in that region.
+The profiling M4 image currently uses 196,392 of 196,608 bytes of instruction
+RAM (216 bytes remain). Adding more hot instrumentation requires another linked
+memory/call-path review. Ordinary Release uses 193,392 bytes in that region.
 
 M4 insertion, accounting, IRQ and fault paths remain in instruction RAM and are
-included in the linked-image RAM audit. Recorder setup, summary aggregation,
-registry maintenance and allocator wrappers execute from SDRAM on M4 and QSPI
-on M7. No original
-motion call path was moved out of instruction RAM to make profiling fit.
+included in the linked-image RAM audit. ThreadX initializes its thread and timer
+tables in startup code. That code, recorder setup, summary aggregation, registry
+maintenance and allocator wrappers execute from SDRAM on M4 and QSPI on M7.
 
 Normal builds retain allocation-failure/heap health and the internal failure
 record. They do not reserve these SDRAM areas or compile detailed events/scopes.
