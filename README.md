@@ -401,7 +401,8 @@ The serial client requires pyserial and, on Windows, windows-curses.
 - Enter submits the edited line. Up/Down browse history and restore the draft.
 - Left/Right move the cursor. Home/End or Ctrl-A/E move to either end.
   Backspace and Delete erase one character. Ctrl-U/K erase to the start/end.
-- PgUp/PgDn scroll half a screen. Ctrl-L redraws the console.
+- The mouse wheel scrolls three transcript rows per notch. PgUp/PgDn scroll
+  half a screen. Scroll to the bottom to follow new output. Ctrl-L redraws the console.
 - Ctrl-C closes the console. Ctrl-D closes it when the input is empty, or deletes
   the character under the cursor when editing.
 

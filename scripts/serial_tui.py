@@ -49,6 +49,8 @@ except ImportError:
 
 
 APP_NAME = "STM32 Serial TUI"
+WHEEL_UP = getattr(curses, "BUTTON4_PRESSED", 0)
+WHEEL_DOWN = getattr(curses, "BUTTON5_PRESSED", 0)
 COMMON_BAUDS = [
     9_600,
     19_200,
@@ -1009,7 +1011,10 @@ class SerialTui:
         except (AttributeError, curses.error):
             pass
         try:
-            curses.mousemask(curses.ALL_MOUSE_EVENTS if self.mode == "raw" else 0)
+            # Mouse reporting keeps alternate-screen terminals from translating
+            # wheel movements into arrow keys before they reach the editor.
+            curses.mousemask(WHEEL_UP | WHEEL_DOWN)
+            curses.mouseinterval(0)
         except curses.error:
             pass
 
@@ -1206,6 +1211,9 @@ class SerialTui:
         self.handle_key(key)
 
     def handle_key(self, key: int | str) -> None:
+        if key == curses.KEY_MOUSE:
+            self.handle_mouse()
+            return
         if self.mode == "line" and not (
             key in (curses.KEY_F2, curses.KEY_F5) and not (self.worker and self.worker.connected)
         ):
@@ -1245,22 +1253,10 @@ class SerialTui:
         if key == curses.KEY_RESIZE:
             self.force_render = True
             return
-        if key == curses.KEY_PPAGE:
-            self.scroll_offset = min(
-                max(0, len(self.terminal.lines) - 1), self.scroll_offset + self.content_height()
-            )
-            self.force_render = True
+        if key in (curses.KEY_PPAGE, curses.KEY_NPAGE):
+            step = self.content_height()
+            self.scroll_output(step if key == curses.KEY_PPAGE else -step)
             return
-        if key == curses.KEY_NPAGE:
-            self.scroll_offset = max(0, self.scroll_offset - self.content_height())
-            if self.scroll_offset == 0:
-                self.new_data_while_scrolled = False
-            self.force_render = True
-            return
-        if key == curses.KEY_MOUSE:
-            self.handle_mouse()
-            return
-
         self.handle_raw_key(key)
 
     def handle_mouse(self) -> None:
@@ -1268,10 +1264,17 @@ class SerialTui:
             _, _, _, _, state = curses.getmouse()
         except curses.error:
             return
-        if state & getattr(curses, "BUTTON4_PRESSED", 0):
-            self.scroll_offset = min(len(self.terminal.lines) - 1, self.scroll_offset + 3)
-        elif state & getattr(curses, "BUTTON5_PRESSED", 0):
-            self.scroll_offset = max(0, self.scroll_offset - 3)
+        if state & WHEEL_UP:
+            self.scroll_output(LAYOUT["wheel_lines"])
+        elif state & WHEEL_DOWN:
+            self.scroll_output(-LAYOUT["wheel_lines"])
+
+    def scroll_output(self, delta: int) -> None:
+        if self.mode == "line":
+            size = len(self.transcript) + int(self.stream.partial_output is not None)
+        else:
+            size = len(self.terminal.lines)
+        self.scroll_offset = max(0, min(size - self.content_height(), self.scroll_offset + delta))
         if self.scroll_offset == 0:
             self.new_data_while_scrolled = False
         self.force_render = True
@@ -1354,10 +1357,8 @@ class SerialTui:
         elif key == "\x0c":
             self.screen.clearok(True)
         elif key in (curses.KEY_PPAGE, curses.KEY_NPAGE):
-            height = max(0, self.screen.getmaxyx()[0] - LAYOUT["reserved_rows"])
-            step = max(1, height // 2)
-            offset = self.scroll_offset + (step if key == curses.KEY_PPAGE else -step)
-            self.scroll_offset = max(0, min(len(self.transcript) - height, offset))
+            step = max(1, self.content_height() // 2)
+            self.scroll_output(step if key == curses.KEY_PPAGE else -step)
         elif isinstance(key, str) and printable_key(key):
             self.editor.insert(key)
         self.force_render = True
@@ -1384,7 +1385,8 @@ class SerialTui:
 
     def content_height(self) -> int:
         height, _ = self.screen.getmaxyx()
-        return max(1, height - 3)
+        reserved = LAYOUT["reserved_rows"] if self.mode == "line" else 3
+        return max(1, height - reserved)
 
     def render(self) -> None:
         height, width = self.screen.getmaxyx()
@@ -1736,6 +1738,7 @@ class SerialTui:
                 pass
             self.log_handle = None
         try:
+            curses.mousemask(0)
             curses.noraw()
         except curses.error:
             pass

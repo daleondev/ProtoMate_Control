@@ -1,12 +1,13 @@
 {
     "prompt": "> ",
-    "status_live": " logs | PgUp/PgDn scroll | Ctrl-C close CLI ",
-    "status_history": " logs | viewing history | PgDn returns to latest ",
+    "status_live": " logs | wheel or PgUp/PgDn scroll | Ctrl-C close CLI ",
+    "status_history": " logs | viewing history | wheel down or PgDn for latest ",
     "too_small": "terminal too small",
     "minimum_rows": 3,
     "minimum_columns": 8,
     "reserved_rows": 2,
     "scrollback": 2000,
+    "wheel_lines": 3,
     "tab_width": 4,
     "max_line_bytes": 4096
 }

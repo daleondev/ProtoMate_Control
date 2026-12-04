@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <charconv>
 #include <chrono>
 #include <climits>
 #include <clocale>
@@ -36,9 +37,10 @@ namespace
     namespace layout = ui::cli::layout;
     constexpr int ESCAPE_DELAY_MILLISECONDS{ 25 };
     constexpr std::size_t INPUT_BUFFER_SIZE{ 64U };
-    constexpr std::size_t ESCAPE_SEQUENCE_LIMIT{ 16U };
+    constexpr std::size_t POLL_RETRY_LIMIT{ 16U }, MAX_ESCAPE_BYTES{ 32U };
     constexpr unsigned char ESCAPE{ 0x1BU }, CSI_FIRST{ 0x20U }, CSI_FINAL_FIRST{ 0x40U },
       CSI_FINAL_LAST{ 0x7EU };
+    constexpr std::string_view LEGACY_MOUSE{ "\x1B[M" }, SGR_MOUSE{ "\x1B[<" };
     constexpr std::size_t DRAIN_BATCH_LIMIT{ 8U };
     constexpr wchar_t CTRL_E{ 5 }, CTRL_K{ 11 }, CTRL_L{ 12 }, CTRL_U{ 21 }, BACKSPACE{ 8 }, DELETE{ 127 };
     constexpr std::size_t ENCODING_ERROR{ static_cast<std::size_t>(-1) };
@@ -85,6 +87,7 @@ namespace
 
             static_cast<void>(curs_set(1));
             static_cast<void>(set_escdelay(ESCAPE_DELAY_MILLISECONDS));
+            static_cast<void>(mousemask(ALL_MOUSE_EVENTS, nullptr));
             if (has_colors() && start_color() != ERR) {
                 const short background{ static_cast<short>(use_default_colors() == ERR ? COLOR_BLACK : -1) };
                 m_hasColors = init_pair(1, COLOR_CYAN, background) != ERR &&
@@ -101,6 +104,7 @@ namespace
         {
             if (m_screen != nullptr) {
                 if (m_active) {
+                    static_cast<void>(mousemask(0U, nullptr));
                     static_cast<void>(curs_set(1));
                     static_cast<void>(echo());
                     static_cast<void>(noraw());
@@ -262,7 +266,7 @@ namespace
             // simulated current thread suspended indefinitely. Probe without
             // blocking; the caller yields through the ThreadX-aware C++ sleep.
             int poll_result{};
-            for (std::size_t attempts{}; attempts < ESCAPE_SEQUENCE_LIMIT; ++attempts) {
+            for (std::size_t attempts{}; attempts < POLL_RETRY_LIMIT; ++attempts) {
                 poll_result = ::poll(&descriptor, 1U, 0);
                 if (poll_result >= 0 || errno != EINTR) {
                     break;
@@ -325,8 +329,35 @@ namespace
             }
         }
 
+        static auto emitWheel(InputBatch& output, unsigned int button) -> void
+        {
+            // xterm adds the Shift, Alt and Ctrl bits to the button number.
+            constexpr unsigned int modifiers{ 4U | 8U | 16U }, wheel_up{ 64U }, wheel_down{ 65U };
+            const auto unmodified{ button & ~modifiers };
+            if (unmodified == wheel_up) {
+                emitKey(output, KEY_SR);
+            }
+            else if (unmodified == wheel_down) {
+                emitKey(output, KEY_SF);
+            }
+        }
+
         auto consumeEscape(unsigned char byte, InputBatch& output) -> bool
         {
+            if (m_escape.starts_with(LEGACY_MOUSE)) {
+                // Legacy xterm sends three binary bytes, including coordinates
+                // that can exceed ASCII. Consume the full packet before decoding text.
+                m_escape.push_back(static_cast<char>(byte));
+                if (m_escape.size() == LEGACY_MOUSE.size() + 3U) {
+                    constexpr unsigned int legacy_bias{ 32U };
+                    const auto button{ static_cast<unsigned char>(m_escape[LEGACY_MOUSE.size()]) };
+                    if (button >= legacy_bias) {
+                        emitWheel(output, button - legacy_bias);
+                    }
+                    m_escape.clear();
+                }
+                return true;
+            }
             if (byte == ESCAPE) {
                 m_escape.assign(1U, static_cast<char>(byte));
                 return true;
@@ -339,12 +370,16 @@ namespace
                 m_escape.clear();
                 return false;
             }
-            m_escape.push_back(static_cast<char>(byte));
-            if (m_escape.size() > 2U && byte >= CSI_FINAL_FIRST) {
-                emitEscape(output);
+            if (m_escape.size() == MAX_ESCAPE_BYTES) {
+                // Ignore overlong CSI parameters through their final byte.
+                if (byte >= CSI_FINAL_FIRST) {
+                    m_escape.clear();
+                }
+                return true;
             }
-            else if (m_escape.size() == ESCAPE_SEQUENCE_LIMIT) {
-                m_escape.clear();
+            m_escape.push_back(static_cast<char>(byte));
+            if (m_escape.size() > 2U && byte >= CSI_FINAL_FIRST && m_escape != LEGACY_MOUSE) {
+                emitEscape(output);
             }
             return true;
         }
@@ -352,6 +387,13 @@ namespace
         auto consume(unsigned char byte, InputBatch& output) -> void
         {
             const bool after_cr{ std::exchange(m_afterCr, byte == '\r') };
+            if (byte == ESCAPE && std::mbsinit(&m_encoding) == 0) {
+                emitCharacter(output, L'\uFFFD');
+                m_encoding = {};
+            }
+            if (consumeEscape(byte, output)) {
+                return;
+            }
             const char input{ static_cast<char>(byte) };
             wchar_t character{};
             const bool pending{ std::mbsinit(&m_encoding) == 0 };
@@ -368,7 +410,7 @@ namespace
                 m_encoding = {};
                 character = L'\uFFFD';
             }
-            if (!consumeEscape(byte, output) && !(after_cr && byte == '\n')) {
+            if (!(after_cr && byte == '\n')) {
                 emitCharacter(output, character);
             }
         }
@@ -402,6 +444,17 @@ namespace
             }
             else if (sequence == "\x1B[6~") {
                 emitKey(output, KEY_NPAGE);
+            }
+            else if (sequence.starts_with(SGR_MOUSE) && sequence.ends_with('M')) {
+                // SGR mouse uses "<button;column;rowM" for presses and a
+                // lowercase final byte for releases. Scrolling only uses the button.
+                const auto fields{ sequence.substr(SGR_MOUSE.size()) };
+                const auto button_field{ fields.substr(0U, fields.find(';')) };
+                unsigned int button{};
+                const auto [end, error]{ std::from_chars(button_field.begin(), button_field.end(), button) };
+                if (error == std::errc{} && end == button_field.end()) {
+                    emitWheel(output, button);
+                }
             }
             m_escape.clear();
         }
@@ -655,10 +708,16 @@ namespace
                     nextHistory();
                     break;
                 case KEY_PPAGE:
-                    scrollUp();
+                    scrollUp(pageSize());
                     break;
                 case KEY_NPAGE:
-                    m_scrollOffset = m_scrollOffset > pageSize() ? m_scrollOffset - pageSize() : 0U;
+                    scrollDown(pageSize());
+                    break;
+                case KEY_SR:
+                    scrollUp(layout::WHEEL_LINES);
+                    break;
+                case KEY_SF:
+                    scrollDown(layout::WHEEL_LINES);
                     break;
                 case KEY_RESIZE:
                     break;
@@ -715,7 +774,7 @@ namespace
             return static_cast<std::size_t>(std::max(1, (rows - layout::RESERVED_ROWS) / 2));
         }
 
-        auto scrollUp() -> void
+        auto scrollUp(std::size_t lines) -> void
         {
             int rows{};
             int columns{};
@@ -723,8 +782,10 @@ namespace
             static_cast<void>(columns);
             const std::size_t visible{ static_cast<std::size_t>(std::max(0, rows - layout::RESERVED_ROWS)) };
             const std::size_t maximum{ m_lines.size() > visible ? m_lines.size() - visible : 0U };
-            m_scrollOffset = std::min(maximum, m_scrollOffset + pageSize());
+            m_scrollOffset = std::min(maximum, m_scrollOffset + lines);
         }
+
+        auto scrollDown(std::size_t lines) -> void { m_scrollOffset -= std::min(m_scrollOffset, lines); }
 
         [[nodiscard]] auto color(linux_console::Channel channel) const noexcept -> int
         {

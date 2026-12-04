@@ -45,6 +45,16 @@ class Terminals:
         for pane in panes:
             self.run("send-keys", "-t", pane, *keys)
 
+    def wheel(self, pane, button):
+        # A terminal only delivers wheel reports when the application enables mouse tracking.
+        modes = self.run("display-message", "-t", pane, "-p", "#{mouse_any_flag} #{mouse_sgr_flag}").split()
+        assert modes[0] == "1", f"{pane} did not enable mouse tracking"
+        if modes[1] == "1":
+            report = f"\x1b[<{button};6;4M".encode()
+        else:
+            report = b"\x1b[M" + bytes((32 + button, 32 + 6, 32 + 4))
+        self.send("-H", *(f"{byte:02x}" for byte in report), panes=(pane,))
+
     def screen(self, pane, *, colors=False):
         return self.run("capture-pane", "-ep" if colors else "-p", "-t", pane).splitlines()
 
@@ -161,6 +171,18 @@ def test_serial_and_simulator_tui(simulator, tmp_path, wall_time_factor):
                 rows = wait_for(partial(terminals.screen, pane), lambda lines: "world" in lines)
                 assert rows.count("> echo world") == rows.count("world") == 1
             terminals.send("-l", "draft 界")
+            terminals.send("Left")
+            for pane in ("serial", "sim"):
+                screen = partial(terminals.screen, pane)
+                live = wait_for(screen, lambda rows: rows[-1] == "> draft 界")
+                cursor = wait_for(partial(terminals.cursor, pane), lambda pos: pos == "8 11")
+                terminals.wheel(pane, 64)  # Up, three transcript rows.
+                scrolled = wait_for(screen, lambda rows: "viewing history" in rows[-2])
+                assert scrolled[3:-2] == live[:-5]
+                assert scrolled[-1] == live[-1] and terminals.cursor(pane) == cursor
+                terminals.wheel(pane, 65)  # Down to the original viewport.
+                wait_for(screen, lambda rows, live=live: rows == live)
+                assert terminals.cursor(pane) == cursor
             terminals.send("Up")
             for pane in ("sim", "serial"):
                 wait_for(partial(terminals.screen, pane), lambda rows: rows[-1] == "> echo world")

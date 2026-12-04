@@ -20,6 +20,7 @@ foreach(
           minimum_columns
           reserved_rows
           scrollback
+          wheel_lines
           tab_width
           max_line_bytes
 )

@@ -12,6 +12,6 @@ namespace ui::cli::layout
     inline constexpr std::string_view LINE_TOO_LONG{ "error: command line exceeds @max_line_bytes@ bytes\n" };
     inline constexpr int MINIMUM_ROWS{ @minimum_rows@ }, MINIMUM_COLUMNS{ @minimum_columns@ },
       RESERVED_ROWS{ @reserved_rows@ };
-    inline constexpr std::size_t SCROLLBACK{ @scrollback@ }, TAB_WIDTH{ @tab_width@ },
-      MAX_LINE_BYTES{ @max_line_bytes@ };
+    inline constexpr std::size_t SCROLLBACK{ @scrollback@ }, WHEEL_LINES{ @wheel_lines@ },
+      TAB_WIDTH{ @tab_width@ }, MAX_LINE_BYTES{ @max_line_bytes@ };
 }
