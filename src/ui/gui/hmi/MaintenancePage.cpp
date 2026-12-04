@@ -109,6 +109,10 @@ namespace ui::gui::hmi
     }
     void View::maintenancePage()
     {
+        if (m_model.page == Page::MotionConfiguration) {
+            motionConfigurationPage();
+            return;
+        }
         if (m_model.page == Page::Settings) {
             settingsPage();
             return;
@@ -453,18 +457,23 @@ namespace ui::gui::hmi
     {
         const bool live{ m_model.liveTelemetry() };
         const bool configured{ live && m_model.state.configured };
-        const auto* configuration{ configured ? "Configured axis limits" : "Configuration unavailable" };
-        label(live ? configuration : "Awaiting robot telemetry", layout::settings::CONFIGURATION_STATE, true);
-        std::array<char, text_capacity::LABEL> t{};
-        if (configured) {
-            format(t, "Configuration ID  {}", m_model.state.configuration);
-            label(t.data(),
-                  layout::settings::CONFIGURATION_ID,
-                  false,
-                  touchgfx::LEFT,
-                  Typography::Caption,
-                  theme::MUTED);
+        const auto& settings{ m_model.motion->active };
+        label(settings.profile[0] ? settings.profile.data() : "Robot profile unavailable",
+              layout::settings::CONFIGURATION_STATE,
+              true);
+        Text<text_capacity::LABEL> identity{};
+        if (settings.hardware) {
+            format(identity, "Motion hardware   {:016x}", settings.hardware);
         }
+        else {
+            format(identity, "Waiting for motion hardware identification");
+        }
+        label(identity.data(),
+              layout::settings::CONFIGURATION_ID,
+              false,
+              touchgfx::LEFT,
+              Typography::Caption,
+              theme::MUTED);
         Table::Data d{};
         d.count = AXIS_COUNT;
         d.columns = DRIVER_COLUMNS;
@@ -489,8 +498,14 @@ namespace ui::gui::hmi
         layout::position(m_table, layout::settings::CONFIGURATION_TABLE);
         m_table.data(d);
         m_table.setVisible(true);
-        control(Motors, "Motor defaults", layout::settings::CONTROL_MOTORS);
-        label("Changes require an idle motor.", layout::settings::LABEL_CHANGES_REQUIRE_AN_IDLE_MOTOR);
+        control(OpenMotorDefaults, "Motor defaults", layout::settings::CONTROL_MOTORS);
+        control(OpenMotionConfiguration, "Motion configuration", layout::settings::OPEN_MOTION_SETTINGS);
+        label(settings.status.data(),
+              layout::settings::PROFILE_STATUS,
+              false,
+              touchgfx::LEFT,
+              Typography::Small,
+              settings.available ? theme::MUTED : theme::AMBER);
     }
 
     void View::diagnosticsPage()

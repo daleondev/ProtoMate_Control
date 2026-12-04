@@ -347,8 +347,8 @@ TEST(Hmi, CartesianHoldSubmitsDirectionIndependentOfStepSize)
     BackendFixture b;
     m.backend = &b;
     m.page = Page::Cartesian;
-    m.cartesian_step = 10;
     Presenter p{ m };
+    p.act(StepLarge, true);
     p.act(YMinus, true);
     EXPECT_EQ(b.last.kind, Kind::PointJog);
     EXPECT_DOUBLE_EQ(b.last.position[1], -1);
@@ -495,8 +495,8 @@ TEST(Hmi, AllCartesianStepDirectionsAndJobCancellationHaveExplicitIdentity)
         BackendFixture b;
         m.backend = &b;
         m.page = Page::Cartesian;
-        m.cartesian_step = .1;
         Presenter p{ m };
+        p.act(StepSmall, true);
         p.act(StepMode, true);
         p.act(XMinus + i, true);
         EXPECT_EQ(b.last.kind, Kind::PointRelative);
@@ -706,7 +706,7 @@ TEST(Hmi, CartesianTimedJogUsesDurationAndFactorsWithoutInputSupervision)
     Presenter p{ m };
     p.navigate(Page::Cartesian);
     p.act(Timed, true);
-    m.cartesian_step = 10;
+    p.act(StepLarge, true);
     m.values[8] = 2.5;
     m.values[10] = .2;
     m.values[4] = .5;
@@ -722,8 +722,8 @@ TEST(Hmi, CartesianTimedJogUsesDurationAndFactorsWithoutInputSupervision)
     EXPECT_EQ(b.submissions, 1U);
     EXPECT_EQ(m.jog_mode, 2U);
     p.act(StepSmall, true);
-    EXPECT_DOUBLE_EQ(m.cartesian_step, .1);
-    EXPECT_DOUBLE_EQ(m.step, 1);
+    EXPECT_DOUBLE_EQ(m.cartesianStep(), .1);
+    EXPECT_DOUBLE_EQ(m.axisStep(), 1);
 }
 TEST(Hmi, CartesianMoveToUsesPointCoordinatesAndSettings)
 {
@@ -1052,4 +1052,175 @@ TEST(HmiText, BoundedFormattingTerminatesAndPreservesNumericPresentation)
     ui::gui::hmi::format(terminator, "{}", 42);
     EXPECT_EQ(terminator[0], '\0');
     ui::gui::hmi::format(std::span<char>{}, "{}", 42);
+}
+
+namespace
+{
+    class MotionBackendFixture : public BackendFixture
+    {
+      public:
+        MotionSettings settings{};
+        MotionValues saved{};
+        std::uint64_t saved_revision{};
+        Outcome result{ .operation = 7, .accepted = true };
+        MotionBackendFixture()
+        {
+            settings.available = true;
+            settings.revision = 8;
+            settings.joint_for_motor = { 2, 0, 1 };
+            settings.values.reference = { ReferenceValues{ 20, 1, 15 },
+                                          ReferenceValues{ 30, 2, 25 },
+                                          ReferenceValues{ 60, 3, 35 } };
+            settings.values.return_speed = { 4, 5, 2 };
+            settings.values.feed_mm_s = 20;
+            settings.max_seek_rpm = { 30, 45, 80 };
+            settings.max_return_speed = { 20, 30, 5 };
+            settings.max_rotary_step_deg = 120;
+            settings.max_linear_step_mm = 60;
+            settings.max_feed_mm_s = 30;
+        }
+        void readMotionSettings(MotionSettings& out) const override { out = settings; }
+        Outcome saveMotionSettings(std::uint64_t revision, const MotionValues& values) override
+        {
+            saved_revision = revision;
+            saved = values;
+            return result;
+        }
+        std::optional<Outcome> motionSaveOutcome(std::uint64_t id) const override
+        {
+            EXPECT_EQ(id, result.operation);
+            return result;
+        }
+    };
+    void set_field(Presenter& presenter, Action field, std::string_view value)
+    {
+        presenter.act(field, true);
+        for (const char digit : value) {
+            presenter.key(digit);
+        }
+        presenter.key('\n');
+    }
+}
+
+TEST(HmiConfiguration, EditsMultipleAxesAndTabsAndRetainsDraftAfterFailedSave)
+{
+    Model model;
+    MotionBackendFixture backend;
+    model.backend = &backend;
+    Presenter presenter{ model };
+    presenter.act(OpenMotionConfiguration, true);
+    presenter.act(MotionElbow, true);
+    set_field(presenter, Field0, "35");
+    presenter.act(MotionZ, true);
+    set_field(presenter, Field1, "4");
+    presenter.act(MotionReturn, true);
+    set_field(presenter, Field2, "3");
+    presenter.act(MotionJog, true);
+    set_field(presenter, Field0, "21");
+    set_field(presenter, Field4, "0.2");
+    presenter.act(MotionSave, true);
+    EXPECT_EQ(backend.saved_revision, backend.settings.revision);
+    EXPECT_EQ(backend.saved.reference[1].seek_rpm, 35);
+    EXPECT_EQ(backend.saved.reference[2].latch_rpm, 4);
+    EXPECT_EQ(backend.saved.return_speed[2], 3);
+    EXPECT_EQ(backend.saved.feed_mm_s, 21);
+    EXPECT_EQ(backend.saved.linear_steps_mm[0], .2);
+    EXPECT_EQ(backend.submissions, 0U);
+    EXPECT_TRUE(model.motion->operation);
+    presenter.act(GlobalStop, true);
+    EXPECT_EQ(backend.last.kind, Kind::Stop);
+    backend.result.phase = Outcome::Phase::Rejected;
+    backend.result.accepted = false;
+    format(backend.result.message, "Flash write failed");
+    presenter.tick();
+    EXPECT_STREQ(model.motion->error.data(), "Flash write failed");
+    EXPECT_EQ(model.motion->draft, backend.saved);
+    EXPECT_FALSE(model.motion->operation);
+
+    presenter.act(MotionBack, true);
+    ASSERT_TRUE(model.discard_destination);
+    presenter.act(Reject, true);
+    EXPECT_EQ(model.page, Page::MotionConfiguration);
+    presenter.act(MotionBack, true);
+    presenter.act(Confirm, true);
+    EXPECT_EQ(model.page, Page::Settings);
+    EXPECT_FALSE(model.motion->dirty());
+}
+
+TEST(HmiConfiguration, FieldRangesAndActiveJogPresetsUseDisplayedUnits)
+{
+    Model model;
+    MotionBackendFixture backend;
+    model.backend = &backend;
+    Presenter presenter{ model };
+    presenter.act(OpenMotionConfiguration, true);
+    set_field(presenter, Field0, "31");
+    EXPECT_TRUE(model.keypad);
+    EXPECT_FALSE(model.motion->dirty());
+    presenter.act(KeyCancel, true);
+    presenter.act(MotionJog, true);
+    set_field(presenter, Field1, ".2");
+    set_field(presenter, Field4, ".4");
+    presenter.act(MotionSave, true);
+    backend.settings.revision++;
+    backend.settings.values = backend.saved;
+    backend.result.phase = Outcome::Phase::Completed;
+    presenter.tick();
+    EXPECT_FALSE(model.motion->dirty());
+
+    presenter.navigate(Page::Axes);
+    presenter.act(StepSmall, true);
+    presenter.act(Plus, true);
+    EXPECT_EQ(backend.last.position[0], .2);
+    presenter.act(Axis3, true);
+    presenter.act(Minus, true);
+    EXPECT_EQ(backend.last.position[0], -.4);
+    presenter.navigate(Page::Cartesian);
+    presenter.act(StepMode, true);
+    presenter.act(StepSmall, true);
+    presenter.act(YPlus, true);
+    EXPECT_EQ(backend.last.position[1], .4);
+}
+
+TEST(HmiConfiguration, RawReferenceUsesMappedJointAndPreservesExplicitOverride)
+{
+    Model model;
+    MotionBackendFixture backend;
+    model.backend = &backend;
+    Presenter presenter{ model };
+    presenter.tick();
+    presenter.navigate(Page::Motors);
+    presenter.act(MotorHomeTab, true);
+    EXPECT_EQ(model.values[fields::SPEED], 60);
+    EXPECT_EQ(model.values[fields::TIMEOUT], 35);
+    presenter.act(Axis2, true);
+    EXPECT_EQ(model.values[fields::SPEED], 20);
+    set_field(presenter, Field3, "25");
+    backend.settings.revision++;
+    presenter.tick();
+    presenter.act(Reference, true);
+    EXPECT_EQ(backend.last.kind, Kind::MotorHome);
+    EXPECT_EQ(backend.last.speed, 25);
+    EXPECT_EQ(backend.last.latch, 1);
+    EXPECT_EQ(backend.last.timeout, 15);
+    presenter.navigate(Page::Motors);
+    EXPECT_EQ(model.motor_tab, 0U);
+    EXPECT_EQ(model.values[fields::SPEED], 10);
+    EXPECT_EQ(model.values[fields::TIMEOUT], 0);
+}
+
+TEST(HmiConfiguration, UncommissionedBoardShowsStateAndCannotSave)
+{
+    Model model;
+    MotionBackendFixture backend;
+    backend.settings.available = false;
+    format(backend.settings.status, "Physical robot requires commissioning");
+    model.backend = &backend;
+    Presenter presenter{ model };
+    presenter.act(OpenMotionConfiguration, true);
+    EXPECT_STREQ(model.motion->active.status.data(), "Physical robot requires commissioning");
+    presenter.act(Field0, true);
+    EXPECT_FALSE(model.keypad);
+    presenter.act(MotionSave, true);
+    EXPECT_EQ(backend.saved_revision, 0U);
 }

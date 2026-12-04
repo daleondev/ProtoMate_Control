@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 namespace ui::gui::hmi
 {
     enum class Page : std::uint8_t
@@ -20,7 +21,8 @@ namespace ui::gui::hmi
         IO,
         Settings,
         Jobs,
-        Alarms
+        Alarms,
+        MotionConfiguration
     };
     namespace fields
     {
@@ -57,8 +59,18 @@ namespace ui::gui::hmi
         std::uint32_t editor_revision{};
         std::array<double, fields::DEFAULTS.size()> values{ fields::DEFAULTS };
         // position x/y/z; speed,a,d,j,timeout,duration,latch,factor,brightness.
-        double step{ 1 };
-        double cartesian_step{ 1 };
+        bool raw_home_edited{};
+        double raw_move_speed{}, raw_move_timeout{};
+        unsigned axis_step_index{ 1 }, cartesian_step_index{ 1 };
+        // The large, infrequently edited form lives outside the fixed DTCM display arena.
+        std::unique_ptr<MotionForm> motion{ std::make_unique<MotionForm>() };
+        std::optional<Page> discard_destination;
+        const std::array<double, 3>& jogSteps(bool linear) const
+        {
+            return linear ? motion->active.values.linear_steps_mm : motion->active.values.rotary_steps_deg;
+        }
+        double axisStep() const { return jogSteps(axis == 2).at(axis_step_index); }
+        double cartesianStep() const { return jogSteps(true).at(cartesian_step_index); }
         Text<text_capacity::SHORT> number{};
         Text<text_capacity::DETAIL> notice{};
         std::array<std::uint32_t, GRAPHICS_METRICS> graphics{};

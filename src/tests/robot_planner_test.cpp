@@ -302,14 +302,33 @@ TEST(RobotTrajectory, BrakingIsMonotoneContinuousAndStopsAtFiniteDistance)
     }
     EXPECT_FALSE(motion::Profile::brake(0.001, -3, { 5, 3, 3, 10 }));
 }
-TEST(RobotConfiguration, NoPhysicalDefaultAndSimulationCannotEnableMotion)
+TEST(RobotConfiguration, SimulationCannotEnablePhysicalMotion)
 {
-    EXPECT_FALSE(ui::motion::board_robot_configuration());
     Fixture f;
     EXPECT_EQ(f.model.physicalAdmission(), tr::Error::Configuration);
     auto c = ui::motion::simulation_configuration(hardware());
     c.expected_hardware ^= 1;
     EXPECT_THROW((ui::motion::RobotModel{ c, hardware() }), std::invalid_argument);
+}
+TEST(RobotConfiguration, NeutralReturnSpeedsFollowJointMappingAndPreserveAcceleration)
+{
+    const auto h{ hardware() };
+    auto c{ ui::motion::simulation_configuration(h) };
+    c.motor_for_joint = { 2, 0, 1 };
+    c.return_speed = { 1_deg / 1_s, 2_deg / 1_s, 1_mm_s };
+    const ui::motion::RobotModel model{ c, h };
+    const auto limits{ model.neutralReturnLimits() };
+    const auto scales{ model.stepsPerJointUnit() };
+    const std::array expected{ c.return_speed.shoulder.get(),
+                               c.return_speed.elbow.get(),
+                               c.return_speed.z.get() };
+    for (unsigned joint{}; joint < expected.size(); ++joint) {
+        const auto motor{ c.motor_for_joint[joint] };
+        EXPECT_DOUBLE_EQ(limits[motor].velocity, expected[joint] * std::abs(scales[joint]));
+        EXPECT_DOUBLE_EQ(limits[motor].acceleration, model.motorLimits()[motor].acceleration);
+    }
+    c.return_speed.z = 100_mm_s;
+    EXPECT_THROW((void)(ui::motion::RobotModel{ c, h }.neutralReturnLimits()), std::invalid_argument);
 }
 TEST(RobotConfiguration, FingerprintCoversHomingAndFeedAndRejectsInvalidHardwareLimits)
 {

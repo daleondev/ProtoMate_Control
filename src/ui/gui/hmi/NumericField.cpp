@@ -15,6 +15,43 @@ namespace ui::gui::hmi
             }
             return rotary ? "Axis position / distance [degrees]" : "Position / distance [mm]";
         }
+        NumericField tuning_rules(const Model& m)
+        {
+            const auto& form{ *m.motion };
+            NumericField rule{ .name = form.label(m.field), .minimum = 0, .minimum_exclusive = true };
+            if (form.tab == MotionTab::Referencing) {
+                const auto& reference{ form.draft.reference.at(form.joint) };
+                if (m.field == 0) {
+                    rule.minimum = reference.latch_rpm;
+                    rule.maximum = form.active.max_seek_rpm.at(form.joint);
+                }
+                else if (m.field == 1) {
+                    rule.maximum = reference.seek_rpm;
+                    rule.maximum_exclusive = true;
+                }
+                else {
+                    rule.maximum = PROGRAM_TIMEOUT_MAX;
+                }
+            }
+            else if (form.tab == MotionTab::Return) {
+                rule.maximum = form.active.max_return_speed.at(m.field);
+            }
+            else if (m.field == 0) {
+                rule.maximum = form.active.max_feed_mm_s;
+            }
+            else {
+                const auto count{ form.draft.rotary_steps_deg.size() };
+                const auto index{ (m.field - 1) % count };
+                const bool rotary{ m.field <= count };
+                const auto& steps{ rotary ? form.draft.rotary_steps_deg : form.draft.linear_steps_mm };
+                rule.minimum = index ? steps[index - 1] : 0.;
+                rule.maximum_exclusive = index + 1 < count;
+                const double travel{ rotary ? form.active.max_rotary_step_deg
+                                            : form.active.max_linear_step_mm };
+                rule.maximum = rule.maximum_exclusive ? steps[index + 1] : travel;
+            }
+            return rule;
+        }
         NumericField position_rules(const Model& m)
         {
             NumericField r{};
@@ -78,6 +115,9 @@ namespace ui::gui::hmi
     }
     NumericField NumericField::forModel(const Model& m)
     {
+        if (m.page == Page::MotionConfiguration) {
+            return tuning_rules(m);
+        }
         if (m.field < fields::SPEED) {
             return position_rules(m);
         }

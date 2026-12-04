@@ -678,12 +678,13 @@ def main():
             if not any(directory != parent and directory.is_relative_to(parent) for parent in arm_includes)
         ]
         # A shared FetchContent cache can live outside the source-tree mount.
-        # Expose just the real stdexec headers used by each compilation database.
+        # Expose only the external header trees used by each compilation database.
         for directory in [args.build_dir, *(build for _, build in databases)]:
             cache = (directory / "CMakeCache.txt").read_text()
-            match = re.search(r"^FETCHCONTENT_SOURCE_DIR_STDEXEC:PATH=(.+)$", cache, re.MULTILINE)
-            if match:
-                headers = (Path(match[1]) / "include").resolve()
+            for path in re.findall(
+                r"^FETCHCONTENT_SOURCE_DIR_(?:STDEXEC|GLAZE):PATH=(.+)$", cache, re.MULTILINE
+            ):
+                headers = (Path(path) / "include").resolve()
                 if headers.is_dir() and not headers.is_relative_to(ROOT) and headers not in mounts:
                     mounts.append(headers)
         header_mounts = [

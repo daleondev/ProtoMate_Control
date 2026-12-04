@@ -10,7 +10,6 @@ namespace ui::gui::hmi
     {
         constexpr unsigned MOVE_TEXT_BYTES{ 96 }, POSITION_TEXT_BYTES{ 40 }, MOTOR_NAME_BYTES{ 8 };
         constexpr unsigned CARTESIAN_BUTTONS{ 6 };
-        constexpr double SMALL_STEP{ .1 }, LARGE_STEP{ 10 };
         constexpr unsigned JOG_BUTTON_RADIUS{ layout::axis::BUTTON_PLUS.height / 2 };
         constexpr std::array AXIS_NAMES{ "Axis 1", "Axis 2", "Axis 3" };
         constexpr std::array BUFFERS{ "Aborting",       "Buffered",   "Blend low",
@@ -140,21 +139,11 @@ namespace ui::gui::hmi
                JOG_BUTTON_RADIUS,
                true);
         if (m_model.jog_mode == 0) {
-            control(StepSmall,
-                    m_model.axis == 2 ? "0.1 mm" : "0.1°",
-                    layout::axis::CONTROL_STEP_SMALL,
-                    true,
-                    m_model.step == SMALL_STEP);
-            control(StepMedium,
-                    m_model.axis == 2 ? "1 mm" : "1°",
-                    layout::axis::CONTROL_STEP_MEDIUM,
-                    true,
-                    m_model.step == 1);
-            control(StepLarge,
-                    m_model.axis == 2 ? "10 mm" : "10°",
-                    layout::axis::CONTROL_STEP_LARGE,
-                    true,
-                    m_model.step == LARGE_STEP);
+            jogSteps(m_model.axis == 2,
+                     m_model.axis_step_index,
+                     { layout::axis::CONTROL_STEP_SMALL,
+                       layout::axis::CONTROL_STEP_MEDIUM,
+                       layout::axis::CONTROL_STEP_LARGE });
         }
         else {
             field(fields::SPEED,
@@ -380,18 +369,11 @@ namespace ui::gui::hmi
         }
         if (m_model.cartesian_jog_mode == 0) {
             label("Step size", layout::cartesian::LABEL_STEP_SIZE);
-            control(StepSmall,
-                    "0.1 mm",
-                    layout::cartesian::CONTROL_STEP_SMALL,
-                    true,
-                    m_model.cartesian_step == SMALL_STEP);
-            control(
-              StepMedium, "1 mm", layout::cartesian::CONTROL_STEP_MEDIUM, true, m_model.cartesian_step == 1);
-            control(StepLarge,
-                    "10 mm",
-                    layout::cartesian::CONTROL_STEP_LARGE,
-                    true,
-                    m_model.cartesian_step == LARGE_STEP);
+            jogSteps(true,
+                     m_model.cartesian_step_index,
+                     { layout::cartesian::CONTROL_STEP_SMALL,
+                       layout::cartesian::CONTROL_STEP_MEDIUM,
+                       layout::cartesian::CONTROL_STEP_LARGE });
         }
         else {
             field(fields::SPEED_FACTOR, "Speed factor", layout::cartesian::FIELD_SPEED_FACTOR);
@@ -402,6 +384,15 @@ namespace ui::gui::hmi
                 label("Press and hold.\nRelease to stop.",
                       layout::cartesian::LABEL_PRESS_AND_HOLD_N_RELEASE_TO_STOP);
             }
+        }
+    }
+    void View::jogSteps(bool linear, unsigned selected, const std::array<layout::Bounds, 3>& bounds)
+    {
+        const auto& steps{ m_model.jogSteps(linear) };
+        for (unsigned i{}; i < steps.size(); ++i) {
+            Text<text_capacity::SHORT> name{};
+            format(name, "{:.5g}{}", steps[i], linear ? " mm" : "°");
+            control(StepSmall + i, name.data(), bounds[i], true, i == selected);
         }
     }
     void View::motorPage()

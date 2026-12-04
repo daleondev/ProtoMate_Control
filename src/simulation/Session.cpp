@@ -267,7 +267,8 @@ namespace simulation
             }
             return machine.execute(q);
         }) };
-        bridge.start();
+        bool bridge_started{};
+        const auto& control{ shared.incoming[0][std::to_underlying(icc::Lane::Urgent)] };
         const auto started{ host_now() };
         ClockState clock{ .next_wall = started, .next_tick = TICK_NS };
         std::uint64_t last_snapshot{};
@@ -276,6 +277,12 @@ namespace simulation
             const auto wall{ host_now() };
             release(shared.server_heartbeat, wall);
             serviceRegisters(machine);
+            // Media mounting uses the independent HAL register channel. Start the
+            // control handshake clock when the controller actually sends its Hello.
+            if (!bridge_started && acquire(control.written) != acquire(control.read)) {
+                bridge.start();
+                bridge_started = true;
+            }
             service.poll();
             const bool ready{ acquire(shared.client_ready) != 0 };
             had_client |= ready;

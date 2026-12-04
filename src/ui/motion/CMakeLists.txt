@@ -19,6 +19,10 @@ target_sources(
               Robot.cpp
               RobotExecution.cpp
               RobotPresentation.cpp
+              RobotSettings.cpp
+              ../config/MotionProfile.cpp
+              ../config/MotionSettingsStore.cpp
 )
 
-target_link_libraries(proto_ui_motion INTERFACE runtime::runtime pneumo::coroutines)
+target_link_libraries(proto_ui_motion INTERFACE runtime::runtime pneumo::coroutines glaze::glaze)
+target_compile_definitions(proto_ui_motion INTERFACE PROTOMATE_MOTION_FILEX=$<BOOL:${RUNTIME_FILESYSTEM}>)

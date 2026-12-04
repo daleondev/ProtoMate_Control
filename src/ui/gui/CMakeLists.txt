@@ -15,6 +15,10 @@ add_library(
     hmi/Presenter.cpp
     hmi/NumericField.hpp
     hmi/NumericField.cpp
+    hmi/MotionForm.hpp
+    hmi/MotionForm.cpp
+    hmi/MotionSettingsPage.cpp
+    hmi/MotionSettingsPresenter.cpp
     hmi/Network.hpp
     hmi/NetworkPage.cpp
     hmi/NetworkPresenter.cpp

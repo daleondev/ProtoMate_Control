@@ -491,6 +491,26 @@
     "ignore": [],
     "include": []
   },
+  "page-settings-robot-uncommissioned": {
+    "ignore": [],
+    "include": []
+  },
+  "page-motion-referencing": {
+    "ignore": [],
+    "include": []
+  },
+  "page-motion-return": {
+    "ignore": [],
+    "include": []
+  },
+  "page-motion-jog": {
+    "ignore": [],
+    "include": []
+  },
+  "page-motion-uncommissioned": {
+    "ignore": [],
+    "include": []
+  },
   "page-settings-robot": {
     "ignore": [],
     "include": []

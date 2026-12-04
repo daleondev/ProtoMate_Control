@@ -65,20 +65,17 @@ namespace ui::motion
         JointPosition joint_blend_tolerance{};
         std::array<std::uint8_t, 3> homing_order{ 0, 1, 2 };
         std::array<HomeConfiguration, 3> homing{};
+        ScaraKinematics::JointVelocity return_speed{};
         // Robot homing includes a sequential, bounded return after every axis is referenced.
         std::optional<JointPosition> neutral_position;
     };
 
-    // Deliberately empty until this machine's mechanics have been calibrated.
-    // Simulation fixtures are never substituted for a missing physical config.
-    [[nodiscard]] std::optional<RobotConfiguration> board_robot_configuration();
     using ConfigurationProvider =
       std::function<std::optional<RobotConfiguration>(const ::motion::trajectory::Capabilities&)>;
     // Composition installs the native plant's profile before application workers
     // start. Hardware retains its explicit commissioning configuration.
     void set_simulation_configuration_provider(ConfigurationProvider provider);
-    [[nodiscard]] std::optional<RobotConfiguration> execution_configuration(
-      const ::motion::trajectory::Capabilities& hardware);
+    [[nodiscard]] const ConfigurationProvider& simulation_configuration_provider() noexcept;
     [[nodiscard]] RobotConfiguration simulation_configuration(
       const ::motion::trajectory::Capabilities& hardware,
       bool archived_geometry = false);
@@ -111,6 +108,7 @@ namespace ui::motion
         [[nodiscard]] std::array<double, 3> stepsPerJointUnit() const noexcept { return m_scale; }
         [[nodiscard]] std::array<::motion::trajectory::Limits, 3> jointLimits() const noexcept;
         [[nodiscard]] std::array<::motion::trajectory::Limits, 3> motorLimits() const noexcept;
+        [[nodiscard]] std::array<::motion::trajectory::Limits, 3> neutralReturnLimits() const;
         [[nodiscard]] CartesianPosition fromWork(CartesianPosition p) const noexcept;
         [[nodiscard]] CartesianPosition vectorFromWork(CartesianPosition p) const noexcept;
         [[nodiscard]] double quantizationBound() const noexcept;

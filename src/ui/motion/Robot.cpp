@@ -87,6 +87,7 @@ namespace ui::motion
     Robot::Robot(pnm::msg::Bus& bus)
       : m_service{ bus.service<^^icc::Services::io_trajectory>() }
       , m_arena{ reserveArena() }
+      , m_settings{ std::make_unique<Settings>() }
     {
     }
     Robot::Robot(pnm::msg::Bus& bus, Client& client)
@@ -102,6 +103,10 @@ namespace ui::motion
             std::scoped_lock lock{ m_mutex };
             m_connected = connected;
             if (!connected) {
+                m_modelBoot = 0;
+                m_modelConfiguration = 0;
+                m_modelRequested = false;
+                m_presentationModel.reset();
                 cancel.emplace(m_activeStop);
                 for (auto& slot : m_arena->slots) {
                     if (!terminal(slot.job.state)) {
@@ -144,6 +149,8 @@ namespace ui::motion
         const auto id{ m_next++ };
         r.move.job = id;
         selected->request = r;
+        const auto settings{ motionSettings() };
+        selected->settings_revision = settings ? settings->revision : 0;
         selected->job = { .id = id, .source = r.source, .state = JobState::Queued, .model = r.model };
         m_changed.signal();
         return id;
@@ -207,7 +214,10 @@ namespace ui::motion
         }
         return out;
     }
-    Robot::Job Robot::calculate(PreviewRequest r, std::uint64_t id, const std::stop_token& stop)
+    Robot::Job Robot::calculate(PreviewRequest r,
+                                std::uint64_t id,
+                                const config::SettingsView& settings,
+                                const std::stop_token& stop)
     {
         Job result{ .id = id, .source = r.source, .state = JobState::Rejected, .model = r.model };
         auto call{ m_service.request(tr::encode(tr::Request{}), REQUEST_TIMEOUT, stop) };
@@ -226,15 +236,20 @@ namespace ui::motion
             result.error = decoded->error;
             return result;
         }
-        const auto configuration{ r.model == Model::Physical
-                                    ? execution_configuration(decoded->capabilities)
-                                    : std::optional{ simulation_configuration(
-                                        decoded->capabilities, r.model == Model::FixtureArchived) } };
-        if (!configuration) {
-            result.error = RobotError::Configuration;
-            return result;
-        }
         try {
+            std::optional<RobotConfiguration> configuration{};
+            if (r.model == Model::Physical) {
+                const auto active{ settings ? settings : loadSettings(decoded->capabilities) };
+                configuration = active->mechanics;
+            }
+            else {
+                configuration =
+                  simulation_configuration(decoded->capabilities, r.model == Model::FixtureArchived);
+            }
+            if (!configuration) {
+                result.error = RobotError::Configuration;
+                return result;
+            }
             RobotModel model{ *configuration, decoded->capabilities };
             tr::Counts start{};
             const auto p{ model.toMotors(r.start) };
@@ -281,29 +296,45 @@ namespace ui::motion
             result.error = RobotError::Configuration;
         } catch (const std::out_of_range&) {
             result.error = RobotError::PositionLimit;
+        } catch (const std::exception&) {
+            result.error = RobotError::Unknown;
         }
         return result;
     }
+    Robot::Slot* Robot::oldestQueuedPreview()
+    {
+        Slot* selected{};
+        for (auto& slot : m_arena->slots) {
+            if (slot.job.state == JobState::Queued && (!selected || slot.job.id < selected->job.id)) {
+                selected = &slot;
+            }
+        }
+        return selected;
+    }
+
     void Robot::run(const std::stop_token& stop)
     {
         const std::stop_callback cancellation{ stop, [this] { m_changed.signal(); } };
         while (!stop.stop_requested()) {
             refreshPresentationModel(stop);
+            processSettingsSave();
             if (executePending(stop)) {
                 continue;
             }
             PreviewRequest request{};
             std::uint64_t id{ 0 };
+            config::SettingsView settings{};
             std::stop_source job_stop{ std::nostopstate };
             {
                 std::scoped_lock lock{ m_mutex };
-                Slot* selected{ nullptr };
-                for (auto& slot : m_arena->slots) {
-                    if (slot.job.state == JobState::Queued && (!selected || slot.job.id < selected->job.id)) {
-                        selected = &slot;
+                if (auto* selected{ oldestQueuedPreview() }) {
+                    settings = motionSettings();
+                    if (selected->request.model == Model::Physical && selected->settings_revision &&
+                        settings && selected->settings_revision != settings->revision) {
+                        selected->job.state = JobState::Rejected;
+                        selected->job.error = RobotError::Configuration;
+                        continue;
                     }
-                }
-                if (selected) {
                     selected->job.state = JobState::Planning;
                     request = selected->request;
                     id = selected->job.id;
@@ -317,7 +348,7 @@ namespace ui::motion
                 continue;
             }
             const std::stop_callback cancel_job{ stop, [&job_stop] { job_stop.request_stop(); } };
-            const auto result{ calculate(request, id, job_stop.get_token()) };
+            const auto result{ calculate(request, id, settings, job_stop.get_token()) };
             {
                 std::scoped_lock lock{ m_mutex };
                 m_activeJob = 0;
@@ -330,13 +361,16 @@ namespace ui::motion
                 }
             }
         }
-        std::scoped_lock lock{ m_mutex };
-        m_stopped = true;
-        for (auto& slot : m_arena->slots) {
-            if (!terminal(slot.job.state)) {
-                slot.job.state = JobState::Cancelled;
-                slot.job.error = RobotError::Cancelled;
+        {
+            std::scoped_lock lock{ m_mutex };
+            m_stopped = true;
+            for (auto& slot : m_arena->slots) {
+                if (!terminal(slot.job.state)) {
+                    slot.job.state = JobState::Cancelled;
+                    slot.job.error = RobotError::Cancelled;
+                }
             }
         }
+        processSettingsSave();
     }
 }

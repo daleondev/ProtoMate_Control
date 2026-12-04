@@ -759,14 +759,9 @@ namespace ui
                 case MotorAbort:
                     m_client.stopAsync(std::uint8_t(1U << c.axis), true);
                     break;
-                case AxisStop: {
-                    auto model{ m_robot.presentationModel() };
-                    if (!model) {
-                        throw std::runtime_error("Axis mapping unavailable; use global Stop");
-                    }
-                    m_client.stopAsync(std::uint8_t(1U << model->configuration().motor_for_joint[c.axis]));
+                case AxisStop:
+                    m_client.stopAsync(m_robot.axisMotorMask(c.axis));
                     break;
-                }
                 case MotorDefaults:
                 case MotorSpeed:
                     submitControl(reply.operation,
@@ -986,6 +981,27 @@ namespace ui
             present_job(j, out);
         }
         return count;
+    }
+    services::Outcome Services::saveMotionSettings(std::uint64_t revision, const config::MotionTuning& tuning)
+    {
+        services::Outcome reply{};
+        reply.operation = reserveOperation(0, false);
+        try {
+            if (!reply.operation) {
+                throw std::runtime_error("Settings operation queue full");
+            }
+            m_robot.saveMotionSettings(revision, tuning, [this, id = reply.operation](const auto& saved) {
+                outcome(id, saved.has_value(), saved ? "Motion settings saved" : saved.error().c_str());
+            });
+            reply.accepted = true;
+            text(reply.message, "Saving motion settings");
+        } catch (const std::exception& e) {
+            reply.phase = services::Outcome::Phase::Rejected;
+            reply.severity = services::Severity::Error;
+            text(reply.message, e.what());
+        }
+        publishOutcome(reply, reply.accepted);
+        return reply;
     }
     services::Configuration Services::configuration() const
     {

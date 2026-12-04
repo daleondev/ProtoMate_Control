@@ -3,6 +3,7 @@
 #include "Client.hpp"
 #include "Planner.hpp"
 #include "runtime/synchronization/Notification.hpp"
+#include "ui/config/MotionSettingsStore.hpp"
 #include <memory>
 #include <mutex>
 #include <pneumo/messaging.hpp>
@@ -88,6 +89,14 @@ namespace ui::motion
                          RobotModel::Scope scope = RobotModel::Scope::Robot);
         void requestPresentationModel(std::uint64_t boot, std::uint64_t configuration);
         std::optional<RobotModel> presentationModel() const;
+        [[nodiscard]] config::SettingsView motionSettings() const;
+        [[nodiscard]] std::uint8_t axisMotorMask(unsigned joint) const;
+        [[nodiscard]] std::optional<config::ReferenceTuning> motorReference(unsigned motor,
+                                                                            const std::stop_token& stop);
+        using SettingsCompletion = std::function<void(const std::expected<void, std::string>&)>;
+        void saveMotionSettings(std::uint64_t revision,
+                                const config::MotionTuning& tuning,
+                                SettingsCompletion complete);
         Axis<pnm::units::Angle> shoulder();
         Axis<pnm::units::Angle> elbow();
         Axis<pnm::units::Distance> z();
@@ -115,6 +124,7 @@ namespace ui::motion
         {
             PreviewRequest request;
             Job job;
+            std::uint64_t settings_revision{};
         };
         struct Arena
         {
@@ -134,7 +144,11 @@ namespace ui::motion
             void operator()(Arena* /*arena*/) const noexcept;
         };
         static std::unique_ptr<Arena, ReleaseArena> reserveArena();
-        Job calculate(PreviewRequest request, std::uint64_t id, const std::stop_token& stop);
+        Slot* oldestQueuedPreview();
+        Job calculate(PreviewRequest request,
+                      std::uint64_t id,
+                      const config::SettingsView& settings,
+                      const std::stop_token& stop);
         struct ExecutionContext
         {
             std::reference_wrapper<const RobotModel> mechanics;
@@ -142,7 +156,10 @@ namespace ui::motion
             std::uint64_t job;
             std::reference_wrapper<const std::stop_token> stop;
         };
-        void execute(ExecutionRequest request, std::uint64_t id, const std::stop_token& stop);
+        void execute(ExecutionRequest request,
+                     std::uint64_t id,
+                     const config::SettingsView& settings,
+                     const std::stop_token& stop);
         void executeHome(const ExecutionRequest& /*request*/, const ExecutionContext& /*context*/);
         void executeCartesianJog(const ExecutionRequest& /*request*/, const ExecutionContext& /*context*/);
         std::expected<::motion::trajectory::FiniteProgram, ::motion::trajectory::Error> compileAxis(
@@ -158,7 +175,6 @@ namespace ui::motion
         pnm::msg::Service<::motion::trajectory::Packet, ::motion::trajectory::Packet> m_service;
         std::unique_ptr<Arena, ReleaseArena> m_arena;
         mutable std::mutex m_mutex;
-        std::array<std::uint8_t, 3> m_motorForJoint{ 0, 1, 2 };
         runtime::Notification m_changed;
         std::uint64_t m_next{ 1 };
         // Cancellation state stays in internal RAM, outside the POD SDRAM arena.
@@ -169,5 +185,20 @@ namespace ui::motion
         std::uint64_t m_modelBoot{}, m_modelConfiguration{};
         bool m_modelRequested{};
         void refreshPresentationModel(std::stop_token stop);
+        struct SaveRequest
+        {
+            std::uint64_t revision{};
+            config::MotionTuning tuning;
+            SettingsCompletion complete;
+        };
+        struct Settings
+        {
+            config::MotionSettingsStore store;
+            std::optional<SaveRequest> save;
+            std::array<config::SettingsView, ::motion::MOTOR_JOB_CAPACITY> pending;
+        };
+        std::unique_ptr<Settings> m_settings;
+        config::SettingsView loadSettings(const ::motion::trajectory::Capabilities& hardware);
+        void processSettingsSave();
     };
 }

@@ -438,10 +438,29 @@ namespace ui::gui::hmi::layout
         inline constexpr Bounds SERVER_ENDPOINT{ .x = 124, .y = 188, .width = 872, .height = 24 };
         inline constexpr int STATUS_HEIGHT{ 22 };
     }
+    namespace motion_settings
+    {
+        inline constexpr RepeatedBounds TABS{ .first = { .x = 112, .y = 88, .width = 293, .height = 56 },
+                                              .dx = 301 };
+        inline constexpr Bounds HELP{ .x = 136, .y = 172, .width = 848, .height = 44 };
+        inline constexpr RepeatedBounds JOINTS{ .first = { .x = 136, .y = 232, .width = 276, .height = 56 },
+                                                .dx = 286 };
+        inline constexpr RepeatedBounds FIELDS{ .first = { .x = 136, .y = 306, .width = 276, .height = 56 },
+                                                .dx = 286 };
+        inline constexpr Bounds FEED{ .x = 136, .y = 174, .width = 276, .height = 56 };
+        inline constexpr RepeatedBounds ROTARY{ .first = { .x = 136, .y = 250, .width = 276, .height = 56 },
+                                                .dx = 286 };
+        inline constexpr RepeatedBounds LINEAR{ .first = { .x = 136, .y = 326, .width = 276, .height = 56 },
+                                                .dx = 286 };
+        inline constexpr Bounds STATUS{ .x = 136, .y = 392, .width = 848, .height = 44 };
+        inline constexpr Bounds BACK{ .x = 136, .y = 444, .width = 180, .height = 56 };
+        inline constexpr Bounds DISCARD{ .x = 600, .y = 444, .width = 176, .height = 56 };
+        inline constexpr Bounds SAVE{ .x = 788, .y = 444, .width = 196, .height = 56 };
+    }
     namespace settings
     {
         inline constexpr Bounds BRIGHTNESS_TRACK{ .x = 120, .y = 248, .width = 880, .height = 56 };
-        inline constexpr Bounds CONFIGURATION_TABLE{ .x = 136, .y = 270, .width = 848, .height = 128 };
+        inline constexpr Bounds CONFIGURATION_TABLE{ .x = 136, .y = 264, .width = 848, .height = 128 };
         inline constexpr Bounds DIAGNOSTIC_TABLE{ .x = 120, .y = 222, .width = 880, .height = 224 };
         inline constexpr RepeatedBounds TABS{ .first = { .x = shell::PAGE_INNER.x,
                                                          .y = shell::PAGE_INNER.y,
@@ -455,10 +474,8 @@ namespace ui::gui::hmi::layout
         inline constexpr Bounds CONFIGURATION_STATE{ .x = 136, .y = 176, .width = 832, .height = 40 };
         inline constexpr Bounds CONFIGURATION_ID{ .x = 136, .y = 228, .width = 832, .height = 32 };
         inline constexpr Bounds CONTROL_MOTORS{ .x = 136, .y = 436, .width = 300, .height = 56 };
-        inline constexpr Bounds LABEL_CHANGES_REQUIRE_AN_IDLE_MOTOR{ .x = 460,
-                                                                     .y = 451,
-                                                                     .width = 500,
-                                                                     .height = 32 };
+        inline constexpr Bounds OPEN_MOTION_SETTINGS{ .x = 456, .y = 436, .width = 320, .height = 56 };
+        inline constexpr Bounds PROFILE_STATUS{ .x = 136, .y = 404, .width = 848, .height = 35 };
         inline constexpr Bounds CONTROL_DIAGNOSTIC_UI{ .x = 120, .y = 160, .width = 96, .height = 56 };
         inline constexpr Bounds CONTROL_DIAGNOSTIC_IO{ .x = 224, .y = 160, .width = 92, .height = 56 };
         inline constexpr Bounds CONTROL_DIAGNOSTIC_HEAP{ .x = 332, .y = 160, .width = 168, .height = 56 };

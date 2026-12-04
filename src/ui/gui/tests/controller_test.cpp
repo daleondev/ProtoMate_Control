@@ -37,6 +37,31 @@ class ScreenFixture final : public ui::gui::hmi::Backend
         out.channel = index + 1;
         return true;
     }
+    void readMotionSettings(ui::gui::hmi::MotionSettings& result) const override
+    {
+        using namespace ui::gui::hmi;
+        const bool configured{ gui_test_scenario() != 3 };
+        const unsigned revision{ configured ? 1U : 2U };
+        if (result.revision == revision) {
+            return;
+        }
+        result = { .revision = revision, .hardware = 0xc246e3f415482a36ULL };
+        format(result.status,
+               "{}",
+               configured ? "Profile defaults" : "Commissioning file /flash/robot.toml is missing");
+        if (configured) {
+            result.available = true;
+            format(result.profile, "Studio SCARA  ·  Revision 2");
+            result.values.reference.fill({ .seek_rpm = 60, .latch_rpm = 5, .timeout_s = 90 });
+            result.values.return_speed = { 5, 5, 1 };
+            result.values.feed_mm_s = 20;
+            result.max_seek_rpm.fill(300);
+            result.max_return_speed = { 20, 20, 4 };
+            result.max_rotary_step_deg = 160;
+            result.max_linear_step_mm = 60;
+            result.max_feed_mm_s = 30;
+        }
+    }
     void read(ui::gui::hmi::Snapshot& s) override
     {
         const bool messages = std::getenv("GUI_TEST_MESSAGES");

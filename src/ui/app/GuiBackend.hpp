@@ -38,6 +38,13 @@ namespace ui
             return m_services.messages(offset, { &result, 1 }) != 0;
         }
         void acknowledgeMessages() override { m_services.acknowledgeMessages(UINT64_MAX); }
+        void readMotionSettings(gui::hmi::MotionSettings& result) const override;
+        gui::hmi::Outcome saveMotionSettings(std::uint64_t revision,
+                                             const gui::hmi::MotionValues& draft) override;
+        std::optional<gui::hmi::Outcome> motionSaveOutcome(std::uint64_t operation) const override
+        {
+            return m_services.operation(operation, 0);
+        }
         void networking(opcua::Network& network, opcua::Server& server)
         {
             m_network = &network;

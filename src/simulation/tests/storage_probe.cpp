@@ -1,5 +1,6 @@
 #include "runtime/libc/filesystem.hpp"
 #include "simulation/Client.hpp"
+#include "tests/MotionSettingsFixture.hpp"
 #include <array>
 #include <cstdio>
 #include <fcntl.h>
@@ -9,6 +10,40 @@ extern "C" int _close(int);
 extern "C" int _read(int, char*, int);
 extern "C" int _write(int, const char*, int);
 extern "C" int _fsync(int);
+extern "C" int _rename(const char*, const char*);
+
+namespace
+{
+    bool motion_settings(std::string_view action)
+    {
+        using namespace pnm::units::literals;
+        ui::config::MotionSettingsStore store;
+        const auto initial{ motion_settings_fixture::load(store) };
+        if (!initial->profile) {
+            std::fprintf(stderr, "%s\n", initial->status.c_str());
+            return false;
+        }
+        if (action == "write") {
+            auto settings{ initial->tuning };
+            for (const auto timeout : { 22_s, 25_s }) {
+                settings.reference[0].timeout = timeout;
+                const auto saved{ store.save(store.current()->revision, settings) };
+                if (!saved) {
+                    std::fprintf(stderr, "%s\n", saved.error().c_str());
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (action == "interrupt") {
+            return _rename("/flash/motion.toml", "/flash/motion.tmp") == 0;
+        }
+        if (action == "recover") {
+            return initial->status.starts_with("Recovered") && initial->tuning.reference[0].timeout == 22_s;
+        }
+        return action == "read" && initial->tuning.reference[0].timeout == 25_s;
+    }
+}
 int main(int argc, char** argv)
 {
     if (!simulation::client::connected())
@@ -35,6 +70,8 @@ int main(int argc, char** argv)
         if (_close(fd))
             return 6;
     }
-    std::puts("PASS: native raw media through production FileX/LevelX");
+    if (argc != 2 || !motion_settings(argv[1]))
+        return 7;
+    std::puts("PASS: native raw media and motion tuning through production FileX/LevelX");
     return 0;
 }

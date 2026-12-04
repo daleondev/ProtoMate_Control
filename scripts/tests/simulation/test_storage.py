@@ -4,7 +4,7 @@ import subprocess
 
 
 def test_storage_persists_across_restart(launcher, storage_probe, tmp_path):
-    for action in ("write", "read"):
+    for action in ("write", "read", "interrupt", "recover"):
         result = subprocess.run(
             [launcher, storage_probe, str(tmp_path), action],
             capture_output=True,

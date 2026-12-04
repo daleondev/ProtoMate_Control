@@ -83,7 +83,8 @@ tracked. A cancelled recovery does not clear that requirement.
 Robot homing retains all-axis ownership across its configured order and the
 subsequent sequential neutral return, encoded in the same bounded home program.
 The native configuration uses 0° / −60° / 15 mm and Axis 3 → Axis 1 → Axis 2 for
-both phases. Neutral moves use configured limits at 25% velocity. Cancellation
+both phases. Each neutral move uses the joint's configured return speed and its
+commissioned acceleration, deceleration and jerk limits. Cancellation
 prevents later stages; only completed reference stages establish references.
 The timeout is not a measured physical travel limit. Physical neutral/reference
 coordinates require a verified robot configuration.

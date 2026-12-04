@@ -174,7 +174,8 @@ if(BUILD_TESTING)
         protomate_simulation_session_tests PRIVATE protomate_simulation_gtest protomate_simulation_session
     )
     add_test(NAME simulation.session COMMAND protomate_simulation_session_tests)
-    set_tests_properties(simulation.session PROPERTIES TIMEOUT 15)
+    # Includes a deliberate delay beyond the 5 s control handshake timeout.
+    set_tests_properties(simulation.session PROPERTIES TIMEOUT 30)
     add_executable(protomate_simulation_model_tests tests/model_test.cpp)
     target_link_libraries(
         protomate_simulation_model_tests PRIVATE protomate_simulation_gtest_main protomate_simulation_models
@@ -192,12 +193,14 @@ if(BUILD_TESTING)
     add_simulation_pytest(client test_client.py)
     set_tests_properties(simulation.client PROPERTIES TIMEOUT 90)
     add_executable(protomate_simulation_storage_probe tests/storage_probe.cpp)
+    target_link_libraries(protomate_simulation_storage_probe PRIVATE proto::ui)
+    target_compile_definitions(protomate_simulation_storage_probe PRIVATE RUNTIME_APPLICATION_THREAD_STACK_SIZE=65536U)
     runtime_attach(protomate_simulation_storage_probe)
     target_include_directories(protomate_simulation_storage_probe PRIVATE ${PROJECT_SOURCE_DIR}/platform)
     add_executable(protomate_simulation_test_launcher tests/launcher.cpp)
     target_link_libraries(protomate_simulation_test_launcher PRIVATE protomate_simulation_session)
     add_simulation_pytest(storage test_storage.py)
-    set_tests_properties(simulation.storage PROPERTIES TIMEOUT 125)
+    set_tests_properties(simulation.storage PROPERTIES TIMEOUT 245)
     add_simulation_pytest(lifecycle test_lifecycle.py)
     set_tests_properties(simulation.lifecycle PROPERTIES TIMEOUT 60)
     add_executable(protomate_simulation_launch_tests tests/launch_test.cpp)
@@ -230,6 +233,8 @@ if(BUILD_TESTING)
         set(workflow_wall_time_factor 3)
         # ASan/LSan adds process-start/exit and geometric-query cost. These are
         # host watchdogs; simulated motion, leases and stop deadlines stay intact.
+        # Four independently bounded process-failure cases each cold-boot FileX.
+        set_tests_properties(simulation.lifecycle PROPERTIES TIMEOUT 160 RUN_SERIAL TRUE)
         set_tests_properties(simulation.session simulation.machine PROPERTIES TIMEOUT 45)
         set_tests_properties(simulation.launch PROPERTIES TIMEOUT 30)
         set_tests_properties(simulation.contacts PROPERTIES TIMEOUT 90)

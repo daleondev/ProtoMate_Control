@@ -61,6 +61,8 @@ namespace ui
         services::Graphics graphics() const;
         services::QueueDiagnostics queues() const;
         services::Configuration configuration() const;
+        config::SettingsView motionSettings() const { return m_robot.motionSettings(); }
+        services::Outcome saveMotionSettings(std::uint64_t revision, const config::MotionTuning& tuning);
         void networkHook(std::function<services::NetworkDiagnostics()> read) { m_network = std::move(read); }
         services::NetworkDiagnostics network() const
         {

@@ -133,8 +133,8 @@ acceptance and the eventual result. Returning to the prompt does not cancel a mo
 
 `motion init` leaves drivers disabled. Initialize and enable explicitly, then home
 before absolute/axis/robot motion. Execution requires the native simulator's
-mechanical configuration or a verified physical configuration. The physical
-configuration is deliberately unset. Preview fixtures are never substituted for it.
+mechanical configuration or a commissioned physical profile installed at
+`/flash/robot.toml`. Settings → Robot displays the active profile and any loading error.
 
 Examples after homing:
 
@@ -329,7 +329,9 @@ Recovery requires explicit initialization and enabling. IO shutdown disables the
 motors before draining ICC. Motor settings live in `io/app/Application.cpp`:
 1.8° full steps, 16/16/8 microsteps for M1/M2/M3 and placeholder 135° shaft
 reference coordinates. These shaft placeholders do not supply a calibrated axis
-or robot configuration.
+or robot configuration. Install the measured machine profile in `/flash/robot.toml` and
+adjust operator speeds and jog increments under **Settings → Robot → Motion configuration**.
+The [commissioning guide](docs/robot/commissioning.md) includes the installer template and a native simulator example.
 
 The motor service dispatcher handles urgent stop/disable requests and telemetry.
 One bounded command worker (priority 2, 16 KiB ARM stack) executes ordinary services and program preparation;
@@ -1765,12 +1767,11 @@ approximation separately from step quantization; neither establishes mechanical
 accuracy. Blends, live override, hold/resume and continuous toolpath execution
 remain future work.
 
-`boardRobotConfiguration()` deliberately returns no configuration until physical
-transmissions, limits, homing coordinates and robot geometry are calibrated.
-Executable Linux motion obtains its configuration from the native simulator's
-mechanical model. The `180` and `archived` preview fixtures are explicitly
-uncalibrated and cannot authorize physical execution. Axis operations require
-conversions and limits but do not require robot link geometry.
+The physical controller loads calibrated transmissions, limits, homing coordinates
+and geometry from its commissioned profile. On empty media the native simulator
+derives its profile from the selected plant. The `180` and `archived` fixtures
+provide additional models for previews. The touchscreen saves operating settings
+for the active profile to `/flash/motion.toml`.
 
 Homing seeks **backward on Axis 1/2 and forward on Axis 3**. Direction is part
 of the IO capability fingerprint; UI configuration must agree. It rejects an
@@ -1788,11 +1789,11 @@ switch remains pressed also invokes the hard-limit shutdown, without waiting
 for another GPIO edge. Active switches also prevent
 enabling. A timeout is not a calibrated travel-limit measurement.
 
-Full `robot home` owns all axes through referencing **Axis 3 → Axis 1 → Axis 2**
-and a sequential return in that same order to the configured neutral pose.
-The native simulator defines that pose as **Axis 1 = 0°, Axis 2 = −60°,
-Axis 3 = 15 mm**: a bent arm rather than a straight-arm singularity. Neutral
-moves use 25% of configured axis velocity and configured acceleration/jerk.
+Full `robot home` owns all axes while it references them in the commissioned order,
+then returns each axis in the same order to its neutral position. The default
+native simulator uses **Axis 3 → Axis 1 → Axis 2** and a bent neutral pose of
+**Axis 1 = 0°, Axis 2 = −60°, Axis 3 = 15 mm**. Each joint uses its configured
+neutral-return speed and its commissioned acceleration, deceleration and jerk limits.
 Completion is reported only after arrival; stopping/cancellation prevents later
 stages. Individual axis/raw homing only references and releases its switch.
 Physical robot configuration must supply a verified neutral pose before full

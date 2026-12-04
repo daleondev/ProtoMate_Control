@@ -1,6 +1,6 @@
 #include "motor.hpp"
 #include "Parser.hpp"
-#include "ui/motion/Client.hpp"
+#include "ui/motion/Robot.hpp"
 
 #include <array>
 #include <charconv>
@@ -26,11 +26,11 @@ namespace ui::cli::motor
             }
         }
 
-        constexpr double DEFAULT_HOME_SEEK_RPM{ 5 }, DEFAULT_HOME_TIMEOUT_SECONDS{ 30 };
         using namespace ::motion;
         struct Context
         {
             ui::motion::Client* client;
+            ui::motion::Robot* robot;
             std::stop_token stop;
         };
 
@@ -352,25 +352,39 @@ namespace ui::cli::motor
             = Name{ "motor home"_fs },
             = MOTOR,
             = Flag{ .name = "seek"_fs,
-                    .description = "Initial seek speed (default 5)"_fs,
+                    .description = "Initial seek speed (defaults to the mapped axis setting)"_fs,
                     .value_name = "rpm"_fs },
             = Flag{ .name = "latch"_fs,
-                    .description = "Slow re-latch speed (default 0.5, below seek)"_fs,
+                    .description = "Slow re-latch speed (defaults to the mapped axis setting)"_fs,
                     .value_name = "rpm"_fs },
             = TIMEOUT
         ]] static auto home(const Context& context, const Arguments& args, std::ostream& out)
           -> CallbackResult
         {
-            const auto seek{ numeric_option(args, "seek", DEFAULT_HOME_SEEK_RPM, false) };
-            const auto latch{ numeric_option(args, "latch", MotorGoal::DEFAULT_LATCH_RPM, false) };
+            const auto motor{ motor_id(args.require("motor")) };
+            using namespace pnm::units::literals;
+            static constexpr ui::config::ReferenceTuning raw_defaults{
+                .seek = 5_rpm, .latch = MotorGoal::DEFAULT_LATCH_RPM * 1_rpm, .timeout = 30_s
+            };
+            auto defaults{ raw_defaults };
+            if (context.robot &&
+                (!args.flagCount("seek") || !args.flagCount("latch") || !args.flagCount("timeout"))) {
+                defaults =
+                  context.robot->motorReference(std::to_underlying(motor), context.stop).value_or(defaults);
+            }
+            using pnm::units::AngularVelocityUnits;
+            const auto seek{ numeric_option(
+              args, "seek", defaults.seek.get<AngularVelocityUnits::rpm>(), false) };
+            const auto latch{ numeric_option(
+              args, "latch", defaults.latch.get<AngularVelocityUnits::rpm>(), false) };
             if (latch >= seek) {
                 return callback_failure("latch speed must be slower than seek speed");
             }
             return submit(context,
-                          { .motor = motor_id(args.require("motor")),
+                          { .motor = motor,
                             .motion = MotorMotion::Home,
                             .velocity = seek,
-                            .timeout = numeric_option(args, "timeout", DEFAULT_HOME_TIMEOUT_SECONDS, false),
+                            .timeout = numeric_option(args, "timeout", defaults.timeout.get(), false),
                             .latch_velocity = latch },
                           out);
         }
@@ -466,10 +480,13 @@ namespace ui::cli::motor
         }
     }
 
-    void setup(Parser& parser, ui::motion::Client& client, const std::stop_token& stop)
+    void setup(Parser& parser,
+               ui::motion::Client& client,
+               const std::stop_token& stop,
+               ui::motion::Robot* robot)
     {
-        parser.registerModule(Parser::Module::Motor, [&parser, &client, stop] {
-            const Context context{ .client = &client, .stop = stop };
+        parser.registerModule(Parser::Module::Motor, [&parser, &client, robot, stop] {
+            const Context context{ .client = &client, .robot = robot, .stop = stop };
             register_commands<^^commands>(parser, [context](auto command) {
                 return [context, command](const Arguments& args, std::ostream& out) {
                     return command(context, args, out);

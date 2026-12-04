@@ -85,10 +85,12 @@ target_link_libraries(${PROTOMATE_CONTROLLER_TARGET} PRIVATE platform project_co
 target_compile_options(${PROTOMATE_CONTROLLER_TARGET} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:-Wall;-Wextra;-Wpedantic>")
 target_compile_definitions(${PROTOMATE_CONTROLLER_TARGET} PRIVATE RUNTIME_APPLICATION_THREAD_STACK_SIZE=8192U)
 
+set(PFMT_ENABLE_TOML ON)
 add_subdirectory(external/pneumo)
 add_subdirectory(platform/profiling)
 add_subdirectory(platform/hal)
 add_subdirectory(platform/runtime)
+target_compile_definitions(${PROTOMATE_CONTROLLER_TARGET} PRIVATE PROTOMATE_MOTION_FILEX=$<BOOL:${RUNTIME_FILESYSTEM}>)
 add_subdirectory(src)
 add_subdirectory(src/simulation)
 

@@ -40,6 +40,9 @@ namespace ui::gui::hmi
         void cartesianPage();
         void cartesianJogPage();
         void motorPage();
+        void jogSteps(bool linear, unsigned selected, const std::array<layout::Bounds, 3>& bounds);
+        void motionConfigurationPage();
+        void motionConfigurationActions();
         void maintenancePage();
         void settingsPage();
         void networkPage();

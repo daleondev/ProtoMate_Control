@@ -1,6 +1,7 @@
 #include "Axis.hpp"
 #include "Robot.hpp"
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>
@@ -12,7 +13,27 @@ namespace ui::motion
     namespace
     {
         constexpr std::uint8_t ALL_AXES{ 7 }, LINEAR_AXIS{ 4 };
-        constexpr double NEUTRAL_SPEED{ .25 }, DYNAMIC_ROUNDOFF{ 1e-12 }, MAX_JOG_SECONDS{ 1e6 };
+        constexpr double DYNAMIC_ROUNDOFF{ 1e-12 }, MAX_JOG_SECONDS{ 1e6 };
+        std::uint8_t motor_mask(const config::SettingsView& settings, std::uint8_t joints)
+        {
+            if (!joints || joints > ALL_AXES) {
+                throw std::invalid_argument("Invalid joint selection");
+            }
+            if (joints == ALL_AXES) {
+                return ALL_AXES;
+            }
+            if (!settings || !settings->mechanics) {
+                throw std::runtime_error("Axis mapping unavailable; use global Stop");
+            }
+            const auto& mapping{ settings->mechanics->motor_for_joint };
+            std::uint8_t motors{};
+            for (std::size_t joint{}; joint < mapping.size(); ++joint) {
+                if (joints & (1U << joint)) {
+                    motors |= 1U << mapping[joint];
+                }
+            }
+            return motors;
+        }
         tr::Error select_dynamics(const Robot::ExecutionRequest& request, double scale, tr::Limits& limits)
         {
             for (const auto value :
@@ -97,45 +118,57 @@ namespace ui::motion
         // cancellation cannot accidentally stop a newly admitted axis command.
         m_client->cancelFamily(::motion::Family::Robot);
     }
+    std::uint8_t Robot::axisMotorMask(unsigned joint) const
+    {
+        if (joint >= 3) {
+            throw std::invalid_argument("invalid axis");
+        }
+        return motor_mask(motionSettings(), static_cast<std::uint8_t>(1U << joint));
+    }
     void Robot::stopAxis(unsigned joint)
     {
         if (!m_client) {
             throw std::logic_error("motion client unavailable");
         }
-        if (joint >= 3) {
-            throw std::invalid_argument("invalid axis");
-        }
-        unsigned motor{ 0 };
-        {
-            std::scoped_lock lock{ m_mutex };
-            motor = m_motorForJoint[joint];
-        }
-        m_client->stop(1U << motor);
+        m_client->stop(axisMotorMask(joint));
     }
     std::uint64_t Robot::submit(ExecutionRequest request)
     {
         if (!m_client) {
             throw std::logic_error("motion client unavailable");
         }
-        std::scoped_lock lock{ m_mutex };
-        if (!m_connected || m_stopped) {
-            throw std::runtime_error("IO disconnected");
+        std::unique_lock lock{ m_mutex };
+        const auto check_connection{ [this] {
+            if (!m_connected || m_stopped) {
+                throw std::runtime_error("IO disconnected");
+            }
+        } };
+        check_connection();
+        auto settings{ motionSettings() };
+        // A single-axis command needs a physical motor identity before it is cancellable.
+        // Full-robot jobs always reserve all motors, including during cold startup.
+        const bool needs_mapping{ request.axes != ALL_AXES && !settings };
+        // The OPC UA worker cannot synchronously inspect IO and decode the commissioning profile.
+        if (needs_mapping && request.source) {
+            throw std::runtime_error("Robot configuration is loading; retry the axis command");
+        }
+        if (needs_mapping) {
+            lock.unlock();
+            loadSettings(m_client->inspect().capabilities);
+            lock.lock();
+            check_connection();
+            settings = motionSettings();
         }
         auto* slot{ std::ranges::find_if(m_arena->pending, [](const auto& p) { return !p.id; }) };
         if (slot == m_arena->pending.end()) {
             throw std::runtime_error("planning queue full");
         }
-        const auto id{ m_client->create(request.family, request.axes, request.source, request.continuous) };
+        const auto motors{ motor_mask(settings, request.axes) };
+        const auto id{ m_client->create(request.family, motors, request.source, request.continuous) };
         Client::Requested description{};
         description.relative = request.relative;
         if (request.family == ::motion::Family::Axis) {
-            description.axis = 2;
-            if (request.axes & 1) {
-                description.axis = 0;
-            }
-            else if (request.axes & 2) {
-                description.axis = 1;
-            }
+            description.axis = static_cast<std::uint8_t>(std::countr_zero(request.axes));
         }
         if (request.kind == ExecutionRequest::Kind::Home) {
             description.space = Client::RequestSpace::Home;
@@ -167,6 +200,7 @@ namespace ui::motion
         }
         m_client->describe(id, description);
         *slot = { .request = request, .id = id };
+        m_settings->pending[static_cast<std::size_t>(slot - m_arena->pending.begin())] = settings;
         m_changed.signal();
         return id;
     }
@@ -176,23 +210,16 @@ namespace ui::motion
             throw std::logic_error("motion client unavailable");
         }
         const auto snapshot{ m_client->inspect(stop) };
-        const auto config{ execution_configuration(snapshot.capabilities) };
-        if (!config) {
+        const auto settings{ loadSettings(snapshot.capabilities) };
+        if (!settings->mechanics) {
             throw std::invalid_argument("axis/robot configuration missing; calibrate mechanics first");
         }
-        if (config->purpose == RobotConfiguration::Purpose::Physical && !config->calibrated) {
-            throw std::invalid_argument("physical configuration has not been verified");
-        }
-        RobotModel result{ *config, snapshot.capabilities, scope };
-        {
-            std::scoped_lock lock{ m_mutex };
-            m_motorForJoint = config->motor_for_joint;
-        }
-        return result;
+        return RobotModel{ *settings->mechanics, snapshot.capabilities, scope };
     }
     bool Robot::executePending(const std::stop_token& stop)
     {
         ExecutionRequest request{};
+        config::SettingsView settings{};
         std::uint64_t id{};
         {
             std::scoped_lock lock{ m_mutex };
@@ -206,6 +233,8 @@ namespace ui::motion
                 return false;
             }
             request = selected->request;
+            settings =
+              std::move(m_settings->pending[static_cast<std::size_t>(selected - m_arena->pending.begin())]);
             id = selected->id;
             selected->id = 0;
         }
@@ -214,7 +243,7 @@ namespace ui::motion
         const std::stop_callback cancel_application{ stop, [&] { source.request_stop(); } };
         const std::stop_callback cancel_job{ token, [&] { source.request_stop(); } };
         try {
-            execute(request, id, source.get_token());
+            execute(request, id, settings, source.get_token());
         } catch (const std::invalid_argument&) {
             m_client->reject(id, tr::Error::Configuration);
         } catch (const std::out_of_range&) {
@@ -265,7 +294,7 @@ namespace ui::motion
                 return;
             }
             home.home_to_neutral = true;
-            home.limits = mechanics.motorLimits();
+            home.limits = mechanics.neutralReturnLimits();
             const auto neutral{ mechanics.toMotors(*mechanics.configuration().neutral_position) };
             for (unsigned i{ 0 }; i < 3; ++i) {
                 const auto target{ tr::quantize(neutral[i]) };
@@ -274,7 +303,6 @@ namespace ui::motion
                     return;
                 }
                 home.home_neutral[i] = *target;
-                home.limits[i].velocity *= NEUTRAL_SPEED;
             }
         }
         m_client->execute(id, snapshot, mechanics.fingerprint(), home, stop);
@@ -419,23 +447,27 @@ namespace ui::motion
         }
         return *compiled;
     }
-    void Robot::execute(ExecutionRequest request, std::uint64_t id, const std::stop_token& stop)
+    void Robot::execute(ExecutionRequest request,
+                        std::uint64_t id,
+                        const config::SettingsView& settings,
+                        const std::stop_token& stop)
     {
         if (stop.stop_requested()) {
             m_client->reject(id, tr::Error::Cancelled);
             return;
         }
-        const auto mechanics{ model(stop,
-                                    request.family == ::motion::Family::Axis ? RobotModel::Scope::Axes
-                                                                             : RobotModel::Scope::Robot) };
-        std::uint8_t motors{};
-        for (unsigned joint{ 0 }; joint < 3; ++joint) {
-            if (request.axes & (1U << joint)) {
-                motors |= 1U << mechanics.configuration().motor_for_joint[joint];
-            }
+        const auto hardware{ m_client->inspect(stop).capabilities };
+        const auto active{ settings ? settings : loadSettings(hardware) };
+        if (!active->mechanics) {
+            m_client->reject(id, tr::Error::Configuration);
+            return;
         }
-        const auto snapshot{ m_client->acquire(
-          { .id = id, .configuration = mechanics.fingerprint(), .axes = motors }, stop) };
+        const RobotModel mechanics{ *active->mechanics,
+                                    hardware,
+                                    request.family == ::motion::Family::Axis ? RobotModel::Scope::Axes
+                                                                             : RobotModel::Scope::Robot };
+        const auto snapshot{ m_client->acquire({ .id = id, .configuration = mechanics.fingerprint() },
+                                               stop) };
         if (snapshot.error != tr::Error::None) {
             return;
         }

@@ -256,7 +256,7 @@ namespace ui
             cli::network::setup(parser, m_network, m_opcua, m_services, m_stopSource.get_token());
             cli::utilities::setup(parser, m_bus, m_stopSource.get_token());
             cli::profiling::setup(parser, m_bus, m_stopSource.get_token());
-            cli::motor::setup(parser, m_motors, m_stopSource.get_token());
+            cli::motor::setup(parser, m_motors, m_stopSource.get_token(), &m_robot);
             cli::robot::setup(parser, m_robot);
             cli::motion::setup(parser, m_motors, m_robot, m_stopSource.get_token());
             cli::run(parser, m_stopSource.get_token());

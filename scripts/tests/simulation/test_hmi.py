@@ -211,6 +211,21 @@ def test_hmi_motion_workflow(simulator, tmp_path, spawn, wall_time_factor, motio
         prompt()
         time.sleep(1)
         capture('home-disabled')
+        # Set the linear jog increment through the production editor before enabling drives.
+        keypad_click(50, 538)
+        keypad_click(544, 118)
+        keypad_click(616, 464)
+        keypad_click(860, 118)
+        capture('motion-settings-clean')
+        with Image.open(tmp_path / 'motion-settings-clean.bmp') as image:
+            disabled_save = image.getpixel((806, 456))
+        number(275, 354, 0.2)
+        capture('motion-settings-edited')
+        with Image.open(tmp_path / 'motion-settings-edited.bmp') as image:
+            assert image.getpixel((806, 456)) != disabled_save, 'Edited settings must enable Save'
+        keypad_click(886, 470)
+        keypad_click(50, 64)
+        assert latest(allow_empty=True) == 0
         click(880, 490)  # Initialize through GUI
         end = time.monotonic() + 5
         while 'ready=1' not in command('motion status'):
@@ -326,7 +341,7 @@ def test_hmi_motion_workflow(simulator, tmp_path, spawn, wall_time_factor, motio
         click(516, 468)
         step = await_submission(stopped)
         wait(step)
-        assert abs(joints()[2] - before_step[2] + 0.1) < 0.01
+        assert abs(joints()[2] - before_step[2] + 0.2) < 0.01
         time.sleep(0.3)
         assert latest() == step
         capture('cartesian-step')

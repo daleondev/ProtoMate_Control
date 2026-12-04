@@ -69,7 +69,6 @@ namespace ui::motion
         std::array<double, 3> coordinates(CartesianPosition p) { return { p.x.get(), p.y.get(), p.z.get() }; }
     }
 
-    std::optional<RobotConfiguration> board_robot_configuration() { return std::nullopt; }
     namespace
     {
         // Immutable-after-start provider binding for native simulation configuration.
@@ -80,13 +79,7 @@ namespace ui::motion
     {
         simulation_provider = std::move(provider);
     }
-    std::optional<RobotConfiguration> execution_configuration(const tr::Capabilities& hardware)
-    {
-        if (simulation_provider) {
-            return simulation_provider(hardware);
-        }
-        return board_robot_configuration();
-    }
+    const ConfigurationProvider& simulation_configuration_provider() noexcept { return simulation_provider; }
 
     RobotConfiguration simulation_configuration(const tr::Capabilities& hardware, bool archived)
     {
@@ -326,6 +319,19 @@ namespace ui::motion
         }
         return result;
     }
+    std::array<tr::Limits, 3> RobotModel::neutralReturnLimits() const
+    {
+        auto limits{ motorLimits() };
+        const auto& speed{ m_configuration.return_speed };
+        const std::array joint_speeds{ speed.shoulder.get(), speed.elbow.get(), speed.z.get() };
+        for (std::size_t joint{}; joint < joint_speeds.size(); ++joint) {
+            auto& limit{ limits[m_configuration.motor_for_joint[joint]] };
+            const double steps_per_second{ joint_speeds[joint] * std::abs(m_scale[joint]) };
+            require(positive(steps_per_second) && steps_per_second <= limit.velocity);
+            limit.velocity = steps_per_second;
+        }
+        return limits;
+    }
     CartesianPosition RobotModel::vectorFromWork(CartesianPosition p) const noexcept
     {
         const double c{ std::cos(m_configuration.work.yaw.get()) };
@@ -391,6 +397,9 @@ namespace ui::motion
         add(static_cast<unsigned>(m_configuration.purpose));
         add(m_configuration.calibrated);
         add(m_configuration.feed.get());
+        add(m_configuration.return_speed.shoulder.get());
+        add(m_configuration.return_speed.elbow.get());
+        add(m_configuration.return_speed.z.get());
         add(m_configuration.blend_tolerance.get());
         for (double v : joints(m_configuration.joint_blend_tolerance)) {
             add(v);

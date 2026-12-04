@@ -515,6 +515,9 @@ if(STM32_CORE STREQUAL "CM4"
     )
 endif()
 
+if(STM32_CORE STREQUAL "CM7")
+    set(PFMT_ENABLE_TOML ON)
+endif()
 add_subdirectory(external/pneumo)
 add_subdirectory(platform/profiling)
 add_subdirectory(platform/hal)

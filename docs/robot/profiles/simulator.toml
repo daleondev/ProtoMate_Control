@@ -1,0 +1,106 @@
+# Default native fusion-cad-v4 plant, with the normal M4 microstep settings.
+# Joint reference and travel come from the simulated contact geometry.
+schema_version = 1
+profile_id = "fusion-cad-v4"
+revision = 1
+purpose = "simulation"
+calibrated = false
+expected_hardware = "faa5e013e689bfa0"
+
+[shoulder]
+motor = 1
+motor_revs_per_joint_rev = 5.0
+reversed = false
+reference_forward = false
+motor_reference_deg = 135.0
+joint_reference_deg = -105.5882377383387
+minimum_deg = -105.3922593996376
+maximum_deg = 113.3748091212365
+velocity_deg_s = 20.0
+acceleration_deg_s2 = 100.0
+deceleration_deg_s2 = 100.0
+jerk_deg_s3 = 1000.0
+maximum_seek_rpm = 110.0
+return_deg_s = 5.0
+
+[shoulder.reference]
+seek_rpm = 60.0
+latch_rpm = 5.0
+timeout_s = 90.0
+
+[elbow]
+motor = 2
+motor_revs_per_joint_rev = 5.0
+reversed = false
+reference_forward = false
+motor_reference_deg = 135.0
+joint_reference_deg = -102.911135224067
+minimum_deg = -102.6023589427905
+maximum_deg = 114.53728045454
+velocity_deg_s = 20.0
+acceleration_deg_s2 = 100.0
+deceleration_deg_s2 = 100.0
+jerk_deg_s3 = 1000.0
+maximum_seek_rpm = 110.0
+return_deg_s = 5.0
+
+[elbow.reference]
+seek_rpm = 60.0
+latch_rpm = 5.0
+timeout_s = 90.0
+
+[z]
+motor = 3
+motor_revs_per_output_rev = 1.0
+screw_lead_mm_per_rev = 1.25
+reversed = false
+reference_forward = true
+motor_reference_deg = 135.0
+joint_reference_mm = 29.82744736606037
+minimum_mm = 0.0
+maximum_mm = 29.41082986990295
+velocity_mm_s = 4.0
+acceleration_mm_s2 = 20.0
+deceleration_mm_s2 = 20.0
+jerk_mm_s3 = 200.0
+maximum_seek_rpm = 220.0
+return_mm_s = 1.0
+
+[z.reference]
+seek_rpm = 180.0
+latch_rpm = 5.0
+timeout_s = 90.0
+
+[geometry]
+first_arm_mm = 205.0
+second_arm_mm = 223.4
+base_origin_mm = [0.0, 0.0, 0.0]
+base_yaw_deg = 0.0
+tool_offset_mm = [135.0, 0.0, 28.9]
+tool_yaw_deg = 0.0
+minimum_bend_sine = 0.000001
+
+[workspace]
+minimum_mm = [-600.0, -600.0, 28.9]
+maximum_mm = [600.0, 600.0, 58.31082986990295]
+work_origin_mm = [0.0, 0.0, 0.0]
+work_yaw_deg = 0.0
+
+[homing]
+order = ["z", "shoulder", "elbow"]
+neutral_shoulder_deg = 0.0
+neutral_elbow_deg = -60.0
+neutral_z_mm = 15.0
+
+[planner]
+feed_mm_s = 20.0
+maximum_feed_mm_s = 20.0
+path_tolerance_mm = 0.1
+blend_tolerance_mm = 1.0
+shoulder_blend_deg = 1.0
+elbow_blend_deg = 1.0
+z_blend_mm = 1.0
+
+[jog]
+rotary_steps_deg = [0.1, 1.0, 10.0]
+linear_steps_mm = [0.1, 1.0, 10.0]

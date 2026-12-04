@@ -36,6 +36,7 @@ namespace ui::gui::hmi
         void refreshJobs();
         void refreshMessages();
         void editNumber(Action action);
+        void applyNumber(double value);
         bool navigation(Action action);
         void releaseHeld() const;
         bool movementModes(Action action);
@@ -43,6 +44,9 @@ namespace ui::gui::hmi
         bool motionActions(Action action);
         bool historyActions(Action action);
         bool networkActions(Action action);
+        void refreshMotionSettings();
+        bool motionSettingsActions(Action action);
+        void seedMotorReference();
         void editText(char key);
         void openNetworkEditor(Action action);
         bool networkKeyboardAction(Action action);

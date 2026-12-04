@@ -1,0 +1,107 @@
+# Commissioning template for an assembled robot. Replace every nan with measured
+# mechanics or approved operating values. Verify axis assignment, polarity and order.
+# Set calibrated to true only after commissioning. Each file uses degrees, mm and seconds.
+schema_version = 1
+profile_id = "replace-with-machine-id"
+revision = 1
+purpose = "physical"
+calibrated = false
+expected_hardware = "0000000000000000"
+
+[shoulder]
+motor = 1
+motor_revs_per_joint_rev = nan
+reversed = false
+reference_forward = false
+motor_reference_deg = nan
+joint_reference_deg = nan
+minimum_deg = nan
+maximum_deg = nan
+velocity_deg_s = nan
+acceleration_deg_s2 = nan
+deceleration_deg_s2 = nan
+jerk_deg_s3 = nan
+maximum_seek_rpm = nan
+return_deg_s = nan
+
+[shoulder.reference]
+seek_rpm = nan
+latch_rpm = nan
+timeout_s = nan
+
+[elbow]
+motor = 2
+motor_revs_per_joint_rev = nan
+reversed = false
+reference_forward = false
+motor_reference_deg = nan
+joint_reference_deg = nan
+minimum_deg = nan
+maximum_deg = nan
+velocity_deg_s = nan
+acceleration_deg_s2 = nan
+deceleration_deg_s2 = nan
+jerk_deg_s3 = nan
+maximum_seek_rpm = nan
+return_deg_s = nan
+
+[elbow.reference]
+seek_rpm = nan
+latch_rpm = nan
+timeout_s = nan
+
+[z]
+motor = 3
+motor_revs_per_output_rev = nan
+screw_lead_mm_per_rev = nan
+reversed = false
+reference_forward = true
+motor_reference_deg = nan
+joint_reference_mm = nan
+minimum_mm = nan
+maximum_mm = nan
+velocity_mm_s = nan
+acceleration_mm_s2 = nan
+deceleration_mm_s2 = nan
+jerk_mm_s3 = nan
+maximum_seek_rpm = nan
+return_mm_s = nan
+
+[z.reference]
+seek_rpm = nan
+latch_rpm = nan
+timeout_s = nan
+
+[geometry]
+first_arm_mm = nan
+second_arm_mm = nan
+base_origin_mm = [nan, nan, nan]
+base_yaw_deg = nan
+tool_offset_mm = [nan, nan, nan]
+tool_yaw_deg = nan
+minimum_bend_sine = nan
+
+[workspace]
+minimum_mm = [nan, nan, nan]
+maximum_mm = [nan, nan, nan]
+work_origin_mm = [nan, nan, nan]
+work_yaw_deg = nan
+
+[homing]
+order = ["z", "shoulder", "elbow"]
+neutral_shoulder_deg = nan
+neutral_elbow_deg = nan
+neutral_z_mm = nan
+
+[planner]
+feed_mm_s = nan
+maximum_feed_mm_s = nan
+path_tolerance_mm = nan
+blend_tolerance_mm = nan
+shoulder_blend_deg = nan
+elbow_blend_deg = nan
+z_blend_mm = nan
+
+[jog]
+rotary_steps_deg = [nan, nan, nan]
+linear_steps_mm = [nan, nan, nan]

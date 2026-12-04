@@ -10,8 +10,7 @@ namespace ui::gui::hmi
     namespace
     {
         constexpr unsigned MESSAGE_BYTES{ 160 }, BUFFER_MODES{ 6 };
-        constexpr double RAW_DEFAULT_SPEED{ 10 }, SMALL_STEP{ .1 }, LARGE_STEP{ 10 },
-          DEFAULT_JOG_FACTOR{ .1 };
+        constexpr double RAW_DEFAULT_SPEED{ 10 }, DEFAULT_JOG_FACTOR{ .1 };
         Kind reference_kind(Page page)
         {
             if (page == Page::Motors) {
@@ -53,6 +52,7 @@ namespace ui::gui::hmi
             return;
         }
         m_model.backend->read(m_model.state);
+        refreshMotionSettings();
         const auto outcome_revision{ m_model.state.outcome.sequence ? m_model.state.outcome.sequence
                                                                     : m_model.state.outcome.operation };
         if (outcome_revision && outcome_revision != m_model.last_operation) {
@@ -119,6 +119,18 @@ namespace ui::gui::hmi
     {
         if (m_model.backend) {
             m_model.backend->release();
+        }
+        if (m_model.page == Page::MotionConfiguration && page != m_model.page && m_model.motion->dirty() &&
+            !m_model.motion->operation) {
+            m_model.discard_destination = page;
+            m_model.keypad = false;
+            m_pending.changed = true;
+            return;
+        }
+        m_model.discard_destination.reset();
+        if (m_model.page == Page::Motors && page == Page::Motors && m_model.motor_tab == 1) {
+            m_model.values[fields::SPEED] = m_model.raw_move_speed;
+            m_model.values[fields::TIMEOUT] = m_model.raw_move_timeout;
         }
         if (m_model.page != page) {
             const auto brightness{ m_model.values[fields::BRIGHTNESS] };
@@ -260,17 +272,29 @@ namespace ui::gui::hmi
         }
         else if (a == KeyApply) {
             if (const auto value{ rules.parse(text.data()) }) {
-                m_model.values[m_model.field] = *value;
-                m_model.keypad = false;
-                if (m_model.field == fields::BRIGHTNESS) {
-                    m_pending.brightness_changed = true;
-                }
+                applyNumber(*value);
             }
             else {
                 m_model.report("Invalid value: check the field range", Severity::Warning);
             }
         }
         m_pending.changed = true;
+    }
+    void Presenter::applyNumber(double value)
+    {
+        m_model.keypad = false;
+        if (m_model.page == Page::MotionConfiguration) {
+            m_model.motion->value(m_model.field) = value;
+            m_model.motion->error.fill(0);
+            return;
+        }
+        m_model.values[m_model.field] = value;
+        if (m_model.page == Page::Motors && m_model.motor_tab == 1) {
+            m_model.raw_home_edited = true;
+        }
+        if (m_model.field == fields::BRIGHTNESS) {
+            m_pending.brightness_changed = true;
+        }
     }
     void Presenter::act(Action a, bool pressed)
     {
@@ -281,12 +305,17 @@ namespace ui::gui::hmi
             return;
         }
         ++m_model.interactions;
-        if (networkActions(a)) {
+        if (motionSettingsActions(a) || networkActions(a)) {
             return;
         }
         if (a >= Field0 && a <= FieldLast) {
             if (m_model.backend) {
                 m_model.backend->release();
+            }
+            if (m_model.page == Page::MotionConfiguration &&
+                (!m_model.motion->active.available || m_model.motion->operation ||
+                 !m_model.motion->hasField(a - Field0))) {
+                return;
             }
             m_model.field = a - Field0;
             m_model.keypad = true;
@@ -344,6 +373,10 @@ namespace ui::gui::hmi
             case Motors:
                 navigate(Page::Motors);
                 break;
+            case OpenMotorDefaults:
+                navigate(Page::Motors);
+                m_model.motor_tab = 2;
+                break;
             case Presets:
                 navigate(Page::Presets);
                 break;
@@ -354,6 +387,9 @@ namespace ui::gui::hmi
                     m_model.backend->release();
                 }
                 m_model.axis = a - Axis1;
+                if (m_model.page == Page::Motors && m_model.motor_tab == 1) {
+                    seedMotorReference();
+                }
                 if (m_model.page == Page::Home) {
                     navigate(Page::Axes);
                 }
@@ -388,15 +424,10 @@ namespace ui::gui::hmi
     {
         switch (a) {
             case StepSmall:
-                (m_model.page == Page::Cartesian ? m_model.cartesian_step : m_model.step) = SMALL_STEP;
-                m_pending.changed = true;
-                break;
             case StepMedium:
-                (m_model.page == Page::Cartesian ? m_model.cartesian_step : m_model.step) = 1;
-                m_pending.changed = true;
-                break;
             case StepLarge:
-                (m_model.page == Page::Cartesian ? m_model.cartesian_step : m_model.step) = LARGE_STEP;
+                (m_model.page == Page::Cartesian ? m_model.cartesian_step_index : m_model.axis_step_index) =
+                  a - StepSmall;
                 m_pending.changed = true;
                 break;
             case Relative:
@@ -435,6 +466,15 @@ namespace ui::gui::hmi
             case MotorHomeTab:
             case MotorDefaultsTab:
                 releaseHeld();
+                if (m_model.motor_tab != 1 && a == MotorHomeTab) {
+                    m_model.raw_move_speed = m_model.values[fields::SPEED];
+                    m_model.raw_move_timeout = m_model.values[fields::TIMEOUT];
+                    seedMotorReference();
+                }
+                else if (m_model.motor_tab == 1 && a != MotorHomeTab) {
+                    m_model.values[fields::SPEED] = m_model.raw_move_speed;
+                    m_model.values[fields::TIMEOUT] = m_model.raw_move_timeout;
+                }
                 m_model.motor_tab = a - MotorMoveTab;
                 m_pending.changed = true;
                 break;
@@ -590,7 +630,7 @@ namespace ui::gui::hmi
             case Minus:
             case Plus: {
                 auto c{ command(Kind::AxisRelative) };
-                c.position[0] = (a == Minus ? -1 : 1) * m_model.step;
+                c.position[0] = (a == Minus ? -1 : 1) * m_model.axisStep();
                 send(c);
                 break;
             }
@@ -778,7 +818,7 @@ namespace ui::gui::hmi
         c.position = {};
         // Jog carries a direction. Only Step exposes a distance.
         c.position[(a - XMinus) / 2] =
-          ((a - XMinus) % 2 == 0 ? -1 : 1) * (step ? m_model.cartesian_step : 1.);
+          ((a - XMinus) % 2 == 0 ? -1 : 1) * (step ? m_model.cartesianStep() : 1.);
         c.speed = m_model.values[fields::SPEED_FACTOR];
         c.acceleration = c.acceleration == 0 ? 1 : c.acceleration;
         c.deceleration = c.deceleration == 0 ? 1 : c.deceleration;

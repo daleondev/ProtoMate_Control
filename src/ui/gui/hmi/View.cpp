@@ -15,9 +15,11 @@ namespace ui::gui::hmi
         constexpr unsigned NONZERO_DIGITS{ 9 }, FIELD_TEXT_BYTES{ 80 }, HEALTH_TEXT_BYTES{ 96 },
           HINT_TEXT_BYTES{ 128 };
         constexpr auto PRESENTATION_PERIOD{ std::chrono::milliseconds{ 50 } };
-        constexpr std::array TITLES{ "Robot overview", "Axis control", "Robot motion", "Cartesian control",
-                                     "Path preview",   "Raw motors",   "Programs",     "Position presets",
-                                     "I/O monitor",    "Settings",     "Motion jobs",  "Alarms & messages" };
+        constexpr std::array TITLES{
+            "Robot overview", "Axis control",      "Robot motion",        "Cartesian control", "Path preview",
+            "Raw motors",     "Programs",          "Position presets",    "I/O monitor",       "Settings",
+            "Motion jobs",    "Alarms & messages", "Motion configuration"
+        };
         void hide_unused(auto& widgets, std::size_t used)
         {
             for (auto& widget : std::span{ widgets }.subspan(used)) {
@@ -209,9 +211,10 @@ namespace ui::gui::hmi
     void View::field(unsigned i, const char* name, int x, int y, int w)
     {
         Text<FIELD_TEXT_BYTES> t{};
-        format(t, "{:.5g}", m_model.values[i]);
+        const bool tuning{ m_model.page == Page::MotionConfiguration };
+        format(t, "{:.5g}", tuning ? m_model.motion->value(i) : m_model.values[i]);
         constexpr int caption_inset{ 4 };
-        control(Field0 + i, t.data(), x, y, w);
+        control(Field0 + i, t.data(), x, y, w, !tuning || !m_model.motion->operation);
         label(name,
               x + caption_inset,
               y + 2,
@@ -286,7 +289,7 @@ namespace ui::gui::hmi
         if (m_model.network.editing) {
             networkDialog();
         }
-        else if (m_model.keypad || m_model.confirmation) {
+        else if (m_model.keypad || m_model.confirmation || m_model.discard_destination) {
             dialog();
         }
         else if (m_model.page == Page::Home) {
@@ -311,6 +314,14 @@ namespace ui::gui::hmi
     }
     void View::dialog()
     {
+        if (m_model.discard_destination) {
+            card(0, layout::dialog::CONFIRM_PANEL);
+            label("Discard motion settings?", layout::dialog::CONFIRM_TITLE, true);
+            label("Your draft contains unsaved changes.", layout::dialog::CONFIRM_HELP);
+            control(Reject, "Continue editing", layout::dialog::REJECT);
+            control(Confirm, "Discard changes", layout::dialog::CONFIRM);
+            return;
+        }
         if (m_model.confirmation) {
             card(0, layout::dialog::CONFIRM_PANEL);
             label("Replace active raw-motor motion?", layout::dialog::CONFIRM_TITLE, true);
@@ -342,7 +353,13 @@ namespace ui::gui::hmi
         control(KeyApply, "Apply", layout::dialog::APPLY, rules.parse(m_model.number.data()).has_value());
         Text<HINT_TEXT_BYTES> hint{};
         rules.describe(hint);
-        label(hint.data(), layout::dialog::HELP, false, touchgfx::LEFT, Typography::Small, theme::MUTED);
+        const bool invalid{ !empty && !rules.parse(m_model.number.data()) };
+        label(hint.data(),
+              layout::dialog::HELP,
+              false,
+              touchgfx::LEFT,
+              Typography::Small,
+              invalid ? theme::AMBER : theme::MUTED);
     }
     void View::refresh()
     {
@@ -353,7 +370,7 @@ namespace ui::gui::hmi
         if (destination >= Page::Axes && destination <= Page::Motors) {
             destination = Page::Axes;
         }
-        if (destination == Page::Presets) {
+        if (destination == Page::Presets || destination == Page::MotionConfiguration) {
             destination = Page::Settings;
         }
         for (unsigned i{}; i < pages.size(); ++i) {

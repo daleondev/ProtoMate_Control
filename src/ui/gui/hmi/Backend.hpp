@@ -1,11 +1,13 @@
 #pragma once
 #include "Layout.hpp"
+#include "MotionForm.hpp"
 #include "Network.hpp"
 #include "Text.hpp"
 #include "ui/app/services/Types.hpp"
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace ui::gui::hmi
@@ -54,6 +56,12 @@ namespace ui::gui::hmi
         virtual std::uint64_t messageRevision() const { return 0; }
         virtual bool message(unsigned /*offset*/, services::Message& /*result*/) { return false; }
         virtual void acknowledgeMessages() {}
+        virtual void readMotionSettings(MotionSettings& /*settings*/) const {}
+        virtual Outcome saveMotionSettings(std::uint64_t /*revision*/, const MotionValues& /*values*/)
+        {
+            return {};
+        }
+        virtual std::optional<Outcome> motionSaveOutcome(std::uint64_t /*operation*/) const { return {}; }
         virtual NetworkStatus networkStatus() const { return {}; }
         virtual bool networkEntry(unsigned /*offset*/, NetworkEntry& /*entry*/) const { return false; }
         virtual bool networkAction(NetworkAction /*action*/) { return false; }
