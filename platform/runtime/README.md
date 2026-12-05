@@ -117,7 +117,10 @@ bench images and their hardware checks are preserved under `backups/`.
 
 The GIGA M7 uses FileX over the internal flash journal. The Linux simulator runs
 FileX over file-backed NOR and SD media. The shell starts in `/flash` and uses
-the same mounted volumes as application settings and reports. See the
+the same mounted volumes as application settings and reports. The M7 simulator
+and its CLI tests link the GCC 16 `std::filesystem` implementation against the
+controller’s FileX operations. The native supervisor and its display libraries
+use the host filesystem. See the
 [simulator storage model](../../src/simulation/README.md) for image locations and persistence.
 
 `RUNTIME_STORAGE_REQUIRED=ON` requires at least one mounted volume. Each runtime

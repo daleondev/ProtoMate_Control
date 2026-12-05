@@ -63,6 +63,6 @@ namespace ui::cli::filesystem
     class OutputFile final : public FileStream<std::ostream>
     {
       public:
-        OutputFile(const std::filesystem::path& path, bool append, bool exclusive = false);
+        OutputFile(const std::filesystem::path& path, bool append);
     };
 }

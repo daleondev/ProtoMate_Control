@@ -1,14 +1,18 @@
 #include "common/diagnostics/Memory.hpp"
 #include "libc/filesystem.hpp"
+#include "libc/storage_media.hpp"
 #include "ui/cli/Parser.hpp"
 #include "ui/cli/filesystem.hpp"
 #include "ui/cli/utilities.hpp"
 
+#include <fx_api.h>
 #include <gtest/gtest.h>
 #include <pneumo/messaging.hpp>
 
+#include <array>
 #include <cerrno>
 #include <chrono>
+#include <fcntl.h>
 #include <filesystem>
 #include <sstream>
 #include <string>
@@ -17,6 +21,10 @@
 
 extern "C" int _stat(const char* path, struct stat* value);
 extern "C" int _utime(const char* path, const struct utimbuf* times);
+extern "C" int _open(const char* path, int flags, ...);
+extern "C" int _write(int descriptor, const char* data, int length);
+extern "C" int _read(int descriptor, char* data, int length);
+extern "C" int _close(int descriptor);
 
 namespace
 {
@@ -238,6 +246,86 @@ TEST_F(CliFilesystem, SupportsCommonFileAndDirectoryOperations)
     ASSERT_TRUE(execute(parser, "cd /flash", output));
     ASSERT_TRUE(execute(parser, "rmdir cli-filesystem", output));
     EXPECT_EQ(file_type(test_directory), fs::file_type::not_found);
+}
+
+TEST_F(CliFilesystem, StandardFilesystemAndControllerUseTheSameVolumes)
+{
+    std::error_code error{};
+    ASSERT_EQ(fs::current_path(error), "/flash") << error.message();
+    const fs::path directory{ "/flash/standard-filesystem/inputs" };
+    ASSERT_TRUE(fs::create_directories(directory, error)) << error.message();
+    fs::current_path(directory, error);
+    ASSERT_FALSE(error) << error.message();
+    ASSERT_EQ(fs::current_path(error), directory) << error.message();
+
+    constexpr auto payload{ std::to_array("controller\0bytes") };
+    const fs::path source{ "measurements.bin" };
+    const int writer{ _open(source.c_str(), O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR) };
+    ASSERT_GE(writer, 0);
+    EXPECT_EQ(_write(writer, payload.data(), static_cast<int>(payload.size())), payload.size());
+    ASSERT_EQ(_close(writer), 0);
+    ASSERT_EQ(fs::file_size(source, error), payload.size()) << error.message();
+    ASSERT_EQ(fs::canonical("MEASUREMENTS.BIN", error), directory / source) << error.message();
+    EXPECT_TRUE(fs::canonical("absent.bin", error).empty());
+    EXPECT_EQ(error, std::errc::no_such_file_or_directory);
+
+    std::string volume_path{ "/" + (directory / source).lexically_relative("/flash").generic_string() };
+    std::array<char, FX_MAX_SHORT_NAME_LEN> alias{};
+    auto* media{ runtime::storage::media(runtime::storage::Volume::Flash) };
+    ASSERT_EQ(fx_directory_short_name_get_extended(media, volume_path.data(), alias.data(), alias.size()),
+              FX_SUCCESS);
+    ASSERT_EQ(fs::canonical(alias.data(), error), directory / source) << error.message();
+    EXPECT_TRUE(fs::equivalent(source, alias.data(), error)) << error.message();
+    EXPECT_FALSE(fs::copy_file(source, alias.data(), fs::copy_options::overwrite_existing, error));
+    ASSERT_TRUE(error);
+    ASSERT_EQ(fs::file_size(source, error), payload.size()) << error.message();
+
+    fs::directory_iterator item{ ".", error };
+    ASSERT_FALSE(error) << error.message();
+    ASSERT_NE(item, fs::directory_iterator{});
+    EXPECT_EQ(item->path().filename(), source);
+    EXPECT_TRUE(item->is_regular_file(error)) << error.message();
+    item.increment(error);
+    ASSERT_FALSE(error) << error.message();
+    EXPECT_EQ(item, fs::directory_iterator{});
+
+    const auto timestamp{ fs::file_time_type::clock::from_sys(
+      std::chrono::sys_seconds{ std::chrono::sys_days{ std::chrono::year{ 2001 } / 2 / 3 } }) };
+    fs::last_write_time(source, timestamp, error);
+    ASSERT_FALSE(error) << error.message();
+    EXPECT_EQ(fs::last_write_time(source, error), timestamp) << error.message();
+
+    const fs::path copy{ "/sd/standard-filesystem-copy.bin" };
+    ASSERT_TRUE(fs::copy_file(source, copy, fs::copy_options::none, error)) << error.message();
+    const int reader{ _open(copy.c_str(), O_RDONLY) };
+    ASSERT_GE(reader, 0);
+    std::array<char, payload.size()> contents{};
+    EXPECT_EQ(_read(reader, contents.data(), static_cast<int>(contents.size())), contents.size());
+    EXPECT_EQ(_close(reader), 0);
+    EXPECT_EQ(contents, payload);
+
+    const int empty{ _open("empty.bin", O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR) };
+    ASSERT_GE(empty, 0);
+    ASSERT_EQ(_close(empty), 0);
+    EXPECT_FALSE(fs::copy_file("empty.bin", copy, fs::copy_options::skip_existing, error));
+    ASSERT_FALSE(error) << error.message();
+    EXPECT_EQ(fs::file_size(copy, error), payload.size()) << error.message();
+    ASSERT_TRUE(fs::copy_file("empty.bin", copy, fs::copy_options::overwrite_existing, error))
+      << error.message();
+    EXPECT_EQ(fs::file_size(copy, error), 0U) << error.message();
+    ASSERT_TRUE(fs::remove("empty.bin", error)) << error.message();
+
+    fs::rename(copy, "cross-volume.bin", error);
+    EXPECT_EQ(error, std::errc::cross_device_link);
+    fs::rename(source, "renamed.bin", error);
+    ASSERT_FALSE(error) << error.message();
+    EXPECT_EQ(file_type(directory / "renamed.bin"), fs::file_type::regular);
+    ASSERT_TRUE(fs::remove("renamed.bin", error)) << error.message();
+    ASSERT_TRUE(fs::remove(copy, error)) << error.message();
+    fs::current_path("/flash", error);
+    ASSERT_FALSE(error) << error.message();
+    ASSERT_TRUE(fs::remove(directory, error)) << error.message();
+    ASSERT_TRUE(fs::remove(directory.parent_path(), error)) << error.message();
 }
 
 TEST_F(CliFilesystem, PreservesMountedVolumesDuringRecursiveRemoval)

@@ -10,25 +10,13 @@
 #include <array>
 #include <cerrno>
 #include <filesystem>
-#include <new>
 #include <ostream>
 #include <ranges>
 #include <string>
 #include <string_view>
-#include <sys/stat.h>
 #include <system_error>
 #include <utility>
-#include <utime.h>
 #include <vector>
-
-// These Newlib ABI functions operate on FileX descriptors and paths on both targets.
-// NOLINTBEGIN(bugprone-reserved-identifier,readability-identifier-naming)
-extern "C" int _mkdir(const char*, mode_t);
-extern "C" int _rmdir(const char*);
-extern "C" int _unlink(const char*);
-extern "C" int _rename(const char*, const char*);
-extern "C" int _utime(const char*, const struct utimbuf*);
-// NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
 
 namespace ui::cli::filesystem
 {
@@ -36,7 +24,7 @@ namespace ui::cli::filesystem
     {
         namespace
         {
-            constexpr std::size_t COPY_BUFFER_SIZE{ 256U };
+            constexpr std::size_t READ_BUFFER_SIZE{ 256U };
             using namespace pnm::meta::string::literals;
             namespace fs = std::filesystem;
 
@@ -50,32 +38,40 @@ namespace ui::cli::filesystem
                 std::vector<std::uint8_t> wildcard_mask;
             };
 
-            [[nodiscard]] auto filesystem_failure(std::string_view action, const fs::path& path, int error)
+            [[nodiscard]] auto filesystem_failure(std::string_view action,
+                                                  const fs::path& path,
+                                                  const std::error_code& error)
               -> std::unexpected<CallbackError>
             {
                 return std::unexpected(CallbackError{
-                  .message = std::string{ action } + " '" + path.generic_string() +
-                             "': " + std::error_code{ error, std::generic_category() }.message(),
+                  .message = std::string{ action } + " '" + path.generic_string() + "': " + error.message(),
                   .exit_code = 1,
                 });
             }
 
+            [[nodiscard]] auto errno_code(int code) noexcept -> std::error_code
+            {
+                return { code, std::generic_category() };
+            }
+
+            // FAT aliases can occur in any existing component, including an ancestor of a new file.
             [[nodiscard]] auto canonical_path(const fs::path& path) -> PathResult
             {
-                std::array<char, filex::MAXIMUM_PATH> resolved{};
-                if (const int error{ filex::weakly_canonical_path(path.c_str(), resolved) }; error != 0) {
+                std::error_code error{};
+                auto resolved{ fs::weakly_canonical(path, error) };
+                if (error) {
                     return filesystem_failure("cannot resolve", path, error);
                 }
-                return fs::path{ resolved.data() };
+                return resolved;
             }
 
             [[nodiscard]] auto current_directory(bool physical = false) -> PathResult
             {
-                std::array<char, filex::MAXIMUM_PATH> text{};
-                if (const int error{ filex::current_path(text) }; error != 0) {
+                std::error_code error{};
+                fs::path directory{ fs::current_path(error) };
+                if (error) {
                     return filesystem_failure("cannot read working directory", ".", error);
                 }
-                fs::path directory{ text.data() };
                 if (physical) {
                     return canonical_path(directory);
                 }
@@ -99,30 +95,24 @@ namespace ui::cli::filesystem
                 std::array<char, filex::MAXIMUM_PATH> normalized{};
                 const fs::path path{ value };
                 if (const int error{ filex::normalize_path(path.c_str(), normalized) }; error != 0) {
-                    return filesystem_failure("cannot resolve", path, error);
+                    return filesystem_failure("cannot resolve", path, errno_code(error));
                 }
                 return fs::path{ normalized.data() };
             }
 
-            [[nodiscard]] auto is_directory(const filex::EntryInformation& entry) noexcept -> bool
-            {
-                constexpr std::uint32_t fat_directory{ 0x10U };
-                return (entry.attributes & fat_directory) != 0U;
-            }
-
             template<class Visitor>
-            int visit_entries(const fs::path& path, Visitor visitor)
+            auto visit_entries(const fs::path& path, Visitor visitor) -> std::error_code
             {
-                return filex::visit_directory(
-                  path.c_str(),
-                  [](void* context, std::string_view name, std::uint64_t size, bool directory) noexcept {
-                    try {
-                        return (*static_cast<Visitor*>(context))(name, size, directory);
-                    } catch (const std::bad_alloc&) {
-                        return ENOMEM;
+                std::error_code error{};
+                fs::directory_iterator item{ path, error };
+                const fs::directory_iterator end{};
+                while (!error && item != end) {
+                    visitor(*item, error);
+                    if (!error) {
+                        item.increment(error);
                     }
-                },
-                  &visitor);
+                }
+                return error;
             }
 
             [[nodiscard]] auto wildcard_match(std::string_view value,
@@ -192,32 +182,28 @@ namespace ui::cli::filesystem
             {
                 std::vector<fs::path> matches{};
                 for (const auto& candidate : candidates) {
-                    int error{ visit_entries(candidate, [&](std::string_view name, std::uint64_t, bool) {
+                    const auto error{ visit_entries(
+                      candidate, [&](const fs::directory_entry& entry, std::error_code& ec) {
+                        const auto name{ entry.path().filename().string() };
                         if ((!name.starts_with('.') || component.text.starts_with('.')) &&
                             wildcard_match(name, component)) {
                             if (matches.size() == MAXIMUM_WILDCARD_MATCHES) {
-                                return E2BIG;
+                                ec = std::make_error_code(std::errc::argument_list_too_long);
                             }
-                            matches.push_back(candidate / name);
+                            else {
+                                matches.push_back(entry.path());
+                            }
                         }
-                        return 0;
                     }) };
-                    if (error == EINVAL) {
-                        // FileX reports FX_INVALID_PATH when the candidate is missing or is a file.
-                        filex::EntryInformation info{};
-                        const int lookup{ filex::information(candidate.c_str(), info) };
-                        if (lookup != 0 || !is_directory(info)) {
-                            error = lookup != 0 ? lookup : ENOTDIR;
-                        }
-                    }
-                    if (error == E2BIG) {
+                    if (error == std::errc::argument_list_too_long) {
                         return std::unexpected(CallbackError{
                           .message = "pattern '" + std::string{ pattern } + "' matched more than " +
                                      std::to_string(MAXIMUM_WILDCARD_MATCHES) + " paths",
                           .exit_code = 2,
                         });
                     }
-                    if (error != 0 && error != ENOENT && error != ENOTDIR) {
+                    if (error && error != std::errc::no_such_file_or_directory &&
+                        error != std::errc::not_a_directory) {
                         return filesystem_failure("cannot expand wildcard in", candidate, error);
                     }
                 }
@@ -235,15 +221,15 @@ namespace ui::cli::filesystem
                     if (!resolved) {
                         return std::unexpected(resolved.error());
                     }
-                    filex::EntryInformation entry{};
-                    const int error{ filex::information(resolved->c_str(), entry) };
-                    if (error == ENOENT || error == ENOTDIR) {
+                    std::error_code error{};
+                    const auto status{ fs::status(*resolved, error) };
+                    if (status.type() == fs::file_type::not_found) {
                         continue;
                     }
-                    if (error != 0) {
+                    if (error) {
                         return filesystem_failure("cannot inspect wildcard match", candidate, error);
                     }
-                    if (!require_directory || is_directory(entry)) {
+                    if (!require_directory || fs::is_directory(status)) {
                         result.push_back(
                           (absolute ? *resolved : resolved->lexically_relative(base)).generic_string());
                     }
@@ -336,14 +322,17 @@ namespace ui::cli::filesystem
                                          bool print_heading,
                                          std::ostream& output) -> CallbackResult
             {
-                filex::EntryInformation info{};
-                if (const int error{ filex::information(path.c_str(), info) }; error != 0) {
+                std::error_code error{};
+                const auto status{ fs::status(path, error) };
+                if (error) {
                     return filesystem_failure("cannot access", path, error);
                 }
-                if (!is_directory(info)) {
-                    print_entry({ .name = path.filename().string(), .size = info.size, .directory = false },
-                                long_format,
-                                output);
+                if (!fs::is_directory(status)) {
+                    const auto size{ long_format ? fs::file_size(path, error) : 0U };
+                    if (error) {
+                        return filesystem_failure("cannot determine size of", path, error);
+                    }
+                    print_entry({ .name = path.filename().string(), .size = size }, long_format, output);
                     output << '\n';
                     return 0;
                 }
@@ -351,15 +340,15 @@ namespace ui::cli::filesystem
                     output << path.generic_string() << ":\n";
                 }
                 std::vector<DirectoryEntry> entries{};
-                const int error{ visit_entries(
-                  path, [&](std::string_view name, std::uint64_t size, bool directory) {
+                error = visit_entries(path, [&](const fs::directory_entry& entry, std::error_code& ec) {
+                    auto name{ entry.path().filename().string() };
                     if (include_hidden || !name.starts_with('.')) {
-                        entries.push_back(
-                          { .name = std::string{ name }, .size = size, .directory = directory });
+                        const bool directory{ long_format && entry.is_directory(ec) };
+                        const auto size{ long_format && !ec && !directory ? entry.file_size(ec) : 0U };
+                        entries.push_back({ .name = std::move(name), .size = size, .directory = directory });
                     }
-                    return 0;
-                }) };
-                if (error != 0) {
+                });
+                if (error) {
                     return filesystem_failure("cannot list", path, error);
                 }
                 std::ranges::sort(entries, {}, &DirectoryEntry::name);
@@ -372,90 +361,67 @@ namespace ui::cli::filesystem
 
             [[nodiscard]] auto touch_path(const fs::path& path, bool no_create) -> CallbackResult
             {
-                filex::EntryInformation info{};
-                const int error{ filex::information(path.c_str(), info) };
-                if (error == 0) {
-                    if (is_directory(info)) {
-                        return filesystem_failure("cannot touch", path, EISDIR);
+                std::error_code error{};
+                const auto status{ fs::status(path, error) };
+                if (error && status.type() != fs::file_type::not_found) {
+                    return filesystem_failure("cannot inspect", path, error);
+                }
+                if (fs::exists(status)) {
+                    if (fs::is_directory(status)) {
+                        return filesystem_failure(
+                          "cannot touch", path, std::make_error_code(std::errc::is_a_directory));
                     }
-                    if (_utime(path.c_str(), nullptr) < 0) {
-                        return filesystem_failure("cannot update", path, errno);
+                    fs::last_write_time(path, fs::file_time_type::clock::now(), error);
+                    if (error) {
+                        return filesystem_failure("cannot update", path, error);
                     }
                     return 0;
-                }
-                if (error != ENOENT) {
-                    return filesystem_failure("cannot inspect", path, error);
                 }
                 if (no_create) {
                     return 0;
                 }
                 OutputFile file{ path, true };
                 if (!file.isOpen()) {
-                    return filesystem_failure("cannot create", path, errno);
+                    return filesystem_failure("cannot create", path, errno_code(errno));
                 }
                 file.close();
                 if (!file) {
-                    return filesystem_failure("cannot close", path, errno);
+                    return filesystem_failure("cannot close", path, errno_code(errno));
                 }
                 return 0;
             }
 
-            [[nodiscard]] auto ensure_directory(const fs::path& path, bool allow_existing) -> CallbackResult
+            enum class DirectoryCreation : std::uint8_t
             {
-                if (_mkdir(path.c_str(), S_IRWXU) == 0) {
-                    return 0;
-                }
-                int error{ errno };
-                if (allow_existing && error == EEXIST) {
-                    filex::EntryInformation info{};
-                    error = filex::information(path.c_str(), info);
-                    if (error == 0) {
-                        if (is_directory(info)) {
-                            return 0;
-                        }
-                        error = ENOTDIR;
-                    }
-                }
-                return filesystem_failure("cannot create directory", path, error);
-            }
+                NewOnly,
+                AllowExisting,
+                WithParents
+            };
 
-            [[nodiscard]] auto create_directory_path(const fs::path& path, bool parents) -> CallbackResult
-            {
-                if (!parents) {
-                    return ensure_directory(path, false);
-                }
-                fs::path prefix{ path.root_path() };
-                for (const auto& part : path.relative_path()) {
-                    prefix /= part;
-                    auto result{ ensure_directory(prefix, true) };
-                    if (!result) {
-                        return result;
-                    }
-                }
-                return 0;
-            }
-
-            [[nodiscard]] auto remove_empty_directory(const fs::path& path) -> CallbackResult
-            {
-                if (_rmdir(path.c_str()) < 0) {
-                    return filesystem_failure("cannot remove directory", path, errno);
-                }
-                return 0;
-            }
-
-            [[nodiscard]] auto copy_contents(InputFile& file, const fs::path& source, std::ostream& output)
+            [[nodiscard]] auto create_directory_path(const fs::path& path, DirectoryCreation mode)
               -> CallbackResult
             {
-                std::array<char, COPY_BUFFER_SIZE> buffer{};
-                while (file.read(buffer.data(), static_cast<std::streamsize>(buffer.size())) ||
-                       file.gcount() > 0) {
-                    output.write(buffer.data(), file.gcount());
-                    if (!output) {
-                        return callback_failure("cannot write file contents to command output");
-                    }
+                std::error_code error{};
+                const bool created{ mode == DirectoryCreation::WithParents
+                                      ? fs::create_directories(path, error)
+                                      : fs::create_directory(path, error) };
+                if (!created && !error && mode == DirectoryCreation::NewOnly) {
+                    error = std::make_error_code(std::errc::file_exists);
                 }
-                if (file.bad()) {
-                    return filesystem_failure("cannot read", source, errno);
+                if (error) {
+                    return filesystem_failure("cannot create directory", path, error);
+                }
+                return 0;
+            }
+
+            [[nodiscard]] auto remove_entry(const fs::path& path) -> CallbackResult
+            {
+                std::error_code error{};
+                if (!fs::remove(path, error)) {
+                    if (!error) {
+                        error = std::make_error_code(std::errc::no_such_file_or_directory);
+                    }
+                    return filesystem_failure("cannot remove", path, error);
                 }
                 return 0;
             }
@@ -464,28 +430,34 @@ namespace ui::cli::filesystem
             {
                 InputFile file{ path };
                 if (!file.isOpen()) {
-                    return filesystem_failure("cannot open", path, errno);
+                    return filesystem_failure("cannot open", path, errno_code(errno));
                 }
-                return copy_contents(file, path, output);
+                std::array<char, READ_BUFFER_SIZE> buffer{};
+                while (file.read(buffer.data(), static_cast<std::streamsize>(buffer.size())) ||
+                       file.gcount() > 0) {
+                    output.write(buffer.data(), file.gcount());
+                    if (!output) {
+                        return callback_failure("cannot write file contents to command output");
+                    }
+                }
+                if (file.bad()) {
+                    return filesystem_failure("cannot read", path, errno_code(errno));
+                }
+                return 0;
             }
 
-            [[nodiscard]] auto copy_file(const fs::path& source, const fs::path& destination, bool overwrite)
-              -> CallbackResult
+            [[nodiscard]] auto copy_regular_file(const fs::path& source,
+                                                 const fs::path& destination,
+                                                 bool overwrite) -> CallbackResult
             {
-                InputFile input{ source };
-                if (!input.isOpen()) {
-                    return filesystem_failure("cannot open", source, errno);
+                std::error_code error{};
+                const auto options{ overwrite ? fs::copy_options::overwrite_existing
+                                              : fs::copy_options::none };
+                static_cast<void>(fs::copy_file(source, destination, options, error));
+                if (error) {
+                    return filesystem_failure("cannot copy to", destination, error);
                 }
-                OutputFile output{ destination, false, !overwrite };
-                if (!output.isOpen()) {
-                    return filesystem_failure("cannot open", destination, errno);
-                }
-                auto result{ copy_contents(input, source, output) };
-                output.close();
-                if (result && !output) {
-                    return filesystem_failure("cannot finish copy to", destination, errno);
-                }
-                return result;
+                return 0;
             }
 
             enum class TreeEntry : std::uint8_t
@@ -495,8 +467,7 @@ namespace ui::cli::filesystem
                 LeaveDirectory
             };
 
-            // FileX owns one enumeration cursor per volume. Collect the children and release it
-            // before performing any other filesystem operation or descending into a child.
+            // Close each iterator before descending. Deep trees then require only one directory handle.
             template<class Visitor>
             auto walk_tree(const fs::path& root, Visitor visit) -> CallbackResult
             {
@@ -515,14 +486,14 @@ namespace ui::cli::filesystem
                     }
                     if (item.type == TreeEntry::EnterDirectory) {
                         pending.push_back({ item.path, TreeEntry::LeaveDirectory });
-                        const int error{ visit_entries(
-                          item.path, [&](std::string_view name, std::uint64_t, bool child_directory) {
+                        const auto error{ visit_entries(
+                          item.path, [&](const fs::directory_entry& entry, std::error_code& ec) {
+                            const bool child_directory{ entry.is_directory(ec) };
                             pending.push_back(
-                              { item.path / name,
+                              { entry.path(),
                                 child_directory ? TreeEntry::EnterDirectory : TreeEntry::File });
-                            return 0;
                         }) };
-                        if (error != 0) {
+                        if (error) {
                             return filesystem_failure("cannot list", item.path, error);
                         }
                     }
@@ -544,7 +515,7 @@ namespace ui::cli::filesystem
             [[nodiscard]] auto check_removable_tree(const fs::path& path) -> CallbackResult
             {
                 if (is_mount(path)) {
-                    return filesystem_failure("cannot remove mounted volume", path, EBUSY);
+                    return filesystem_failure("cannot remove mounted volume", path, errno_code(EBUSY));
                 }
                 auto cwd{ current_directory(true) };
                 if (!cwd) {
@@ -558,19 +529,16 @@ namespace ui::cli::filesystem
 
             [[nodiscard]] auto remove_path(const fs::path& path, bool recursive, bool force) -> CallbackResult
             {
-                filex::EntryInformation info{};
-                const int error{ filex::information(path.c_str(), info) };
-                if (force && error == ENOENT) {
+                std::error_code error{};
+                const auto status{ fs::status(path, error) };
+                if (force && status.type() == fs::file_type::not_found) {
                     return 0;
                 }
-                if (error != 0) {
+                if (error) {
                     return filesystem_failure("cannot access", path, error);
                 }
-                if (!is_directory(info)) {
-                    if (_unlink(path.c_str()) < 0) {
-                        return filesystem_failure("cannot remove", path, errno);
-                    }
-                    return 0;
+                if (!fs::is_directory(status)) {
+                    return remove_entry(path);
                 }
                 if (!recursive) {
                     return callback_failure("'" + path.generic_string() +
@@ -585,13 +553,7 @@ namespace ui::cli::filesystem
                     return allowed;
                 }
                 return walk_tree(*actual, [](const fs::path& entry, TreeEntry type) -> CallbackResult {
-                    if (type == TreeEntry::LeaveDirectory) {
-                        return remove_empty_directory(entry);
-                    }
-                    if (type == TreeEntry::File && _unlink(entry.c_str()) < 0) {
-                        return filesystem_failure("cannot remove", entry, errno);
-                    }
-                    return 0;
+                    return type == TreeEntry::EnterDirectory ? CallbackResult{ 0 } : remove_entry(entry);
                 });
             }
         }
@@ -599,7 +561,7 @@ namespace ui::cli::filesystem
         [[
             = "Print the current working directory."_fs,
             = Flag{ .name = "logical"_fs, .short_name = 'L', .description = "print the logical path"_fs },
-            = Flag{ .name = "physical"_fs, .short_name = 'P', .description = "resolve symbolic links"_fs }
+            = Flag{ .name = "physical"_fs, .short_name = 'P', .description = "print stored FAT names"_fs }
         ]] static auto pwd(const Arguments& args, std::ostream& output) -> CallbackResult
         {
             if (args.hasFlag("logical") && args.hasFlag("physical")) {
@@ -628,7 +590,9 @@ namespace ui::cli::filesystem
             if (!actual) {
                 return std::unexpected(actual.error());
             }
-            if (const int error{ filex::set_current_path(actual->c_str()) }; error != 0) {
+            std::error_code error{};
+            fs::current_path(*actual, error);
+            if (error) {
                 return filesystem_failure("cannot change directory to", *path, error);
             }
             return 0;
@@ -703,7 +667,9 @@ namespace ui::cli::filesystem
                 if (!path) {
                     return std::unexpected(path.error());
                 }
-                auto result{ create_directory_path(*path, args.hasFlag("parents")) };
+                const auto mode{ args.hasFlag("parents") ? DirectoryCreation::WithParents
+                                                         : DirectoryCreation::NewOnly };
+                auto result{ create_directory_path(*path, mode) };
                 if (!result) {
                     return result;
                 }
@@ -725,7 +691,14 @@ namespace ui::cli::filesystem
                 if (!actual) {
                     return std::unexpected(actual.error());
                 }
-                auto result{ remove_empty_directory(*actual) };
+                std::error_code error{};
+                if (!fs::is_directory(*actual, error)) {
+                    return filesystem_failure("cannot remove directory",
+                                              *actual,
+                                              error ? error
+                                                    : std::make_error_code(std::errc::not_a_directory));
+                }
+                auto result{ remove_entry(*actual) };
                 if (!result) {
                     return result;
                 }
@@ -765,11 +738,11 @@ namespace ui::cli::filesystem
 
             auto copy_tree(const fs::path& source,
                            const fs::path& destination,
-                           const filex::EntryInformation& info,
+                           fs::file_status status,
                            bool overwrite) -> CallbackResult
             {
-                if (!is_directory(info)) {
-                    return copy_file(source, destination, overwrite);
+                if (!fs::is_directory(status)) {
+                    return copy_regular_file(source, destination, overwrite);
                 }
                 return walk_tree(source, [&](const fs::path& path, TreeEntry type) -> CallbackResult {
                     if (type == TreeEntry::LeaveDirectory) {
@@ -777,38 +750,40 @@ namespace ui::cli::filesystem
                     }
                     const fs::path target{ path == source ? destination
                                                           : destination / path.lexically_relative(source) };
-                    return type == TreeEntry::EnterDirectory ? ensure_directory(target, overwrite)
-                                                             : copy_file(path, target, overwrite);
+                    return type == TreeEntry::EnterDirectory
+                             ? create_directory_path(target,
+                                                     overwrite ? DirectoryCreation::AllowExisting
+                                                               : DirectoryCreation::NewOnly)
+                             : copy_regular_file(path, target, overwrite);
                 });
             }
 
             auto move_path(const fs::path& source,
                            const fs::path& destination,
-                           const filex::EntryInformation& info,
+                           fs::file_status status,
                            bool overwrite) -> CallbackResult
             {
-                int error{};
+                std::error_code error{};
                 if (overwrite) {
-                    if (_rename(source.c_str(), destination.c_str()) < 0) {
-                        error = errno;
-                    }
+                    fs::rename(source, destination, error);
                 }
                 else {
-                    error = filex::rename_if_absent(source.c_str(), destination.c_str());
+                    // std::filesystem::rename replaces an existing destination.
+                    error = errno_code(filex::rename_if_absent(source.c_str(), destination.c_str()));
                 }
-                if (error == 0) {
+                if (!error) {
                     return 0;
                 }
-                if (error != EXDEV) {
+                if (error != std::errc::cross_device_link) {
                     return filesystem_failure("cannot move to", destination, error);
                 }
-                if (is_directory(info)) {
+                if (fs::is_directory(status)) {
                     auto allowed{ check_removable_tree(source) };
                     if (!allowed) {
                         return allowed;
                     }
                 }
-                auto copied{ copy_tree(source, destination, info, overwrite) };
+                auto copied{ copy_tree(source, destination, status, overwrite) };
                 if (!copied) {
                     return copied;
                 }
@@ -820,14 +795,15 @@ namespace ui::cli::filesystem
                                  const Arguments& args,
                                  Transfer operation) -> CallbackResult
             {
-                filex::EntryInformation source_info{};
-                if (const int error{ filex::information(source.c_str(), source_info) }; error != 0) {
+                std::error_code error{};
+                const auto source_status{ fs::status(source, error) };
+                if (error) {
                     return filesystem_failure("cannot access", source, error);
                 }
-                const bool directory{ is_directory(source_info) };
+                const bool directory{ fs::is_directory(source_status) };
                 const bool moving{ operation == Transfer::Move };
                 if (moving && is_mount(source)) {
-                    return filesystem_failure("cannot move mounted volume", source, EBUSY);
+                    return filesystem_failure("cannot move mounted volume", source, errno_code(EBUSY));
                 }
                 if (source == destination) {
                     return moving ? CallbackResult{ 0 }
@@ -839,26 +815,26 @@ namespace ui::cli::filesystem
                 if (directory && !moving && is_same_or_parent(destination, source)) {
                     return callback_failure("cannot copy a directory over its parent");
                 }
-                filex::EntryInformation destination_info{};
-                const int destination_error{ filex::information(destination.c_str(), destination_info) };
-                if (destination_error != 0 && destination_error != ENOENT) {
-                    return filesystem_failure("cannot inspect", destination, destination_error);
+                const bool exists{ fs::exists(destination, error) };
+                if (error) {
+                    return filesystem_failure("cannot inspect", destination, error);
                 }
                 const bool overwrite{ args.hasFlag("force") };
-                if (destination_error == 0 && !overwrite) {
-                    return filesystem_failure("destination already exists", destination, EEXIST);
+                if (exists && !overwrite) {
+                    return filesystem_failure("destination already exists", destination, errno_code(EEXIST));
                 }
                 if (is_mount(destination)) {
-                    return filesystem_failure("cannot overwrite a mounted volume", destination, EBUSY);
+                    return filesystem_failure(
+                      "cannot overwrite a mounted volume", destination, errno_code(EBUSY));
                 }
                 if (moving) {
-                    return move_path(source, destination, source_info, overwrite);
+                    return move_path(source, destination, source_status, overwrite);
                 }
                 if (directory && !args.hasFlag("recursive")) {
                     return callback_failure("'" + source.generic_string() +
                                             "' is a directory; use --recursive");
                 }
-                return copy_tree(source, destination, source_info, overwrite);
+                return copy_tree(source, destination, source_status, overwrite);
             }
 
             auto transfer_paths(const Arguments& args, Transfer operation) -> CallbackResult
@@ -867,15 +843,16 @@ namespace ui::cli::filesystem
                 if (!destination) {
                     return std::unexpected(destination.error());
                 }
-                filex::EntryInformation info{};
-                const int error{ filex::information(destination->c_str(), info) };
-                if (error != 0 && error != ENOENT) {
+                std::error_code error{};
+                const auto status{ fs::status(*destination, error) };
+                if (error && status.type() != fs::file_type::not_found) {
                     return filesystem_failure("cannot inspect", *destination, error);
                 }
-                const bool into_directory{ error == 0 && is_directory(info) };
+                const bool into_directory{ fs::is_directory(status) };
                 const auto source_count{ args.size() - 1U };
                 if (source_count > 1U && !into_directory) {
-                    return filesystem_failure("invalid multi-source destination", *destination, ENOTDIR);
+                    return filesystem_failure(
+                      "invalid multi-source destination", *destination, errno_code(ENOTDIR));
                 }
                 for (std::size_t index{}; index < source_count; ++index) {
                     auto source{ resolve_path(args.at(index), "source") };

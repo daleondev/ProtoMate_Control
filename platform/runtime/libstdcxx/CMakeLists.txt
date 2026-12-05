@@ -24,9 +24,23 @@ target_sources(
 )
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND RUNTIME_FILESYSTEM)
-    target_sources(
-        runtime_libstdcxx PRIVATE ${RUNTIME_LIBSTDCXX_VENDOR_DIR}/c++17/fs_ops.cc
-                                  ${RUNTIME_LIBSTDCXX_VENDOR_DIR}/c++17/fs_dir.cc
+    target_sources(runtime_libstdcxx PRIVATE FilexOperations.cpp ${RUNTIME_LIBSTDCXX_VENDOR_DIR}/c++17/fs_dir.cc)
+endif()
+
+# Only executables linking the controller CLI need the Linux FileX filesystem
+# objects. Keep their symbols private so native shared libraries still resolve
+# std::filesystem against the host libstdc++.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND RUNTIME_FILESYSTEM)
+    add_library(runtime_filex_filesystem STATIC FilexOperations.cpp ${RUNTIME_LIBSTDCXX_VENDOR_DIR}/c++17/fs_dir.cc)
+    add_library(runtime::filex_filesystem ALIAS runtime_filex_filesystem)
+    target_include_directories(runtime_filex_filesystem BEFORE PRIVATE ${RUNTIME_LIBSTDCXX_VENDOR_DIR})
+    set_source_files_properties(
+        ${RUNTIME_LIBSTDCXX_VENDOR_DIR}/c++17/fs_dir.cc
+        PROPERTIES COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/linux/FilexBindings.hpp"
+    )
+    target_link_libraries(runtime_filex_filesystem PRIVATE runtime::cxx_abi runtime::libc project_compiler_settings)
+    target_link_options(
+        runtime_filex_filesystem INTERFACE "LINKER:--exclude-libs,$<TARGET_FILE_NAME:runtime_filex_filesystem>"
     )
 endif()
 

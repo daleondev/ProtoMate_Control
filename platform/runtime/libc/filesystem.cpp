@@ -1,4 +1,5 @@
 #include "libc/filesystem.hpp"
+#include "DirectorySnapshot.hpp"
 #include "storage_media.hpp"
 
 #include "hal/drivers/factory/rtc.hpp"
@@ -16,22 +17,21 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <dirent.h>
 #include <fcntl.h>
 #include <limits>
 #include <ranges>
 #include <span>
 #include <string_view>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/time.h>
 #include <unistd.h>
 #include <utility>
 #include <utime.h>
 
 #if defined(HAL_PLATFORM_STM32)
-#include "DirectorySnapshot.hpp"
-#include <dirent.h>
 #include <reent.h>
-#include <sys/statvfs.h>
 #endif
 
 // Required Newlib/BSP ABI spelling.
@@ -45,16 +45,14 @@ extern "C" int __io_putchar(int character) __attribute__((weak));
 // NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
 extern "C" int __io_getchar() __attribute__((weak));
 
-#if defined(HAL_PLATFORM_STM32)
-// Required Newlib/BSP ABI spelling.
-// NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
+// Opaque directory handle supplied to the controller standard library.
+// NOLINTNEXTLINE(readability-identifier-naming)
 struct runtime_filex_directory_stream
 {
     bool allocated{};
     runtime::filex::detail::DirectorySnapshot snapshot;
     dirent entry{};
 };
-#endif
 
 namespace
 {
@@ -111,10 +109,8 @@ namespace
     // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
     TX_MUTEX registry_mutex{};
     std::array<FileDescriptor, HAS_LOCAL_STORAGE ? MAXIMUM_OPEN_FILES : 0U> descriptors{};
-#if defined(HAL_PLATFORM_STM32)
     std::array<runtime_filex_directory_stream, HAS_LOCAL_STORAGE ? MAXIMUM_OPEN_DIRECTORIES : 0U>
       directories{};
-#endif
     std::array<char, MAXIMUM_PATH> current_directory{};
     enum class InitializationState : std::uint8_t
     {
@@ -958,22 +954,8 @@ namespace
         return operation.execute(from, to, existing);
     }
 
-}
-
-namespace runtime::filex
-{
-    auto initialized() noexcept -> bool { return filesystem_state == InitializationState::Ready; }
-
-    auto normalize_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept -> int
-    {
-        if (!usable()) {
-            return errno;
-        }
-        const RegistryGuard guard{};
-        return guard ? normalize_path_unlocked(path, output) : guard.error();
-    }
-
-    auto weakly_canonical_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept -> int
+    auto canonical_path(const char* path, std::span<char, MAXIMUM_PATH> output, bool allow_missing) noexcept
+      -> int
     {
         if (!usable()) {
             return errno;
@@ -989,7 +971,8 @@ namespace runtime::filex
         }
         const std::string_view mount{ resolved.virtual_root ? "/" : mount_name(resolved.volume) };
         std::memcpy(output.data(), mount.data(), mount.size() + 1U);
-        if (resolved.virtual_root || resolved.mount_root) {
+        // Both the virtual root and a volume root have the local path "/".
+        if (std::strcmp(resolved.local, "/") == 0) {
             return 0;
         }
 
@@ -1012,7 +995,7 @@ namespace runtime::filex
             if (next != nullptr) {
                 *next = '/';
             }
-            if (status == FX_NOT_FOUND) {
+            if (status == FX_NOT_FOUND && allow_missing) {
                 const auto remaining{ std::strlen(component) };
                 if (remaining >= output.size() - length) {
                     return ENAMETOOLONG;
@@ -1027,6 +1010,26 @@ namespace runtime::filex
             component = next != nullptr ? next + 1 : nullptr;
         }
         return 0;
+    }
+
+}
+
+namespace runtime::filex
+{
+    auto initialized() noexcept -> bool { return filesystem_state == InitializationState::Ready; }
+
+    auto normalize_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept -> int
+    {
+        if (!usable()) {
+            return errno;
+        }
+        const RegistryGuard guard{};
+        return guard ? normalize_path_unlocked(path, output) : guard.error();
+    }
+
+    auto weakly_canonical_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept -> int
+    {
+        return canonical_path(path, output, true);
     }
 
     auto information(const char* path, EntryInformation& result) noexcept -> int
@@ -1844,6 +1847,82 @@ extern "C" int _utime(const char* path, const struct utimbuf* times)
     return 0;
 }
 
+extern "C" char* filex_getcwd(char* buffer, std::size_t size)
+{
+    if (buffer != nullptr && size == 0U) {
+        errno = EINVAL;
+        return nullptr;
+    }
+    return copy_current_path(buffer, size);
+}
+
+// POSIX realpath allocates its result when the caller passes a null output buffer.
+extern "C" char* filex_realpath(const char* path, char* output)
+{
+    std::array<char, MAXIMUM_PATH> result{};
+    if (const int error{ canonical_path(path, result, false) }; error != 0) {
+        errno = error;
+        return nullptr;
+    }
+    const auto length{ std::strlen(result.data()) + 1U };
+    if (output == nullptr) {
+        // NOLINTNEXTLINE(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory)
+        output = static_cast<char*>(std::malloc(length));
+        if (output == nullptr) {
+            errno = ENOMEM;
+            return nullptr;
+        }
+    }
+    return static_cast<char*>(std::memcpy(output, result.data(), length));
+}
+
+extern "C" int filex_remove(const char* path)
+{
+    if (_unlink(path) == 0) {
+        return 0;
+    }
+    return errno == EISDIR ? _rmdir(path) : -1;
+}
+
+extern "C" int filex_statvfs(const char* path, struct statvfs* value)
+{
+    if (value == nullptr) {
+        errno = EFAULT;
+        return -1;
+    }
+    if (!usable()) {
+        return -1;
+    }
+    const RegistryGuard guard{};
+    if (!guard) {
+        errno = guard.error();
+        return -1;
+    }
+    std::array<char, MAXIMUM_PATH> normalized{};
+    ResolvedPath resolved{};
+    int error{ resolve_path_unlocked(path, normalized, resolved) };
+    if (error == 0) {
+        EntryInformation information{};
+        error = resolved.virtual_root ? EINVAL : information_unlocked(resolved, information);
+    }
+    ULONG64 available{};
+    if (error == 0) {
+        error = filex_errno(fx_media_extended_space_available(resolved.media, &available));
+    }
+    if (error != 0) {
+        errno = error;
+        return -1;
+    }
+    *value = {};
+    value->f_bsize = SECTOR_SIZE;
+    value->f_frsize = SECTOR_SIZE;
+    value->f_blocks = resolved.media->fx_media_total_sectors;
+    value->f_bfree = static_cast<fsblkcnt_t>(available / SECTOR_SIZE);
+    value->f_bavail = value->f_bfree;
+    value->f_namemax = MAXIMUM_PATH - 1U;
+    return 0;
+}
+
 #if defined(HAL_PLATFORM_STM32)
 namespace
 {
@@ -1930,15 +2009,10 @@ extern "C" int _rename_r(_reent* context, const char* _old, const char* _new)
 }
 // NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
 
+extern "C" char* realpath(const char* path, char* output) { return filex_realpath(path, output); }
 extern "C" int mkdir(const char* path, mode_t mode) { return _mkdir(path, mode); }
 extern "C" int rmdir(const char* path) { return _rmdir(path); }
-extern "C" int remove(const char* path)
-{
-    if (_unlink(path) == 0) {
-        return 0;
-    }
-    return errno == EISDIR ? _rmdir(path) : -1;
-}
+extern "C" int remove(const char* path) { return filex_remove(path); }
 extern "C" int chdir(const char* path) { return _chdir(path); }
 extern "C" int truncate(const char* path, off_t length) { return _truncate(path, length); }
 // Match the parameter names in Newlib declarations.
@@ -1953,14 +2027,7 @@ extern "C" int utime(const char* path, const struct utimbuf* times) { return _ut
 
 // Match the parameter names in Newlib declarations.
 // NOLINTBEGIN(bugprone-reserved-identifier,readability-identifier-naming)
-extern "C" char* getcwd(char* __buf, std::size_t __size)
-{
-    if (__buf != nullptr && __size == 0U) {
-        errno = EINVAL;
-        return nullptr;
-    }
-    return copy_current_path(__buf, __size);
-}
+extern "C" char* getcwd(char* __buf, std::size_t __size) { return filex_getcwd(__buf, __size); }
 // NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
 
 extern "C" long pathconf(const char* /*unused*/, int name)
@@ -1980,44 +2047,7 @@ extern "C" long pathconf(const char* /*unused*/, int name)
     }
 }
 
-extern "C" int statvfs(const char* path, struct statvfs* value)
-{
-    if (value == nullptr) {
-        errno = EFAULT;
-        return -1;
-    }
-    if (!usable()) {
-        return -1;
-    }
-    const RegistryGuard guard{};
-    if (!guard) {
-        errno = guard.error();
-        return -1;
-    }
-    std::array<char, MAXIMUM_PATH> normalized{};
-    ResolvedPath resolved{};
-    int error{ resolve_path_unlocked(path, normalized, resolved) };
-    if (error == 0) {
-        EntryInformation information{};
-        error = resolved.virtual_root ? EINVAL : information_unlocked(resolved, information);
-    }
-    ULONG64 available{};
-    if (error == 0) {
-        error = filex_errno(fx_media_extended_space_available(resolved.media, &available));
-    }
-    if (error != 0) {
-        errno = error;
-        return -1;
-    }
-    *value = {};
-    value->f_bsize = SECTOR_SIZE;
-    value->f_frsize = SECTOR_SIZE;
-    value->f_blocks = resolved.media->fx_media_total_sectors;
-    value->f_bfree = static_cast<fsblkcnt_t>(available / SECTOR_SIZE);
-    value->f_bavail = value->f_bfree;
-    value->f_namemax = MAXIMUM_PATH - 1U;
-    return 0;
-}
+extern "C" int statvfs(const char* path, struct statvfs* value) { return filex_statvfs(path, value); }
 
 // Required Newlib/BSP ABI spelling.
 // NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
@@ -2065,7 +2095,9 @@ extern "C" void _exit(int /*unused*/)
     }
 }
 
-extern "C" DIR* opendir(const char* path)
+#endif
+
+extern "C" DIR* filex_opendir(const char* path)
 {
     if (!usable()) {
         return nullptr;
@@ -2106,11 +2138,16 @@ extern "C" DIR* opendir(const char* path)
         errno = error;
         return nullptr;
     }
-    return &*slot;
+    // libc owns the opaque DIR declaration. Only this adapter dereferences its handles.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    return reinterpret_cast<DIR*>(&*slot);
 }
 
-extern "C" dirent* readdir(DIR* directory)
+extern "C" dirent* filex_readdir(DIR* stream)
 {
+    // Restore the adapter-owned handle returned by filex_opendir.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    auto* directory{ reinterpret_cast<runtime_filex_directory_stream*>(stream) };
     if (!usable()) {
         return nullptr;
     }
@@ -2139,8 +2176,11 @@ extern "C" dirent* readdir(DIR* directory)
     return &directory->entry;
 }
 
-extern "C" int closedir(DIR* directory)
+extern "C" int filex_closedir(DIR* stream)
 {
+    // Restore the adapter-owned handle returned by filex_opendir.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    auto* directory{ reinterpret_cast<runtime_filex_directory_stream*>(stream) };
     if (!usable()) {
         return -1;
     }
@@ -2160,6 +2200,11 @@ extern "C" int closedir(DIR* directory)
     *directory = runtime_filex_directory_stream{};
     return 0;
 }
+
+#if defined(HAL_PLATFORM_STM32)
+extern "C" DIR* opendir(const char* path) { return filex_opendir(path); }
+extern "C" dirent* readdir(DIR* directory) { return filex_readdir(directory); }
+extern "C" int closedir(DIR* directory) { return filex_closedir(directory); }
 
 extern "C" void rewinddir(DIR* directory)
 {

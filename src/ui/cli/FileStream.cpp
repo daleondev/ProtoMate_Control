@@ -148,8 +148,8 @@ namespace ui::cli::filesystem
     {
     }
 
-    OutputFile::OutputFile(const std::filesystem::path& path, bool append, bool exclusive)
-      : FileStream{ path, O_WRONLY | O_CREAT | (append ? O_APPEND : O_TRUNC) | (exclusive ? O_EXCL : 0) }
+    OutputFile::OutputFile(const std::filesystem::path& path, bool append)
+      : FileStream{ path, O_WRONLY | O_CREAT | (append ? O_APPEND : O_TRUNC) }
     {
     }
 }
