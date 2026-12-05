@@ -72,7 +72,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_include_directories(gui_automation_native PRIVATE ${PROJECT_SOURCE_DIR}/platform ${PROJECT_SOURCE_DIR}/src)
     target_link_libraries(gui_automation_native PRIVATE PkgConfig::SDL2)
     target_sources(
-        ${PROTOMATE_CONTROLLER_TARGET} PRIVATE $<TARGET_OBJECTS:gui_automation_native>
+        protomate_m7 PRIVATE $<TARGET_OBJECTS:gui_automation_native>
                                                ${CMAKE_CURRENT_SOURCE_DIR}/integration/Host.cpp
     )
 endif()

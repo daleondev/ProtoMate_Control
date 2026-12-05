@@ -2,11 +2,11 @@
 #include "common/icc/catalog/actions.hpp"
 #include "common/icc/catalog/services.hpp"
 #include "common/icc/catalog/topics.hpp"
+#include "pneumo/logging.hpp"
 #include "runtime/thread.hpp"
 
 #include <algorithm>
 #include <cmath>
-#include <pneumo/logging.hpp>
 #include <stdexcept>
 #include <utility>
 
@@ -314,41 +314,30 @@ namespace io::motion
 
     void Server::prepareCommand(ProgramCommand& program)
     {
-        pnm::log::debug(
-          m_controller->logSink(pnm::log::Level::Debug), "Preparing job {}", program.request.job);
+        pnm::log::debug("Preparing job {}", program.run.job);
         const auto began{ std::chrono::steady_clock::now() };
         try {
-            program.result = ::motion::trajectory::encode(
-              m_controller->prepareProgram(program.request, program.stop.get_token()));
+            program.result = m_controller->prepareProgram(m_programRequest, program.stop.get_token());
         } catch (const std::bad_alloc&) {
-            program.result = ::motion::trajectory::encode(
-              ::motion::trajectory::Reply{ .error = ::motion::trajectory::Error::Capacity });
+            program.result = { .error = ::motion::trajectory::Error::Capacity };
             try {
-                pnm::log::error(m_controller->logSink(pnm::log::Level::Error),
-                                "Motion preparation {} exhausted its memory budget",
-                                program.request.job);
+                pnm::log::error("Motion preparation {} exhausted its memory budget", program.run.job);
             } catch (...) { // NOLINT(bugprone-empty-catch): The response already contains
                             // Capacity/Fault; diagnostics must not replace it.
             }
         } catch (const std::exception& error) {
-            program.result = ::motion::trajectory::encode(
-              ::motion::trajectory::Reply{ .error = ::motion::trajectory::Error::Fault });
+            program.result = { .error = ::motion::trajectory::Error::Fault };
             try {
-                pnm::log::error(m_controller->logSink(pnm::log::Level::Error),
-                                "Motion preparation {} threw: {}",
-                                program.request.job,
-                                error.what());
+                pnm::log::error("Motion preparation {} threw: {}", program.run.job, error.what());
             } catch (...) { // NOLINT(bugprone-empty-catch): The response already contains
                             // Capacity/Fault; diagnostics must not replace it.
             }
         } catch (...) {
-            program.result = ::motion::trajectory::encode(
-              ::motion::trajectory::Reply{ .error = ::motion::trajectory::Error::Fault });
+            program.result = { .error = ::motion::trajectory::Error::Fault };
         }
         pnm::log::debug(
-          m_controller->logSink(pnm::log::Level::Debug),
           "Prepared job {} in {} us",
-          program.request.job,
+          program.run.job,
           std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - began)
             .count());
         program.done.store(true);

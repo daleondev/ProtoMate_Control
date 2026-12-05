@@ -22,7 +22,9 @@ namespace simulation
         ControllerProcess& operator=(const ControllerProcess&) = delete;
         void launch(int executable_fd,
                     std::span<char*> arguments,
-                    const std::array<int, DESCRIPTOR_COUNT>& descriptors);
+                    const std::array<int, DESCRIPTOR_COUNT>& descriptors,
+                    CoreRole role = CoreRole::Host,
+                    int peer_interrupt_fd = -1);
         bool running() const noexcept { return m_child > 0; }
         std::optional<int> poll() noexcept;
         int finish(std::chrono::milliseconds grace = SHUTDOWN_GRACE) noexcept;

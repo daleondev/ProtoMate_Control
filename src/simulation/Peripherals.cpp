@@ -12,6 +12,10 @@ namespace simulation
         constexpr std::uint64_t TIMELINE_NS{ 100 };
         constexpr unsigned VERSION_FIELD{ 5 }, NOTIFICATIONS_FIELD{ 6 };
         constexpr std::uint64_t NS{ 1'000'000'000 };
+        unsigned interrupt_flag(CoreRole owner, unsigned flag) noexcept
+        {
+            return owner == CoreRole::M7 ? flag << M7_IRQ_SHIFT : flag;
+        }
         std::uint64_t saturate(Wide value)
         {
             return value > UINT64_MAX ? UINT64_MAX : static_cast<std::uint64_t>(value);
@@ -137,12 +141,15 @@ namespace simulation
         ++t.version;
         return true;
     }
-    void Peripherals::execute(const Packet& q, Packet& r, std::uint64_t now)
+    void Peripherals::execute(const Packet& q, Packet& r, std::uint64_t now, CoreRole role)
     {
         const auto i{ q.arguments[0] };
         if (q.operation == Operation::PwmConfigure || q.operation == Operation::PwmStart ||
             q.operation == Operation::PwmStop) {
             executePwm(q, r, now);
+            if (!r.status && q.operation == Operation::PwmConfigure) {
+                m_pwm[i].owner = role;
+            }
             return;
         }
         if (i >= m_timers.size()) {
@@ -155,6 +162,7 @@ namespace simulation
                 r.status = EINVAL;
                 return;
             }
+            t.owner = role;
         }
         else if (q.operation == Operation::TimerStart) {
             if (!t.frequency || q.arguments[1] > 1) {
@@ -201,7 +209,7 @@ namespace simulation
             const auto cycles{ static_cast<std::uint64_t>((Wide{ t.counter } + elapsed(t, now)) /
                                                           (std::uint64_t{ t.reload } + 1)) };
             if (t.running && t.interrupt && cycles > t.cycles) {
-                flags |= TIMER_INTERRUPT;
+                flags |= interrupt_flag(t.owner, TIMER_INTERRUPT);
                 t.notifications += cycles - t.cycles;
             }
             t.cycles = cycles;
@@ -228,21 +236,27 @@ namespace simulation
                 release(m_shared.pwm[i][1], std::uint64_t(p.running));
                 release(m_shared.pwm[i][2], std::uint64_t(p.level));
                 if (p.counted) {
-                    flags |= PWM_INTERRUPT;
+                    flags |= interrupt_flag(p.owner, PWM_INTERRUPT);
                 }
             }
         }
         return flags;
     }
-    void Peripherals::stop(std::uint64_t now) noexcept
+    void Peripherals::stop(std::uint64_t now, CoreRole role) noexcept
     {
         for (unsigned i{}; i < m_timers.size(); ++i) {
+            if (role != CoreRole::Host && role != m_timers[i].owner) {
+                continue;
+            }
             m_timers[i].running = false;
             m_timers[i].interrupt = false;
             release(m_shared.timers[i][4], 0U);
         }
         for (unsigned i{}; i < m_pwm.size(); ++i) {
             auto& p{ m_pwm[i] };
+            if (role != CoreRole::Host && role != p.owner) {
+                continue;
+            }
             if (p.running) {
                 m_output(p.pin, false, now);
             }

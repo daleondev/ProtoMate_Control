@@ -1,4 +1,5 @@
 #include "hal/hal.hpp"
+#include "simulation/Client.hpp"
 
 #include <array>
 #include <cerrno>
@@ -12,10 +13,15 @@
 
 namespace hal
 {
-    void start_secondary_cores() noexcept {}
+    void start_secondary_cores() noexcept { simulation::client::release_secondary(); }
 
     auto reset_system() noexcept -> util::Result<>
     {
+        if (simulation::client::request_reset()) {
+            // SYSRESETREQ never returns to the interrupted firmware. The launcher
+            // observes the request before reaping this image and parks both cores.
+            _exit(EXIT_SUCCESS);
+        }
         return std::unexpected(std::make_error_code(std::errc::operation_not_supported));
     }
 }

@@ -1,5 +1,6 @@
 #include "ControllerProcess.hpp"
 #include "simulation/SharedMemory.hpp"
+#include <algorithm>
 #include <cerrno>
 #include <csignal>
 #include <fcntl.h>
@@ -30,10 +31,25 @@ namespace simulation
             std::span<char*> arguments, environment;
             std::span<const int> descriptors;
             std::array<int, 2> errors;
+            bool motor_core;
         };
+        void close_unrelated_descriptors(const ChildLaunch& launch) noexcept
+        {
+            // Image and acknowledgement pipe stay open until exec. Only the explicit
+            // role descriptors survive exec. closefrom also covers sparse high-numbered
+            // descriptors and uses the libc fallback on kernels without close_range.
+            const int highest{ std::max(
+              { launch.executable_fd, launch.errors[1], std::ranges::max(launch.descriptors) }) };
+            closefrom(highest + 1);
+            for (int fd{ 3 }; fd < highest; ++fd) {
+                if (fd != launch.executable_fd && fd != launch.errors[1] &&
+                    !std::ranges::contains(launch.descriptors, fd)) {
+                    close(fd);
+                }
+            }
+        }
         [[noreturn]] void execute_child(const ChildLaunch& launch) noexcept
         {
-            close(launch.errors[0]);
             int code{};
             // Linux prctl has a fixed kernel ABI exposed through varargs.
             // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
@@ -43,11 +59,23 @@ namespace simulation
             if (getppid() != launch.parent) {
                 _exit(EXEC_FAILURE_STATUS);
             }
+            close_unrelated_descriptors(launch);
             for (int descriptor : launch.descriptors) {
                 // POSIX/Linux variadic ABI with the argument types required by this operation.
                 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
                 if (!code && fcntl(descriptor, F_SETFD, 0) < 0) {
                     code = errno;
+                }
+            }
+            if (!code && launch.motor_core) {
+                // open takes an optional mode only when creating a file.
+                // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
+                const int input{ open("/dev/null", O_RDONLY) };
+                if (input < 0 || dup2(input, STDIN_FILENO) < 0) {
+                    code = errno;
+                }
+                if (input > STDIN_FILENO) {
+                    close(input);
                 }
             }
             if (!code) {
@@ -120,7 +148,9 @@ namespace simulation
     }
     void ControllerProcess::launch(int executable_fd,
                                    std::span<char*> arguments,
-                                   const std::array<int, DESCRIPTOR_COUNT>& descriptors)
+                                   const std::array<int, DESCRIPTOR_COUNT>& descriptors,
+                                   CoreRole role,
+                                   int peer_interrupt_fd)
     {
         if (m_launched) {
             throw std::logic_error{ "controller process is one-shot" };
@@ -141,8 +171,21 @@ namespace simulation
             variables[i] = std::string{ names[i] } + "=" + std::to_string(descriptors[i]);
             environment.push_back(variables[i].data());
         }
+        std::vector<int> inherited{ descriptors.begin(), descriptors.end() };
+        const char* role_name{ role == CoreRole::M4 ? "m4" : "m7" };
+        std::string role_variable{ std::string{ "PROTOMATE_SIM_CORE=" } + role_name };
+        std::string peer_variable{ "PROTOMATE_SIM_PEER_FD=" + std::to_string(peer_interrupt_fd) };
+        if (role != CoreRole::Host) {
+            if (peer_interrupt_fd < 0) {
+                throw std::invalid_argument{ "missing peer interrupt descriptor" };
+            }
+            environment.push_back(role_variable.data());
+            environment.push_back(peer_variable.data());
+            inherited.push_back(peer_interrupt_fd);
+        }
         environment.push_back(nullptr);
-        auto name{ std::to_array("Application/controller") };
+        std::string name{ role == CoreRole::Host ? "Application/controller"
+                                                 : std::string{ "Application/" } + role_name };
         std::vector<char*> argv{ name.data() };
         argv.insert(argv.end(), arguments.begin(), arguments.end());
         argv.push_back(nullptr);
@@ -164,8 +207,9 @@ namespace simulation
                             .parent = parent,
                             .arguments = argv,
                             .environment = environment,
-                            .descriptors = descriptors,
-                            .errors = errors });
+                            .descriptors = inherited,
+                            .errors = errors,
+                            .motor_core = role == CoreRole::M4 });
         }
         m_child = child;
         m_launched = true;

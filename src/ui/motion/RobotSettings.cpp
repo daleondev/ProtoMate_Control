@@ -26,10 +26,14 @@ namespace ui::motion
 
     config::SettingsView Robot::loadSettings(const ::motion::trajectory::Capabilities& hardware)
     {
-        const auto& plant{ simulation_configuration_provider() };
-        const auto purpose{ plant ? RobotConfiguration::Purpose::Simulation
-                                  : RobotConfiguration::Purpose::Physical };
-        const auto active{ m_settings->store.load(hardware, purpose, plant) };
+#if defined(GIGA_MOTION_API_TEST)
+        const auto active{ m_settings->store.load(
+          hardware, RobotConfiguration::Purpose::Simulation, electrical_fixture_configuration) };
+#elif defined(HAL_PLATFORM_LINUX)
+        const auto active{ m_settings->store.load(hardware, std::nullopt) };
+#else
+        const auto active{ m_settings->store.load(hardware, RobotConfiguration::Purpose::Physical) };
+#endif
         // CLI commands can arrive before the first telemetry-driven model refresh.
         // Pin these admissions to the first profile observed for this connection.
         std::scoped_lock lock{ m_mutex };

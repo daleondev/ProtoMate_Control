@@ -235,6 +235,10 @@ SECTIONS
     KEEP(*(.intercore))
   } >SHARED
 
+  /* The M4 electrical fixture's SWD trace follows the ICC queues, outside
+     both cores' runtime heaps. The SHARED limit protects the boot handoff. */
+  .motion_fixture_trace (NOLOAD) : ALIGN(8) { *(.motion_fixture_trace) } >SHARED
+
   @GIGA_BENCH_SECTIONS@
   .boot_handoff (NOLOAD) : { . = . + LENGTH(HANDOFF); } >HANDOFF
 

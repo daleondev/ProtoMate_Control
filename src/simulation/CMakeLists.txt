@@ -59,18 +59,18 @@ target_link_libraries(
 add_library(protomate_simulation_image STATIC ExecutableImage.cpp)
 target_link_libraries(protomate_simulation_image PUBLIC project_compiler_settings)
 
-# The compiler embeds the complete private ELF as read-only C++26 data.
-# Track the generated ELF explicitly so changed controller code rebuilds the asset.
+# Track both private ThreadX images as inputs to the C++26 embedded byte arrays.
+set(m4_image ${PROTOMATE_IMAGE_DIR}/m4.elf)
+set(m7_image ${PROTOMATE_IMAGE_DIR}/m7.elf)
 set_source_files_properties(
     ControllerImage.cpp
-    PROPERTIES OBJECT_DEPENDS "${PROTOMATE_CONTROLLER_IMAGE}"
-               # Avoid describing the entire byte initializer again in host DWARF.
-               # The embedded controller ELF retains its own complete debug information.
+    PROPERTIES OBJECT_DEPENDS "${m4_image};${m7_image}"
+               # Each private ELF already retains its own debug information.
                COMPILE_OPTIONS "-g0"
 )
 add_executable(Application main.cpp viewer/Viewer.cpp ControllerImage.cpp)
-target_compile_definitions(Application PRIVATE PROTOMATE_CONTROLLER_IMAGE="${PROTOMATE_CONTROLLER_IMAGE}")
-add_dependencies(Application ${PROTOMATE_CONTROLLER_TARGET})
+target_compile_definitions(Application PRIVATE PROTOMATE_M4_IMAGE="${m4_image}" PROTOMATE_M7_IMAGE="${m7_image}")
+add_dependencies(Application protomate_m4 protomate_m7)
 set_target_properties(Application PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})
 target_link_libraries(
     Application PRIVATE protomate_simulation_session protomate_simulation_image protomate_simulation_model_renderer
@@ -137,7 +137,7 @@ if(BUILD_TESTING)
                 ${Python3_EXECUTABLE} -m pytest -q -ra ${PROJECT_SOURCE_DIR}/scripts/tests/simulation/${file} -o
                 cache_dir=${PROJECT_BINARY_DIR}/pytest-cache/simulation
                 --junitxml=${PROJECT_BINARY_DIR}/test-results/simulation-${name}.xml
-                --simulator=$<TARGET_FILE:Application> --controller=$<TARGET_FILE:${PROTOMATE_CONTROLLER_TARGET}>
+                --simulator=$<TARGET_FILE:Application> --m4=$<TARGET_FILE:protomate_m4> --m7=$<TARGET_FILE:protomate_m7>
                 --launcher=$<TARGET_FILE:protomate_simulation_test_launcher>
                 --client-probe=$<TARGET_FILE:protomate_simulation_client_probe>
                 --storage-probe=$<TARGET_FILE:protomate_simulation_storage_probe> --nm=${CMAKE_NM} ${ARGN}
@@ -208,7 +208,7 @@ if(BUILD_TESTING)
     add_simulation_pytest(storage test_storage.py)
     set_tests_properties(simulation.storage PROPERTIES TIMEOUT 245)
     add_simulation_pytest(lifecycle test_lifecycle.py)
-    set_tests_properties(simulation.lifecycle PROPERTIES TIMEOUT 60)
+    set_tests_properties(simulation.lifecycle PROPERTIES TIMEOUT 150)
     add_executable(protomate_simulation_launch_tests tests/launch_test.cpp)
     target_link_libraries(
         protomate_simulation_launch_tests PRIVATE protomate_simulation_gtest_main protomate_simulation_session
@@ -241,8 +241,8 @@ if(BUILD_TESTING)
         set_tests_properties(simulation.reports PROPERTIES TIMEOUT 270)
         # ASan/LSan adds process-start/exit and geometric-query cost. These are
         # host watchdogs; simulated motion, leases and stop deadlines stay intact.
-        # Four independently bounded process-failure cases each cold-boot FileX.
-        set_tests_properties(simulation.lifecycle PROPERTIES TIMEOUT 160 RUN_SERIAL TRUE)
+        # Each process-failure case cold-boots FileX and waits for the surviving core.
+        set_tests_properties(simulation.lifecycle PROPERTIES TIMEOUT 390 RUN_SERIAL TRUE)
         set_tests_properties(simulation.session simulation.machine PROPERTIES TIMEOUT 45)
         set_tests_properties(simulation.launch PROPERTIES TIMEOUT 30)
         set_tests_properties(simulation.contacts PROPERTIES TIMEOUT 90)

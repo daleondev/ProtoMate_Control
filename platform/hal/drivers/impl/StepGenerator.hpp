@@ -100,6 +100,8 @@ namespace hal::util
         std::atomic_uint8_t m_starting{};
         // Caller owns m_splicing; scratch is never referenced by DMA.
         auto reserveScratch(std::uint32_t entries) noexcept -> util::Result<>;
+        // Called with the axis state locked. Destruction runs after unlocking.
+        auto retireUnusedScratch() noexcept -> std::unique_ptr<SpliceWorkspace>;
         struct Timing
         {
             std::uint32_t period;

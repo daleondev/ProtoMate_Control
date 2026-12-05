@@ -1,6 +1,6 @@
 #pragma once
 #include "hal/drivers/itf/IRgbOutput.hpp"
-#include <mutex>
+#include "hal/linux/ThreadMutex.hpp"
 namespace hal
 {
     class RgbOutput final : public IRgbOutput
@@ -34,7 +34,7 @@ namespace hal
       private:
         static constexpr unsigned WIDTH{ 1024 }, HEIGHT{ 600 }, PERCENT{ 100 };
         bool m_initialized{};
-        std::mutex m_callbackMutex;
+        linux::ThreadMutex m_callbackMutex;
         display::Callback m_callback;
         display::State m_observed;
     };

@@ -17,10 +17,11 @@ namespace
         // A live controller may be using the HAL register channel for an entire
         // handshake interval before FileX finishes mounting. Keep its process
         // heartbeat running exactly as that register traffic would.
-        simulation::release(memory.client_ready, 1U);
+        simulation::release(memory.endpoint(simulation::CoreRole::Host).client_ready, 1U);
         std::jthread heartbeat{ [&](const std::stop_token& stop) {
             while (!stop.stop_requested()) {
-                simulation::release(memory.client_heartbeat, simulation::host_now());
+                simulation::release(memory.endpoint(simulation::CoreRole::Host).client_heartbeat,
+                                    simulation::host_now());
                 std::this_thread::sleep_for(20ms);
             }
         } };

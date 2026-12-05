@@ -10,7 +10,7 @@ import time
 
 def test_axis_and_robot_workflow(simulator, tmp_path, spawn, motion_deadline):
     proc = spawn(
-        [simulator, "--headless"],
+        [simulator, "--headless", "--demo-profile"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,

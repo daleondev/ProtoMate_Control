@@ -1,5 +1,6 @@
 #include "Server.hpp"
 #include "common/icc/catalog/services.hpp"
+#include "hal/util/Core.hpp"
 #include "runtime/synchronization/Notification.hpp"
 
 namespace io::diagnostics
@@ -24,9 +25,9 @@ namespace io::diagnostics
                 poll_reports();
             }
             m_profile.poll();
-#if !defined(HAL_PLATFORM_LINUX)
-            ::diagnostics::poll_profiling();
-#endif
+            if (hal::util::executing_core() == hal::util::Core::M4) {
+                ::diagnostics::poll_profiling();
+            }
             if (m_memory.poll() == 0) {
                 notification->waitUntil(std::chrono::steady_clock::now() + profile_poll_interval);
             }

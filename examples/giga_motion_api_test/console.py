@@ -57,7 +57,7 @@ class Console:
                 break
             if time.monotonic() >= deadline:
                 raise TimeoutError(f"No response to {command}")
-        if "error:" in result.lower() or "[panic]" in result:
+        if any(line.lstrip().lower().startswith("error:") for line in result.splitlines()) or "[panic]" in result:
             raise RuntimeError(command + "\n" + result)
         return result
 

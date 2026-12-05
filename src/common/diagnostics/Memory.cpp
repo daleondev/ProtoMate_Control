@@ -9,6 +9,7 @@
 #include <tx_thread.h>
 
 #if defined(PNM_PLATFORM_LINUX)
+#include "hal/util/Core.hpp"
 #include "tx_thread_stack_info.hpp"
 #if __has_include(<sanitizer/allocator_interface.h>)
 #include <sanitizer/allocator_interface.h>
@@ -150,7 +151,7 @@ namespace diagnostics
         MemorySnapshot result{};
         result.query = query;
 #if defined(PNM_PLATFORM_LINUX)
-        result.shared_runtime = true;
+        result.shared_runtime = hal::util::executing_core() == hal::util::Core::Host;
 #endif
         switch (query) {
             case MemoryQuery::Heap:

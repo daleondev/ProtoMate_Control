@@ -84,6 +84,35 @@ namespace
             ASSERT_TRUE((command(Operation::Arm, { axis, 100, 2 }).status == 0)) << "pulse arm";
         }
     };
+    TEST(SimulationRegression, CoreMailboxesHaveIndependentLeasesAndResourceOwnership)
+    {
+        Fixture f;
+        Packet io{ .operation = Operation::Begin, .sequence = 1, .session = f.mapping.memory().session };
+        Packet ui{ io };
+        ASSERT_EQ(f.machine.execute(io, CoreRole::M4).status, 0);
+        ASSERT_EQ(f.machine.execute(ui, CoreRole::M7).status, 0);
+        io.operation = Operation::GpioConfigure;
+        io.arguments = { ENABLE_PIN, 1, 0 };
+        ++io.sequence;
+        ui.operation = Operation::End;
+        ++ui.sequence;
+        EXPECT_EQ(f.machine.execute(io, CoreRole::M7).status, EPERM);
+        ASSERT_EQ(f.machine.execute(io, CoreRole::M4).status, 0);
+        ASSERT_TRUE(f.machine.snapshot().enabled);
+        ASSERT_EQ(f.machine.execute(ui, CoreRole::M7).status, 0);
+        EXPECT_TRUE(f.machine.leased(CoreRole::M4));
+        EXPECT_FALSE(f.machine.leased(CoreRole::M7));
+        f.machine.coreLost(CoreRole::M4);
+        EXPECT_FALSE(f.machine.leased());
+        EXPECT_FALSE(f.machine.snapshot().enabled);
+        ui.operation = Operation::GpioConfigure;
+        ui.arguments = { pin(1, 14), 1, 1 };
+        ++ui.sequence;
+        EXPECT_EQ(f.machine.execute(ui, CoreRole::M4).status, EPERM);
+        EXPECT_EQ(f.machine.execute(ui, CoreRole::M7).status, 0);
+        EXPECT_EQ(acquire(f.mapping.memory().gpio[pin(1, 14)]), 1U);
+    }
+
     TEST(SimulationRegression, InvalidAndFractionalTimerConfiguration)
     {
         Fixture f{};

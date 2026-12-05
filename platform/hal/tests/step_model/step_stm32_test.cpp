@@ -296,6 +296,28 @@ TEST_F(RegisterTest, RenewalReloadsPrefetchedFirstFallingEdge)
     }
 }
 
+TEST_F(RegisterTest, AlternatingPreparedAndRawJobsReleasesTheirSchedules)
+{
+    ASSERT_TRUE(engine->start());
+    for (const auto offset : { 29U, 73U }) {
+        auto sequence{ std::make_shared<StartupSequence>(offset) };
+        const std::weak_ptr<const hal::step::TimedSequence> lifetime{ sequence };
+        ASSERT_TRUE(axes[2]->prepareSequence(std::move(sequence)));
+        ASSERT_TRUE(engine->startPrepared({ std::nullopt, std::nullopt, 5ms }));
+        advance(200'000);
+        ASSERT_TRUE(axes[2]->clear());
+        EXPECT_TRUE(lifetime.expired());
+        ASSERT_TRUE(axes[1]->prepare({ 100us, 5us }, 2));
+        ASSERT_TRUE(axes[1]->start(10us));
+        advance(10'000);
+        ASSERT_TRUE(axes[1]->clear());
+    }
+    EXPECT_EQ(rising[1].size(), 4U);
+    EXPECT_EQ(falling[1].size(), 4U);
+    EXPECT_EQ(rising[2].size(), 6U);
+    EXPECT_EQ(falling[2].size(), 6U);
+}
+
 TEST_F(RegisterTest, EmptyStoppingScheduleCanIntroduceFirstPulseWithoutCachedPark)
 {
     ASSERT_TRUE(engine->start());

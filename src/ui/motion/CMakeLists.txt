@@ -25,4 +25,9 @@ target_sources(
 )
 
 target_link_libraries(proto_ui_motion INTERFACE runtime::runtime pneumo::coroutines glaze::glaze)
-target_compile_definitions(proto_ui_motion INTERFACE PROTOMATE_MOTION_FILEX=$<BOOL:${RUNTIME_FILESYSTEM}>)
+# The electrical fixture has its own synthetic mechanics and never reads or writes the board's motion files.
+if(RUNTIME_FILESYSTEM AND NOT GIGA_MOTION_API_TEST)
+    target_compile_definitions(proto_ui_motion INTERFACE PROTOMATE_MOTION_FILEX=1)
+else()
+    target_compile_definitions(proto_ui_motion INTERFACE PROTOMATE_MOTION_FILEX=0)
+endif()

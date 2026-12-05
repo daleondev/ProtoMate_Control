@@ -147,11 +147,11 @@ namespace ui::config
 
         std::expected<MotionProfile, std::string> select_profile(const Document& document,
                                                                  const ::motion::trajectory::Capabilities& hw,
-                                                                 Purpose purpose,
+                                                                 std::optional<Purpose> purpose,
                                                                  const motion::ConfigurationProvider& plant)
         {
             if (document) {
-                if (purpose == Purpose::Physical && *document == COMMISSIONING_TEMPLATE) {
+                if (*document == COMMISSIONING_TEMPLATE) {
                     return std::unexpected{ "Commission /flash/robot.toml, then restart" };
                 }
                 return read_profile(*document, hw, purpose);
@@ -251,6 +251,41 @@ namespace ui::config
 #endif
     }
 
+#if defined(HAL_PLATFORM_LINUX)
+    int install_demo_profile(std::string_view document) noexcept
+    {
+#if PROTOMATE_MOTION_FILEX
+        // Boot is single-threaded here. An installer-owned, even malformed, file wins.
+        try {
+            const auto existing{ read_file(PROFILE, MAX_PROFILE_BYTES) };
+            if (existing && *existing != COMMISSIONING_TEMPLATE) {
+                return 0;
+            }
+            if (!existing && existing.error() != ENOENT) {
+                return existing.error();
+            }
+            constexpr const char* staging{ "/flash/.robot-demo.tmp" };
+            if (const auto error{ write_file(staging, document) }; error) {
+                return error;
+            }
+            if (existing) {
+                return _rename(staging, PROFILE) < 0 ? errno : 0;
+            }
+            const auto error{ runtime::filex::rename_if_absent(staging, PROFILE) };
+            if (error == EEXIST) {
+                return _unlink(staging) < 0 ? errno : 0;
+            }
+            return error;
+        } catch (const std::bad_alloc&) {
+            return ENOMEM;
+        }
+#else
+        static_cast<void>(document);
+        return ENODEV;
+#endif
+    }
+#endif
+
     SettingsView MotionSettingsStore::current() const
     {
         const std::scoped_lock lock{ m_publication };
@@ -264,11 +299,12 @@ namespace ui::config
     }
 
     SettingsView MotionSettingsStore::load(const ::motion::trajectory::Capabilities& hardware,
-                                           Purpose purpose,
+                                           std::optional<Purpose> purpose,
                                            const motion::ConfigurationProvider& plant)
     {
         const auto matches{ [&](const SettingsView& view) {
-            return view && view->hardware == hardware.hardware_fingerprint && view->purpose == purpose &&
+            return view && view->hardware == hardware.hardware_fingerprint &&
+                   view->required_purpose == purpose &&
                    view->capabilities.coordinated_execution == hardware.coordinated_execution;
         } };
         if (auto active{ current() }; matches(active)) {
@@ -282,7 +318,7 @@ namespace ui::config
         auto next{ std::make_shared<SettingsSnapshot>() };
         next->hardware = hardware.hardware_fingerprint;
         next->capabilities = hardware;
-        next->purpose = purpose;
+        next->required_purpose = purpose;
         next->revision = previous ? previous->revision + 1U : 1U;
         const auto profile_document{ read_file(PROFILE, MAX_PROFILE_BYTES) };
         auto profile{ select_profile(profile_document, hardware, purpose, plant) };

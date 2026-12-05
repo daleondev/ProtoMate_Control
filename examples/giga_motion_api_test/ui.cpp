@@ -3,11 +3,12 @@
 #include "hal/core/core.hpp"
 #include "ui/app/Application.hpp"
 #include "ui/motion/RobotConfiguration.hpp"
-int main()
+namespace ui::motion
 {
-    using namespace pnm::units::literals;
-    ui::motion::set_simulation_configuration_provider([](const auto& h) {
-        auto c = ui::motion::simulation_configuration(h);
+    RobotConfiguration electrical_fixture_configuration(const ::motion::trajectory::Capabilities& hardware)
+    {
+        using namespace pnm::units::literals;
+        auto c = simulation_configuration(hardware);
         c.rotary[0].motor_revolutions_per_axis_revolution = 5;
         c.rotary[1].motor_revolutions_per_axis_revolution = 5;
         c.rotary[0].axis_reference = 70_deg;
@@ -19,10 +20,10 @@ int main()
             d = { 20_deg / 1_s, 100_deg_s2, 100_deg_s2, 1000_deg_s3 };
         }
         c.geometry.limits =
-          ui::motion::ScaraKinematics::JointLimits{ { -100_deg, 10_deg, 0_mm }, { 70_deg, 70_deg, 20_mm } };
+          ScaraKinematics::JointLimits{ { -100_deg, 10_deg, 0_mm }, { 70_deg, 70_deg, 20_mm } };
         // Robot homing now includes moving clear of all reference contacts.
         // Keep this synthetic pose close enough for the bounded fixture seek.
-        c.neutral_position = ui::motion::JointPosition{ 69_deg, 69_deg, 19.9_mm };
+        c.neutral_position = JointPosition{ 69_deg, 69_deg, 19.9_mm };
         c.workspace_minimum = { -600_mm, -600_mm, 0_mm };
         c.workspace_maximum = { 600_mm, 600_mm, 20_mm };
         for (auto& home : c.homing) {
@@ -30,8 +31,12 @@ int main()
             home.latch = .5_rpm;
             home.timeout = 10_s;
         }
-        return std::optional{ c };
-    });
+        return c;
+    }
+}
+
+int main()
+{
     icc::InterCoreTransport transport{ hal::core::create_intercore_channel() };
     auto application = std::make_unique<ui::Application>(transport);
     application->start();

@@ -70,6 +70,6 @@ TEST(CliUtilities, ResetRejectsIndividualControllersAndDoesNotExitTheHost)
     std::ostringstream output;
     const auto result = parser.execute("reset all", output);
     EXPECT_EQ(result.error, ui::cli::ExecutionError::CallbackFailed);
-    EXPECT_NE(result.message.find("unavailable in Linux"), std::string::npos);
+    EXPECT_NE(result.message.find("Board reset is unavailable"), std::string::npos);
     EXPECT_TRUE(parser.execute("echo still-running", output));
 }

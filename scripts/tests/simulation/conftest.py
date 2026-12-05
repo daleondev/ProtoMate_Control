@@ -1,6 +1,7 @@
 """Native process fixtures; the controller keeps its own ThreadX runtime."""
 
 import subprocess
+from contextlib import suppress
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,7 @@ import pytest
 
 def pytest_addoption(parser):
     group = parser.getgroup("simulation")
-    for name in ("simulator", "controller", "launcher", "client-probe", "storage-probe"):
+    for name in ("simulator", "m4", "m7", "launcher", "client-probe", "storage-probe"):
         group.addoption(f"--{name}", help=f"Path to the built {name} executable")
     group.addoption("--nm", default="nm", help="Symbol inspection tool")
     group.addoption(
@@ -58,8 +59,13 @@ def simulator(request):
 
 
 @pytest.fixture
-def controller(request):
-    return binary(request, "controller")
+def m4(request):
+    return binary(request, "m4")
+
+
+@pytest.fixture
+def m7(request):
+    return binary(request, "m7")
 
 
 @pytest.fixture
@@ -100,4 +106,6 @@ def spawn():
         finally:
             for stream in (process.stdin, process.stdout, process.stderr):
                 if stream:
-                    stream.close()
+                    # The child may already have exited with buffered input pending.
+                    with suppress(BrokenPipeError):
+                        stream.close()

@@ -21,5 +21,6 @@ namespace simulation
         struct Impl;
         std::unique_ptr<Impl> m_impl;
     };
+    [[nodiscard]] int prepare_commissioning() noexcept;
     void setup_commands(ui::cli::Parser& parser);
 }

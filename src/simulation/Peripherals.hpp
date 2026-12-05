@@ -3,6 +3,7 @@
 #include <functional>
 namespace simulation
 {
+    inline constexpr unsigned M7_IRQ_SHIFT{ 8 };
     class Peripherals final
     {
       public:
@@ -18,10 +19,10 @@ namespace simulation
           , m_output{ std::move(output) }
         {
         }
-        void execute(const Packet& q, Packet& r, std::uint64_t now);
+        void execute(const Packet& q, Packet& r, std::uint64_t now, CoreRole role = CoreRole::Host);
         std::uint64_t deadline(std::uint64_t now, std::uint64_t maximum) const;
         unsigned advance(std::uint64_t now);
-        void stop(std::uint64_t now) noexcept;
+        void stop(std::uint64_t now, CoreRole role = CoreRole::Host) noexcept;
 
       private:
         void executePwm(const Packet& q, Packet& r, std::uint64_t now);
@@ -30,6 +31,7 @@ namespace simulation
             std::uint64_t origin{}, cycles{}, notifications{};
             std::uint32_t frequency{}, prescaler{}, reload{}, counter{}, version{};
             bool running{}, interrupt{};
+            CoreRole owner{};
         };
         static constexpr unsigned TIMER_COUNT{ 18 };
         std::array<Timer, TIMER_COUNT> m_timers{};
@@ -38,6 +40,7 @@ namespace simulation
             unsigned pin{};
             std::uint64_t period{}, high{}, next{}, count{}, limit{};
             bool configured{}, running{}, level{}, counted{};
+            CoreRole owner{};
         };
         static bool startPwm(Pwm& /*p*/, const Packet& /*q*/, std::uint64_t now);
         static bool configureTimer(Timer& /*t*/, const Packet& /*q*/, std::uint64_t now);

@@ -11,8 +11,7 @@ namespace io::motion
     void StepperMotor::reportOperationFailure(const char* stage, std::error_code error) const noexcept
     {
         try {
-            pnm::log::error(logSink(pnm::log::Level::Error),
-                            "Motor {} {} failed: {} (errno={})",
+            pnm::log::error("Motor {} {} failed: {} (errno={})",
                             static_cast<unsigned>(m_id) + 1U,
                             stage,
                             error.message(),
@@ -33,17 +32,11 @@ namespace io::motion
                     std::rethrow_exception(failure);
                 }
             } catch (const std::exception& error) {
-                pnm::log::error(logSink(pnm::log::Level::Error),
-                                "Motor {} {} failed: {}",
-                                static_cast<unsigned>(m_id) + 1,
-                                stage,
-                                error.what());
+                pnm::log::error(
+                  "Motor {} {} failed: {}", static_cast<unsigned>(m_id) + 1, stage, error.what());
                 return;
             }
-            pnm::log::error(logSink(pnm::log::Level::Error),
-                            "Motor {} {} failed: unknown exception",
-                            static_cast<unsigned>(m_id) + 1,
-                            stage);
+            pnm::log::error("Motor {} {} failed: unknown exception", static_cast<unsigned>(m_id) + 1, stage);
         } catch (...) {
             std::fputs("Motor failure; diagnostic logging unavailable\n", stderr);
         }
@@ -241,15 +234,13 @@ namespace io::motion
         if (!m_driver->status().ready || !timingFor(seek_velocity) || !timingFor(latch_velocity) ||
             latch_velocity >= seek_velocity || !timeout.isFinite() || timeout <= 0_s ||
             timeout >= (std::chrono::steady_clock::time_point::max() - now) / 2) {
-            pnm::log::debug(logSink(pnm::log::Level::Debug),
-                            "Motor {} reference rejected: invalid seek/latch speeds or overall timeout",
+            pnm::log::debug("Motor {} reference rejected: invalid seek/latch speeds or overall timeout",
                             motor_id);
             return Result::Rejected;
         }
 
         if (referenceSwitchActive()) {
-            pnm::log::warn(logSink(pnm::log::Level::Warn),
-                           "Motor {} reference rejected: clear the active limit switch before homing",
+            pnm::log::warn("Motor {} reference rejected: clear the active limit switch before homing",
                            motor_id);
             return Result::Rejected;
         }
@@ -269,8 +260,7 @@ namespace io::motion
         const auto release_direction{ seek_direction == Direction::Forward ? Direction::Backward
                                                                            : Direction::Forward };
         using enum hal::gpio::Level;
-        pnm::log::debug(logSink(pnm::log::Level::Debug),
-                        "Motor {} reference: seeking first contact {} at {} rpm",
+        pnm::log::debug("Motor {} reference: seeking first contact {} at {} rpm",
                         motor_id,
                         seek_direction == Direction::Forward ? "Forward" : "Backward",
                         seek_velocity.get<pnm::units::AngularVelocityUnits::rpm>());
@@ -279,16 +269,13 @@ namespace io::motion
             return first;
         }
 
-        pnm::log::debug(logSink(pnm::log::Level::Debug),
-                        "Motor {} reference: confirming first contact (10 ms stable HIGH)",
-                        motor_id);
+        pnm::log::debug("Motor {} reference: confirming first contact (10 ms stable HIGH)", motor_id);
         auto result{ waitReferenceLevel(High, deadline, stop) };
         if (result != Result::Completed) {
             return result;
         }
 
-        pnm::log::debug(logSink(pnm::log::Level::Debug),
-                        "Motor {} reference: backing off {} at {} rpm until release",
+        pnm::log::debug("Motor {} reference: backing off {} at {} rpm until release",
                         motor_id,
                         release_direction == Direction::Forward ? "Forward" : "Backward",
                         seek_velocity.get<pnm::units::AngularVelocityUnits::rpm>());
@@ -297,16 +284,13 @@ namespace io::motion
             return result;
         }
 
-        pnm::log::debug(logSink(pnm::log::Level::Debug),
-                        "Motor {} reference: confirming release (10 ms stable LOW)",
-                        motor_id);
+        pnm::log::debug("Motor {} reference: confirming release (10 ms stable LOW)", motor_id);
         result = waitReferenceLevel(Low, deadline, stop);
         if (result != Result::Completed) {
             return result;
         }
 
-        pnm::log::debug(logSink(pnm::log::Level::Debug),
-                        "Motor {} reference: seeking second contact {} at {} rpm",
+        pnm::log::debug("Motor {} reference: seeking second contact {} at {} rpm",
                         motor_id,
                         seek_direction == Direction::Forward ? "Forward" : "Backward",
                         latch_velocity.get<pnm::units::AngularVelocityUnits::rpm>());
@@ -315,24 +299,20 @@ namespace io::motion
             return result;
         }
 
-        pnm::log::debug(logSink(pnm::log::Level::Debug),
-                        "Motor {} reference: confirming second contact (10 ms stable HIGH)",
-                        motor_id);
+        pnm::log::debug("Motor {} reference: confirming second contact (10 ms stable HIGH)", motor_id);
         result = waitReferenceLevel(High, deadline, stop);
         if (result != Result::Completed) {
             return result;
         }
 
-        pnm::log::debug(logSink(pnm::log::Level::Debug),
-                        "Motor {} reference: applying switch position {} deg",
+        pnm::log::debug("Motor {} reference: applying switch position {} deg",
                         motor_id,
                         m_referenceSwitchPosition.get<pnm::units::AngleUnits::deg>());
         result = applyReferencePosition(stop);
         if (result != Result::Completed) {
             return result;
         }
-        pnm::log::debug(logSink(pnm::log::Level::Debug),
-                        "Motor {} reference: releasing switch after latch; retaining latched coordinate",
+        pnm::log::debug("Motor {} reference: releasing switch after latch; retaining latched coordinate",
                         motor_id);
         result = seekReference(release_direction, latch_velocity, Low, deadline, stop);
         if (result != Result::Completed) {

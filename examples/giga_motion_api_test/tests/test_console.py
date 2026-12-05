@@ -46,6 +46,12 @@ def test_command_error_still_fails():
         console.command("motion init")
 
 
+def test_motion_disable_succeeds_after_async_job_error():
+    response = b"[IO] Error: Motion preparation 3 failed\nmotion disable\nDrivers disabled.\n> "
+    console = module.Console(Port(response), io.StringIO())
+    assert "Drivers disabled." in console.command("motion disable")
+
+
 def test_status_echo_interleaved_with_homing_log():
     # Captured from the GIGA: the echo interrupts an in-progress log write.
     port = Port(

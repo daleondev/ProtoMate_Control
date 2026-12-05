@@ -50,9 +50,10 @@ else()
     add_subdirectory(io)
     add_subdirectory(ui)
 
-    target_sources(${PROTOMATE_CONTROLLER_TARGET} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp)
-
-    target_link_libraries(${PROTOMATE_CONTROLLER_TARGET} PRIVATE proto::io proto::ui)
+    target_sources(protomate_m4 PRIVATE io/main.cpp)
+    target_link_libraries(protomate_m4 PRIVATE proto::io)
+    target_sources(protomate_m7 PRIVATE ui/main.cpp)
+    target_link_libraries(protomate_m7 PRIVATE proto::ui)
 endif()
 
 if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")

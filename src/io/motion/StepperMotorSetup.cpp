@@ -1,5 +1,5 @@
 #include "StepperMotor.hpp"
-#include "pneumo/logging.hpp"
+#include "pneumo/common.hpp"
 #include <stdexcept>
 #include <utility>
 
@@ -13,7 +13,6 @@ namespace io::motion
                                std::shared_ptr<hal::device::IStepperDriver> driver,
                                std::shared_ptr<hal::device::IMotorFeedback> feedback,
                                hal::device::IStepperDriver::FaultCallback shutdown,
-                               std::shared_ptr<pnm::log::ISink> log_sink,
                                std::shared_ptr<hal::IDigitalInput> reference_input,
                                Direction reference_direction)
       : m_id{ id }
@@ -30,7 +29,6 @@ namespace io::motion
                                  id,
                                  { .full_step_angle = full_step_angle, .microsteps = microsteps }) }
       , m_driver{ std::move(driver) }
-      , m_logSink{ std::move(log_sink) }
     {
         // Pneumo assertions implement failure reporting through a C macro.
         // NOLINTBEGIN(cppcoreguidelines-avoid-do-while,cppcoreguidelines-pro-type-vararg,modernize-use-std-print,readability-simplify-boolean-expr)

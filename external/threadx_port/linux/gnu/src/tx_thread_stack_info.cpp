@@ -11,6 +11,7 @@
 #include <memory>
 #include <new>
 #include <pthread.h>
+#include <sys/mman.h>
 #include <ucontext.h>
 #include <unistd.h>
 #include <utility>
@@ -33,26 +34,31 @@ namespace tx::linux
             return thread;
         }
 
-        struct AlignedDelete
+        struct Unmap
         {
-            std::align_val_t alignment;
-            void operator()(std::byte* ptr) const noexcept { ::operator delete(ptr, alignment); }
+            std::size_t bytes;
+            void operator()(std::byte* base) const noexcept { munmap(base, bytes); }
         };
 
         struct StackInfo
         {
-            std::unique_ptr<std::byte, AlignedDelete> host;
-            std::size_t host_size;
+            using Mapping = std::unique_ptr<std::byte, Unmap>;
+            struct Sizes
+            {
+                std::size_t host, guard, signal;
+            };
+            Mapping mapping;
+            std::size_t guard_size, host_size;
             std::vector<std::byte> signal_stack;
             std::atomic_uintptr_t baseline{};
             static_assert(std::atomic_uintptr_t::is_always_lock_free);
 
-            StackInfo(std::size_t bytes, std::align_val_t alignment, std::size_t signal_bytes)
-              : host{ static_cast<std::byte*>(::operator new(bytes, alignment)), AlignedDelete{ alignment } }
-              , host_size{ bytes }
-              , signal_stack{ signal_bytes }
+            explicit StackInfo(Sizes sizes)
+              : mapping{ map(sizes.host, sizes.guard) }
+              , guard_size{ sizes.guard }
+              , host_size{ sizes.host }
+              , signal_stack{ sizes.signal }
             {
-                std::fill_n(host.get(), host_size, std::byte{ static_cast<unsigned char>(TX_STACK_FILL) });
                 live_count().fetch_add(1, std::memory_order_relaxed);
             }
             ~StackInfo() { live_count().fetch_sub(1, std::memory_order_relaxed); }
@@ -60,6 +66,24 @@ namespace tx::linux
             StackInfo& operator=(const StackInfo&) = delete;
             StackInfo(StackInfo&&) = delete;
             StackInfo& operator=(StackInfo&&) = delete;
+
+            [[nodiscard]] std::byte* base() const noexcept { return mapping.get() + guard_size; }
+
+            static Mapping map(std::size_t bytes, std::size_t guard)
+            {
+                // pthread_attr_setstack disables pthread's own guard. Protect the
+                // lower page so an exhausted native stack cannot overwrite a neighbour.
+                const auto total{ bytes + guard };
+                auto* address{ mmap(nullptr, total, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0) };
+                if (address == MAP_FAILED) {
+                    throw std::bad_alloc{};
+                }
+                Mapping mapping{ static_cast<std::byte*>(address), Unmap{ total } };
+                if (mprotect(mapping.get() + guard, bytes, PROT_READ | PROT_WRITE) != 0) {
+                    throw std::bad_alloc{};
+                }
+                return mapping;
+            }
 
             static StackInfo* of(const TX_THREAD* thread) noexcept
             {
@@ -79,10 +103,15 @@ namespace tx::linux
                 return TX_SIZE_ERROR;
             }
             const auto alignment{ static_cast<std::size_t>(page) };
-            const auto extra{ static_cast<std::size_t>(minimum) + sizeof(ULONG) };
+            // Hosted FileX calls into the simulated device and the pthread ABI
+            // have their own frames. Keep that overhead outside the requested
+            // firmware budget; stack diagnostics still use the logical bounds.
+            constexpr std::size_t host_call_headroom{ 64UZ * 1024UZ };
+            const auto extra{ std::max(static_cast<std::size_t>(minimum), host_call_headroom) +
+                              sizeof(ULONG) };
             const auto requested{ static_cast<std::size_t>(thread->tx_thread_stack_size) };
             if (!std::has_single_bit(alignment) ||
-                requested > std::numeric_limits<std::size_t>::max() - extra - (alignment - 1)) {
+                requested > std::numeric_limits<std::size_t>::max() - extra - (alignment - 1) - alignment) {
                 return TX_SIZE_ERROR;
             }
             auto bytes{ requested + extra };
@@ -93,8 +122,10 @@ namespace tx::linux
 #endif
             bytes = (bytes + alignment - 1) & ~(alignment - 1);
             try {
-                auto replacement{ std::make_unique<StackInfo>(
-                  bytes, static_cast<std::align_val_t>(alignment), static_cast<std::size_t>(signal_bytes)) };
+                const StackInfo::Sizes sizes{ .host = bytes,
+                                              .guard = alignment,
+                                              .signal = static_cast<std::size_t>(signal_bytes) };
+                auto replacement{ std::make_unique<StackInfo>(sizes) };
                 // On reset the port has joined the preceding pthread. Keep its storage if allocation fails.
                 std::unique_ptr<StackInfo> previous{ StackInfo::of(thread) };
                 thread->tx_thread_extension_ptr = replacement.release();
@@ -126,7 +157,7 @@ namespace tx::linux
             if (!info || thread->tx_thread_id != TX_THREAD_ID || !start || !thread->tx_thread_stack_end) {
                 return;
             }
-            const auto base{ address(info->host.get()) };
+            const auto base{ address(info->base()) };
             if (current < base || current - base >= info->host_size) {
                 return;
             }
@@ -186,7 +217,7 @@ UINT _tx_linux_thread_stack_prepare_host(TX_THREAD* thread_ptr) { return tx::lin
 VOID* _tx_linux_thread_stack_host_base(TX_THREAD* thread_ptr)
 {
     const auto* const info{ tx::linux::StackInfo::of(thread_ptr) };
-    return info ? info->host.get() : nullptr;
+    return info ? info->base() : nullptr;
 }
 
 size_t _tx_linux_thread_stack_host_size(TX_THREAD* thread_ptr)

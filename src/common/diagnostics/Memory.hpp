@@ -78,7 +78,7 @@ namespace diagnostics
         HeapInfo heap{};
         StackInfo stack{};
         MemoryQuery query{};
-        bool shared_runtime{}; // Linux has one allocator/kernel for both applications.
+        bool shared_runtime{}; // Host component tests may run both applications in one runtime.
     };
 
     // Thread context only. Collection and transport never format console output.

@@ -16,7 +16,7 @@ def test_hmi_motion_workflow(simulator, tmp_path, spawn, wall_time_factor, motio
     os.mkfifo(fifo)
     pipe = os.open(fifo, os.O_RDWR | os.O_NONBLOCK)
     proc = spawn(
-        [simulator, '--headless'],
+        [simulator, '--headless', '--demo-profile'],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -194,7 +194,7 @@ def test_hmi_motion_workflow(simulator, tmp_path, spawn, wall_time_factor, motio
             line = next((x for x in out.splitlines() if x.startswith(f'{job}: ')), out)
             if any(s in line for s in states):
                 return line
-            assert not any(s in line for s in ('rejected', 'faulted', 'unknown;')), line
+            assert not any(s in line for s in ('completed', 'stopped', 'rejected', 'faulted', 'unknown;')), line
             time.sleep(0.1)
         raise AssertionError(out)
 
@@ -378,7 +378,9 @@ def test_hmi_motion_workflow(simulator, tmp_path, spawn, wall_time_factor, motio
         capture('cartesian-settings')
         click(50, 154)
         # The same IO admission still excludes the GUI's axis from a raw CLI job.
-        raw = command('motor move m2 -2 --speed 1')
+        # Keep ownership across both complete SDL clicks, even at full simulation speed.
+        # The test explicitly stops this move immediately after checking admission.
+        raw = command('motor move m2 -90 --speed 1')
         raw_id = int(re.search(r'Submitted motor job (\d+)', raw)[1])
         wait(raw_id, ('running', 'accepted'))
         before_busy = joints()

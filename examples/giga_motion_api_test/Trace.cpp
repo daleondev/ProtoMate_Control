@@ -13,6 +13,10 @@ struct MotionTraceEntry
 {
     std::uint32_t time, stage, id, kind;
 };
+// The count is cleared at boot. Only fully written entries below it are valid.
+#if defined(CORE_CM4)
+[[gnu::section(".motion_fixture_trace")]]
+#endif
 std::array<MotionTraceEntry, 256> motion_api_trace{};
 std::atomic<std::uint32_t> motion_api_trace_count{};
 }

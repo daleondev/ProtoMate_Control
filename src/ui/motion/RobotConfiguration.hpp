@@ -72,13 +72,14 @@ namespace ui::motion
 
     using ConfigurationProvider =
       std::function<std::optional<RobotConfiguration>(const ::motion::trajectory::Capabilities&)>;
-    // Composition installs the native plant's profile before application workers
-    // start. Hardware retains its explicit commissioning configuration.
-    void set_simulation_configuration_provider(ConfigurationProvider provider);
-    [[nodiscard]] const ConfigurationProvider& simulation_configuration_provider() noexcept;
+    // Nominal geometry for explicit planner previews and test fixtures.
     [[nodiscard]] RobotConfiguration simulation_configuration(
       const ::motion::trajectory::Capabilities& hardware,
       bool archived_geometry = false);
+#if defined(GIGA_MOTION_API_TEST)
+    [[nodiscard]] RobotConfiguration electrical_fixture_configuration(
+      const ::motion::trajectory::Capabilities& hardware);
+#endif
 
     class RobotModel final
     {

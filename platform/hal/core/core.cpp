@@ -3,11 +3,30 @@
 
 #include <utility>
 
+#if defined(HAL_PLATFORM_LINUX)
+namespace
+{
+#if defined(PROTOMATE_SIMULATED_CORE)
+    constexpr auto IMAGE_CORE{ hal::util::Core::PROTOMATE_SIMULATED_CORE };
+#else
+    constexpr auto IMAGE_CORE{ hal::util::Core::Host };
+#endif
+}
+namespace hal::util
+{
+    auto executing_core() noexcept -> Core { return IMAGE_CORE; }
+}
+#endif
+
 namespace hal::core
 {
     namespace
     {
+#if defined(HAL_PLATFORM_LINUX)
+        constexpr auto DEVICES{ devices_for(IMAGE_CORE) };
+#else
         constexpr auto DEVICES{ devices_for(util::executing_core()) };
+#endif
 
         template<typename Result, typename... Parameters, typename... Arguments>
         auto create(Result (*factory)(Parameters...), Arguments&&... arguments) -> Result

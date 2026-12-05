@@ -2,6 +2,7 @@
 
 #include "ui/motion/RobotConfiguration.hpp"
 #include <expected>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -39,7 +40,7 @@ namespace ui::config
     [[nodiscard]] std::expected<MotionProfile, std::string> read_profile(
       std::string_view text,
       const ::motion::trajectory::Capabilities& hardware,
-      motion::RobotConfiguration::Purpose allowed);
+      std::optional<motion::RobotConfiguration::Purpose> required_purpose);
     [[nodiscard]] std::expected<MotionProfile, std::string> plant_profile(
       const motion::RobotConfiguration& configuration,
       const ::motion::trajectory::Capabilities& hardware);

@@ -57,7 +57,7 @@ namespace simulation
             std::array<char, TEMP_NAME_BYTES> name{};
             const std::string pattern{ "/tmp/protomate-media-XXXXXX" };
             std::ranges::copy(pattern, name.begin());
-            fd = mkstemp(name.data());
+            fd = mkostemp(name.data(), O_CLOEXEC);
             if (fd >= 0) {
                 unlink(name.data());
             }

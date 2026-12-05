@@ -70,7 +70,10 @@ namespace io
         runtime::thread::publish_attributes(
           { .name = "io.logging", .priority = LOG_PRIORITY, .stack_size = LOG_STACK_BYTES });
         pnm::log::initialize();
-        pnm::log::info(m_logSink, "IO-Controller started");
+        if (!pnm::log::set_default_sink(pnm::log::Level::Trace, pnm::log::Level::Critical, m_logSink)) {
+            throw std::runtime_error("failed to configure IO logging");
+        }
+        pnm::log::info("IO-Controller started");
     }
 
     Application::~Application()
@@ -90,11 +93,10 @@ namespace io
         try {
             // Static storage maps to M4 local D2 SRAM, unlike the AXI heap.
             static motion::ProfileMemory profile_memory{};
-            m_motion =
-              m_controllerFactory
-                ? m_controllerFactory(m_logSink, &profile_memory)
-                : std::make_unique<motion::Controller>(
-                    MOTOR_CONFIGURATION, motion::Controller::DriverFactory{}, m_logSink, &profile_memory);
+            m_motion = m_controllerFactory
+                         ? m_controllerFactory(&profile_memory)
+                         : std::make_unique<motion::Controller>(
+                             MOTOR_CONFIGURATION, motion::Controller::DriverFactory{}, &profile_memory);
             m_controllerFactory = {};
             m_motorServer = std::make_unique<motion::Server>(m_bus, *m_motion);
             // The lifecycle entry waits on m_mutex until bridge startup finishes.
@@ -102,7 +104,7 @@ namespace io
             m_bridge.start();
             m_state.ready();
         } catch (...) {
-            pnm::log::error(m_logSink, "IO application startup failed");
+            pnm::log::error("IO application startup failed");
             m_state.fail();
             lock.unlock();
             requestStop();
@@ -131,13 +133,6 @@ namespace io
 
     icc::ConnectionStatus Application::connectionStatus() const { return m_bridge.connectionStatus(); }
 
-    void Application::installLogSink()
-    {
-        if (!pnm::log::set_default_sink(pnm::log::Level::Trace, pnm::log::Level::Critical, m_logSink)) {
-            throw std::runtime_error("failed to configure IO logging");
-        }
-    }
-
     void Application::publishState()
     {
         try {
@@ -148,7 +143,7 @@ namespace io
             }
         } catch (...) {
             if (!m_stopSource.stop_requested()) {
-                pnm::log::error(m_logSink, "IO state publication failed");
+                pnm::log::error("IO state publication failed");
                 m_state.fail();
                 requestStop();
             }
@@ -170,13 +165,13 @@ namespace io
 #if !defined(NDEBUG)
                 if (protomate_io_report_probe == 1U) {
                     protomate_io_report_probe = 0;
-                    pnm::log::error(m_logSink, "Report qualification (IO)");
+                    pnm::log::error("Report qualification (IO)");
                 }
 #endif
                 m_reports->poll();
             });
         } catch (...) {
-            pnm::log::error(m_logSink, "IO diagnostic worker failed");
+            pnm::log::error("IO diagnostic worker failed");
             m_state.fail();
             requestStop();
         }
@@ -192,11 +187,11 @@ namespace io
             requestStop();
         } catch (const std::exception& error) {
             m_state.fail();
-            pnm::log::error(m_logSink, "Motor service failed: {}", error.what());
+            pnm::log::error("Motor service failed: {}", error.what());
             requestStop();
         } catch (...) {
             m_state.fail();
-            pnm::log::error(m_logSink, "Motor service failed: unknown exception");
+            pnm::log::error("Motor service failed: unknown exception");
             requestStop();
         }
         if (m_motion) {

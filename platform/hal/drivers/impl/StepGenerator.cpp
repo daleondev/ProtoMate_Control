@@ -193,6 +193,31 @@ namespace hal::util
         }
     }
 
+    auto StepGenerator::retireUnusedScratch() noexcept -> std::unique_ptr<SpliceWorkspace>
+    {
+        if (m_splicing.test_and_set()) {
+            return {};
+        }
+        const std::experimental::scope_exit unlock{ [this] { m_splicing.clear(); } };
+        if (!m_splice) {
+            return {};
+        }
+        bool raw_bound{};
+        for (const auto& axis : m_axes) {
+            if (axis.sequence && axis.sequence->endTickOffset()) {
+                return {};
+            }
+            raw_bound = raw_bound || axis.sequence || !axis.timings.empty();
+        }
+        // Keep the normal DMA window between coordinated jobs to avoid heap
+        // fragmentation. Raw profiles need this space for their own schedules.
+        constexpr auto retained_entries{ 2U * step::TimedSequence::REPLACEABLE_BUFFER_PULSES };
+        if (raw_bound || m_splice->capacity > retained_entries) {
+            return std::move(m_splice);
+        }
+        return {};
+    }
+
     StepGenerator::StepGenerator(std::unique_ptr<StepHardware> hardware,
                                  std::array<std::shared_ptr<IDigitalOutput>, 3> pins)
       : m_pins{ std::move(pins) }
@@ -243,6 +268,7 @@ namespace hal::util
         }
         std::vector<Timing> timings{};
         std::shared_ptr<const step::Sequence> retired{};
+        std::unique_ptr<SpliceWorkspace> retired_workspace{};
         timings.reserve(sequence.size());
         for (const auto timing : sequence) {
             const auto converted{ convertTiming(timing) };
@@ -261,6 +287,7 @@ namespace hal::util
         }
         m_axes[index].timings.swap(timings); // Free retired allocation after unlock.
         m_axes[index].sequence.swap(retired);
+        retired_workspace = retireUnusedScratch();
         ++m_axes[index].revision;
         m_axes[index].requested = count;
         m_status.axes[index] = step::State::Ready;
@@ -806,11 +833,7 @@ namespace hal::util
         m_axes[index].sequence.swap(retired);
         ++m_axes[index].revision;
         m_status.axes[index] = step::State::Idle;
-        if (std::ranges::none_of(m_axes, [](const auto& axis) { return bool(axis.sequence); }) &&
-            !m_splicing.test_and_set()) {
-            retired_workspace = std::move(m_splice);
-            m_splicing.clear();
-        }
+        retired_workspace = retireUnusedScratch();
         return {};
     }
     auto StepGenerator::updateTiming(std::size_t index, step::Timing timing) noexcept
@@ -842,6 +865,7 @@ namespace hal::util
     auto StepGenerator::prepareSequence(std::size_t index, std::shared_ptr<const step::Sequence> sequence)
       -> util::Result<>
     {
+        std::unique_ptr<SpliceWorkspace> retired_workspace{};
         if (index >= m_axes.size() || !sequence || !valid_extent(*sequence) ||
             (sequence->count() == 0U && !sequence->endTickOffset()) ||
             !convertTiming({ .period = sequence->maximumPeriod(),
@@ -870,6 +894,7 @@ namespace hal::util
         }
         axis.requested = sequence->count();
         axis.sequence.swap(sequence);
+        retired_workspace = retireUnusedScratch();
         ++axis.revision;
         m_status.axes[index] = step::State::Ready;
         return {};

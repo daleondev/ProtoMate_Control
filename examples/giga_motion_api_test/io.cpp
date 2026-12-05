@@ -107,8 +107,7 @@ namespace
                                                       std::make_shared<Input>() };
         std::array<motion_fixture::Position, 3> positions{};
         std::shared_ptr<hal::IStepGenerator> generator = hal::core::create_stepper_generator();
-        std::unique_ptr<io::motion::Controller> create(std::shared_ptr<pnm::log::ISink> sink,
-                                                       std::pmr::memory_resource* memory)
+        std::unique_ptr<io::motion::Controller> create(std::pmr::memory_resource* memory)
         {
             const io::motion::Controller::Configuration config{
                 { { 3_deg, 1.8_deg, 16 }, { 3_deg, 1.8_deg, 16 }, { 3_deg, 1.8_deg, 8 } }
@@ -120,7 +119,7 @@ namespace
                 return io::motion::Controller::Drivers{ std::make_shared<Driver>(),
                                                         std::make_shared<Driver>(),
                                                         std::make_shared<Driver>() };
-            }, sink, memory, &hardware);
+            }, memory, &hardware);
             // Physical pin observation gives an independent direction for the synthetic
             // homing contacts. It is not feedback or evidence of mechanical motion.
             if (!generator->setProgressCallback([this](const hal::step::Status& s) noexcept {
@@ -146,9 +145,8 @@ int main()
         hal::panic("M4 SDRAM subword read verification failed");
     Fixture fixture;
     icc::InterCoreTransport transport{ hal::core::create_intercore_channel() };
-    auto application = std::make_unique<io::Application>(
-      transport, [&](auto sink, auto* memory) { return fixture.create(sink, memory); });
-    application->installLogSink();
+    auto application =
+      std::make_unique<io::Application>(transport, [&](auto* memory) { return fixture.create(memory); });
     application->start();
     application->join();
     static_cast<void>(fixture.generator->setProgressCallback({}));

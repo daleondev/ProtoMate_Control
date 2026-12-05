@@ -18,12 +18,12 @@ namespace
 
 TEST(SimulationLaunch, RejectsEmptyExecutable)
 {
-    EXPECT_THROW((simulation::ExecutableImage{ {} }), std::invalid_argument);
+    EXPECT_THROW((simulation::ExecutableImage{ {}, "invalid-image" }), std::invalid_argument);
 }
 
 TEST(SimulationLaunch, ExecutableImageIsSealed)
 {
-    simulation::ExecutableImage image{ INVALID_IMAGE };
+    simulation::ExecutableImage image{ INVALID_IMAGE, "invalid-image" };
     constexpr int required{ F_SEAL_WRITE | F_SEAL_GROW | F_SEAL_SHRINK | F_SEAL_SEAL };
     const int seals{ fcntl(image.fd(), F_GET_SEALS) };
     ASSERT_GE(seals, 0);
@@ -36,7 +36,7 @@ TEST(SimulationLaunch, ExecutableImageIsSealed)
 
 TEST(SimulationLaunch, FailedExecReapsChildAndCannotStart)
 {
-    simulation::ExecutableImage image{ INVALID_IMAGE };
+    simulation::ExecutableImage image{ INVALID_IMAGE, "invalid-image" };
     simulation::Session session;
     try {
         session.launch(image.fd(), {});

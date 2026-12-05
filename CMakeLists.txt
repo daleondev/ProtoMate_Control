@@ -70,27 +70,23 @@ add_library(project_compiler_settings INTERFACE)
 target_compile_features(project_compiler_settings INTERFACE cxx_std_26)
 include(cmake/platform_linux.cmake)
 
-# The ThreadX controller is a private link image embedded into the native
-# Application executable. Its C++ runtime must never be linked into the host.
-set(PROTOMATE_CONTROLLER_TARGET protomate_controller)
-set(PROTOMATE_CONTROLLER_IMAGE ${PROJECT_BINARY_DIR}/CMakeFiles/controller/controller.elf)
-add_executable(${PROTOMATE_CONTROLLER_TARGET})
-set_target_properties(
-    ${PROTOMATE_CONTROLLER_TARGET}
-    PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/CMakeFiles/controller
-               OUTPUT_NAME controller
-               SUFFIX .elf
-)
-target_link_libraries(${PROTOMATE_CONTROLLER_TARGET} PRIVATE platform project_compiler_settings)
-target_compile_options(${PROTOMATE_CONTROLLER_TARGET} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:-Wall;-Wextra;-Wpedantic>")
-target_compile_definitions(${PROTOMATE_CONTROLLER_TARGET} PRIVATE RUNTIME_APPLICATION_THREAD_STACK_SIZE=8192U)
+# Separate ThreadX link images are embedded as data in the native simulator.
+set(PROTOMATE_IMAGE_DIR ${PROJECT_BINARY_DIR}/CMakeFiles/controller)
+foreach(core IN ITEMS m4 m7)
+    add_executable(protomate_${core})
+    set_target_properties(
+        protomate_${core} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROTOMATE_IMAGE_DIR} OUTPUT_NAME ${core} SUFFIX .elf
+    )
+    target_link_libraries(protomate_${core} PRIVATE platform project_compiler_settings)
+    target_compile_options(protomate_${core} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:-Wall;-Wextra;-Wpedantic>")
+    target_compile_definitions(protomate_${core} PRIVATE RUNTIME_APPLICATION_THREAD_STACK_SIZE=8192U)
+endforeach()
 
 set(PFMT_ENABLE_TOML ON)
 add_subdirectory(external/pneumo)
 add_subdirectory(platform/profiling)
 add_subdirectory(platform/hal)
 add_subdirectory(platform/runtime)
-target_compile_definitions(${PROTOMATE_CONTROLLER_TARGET} PRIVATE PROTOMATE_MOTION_FILEX=$<BOOL:${RUNTIME_FILESYSTEM}>)
 add_subdirectory(src)
 add_subdirectory(src/simulation)
 

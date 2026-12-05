@@ -10,6 +10,14 @@ namespace hal
 
 namespace simulation::client
 {
+    CoreRole role() noexcept;
+    bool wait_for_release() noexcept;
+    void release_secondary() noexcept;
+    hal::util::InterCoreMemory* intercore_memory() noexcept;
+    void notify_intercore_peer() noexcept;
+    void notify_intercore_local() noexcept;
+    void set_intercore_notification(hal::IInterCoreChannel::Notification callback) noexcept;
+    bool request_reset() noexcept;
     bool connected() noexcept;
     bool failed() noexcept;
     SharedMemory* memory() noexcept;

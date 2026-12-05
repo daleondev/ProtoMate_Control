@@ -75,8 +75,7 @@ profile summary
 
 Use `ui`, `io`, or `all` (default) after the operation/preset. `summary` prints
 compact health and capture counters; the exported report contains full duration,
-CPU, stack and queue summaries. On Linux, `all` operates on the shared recorder
-once.
+CPU, stack and queue summaries. In the packaged simulator, `all` queries each controller’s process-local recorder.
 
 | Preset | Application events | Native kernel events |
 |---|---|---|

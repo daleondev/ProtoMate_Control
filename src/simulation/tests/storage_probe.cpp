@@ -2,6 +2,7 @@
 #include "simulation/Client.hpp"
 #include "tests/MotionSettingsFixture.hpp"
 #include <array>
+#include <cerrno>
 #include <cstdio>
 #include <fcntl.h>
 #include <string_view>
@@ -16,6 +17,36 @@ bool report_archive_probe(std::string_view action);
 
 namespace
 {
+    bool commissioning_file(std::string_view action)
+    {
+        runtime::filex::EntryInformation information{};
+        if (runtime::filex::information("/flash/motion.toml", information) != ENOENT) {
+            return false;
+        }
+        constexpr char path[]{ "/flash/robot.toml" };
+        if (action == "profile-edit") {
+            constexpr std::string_view edit{ "installer-draft" };
+            const int fd{ _open(path, O_WRONLY | O_TRUNC) };
+            if (fd < 0) {
+                return false;
+            }
+            const bool written{ _write(fd, edit.data(), static_cast<int>(edit.size())) ==
+                                  static_cast<int>(edit.size()) &&
+                                _fsync(fd) == 0 };
+            return _close(fd) == 0 && written;
+        }
+        const int fd{ _open(path, O_RDONLY) };
+        if (fd < 0) {
+            return false;
+        }
+        std::array<char, 512> bytes{};
+        int count{};
+        while ((count = _read(fd, bytes.data(), bytes.size())) > 0) {
+            std::fwrite(bytes.data(), 1, static_cast<std::size_t>(count), stdout);
+        }
+        return _close(fd) == 0 && count == 0;
+    }
+
     bool motion_settings(std::string_view action)
     {
         using namespace pnm::units::literals;
@@ -53,6 +84,9 @@ int main(int argc, char** argv)
     runtime_filex_initialize();
     if (!runtime::filex::initialized())
         return 2;
+    if (argc == 2 && std::string_view{ argv[1] }.starts_with("profile-")) {
+        return commissioning_file(argv[1]) ? 0 : 9;
+    }
     if (argc == 2 && std::string_view{ argv[1] }.starts_with("reports-")) {
         return report_archive_probe(argv[1]) ? 0 : 8;
     }

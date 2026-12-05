@@ -26,7 +26,11 @@ namespace hal::core
 {
     using Id = util::Core;
 
+#if defined(HAL_PLATFORM_LINUX)
+    [[nodiscard]] inline auto id() noexcept -> Id { return util::executing_core(); }
+#else
     [[nodiscard]] constexpr auto id() noexcept -> Id { return util::executing_core(); }
+#endif
 
     // Select construction recipes from Catalog using util::executing_core().
     // Unassigned roles return nullptr. There is no peer-core selector here.

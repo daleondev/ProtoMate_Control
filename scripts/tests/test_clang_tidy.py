@@ -237,7 +237,7 @@ class PartialLintTests(unittest.TestCase):
             self.assertIn("--target=arm-none-eabi", entries[1]["arguments"])
 
     def test_startup_uses_application_command_instead_of_tests_or_examples(self):
-        for target in ("Application", "protomate_controller"):
+        for target in ("Application", "protomate_m4", "protomate_m7"):
             with tempfile.TemporaryDirectory() as temporary:
                 build = Path(temporary)
                 output = build / "lint"
@@ -260,6 +260,32 @@ class PartialLintTests(unittest.TestCase):
                 selected = json.loads((output / "analysis.json").read_text())
                 self.assertEqual(len(selected), 1)
                 self.assertIn("-DAPPLICATION", selected[0]["arguments"])
+
+    def test_simulated_cores_get_separate_startup_configurations(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            output = build / "lint"
+            output.mkdir()
+            source = tidy.ROOT / "platform/runtime/startup.cpp"
+            entries = [
+                {
+                    "directory": str(build),
+                    "file": str(source),
+                    "arguments": [
+                        "g++",
+                        f"-DPROTOMATE_SIMULATED_CORE={core}",
+                        "-o",
+                        f"CMakeFiles/protomate_{core.lower()}.dir/platform/runtime/startup.cpp.o",
+                        "-c",
+                        str(source),
+                    ],
+                }
+                for core in ("M4", "M7")
+            ]
+            (build / "compile_commands.json").write_text(json.dumps(entries))
+            tidy.prepare_database(build, output)
+            selected = json.loads((output / "analysis.json").read_text())
+            self.assertEqual([entry["context"] for entry in selected], ["linux-m4", "linux-m7"])
 
     def test_model_test_recompilations_do_not_duplicate_production_commands(self):
         with tempfile.TemporaryDirectory() as temporary:

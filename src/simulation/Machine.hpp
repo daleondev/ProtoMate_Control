@@ -36,14 +36,26 @@ namespace simulation
         Machine(Machine&&) = delete;
         auto operator=(Machine&&) -> Machine& = delete;
 
-        using Configuration = MechanicalConfiguration;
-        static Configuration configuration(const Profile& profile);
         explicit Machine(SharedMemory& memory,
                          Profile profile = {},
                          const std::filesystem::path& media = {},
-                         std::optional<Configuration> configuration = {});
+                         std::shared_ptr<Media> retained_media = {});
         ~Machine() { disconnect(); }
-        Packet execute(const Packet& q);
+        Packet execute(const Packet& q, CoreRole role = CoreRole::Host);
+        // Power, mechanics and external driver state survive a controller reset.
+        struct PhysicalState
+        {
+            std::uint64_t time{};
+            std::array<double, 3> shaft{}, electrical{};
+            std::array<std::int64_t, 3> steps{};
+            std::array<std::uint64_t, 3> rejected{};
+            std::array<Fault, 3> faults{};
+            std::shared_ptr<hal::device::Tmc2209Model> drivers;
+            bool powered{};
+        };
+        PhysicalState physicalState() const;
+        void restorePhysicalState(const PhysicalState& state);
+        void coreLost(CoreRole role) noexcept;
         void advance(std::uint64_t nanoseconds);
         void publish();
         PlantSnapshot snapshot() const;
@@ -54,7 +66,8 @@ namespace simulation
         bool traceOverflow() const noexcept { return m_traceOverflow; }
         bool interruptPending() const noexcept { return m_interrupt != 0; }
         unsigned takeInterrupt() noexcept { return std::exchange(m_interrupt, 0U); }
-        bool leased() const noexcept { return m_lease; }
+        bool leased(CoreRole role) const noexcept { return m_leases[role == CoreRole::M4 ? 0 : 1]; }
+        bool leased() const noexcept { return m_leases[0] || m_leases[1]; }
         std::uint64_t time() const noexcept { return m_time; }
         const Profile& profile() const noexcept { return m_profile; }
 
@@ -62,7 +75,8 @@ namespace simulation
         static constexpr std::size_t TRACE_CAPACITY{ 8192 };
         void faultCommand(const Packet& q, Packet& r);
         void uartCommand(const Packet& q, Packet& r);
-        bool systemCommand(const Packet& q, Packet& r);
+        bool systemCommand(const Packet& q, Packet& r, CoreRole role);
+        void inhibitDrive() noexcept;
         bool driverCommand(const Packet& q, Packet& r);
         bool validFuturePublication(const Packet& /*q*/, std::span<const std::byte> /*bytes*/) const;
         void retargetCommand(const Packet& q, Packet& r);
@@ -80,11 +94,10 @@ namespace simulation
         bool m_traceEnabled{}, m_traceOverflow{};
         SharedMemory& m_memory;
         Profile m_profile;
-        std::optional<Configuration> m_configuration{};
         Kinematics m_kinematics;
         ContactSensors m_contacts;
         hal::util::SimulatedStepHardware m_step;
-        hal::device::Tmc2209Model m_tmc;
+        std::shared_ptr<hal::device::Tmc2209Model> m_tmc{ std::make_shared<hal::device::Tmc2209Model>() };
         std::array<double, 3> m_shaft{}, m_electrical{};
         std::array<std::int64_t, 3> m_steps{};
         std::array<std::uint64_t, 3> m_rise{}, m_directionTime{};
@@ -95,13 +108,19 @@ namespace simulation
         std::array<Fault, 3> m_fault{};
         std::array<std::uint32_t, GPIO_COUNT> m_outputs{};
         std::array<bool, GPIO_COUNT> m_isOutput{};
-        std::uint64_t m_time{}, m_stepClock{}, m_edgeEpoch{}, m_sequence{}, m_lastRequest{};
+        std::uint64_t m_time{}, m_stepClock{}, m_edgeEpoch{}, m_sequence{};
         std::int64_t m_encoderCount{}, m_encoderLast{};
         bool m_encoderRunning{};
         unsigned m_interrupt{};
-        bool m_power{ true }, m_lease{}, m_disconnected{};
-        Packet m_lastReply{}, m_lastCommand{};
-        Media m_media;
+        bool m_power{ true }, m_disconnected{}, m_driveInhibited{};
+        std::array<bool, 2> m_leases{};
+        struct RequestCache
+        {
+            std::uint64_t sequence{};
+            Packet reply{}, command{};
+        };
+        std::array<RequestCache, 2> m_requests{};
+        std::shared_ptr<Media> m_media;
         Peripherals m_peripherals;
     };
 }

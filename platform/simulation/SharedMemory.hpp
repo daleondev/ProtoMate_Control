@@ -1,5 +1,6 @@
 #pragma once
 #include "Protocol.hpp"
+#include "hal/util/InterCoreMemory.hpp"
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -24,24 +25,39 @@ namespace simulation
         alignas(CACHE_LINE_BYTES) std::uint32_t read{};
         std::array<Slot, QUEUE_CAPACITY> slots{};
     };
+    struct alignas(CACHE_LINE_BYTES) CoreEndpoint
+    {
+        std::uint64_t client_heartbeat{};
+        std::uint32_t closed{}, claimed{}, client_ready{};
+        std::uint32_t irq_sequence{}, irq_ack{}, irq_flags{}, idle_epoch{};
+        // Doorbells are independent of peripheral IRQs. Idle is valid only after
+        // both generations have been handled by the receiving scheduler.
+        std::uint32_t doorbell{}, doorbell_ack{}, idle_doorbell{};
+        std::array<Ring, 2> registers{};
+    };
+
     // Shared atomics/rings deliberately occupy separate cache lines. This is a process ABI.
     // NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
     struct alignas(CACHE_LINE_BYTES) SharedMemory
     {
         std::uint32_t magic{}, version{}, bytes{}, reserved{};
         std::uint64_t session{};
-        alignas(CACHE_LINE_BYTES) std::uint64_t time_ns{}, server_heartbeat{}, client_heartbeat{},
-          encoder_count{}, epoch_ns{};
-        alignas(CACHE_LINE_BYTES) std::uint32_t closed{}, irq_sequence{}, irq_ack{}, irq_flags{},
-          client_ready{}, idle_epoch{};
-        // idle_epoch = irq_sequence + 1 after all runnable work has suspended.
-        // Its initial zero cannot authorize the first advance (sequence zero).
+        alignas(CACHE_LINE_BYTES) std::uint64_t time_ns{}, server_heartbeat{}, encoder_count{}, epoch_ns{};
+        std::int64_t rtc_offset_ns{};
+        std::uint32_t closed{}, m4_released{}, reset_requested{}, demo_profile{};
+        hal::util::InterCoreMemory intercore{};
+        std::array<CoreEndpoint, 2> endpoints{};
+
+        CoreEndpoint& endpoint(CoreRole role) noexcept { return endpoints[role == CoreRole::M4 ? 0 : 1]; }
+        const CoreEndpoint& endpoint(CoreRole role) const noexcept
+        {
+            return endpoints[role == CoreRole::M4 ? 0 : 1];
+        }
         std::array<std::uint32_t, GPIO_COUNT> gpio{};
         std::array<std::uint32_t, STEP_SAMPLE_WORDS> step_sample{};
         std::array<std::array<std::uint32_t, TIMER_FIELDS>, TIMER_COUNT> timers{};
         std::array<std::array<std::uint64_t, 3>, 3> pwm{};
         std::array<std::array<Ring, 3>, 2> incoming{};
-        std::array<Ring, 2> registers{};
         std::array<std::array<std::byte, BULK_BYTES>, BULK_COUNT> bulk{};
         std::array<std::uint32_t, BULK_COUNT> bulk_generation{};
     };

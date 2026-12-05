@@ -4,8 +4,11 @@
 #include "simulation/SharedMemory.hpp"
 #include <atomic>
 #include <filesystem>
+#include <iosfwd>
+#include <memory>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 namespace simulation
 {
@@ -16,49 +19,49 @@ namespace simulation
     {
         Profile profile{};
         std::filesystem::path media_directory{}, trace_path{};
+        bool demo_profile{};
     };
     class Session
     {
       public:
         Session(Session&&) = delete;
         auto operator=(Session&&) -> Session& = delete;
-
         explicit Session(SessionOptions options = {});
         ~Session();
         Session(const Session&) = delete;
         Session& operator=(const Session&) = delete;
-        // Must precede start() and any SDL/thread initialization. The child only
-        // performs async-signal-safe setup before executing the supplied ELF fd.
+        // The single-image overload hosts HAL probes. Packaged boards always have two core images.
         void launch(int executable_fd, std::span<char*> arguments);
+        void launch(int m4_fd, int m7_fd, std::span<char*> arguments);
         void start();
         void stop() noexcept;
         bool running() const noexcept { return m_running.load(); }
         int childStatus() const noexcept { return m_childStatus.load(); }
         PlantSnapshot snapshot() const;
         const Profile& profile() const noexcept { return m_options.profile; }
-        SharedMemory& memory() noexcept { return m_mapping.memory(); }
 
       private:
+        struct Child;
+        struct Board;
+        struct Terminal;
+        struct BootTime;
+        struct Clock;
+        void launchImages(std::array<int, 2> images, std::span<char*> arguments);
+        void launchBoard(BootTime time);
         void work(const std::stop_token& stop);
-        void execute(Machine& machine, const std::stop_token& stop);
-        struct ClockState
-        {
-            std::uint64_t next_wall{}, next_tick{};
-        };
-        struct PeerState
-        {
-            std::uint64_t wall{}, started{};
-            bool ready{}, had_client{};
-        };
-        void serviceRegisters(Machine& /*machine*/);
-        void advanceClock(Machine& /*machine*/, ClockState& /*clock*/, std::uint64_t wall, bool ready);
-        void checkPeer(const Machine& /*machine*/, PeerState /*state*/);
-        void publishSnapshot(const Machine& machine);
+        bool execute(Machine& machine, std::ofstream& trace, const std::stop_token& stop);
+        void serviceRegisters(Machine& machine, Child& child);
+        void advanceClock(Machine& machine, Clock& clock, std::uint64_t wall);
+        void monitor(Machine& machine, Child& child, std::uint64_t wall);
+        void finishBoard(bool resetting) noexcept;
+        void recordFailure(int status) noexcept;
+        PlantSnapshot publishSnapshot(const Machine& machine);
         const SessionOptions m_options;
-        const MechanicalConfiguration m_configuration;
-        Mapping m_mapping;
-        ControllerProcess m_process;
-        std::array<int, 4> m_events{ -1, -1, -1, -1 };
+        std::array<int, 2> m_images{ -1, -1 };
+        std::vector<std::string> m_arguments;
+        std::unique_ptr<Board> m_board;
+        std::unique_ptr<Terminal> m_terminal;
+        bool m_started{};
         std::atomic_bool m_running{};
         std::atomic_int m_childStatus{};
         mutable std::mutex m_snapshotMutex;

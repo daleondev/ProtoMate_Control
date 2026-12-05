@@ -1,6 +1,6 @@
 # Commissioned robot profile
 
-On startup the STM32 M7 creates `/flash/robot.toml` from the commissioning template if the
+On startup the M7 on both the STM32 and the Linux simulator creates `/flash/robot.toml` from the commissioning template if the
 file is missing. This happens as soon as the flash volume is available, before the M4 reports
 its motion capabilities. The template contains measurement placeholders and `calibrated = false`.
 After commissioning, the controller uses the defaults in that file. The first successful
@@ -54,12 +54,12 @@ install it with `mv -f /flash/robot.new /flash/robot.toml` before restarting. Th
 `-f` flag confirms replacement of the existing profile.
 
 The [simulator example](profiles/simulator.toml) matches the default native plant's CAD geometry,
-simulated switch contacts, and M4 motion capabilities. The simulator also derives its initial
-profile directly from the selected plant on empty flash. The physical board requires measured
+simulated switch contacts, and M4 motion capabilities. Launch with `--demo-profile` to install this example on empty flash or over the
+untouched commissioning template. Operator changes to an existing profile are preserved. The physical board requires measured
 values from the installed mechanism. See the [geometry record](geometry.md).
 
 Launch the native simulator with `--media-dir DIR` and reuse that directory
-to retain touchscreen settings across sessions.
+to retain the commissioning profile and touchscreen settings across sessions.
 
 ## Operator adjustments
 

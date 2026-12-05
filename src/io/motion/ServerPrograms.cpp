@@ -1,6 +1,6 @@
 #include "Server.hpp"
+#include "pneumo/logging.hpp"
 #include <algorithm>
-#include <pneumo/logging.hpp>
 
 namespace io::motion
 {
@@ -33,14 +33,15 @@ namespace io::motion
             reply.fail(pnm::msg::ServiceError::Busy);
             return;
         }
-        m_programCommand = std::make_shared<ProgramCommand>(*request, std::move(reply));
-        pnm::log::debug(m_controller->logSink(pnm::log::Level::Debug), "Queued preparation {}", request->job);
-        m_programCommand->cancellation =
-          pnm::msg::watch(m_programCommand->reply, [weak = std::weak_ptr{ m_programCommand }] {
+        auto command{ std::make_shared<ProgramCommand>(*request, std::move(reply)) };
+        command->cancellation = pnm::msg::watch(command->reply, [weak = std::weak_ptr{ command }] {
             if (const auto pending{ weak.lock() }; pending && !pending->reply.pending()) {
                 pending->stop.request_stop();
             }
         });
+        pnm::log::debug("Queued preparation {}", request->job);
+        m_programRequest = *request;
+        m_programCommand = std::move(command);
         m_commandNotification.signal();
     }
     void Server::finishProgramCommand()
@@ -53,17 +54,16 @@ namespace io::motion
             }
             command = std::exchange(m_programCommand, {});
         }
-        if (!command->reply.respond(command->result)) {
-            pnm::log::warn(m_controller->logSink(pnm::log::Level::Warn),
-                           "Preparation {} reply no longer pending",
-                           command->request.job);
-            auto release{ command->request };
-            release.operation = tr::Operation::Release;
+        if (!command->reply.respond(tr::encode(command->result))) {
+            pnm::log::warn("Preparation {} reply no longer pending", command->run.job);
+            tr::Request release{ .operation = tr::Operation::Release,
+                                 .boot = command->run.boot,
+                                 .session = command->run.session };
+            release.job = command->run.job;
             m_controller->control(release);
         }
         else {
-            pnm::log::debug(
-              m_controller->logSink(pnm::log::Level::Debug), "Preparation {} replied", command->request.job);
+            pnm::log::debug("Preparation {} replied", command->run.job);
         }
     }
     void Server::admitProgram(const tr::Run& run, ProgramExecution execution)

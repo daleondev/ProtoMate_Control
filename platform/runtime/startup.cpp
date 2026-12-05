@@ -1,5 +1,9 @@
 #include "hal/hal.hpp"
 #include "profiling/Trace.h"
+#if defined(PROTOMATE_SIMULATED_CORE)
+#include "simulation/Client.hpp"
+#include <cstdio>
+#endif
 
 #include <tx_api.h>
 #include <tx_thread.h>
@@ -61,12 +65,19 @@ namespace
     auto application_thread_entry(ULONG input) noexcept -> void
     {
         static_cast<void>(input);
-#if defined(HAL_PLATFORM_STM32)
-#if !defined(RUNTIME_SKIP_STORAGE_INIT)
+#if (defined(HAL_PLATFORM_STM32) || defined(PROTOMATE_SIMULATED_CORE)) && !defined(RUNTIME_SKIP_STORAGE_INIT)
         runtime_filex_initialize();
 #endif
-#endif
         hal::start_secondary_cores();
+        // The hosted recorder is linked into both images. Record the role before
+        // starting application workers so capture headers and diagnostics agree.
+#if defined(PROTOMATE_SIMULATED_CORE)
+        constexpr auto core{ simulation::CoreRole::PROTOMATE_SIMULATED_CORE };
+        constexpr std::uint32_t profile_cortex_m4{ 4 };
+        constexpr std::uint32_t profile_cortex_m7{ 7 };
+        protomate_profile.status.core =
+          core == simulation::CoreRole::M4 ? profile_cortex_m4 : profile_cortex_m7;
+#endif
         profile_initialize();
         int exit_status{};
         try {
@@ -103,6 +114,20 @@ extern "C" int __wrap_main(int argc, char** argv)
 #if defined(HAL_PLATFORM_LINUX)
     if (runtime_application_prepare != nullptr) {
         runtime_application_prepare();
+    }
+#endif
+#if defined(PROTOMATE_SIMULATED_CORE)
+    constexpr auto role{ simulation::CoreRole::PROTOMATE_SIMULATED_CORE };
+    if (!simulation::client::connected() || simulation::client::failed() ||
+        simulation::client::role() != role) {
+        std::fputs("Launch the packaged Application to connect this core to its simulated hardware.\n",
+                   stderr);
+        return EXIT_FAILURE;
+    }
+    if constexpr (role == simulation::CoreRole::M4) {
+        if (!simulation::client::wait_for_release()) {
+            return EXIT_FAILURE;
+        }
     }
 #endif
     hal::initialize();

@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fcntl.h>
+#include <string_view>
 #include <unistd.h>
 int main(int argc, char** argv)
 try {
@@ -12,7 +13,12 @@ try {
         return 3;
     simulation::Session session{ { .media_directory = argv[2] } };
     try {
-        session.launch(image, { argv + 3, 1 });
+        if (std::string_view{ argv[3] } == "intercore") {
+            session.launch(image, image, { argv + 3, 1 });
+        }
+        else {
+            session.launch(image, { argv + 3, 1 });
+        }
     } catch (...) {
         close(image);
         throw;

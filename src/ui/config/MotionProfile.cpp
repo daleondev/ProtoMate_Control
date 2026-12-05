@@ -361,9 +361,10 @@ namespace ui::config
         mechanics.feed = tuning.feed;
     }
 
-    std::expected<MotionProfile, std::string> read_profile(std::string_view text,
-                                                           const tr::Capabilities& hardware,
-                                                           RobotConfiguration::Purpose allowed)
+    std::expected<MotionProfile, std::string> read_profile(
+      std::string_view text,
+      const tr::Capabilities& hardware,
+      std::optional<RobotConfiguration::Purpose> required_purpose)
     {
         const auto result{ decode<ProfileFile>(text, MAX_PROFILE_BYTES) };
         if (!result) {
@@ -373,7 +374,11 @@ namespace ui::config
         if (f.schema_version != SCHEMA_VERSION || !valid_id(f.profile_id) || f.revision == 0) {
             return std::unexpected("Invalid profile ID, revision or schema version");
         }
-        const bool physical{ allowed == RobotConfiguration::Purpose::Physical };
+        // Hardware supplies Physical. The Linux simulator also accepts explicitly installed virtual profiles.
+        const auto purpose{ required_purpose.value_or(f.purpose == "simulation"
+                                                        ? RobotConfiguration::Purpose::Simulation
+                                                        : RobotConfiguration::Purpose::Physical) };
+        const bool physical{ purpose == RobotConfiguration::Purpose::Physical };
         if (f.purpose != (physical ? "physical" : "simulation") || (physical && !f.calibrated)) {
             return std::unexpected(physical ? "Physical robot requires a calibrated physical profile"
                                             : "Simulator requires a simulation profile");
@@ -391,7 +396,7 @@ namespace ui::config
                                .revision = f.revision,
                                .fingerprint = hash_bytes(*canonical) };
         auto& mechanics{ profile.mechanics };
-        mechanics.purpose = allowed;
+        mechanics.purpose = purpose;
         mechanics.calibrated = f.calibrated;
         mechanics.expected_hardware = *expected;
         const motion::JointPosition neutral{ .shoulder = f.homing.neutral_shoulder_deg * 1_deg,

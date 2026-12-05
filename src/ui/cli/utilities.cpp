@@ -535,7 +535,7 @@ namespace ui::cli::utilities
         }
 
         [[
-            = "Immediately reset both controllers (hardware only); aborts motion and clears references."_fs,
+            = "Immediately reset both controllers; aborts motion and clears references."_fs,
             = Arg{ .name = "controller"_fs,
                    .description = "all; individual ui/io restarts are not supported"_fs }
         ]] static auto reset(const Arguments& args, CommandIO& io) -> CallbackResult
@@ -549,8 +549,7 @@ namespace ui::cli::utilities
             io.output.flush();
             const auto result{ hal::reset_system() };
             if (!result) {
-                return callback_failure(
-                  "Hardware reset is unavailable in Linux. Close and restart the simulation.");
+                return callback_failure("Board reset is unavailable on this target.");
             }
             return callback_failure("Hardware reset unexpectedly returned");
         }

@@ -30,7 +30,9 @@ namespace hal
         if (!now) {
             return std::unexpected(now.error());
         }
-        const auto ns{ *now + m_offsetNs.load(std::memory_order_relaxed) };
+        auto* const board{ simulation::client::memory() };
+        const auto offset{ board ? simulation::acquire(board->rtc_offset_ns) : m_offsetNs.load() };
+        const auto ns{ *now + offset };
         return Timestamp{ .seconds_since_epoch = ns / NANOSECONDS_PER_SECOND,
                           .nanoseconds = static_cast<std::uint32_t>(ns % NANOSECONDS_PER_SECOND),
                           .utc_valid = true };
@@ -49,7 +51,13 @@ namespace hal
         if (!now) {
             return std::unexpected(now.error());
         }
-        m_offsetNs.store(utc_seconds * NANOSECONDS_PER_SECOND - *now, std::memory_order_relaxed);
+        const auto offset{ utc_seconds * static_cast<std::int64_t>(NANOSECONDS_PER_SECOND) - *now };
+        if (auto* board{ simulation::client::memory() }) {
+            simulation::release(board->rtc_offset_ns, offset);
+        }
+        else {
+            m_offsetNs.store(offset);
+        }
         return {};
     }
 }

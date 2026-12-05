@@ -69,17 +69,6 @@ namespace ui::motion
         std::array<double, 3> coordinates(CartesianPosition p) { return { p.x.get(), p.y.get(), p.z.get() }; }
     }
 
-    namespace
-    {
-        // Immutable-after-start provider binding for native simulation configuration.
-        // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-        ConfigurationProvider simulation_provider{};
-    }
-    void set_simulation_configuration_provider(ConfigurationProvider provider)
-    {
-        simulation_provider = std::move(provider);
-    }
-    const ConfigurationProvider& simulation_configuration_provider() noexcept { return simulation_provider; }
 
     RobotConfiguration simulation_configuration(const tr::Capabilities& hardware, bool archived)
     {

@@ -25,8 +25,7 @@ namespace io
         // Construction initializes logging; application workers start in start().
         // The endpoint must outlive the application.
         using ControllerFactory =
-          std::function<std::unique_ptr<motion::Controller>(std::shared_ptr<pnm::log::ISink>,
-                                                            std::pmr::memory_resource*)>;
+          std::function<std::unique_ptr<motion::Controller>(std::pmr::memory_resource*)>;
         explicit Application(icc::ITransport& transport, ControllerFactory controller_factory = {});
         ~Application();
         Application(const Application&) = delete;
@@ -43,9 +42,6 @@ namespace io
         void join();
         [[nodiscard]] icc::ConnectionStatus connectionStatus() const;
         [[nodiscard]] app::State state() const noexcept { return m_state.get(); }
-        // Use in the M4 entrypoint, whose process contains only IO. Linux keeps
-        // global routing on UI and passes the IO sink to its producers explicitly.
-        void installLogSink();
 
       private:
         friend class runtime::ThreadGroup;

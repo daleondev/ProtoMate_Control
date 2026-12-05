@@ -79,6 +79,10 @@ TEST(MotionProfile, RejectsIncompleteAmbiguousAndIncompatibleDocuments)
     EXPECT_FALSE(config::read_profile(physical, hw, Purpose::Physical));
     const auto commissioned{ replace(physical, "calibrated = false", "calibrated = true") };
     EXPECT_TRUE(config::read_profile(commissioned, hw, Purpose::Physical));
+    EXPECT_TRUE(config::read_profile(text, hw, std::nullopt));
+    EXPECT_TRUE(config::read_profile(commissioned, hw, std::nullopt));
+    EXPECT_FALSE(config::read_profile(physical, hw, std::nullopt));
+    EXPECT_FALSE(config::read_profile(replace(commissioned, "physical", "unknown"), hw, std::nullopt));
     EXPECT_FALSE(config::read_profile(commissioned, hw, Purpose::Simulation));
 }
 

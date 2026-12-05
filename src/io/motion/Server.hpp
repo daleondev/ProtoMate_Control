@@ -42,15 +42,15 @@ namespace io::motion
           pnm::msg::ActionExecution<::motion::trajectory::Update, ::motion::trajectory::Update>;
         struct ProgramCommand
         {
-            ::motion::trajectory::Request request;
+            ::motion::trajectory::Run run;
             ProgramReply reply;
             std::stop_source stop;
             pnm::msg::ReadinessRegistration cancellation;
-            ::motion::trajectory::Packet result;
+            ::motion::trajectory::Reply result;
             std::atomic_bool done{};
             bool started{};
-            ProgramCommand(::motion::trajectory::Request r, ProgramReply response)
-              : request{ r }
+            ProgramCommand(const ::motion::trajectory::Request& request, ProgramReply response)
+              : run{ .boot = request.boot, .session = request.session, .job = request.job }
               , reply{ std::move(response) }
             {
             }
@@ -115,6 +115,8 @@ namespace io::motion
         // stop axes, acknowledge cancellations and publish telemetry.
         std::mutex m_commandMutex;
         std::shared_ptr<Command> m_command;
+        // Only one preparation is admitted. Its request stays here until the worker publishes done.
+        ::motion::trajectory::Request m_programRequest{};
         std::shared_ptr<ProgramCommand> m_programCommand;
         runtime::Notification m_commandNotification;
         pnm::msg::Topic<::motion::MotorSnapshot> m_state;

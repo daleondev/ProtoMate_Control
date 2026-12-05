@@ -19,16 +19,39 @@ namespace simulation::client
         constexpr std::size_t TIMER_CALLBACK_COUNT{ TIMER_COUNT + PWM_COUNT }, DEFERRED_CAPACITY{ 64 };
         constexpr unsigned RESPONSE_WAIT_MS{ 10 }, PERIPHERAL_IRQ_MASK{ 24U };
         constexpr std::uint64_t PEER_TIMEOUT_NS{ 1'000'000'000ULL }, STARTUP_TIMEOUT_NS{ 10'000'000'000ULL };
+        struct Connection;
         // Read by the native scheduler while its ThreadX mutex is held. Never
         // lazily initialize the connection or call a ThreadX API from that hook.
         // Native scheduling callback bridge; published atomically for one controller process.
         // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
-        std::atomic<SharedMemory*> scheduler_memory{};
-        static_assert(decltype(scheduler_memory)::is_always_lock_free);
+        std::atomic<Connection*> scheduler_connection{};
+        static_assert(decltype(scheduler_connection)::is_always_lock_free);
+        int descriptor(const char* name)
+        {
+            const char* text{ std::getenv(name) };
+            if (!text) {
+                throw std::invalid_argument{ "missing simulator descriptor" };
+            }
+            const std::string_view view{ text };
+            int fd{};
+            const auto parsed{ std::from_chars(view.data(), view.data() + view.size(), fd) };
+            if (parsed.ec != std::errc{} || parsed.ptr != view.data() + view.size() || fd < 3 ||
+                // POSIX/Linux variadic ABI with the argument types required by this operation.
+                // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
+                fcntl(fd, F_GETFD) < 0) {
+                throw std::invalid_argument{ "invalid simulator descriptor" };
+            }
+            return fd;
+        }
         struct Connection
         {
             std::unique_ptr<Mapping> mapping;
             int request_fd{ -1 }, response_fd{ -1 }, interrupt_fd{ -1 }, acknowledged_fd{ -1 };
+            int peer_interrupt_fd{ -1 };
+            CoreRole role{ CoreRole::Host };
+            CoreEndpoint* endpoint{};
+            std::uint32_t interrupt_sequence{}, interrupt_flags{}, doorbell_generation{};
+            hal::IInterCoreChannel::Notification intercore_callback;
             std::uint64_t sequence{};
             std::atomic_bool failed{};
             unsigned depth{};
@@ -47,22 +70,6 @@ namespace simulation::client
                     return;
                 }
                 try {
-                    const auto descriptor{ [](const char* name) {
-                        const char* text{ std::getenv(name) };
-                        if (!text) {
-                            throw std::invalid_argument{ "missing simulator descriptor" };
-                        }
-                        const std::string_view view{ text };
-                        int fd{};
-                        const auto parsed{ std::from_chars(view.data(), view.data() + view.size(), fd) };
-                        if (parsed.ec != std::errc{} || parsed.ptr != view.data() + view.size() || fd < 3 ||
-                            // POSIX/Linux variadic ABI with the argument types required by this operation.
-                            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
-                            fcntl(fd, F_GETFD) < 0) {
-                            throw std::invalid_argument{ "invalid simulator descriptor" };
-                        }
-                        return fd;
-                    } };
                     const std::array<int, DESCRIPTOR_COUNT> fds{ descriptor("PROTOMATE_SIM_FD"),
                                                                  descriptor("PROTOMATE_SIM_REQUEST_FD"),
                                                                  descriptor("PROTOMATE_SIM_RESPONSE_FD"),
@@ -80,8 +87,31 @@ namespace simulation::client
                             throw std::runtime_error{ "simulator descriptor flags" };
                         }
                     }
+                    if (const char* name{ std::getenv("PROTOMATE_SIM_CORE") }) {
+                        const std::string_view core{ name };
+                        if (core == "m4") {
+                            role = CoreRole::M4;
+                        }
+                        else if (core == "m7") {
+                            role = CoreRole::M7;
+                        }
+                        else {
+                            throw std::invalid_argument{ "invalid simulator core" };
+                        }
+                        peer_interrupt_fd = descriptor("PROTOMATE_SIM_PEER_FD");
+                        if (std::ranges::find(fds, peer_interrupt_fd) != fds.end() ||
+                            // POSIX fcntl specifies the integer argument for F_SETFD.
+                            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
+                            fcntl(peer_interrupt_fd, F_SETFD, FD_CLOEXEC) < 0) {
+                            throw std::runtime_error{ "invalid peer interrupt descriptor" };
+                        }
+                    }
                     auto checked{ std::make_unique<Mapping>(fds[0]) };
-                    if (acquire(checked->memory().closed) || acquire(checked->memory().client_ready)) {
+                    auto& local{ checked->memory().endpoint(role) };
+                    std::uint32_t unclaimed{};
+                    if (acquire(checked->memory().closed) || acquire(local.closed) ||
+                        acquire(local.client_ready) ||
+                        !std::atomic_ref(local.claimed).compare_exchange_strong(unclaimed, 1U)) {
                         throw std::invalid_argument{ "closed or already claimed simulator session" };
                     }
                     request_fd = fds[1];
@@ -90,9 +120,12 @@ namespace simulation::client
                     acknowledged_fd = fds[4];
                     mapping = std::move(checked);
                     close(fds[0]);
-                    scheduler_memory.store(&mapping->memory(), std::memory_order_release);
-                    release(mapping->memory().client_heartbeat, host_now());
-                    release(mapping->memory().client_ready, 1U);
+                    endpoint = &local;
+                    scheduler_connection.store(this, std::memory_order_release);
+                    release(local.client_heartbeat, host_now());
+                    if (role != CoreRole::M4) {
+                        release(local.client_ready, 1U);
+                    }
                 } catch (...) {
                     failed.store(true);
                 }
@@ -113,19 +146,117 @@ namespace simulation::client
                 std::fputs("simulation: hardware connection lost; execution counts are unknown\n", stderr);
             }
             if (c.mapping) {
-                release(c.mapping->memory().closed, 1U);
+                release(c.endpoint->closed, 1U);
+                if (c.role == CoreRole::Host) {
+                    release(c.mapping->memory().closed, 1U);
+                }
+                notify(c.acknowledged_fd);
             }
         }
     }
     void scheduler_idle() noexcept
     {
-        if (auto* shared{ scheduler_memory.load(std::memory_order_acquire) }) {
+        if (auto* connection{ scheduler_connection.load(std::memory_order_acquire) }) {
+            auto* shared{ connection->endpoint };
             const auto sequence{ acquire(shared->irq_sequence) };
-            if (sequence == acquire(shared->irq_ack)) {
+            const auto doorbell{ acquire(shared->doorbell) };
+            if (sequence == acquire(shared->irq_ack) && doorbell == acquire(shared->doorbell_ack) &&
+                (sequence + 1U != acquire(shared->idle_epoch) ||
+                 doorbell != acquire(shared->idle_doorbell))) {
+                release(shared->idle_doorbell, doorbell);
                 release(shared->idle_epoch, sequence + 1U);
+                notify(connection->acknowledged_fd);
             }
         }
     }
+    CoreRole role() noexcept { return connection().role; }
+
+    bool wait_for_release() noexcept
+    {
+        auto& c{ connection() };
+        if (c.role != CoreRole::M4) {
+            return !c.failed;
+        }
+        if (!c.mapping) {
+            return false;
+        }
+        auto& shared{ c.mapping->memory() };
+        // M7 can spend substantial wall time mounting instrumented storage.
+        // The real M4 remains parked as long as the supervising board is alive.
+        while (!acquire(shared.m4_released)) {
+            const auto wall{ host_now() };
+            const auto heartbeat{ acquire(shared.server_heartbeat) };
+            const bool lost_supervisor{ heartbeat ? wall > heartbeat && wall - heartbeat > PEER_TIMEOUT_NS
+                                                  : wall - c.started > STARTUP_TIMEOUT_NS };
+            if (acquire(shared.closed) || acquire(c.endpoint->closed) ||
+                acquire(shared.endpoint(CoreRole::M7).closed) || lost_supervisor) {
+                fault();
+                return false;
+            }
+            release(c.endpoint->client_heartbeat, host_now());
+            wait_notification(c.interrupt_fd, std::chrono::milliseconds{ RESPONSE_WAIT_MS });
+        }
+        release(c.endpoint->client_ready, 1U);
+        notify(c.acknowledged_fd);
+        return true;
+    }
+
+    void release_secondary() noexcept
+    {
+        auto& c{ connection() };
+        if (c.role == CoreRole::M7 && c.mapping) {
+            auto& board{ c.mapping->memory() };
+            // Only M7 initializes the ICC region, before M4 can open its endpoint.
+            release(board.intercore.version, hal::util::InterCoreMemory::VERSION);
+            release(board.intercore.magic, hal::util::InterCoreMemory::MAGIC);
+            release(board.m4_released, 1U);
+            notify(c.peer_interrupt_fd);
+        }
+    }
+
+    hal::util::InterCoreMemory* intercore_memory() noexcept
+    {
+        auto& c{ connection() };
+        return c.mapping && c.role != CoreRole::Host ? &c.mapping->memory().intercore : nullptr;
+    }
+
+    void notify_intercore_peer() noexcept
+    {
+        auto& c{ connection() };
+        if (auto* shared{ memory() }; shared && c.role != CoreRole::Host) {
+            auto& peer{ shared->endpoint(c.role == CoreRole::M4 ? CoreRole::M7 : CoreRole::M4) };
+            std::atomic_ref(peer.doorbell).fetch_add(1U, std::memory_order_release);
+            notify(c.peer_interrupt_fd);
+        }
+    }
+
+    void notify_intercore_local() noexcept
+    {
+        auto& c{ connection() };
+        if (c.endpoint) {
+            std::atomic_ref(c.endpoint->doorbell).fetch_add(1U, std::memory_order_release);
+            notify(c.interrupt_fd);
+        }
+    }
+
+    void set_intercore_notification(hal::IInterCoreChannel::Notification callback) noexcept
+    {
+        const auto previous{ tx_interrupt_control(TX_INT_DISABLE) };
+        connection().intercore_callback = std::move(callback);
+        tx_interrupt_control(previous);
+    }
+
+    bool request_reset() noexcept
+    {
+        auto& c{ connection() };
+        if (!c.mapping || c.role == CoreRole::Host || c.failed) {
+            return false;
+        }
+        release(c.mapping->memory().reset_requested, 1U);
+        notify(c.request_fd);
+        return true;
+    }
+
     bool connected() noexcept { return connection().mapping != nullptr; }
     bool failed() noexcept { return connection().failed.load(); }
     SharedMemory* memory() noexcept { return connected() ? &connection().mapping->memory() : nullptr; }
@@ -153,18 +284,19 @@ namespace simulation::client
             return result;
         }
         auto& m{ c.mapping->memory() };
-        release(m.client_heartbeat, host_now());
+        release(c.endpoint->client_heartbeat, host_now());
         request.sequence = ++c.sequence;
         request.session = m.session;
         try {
             auto frame{ encode(request) };
             const auto deadline{ host_now() + PEER_TIMEOUT_NS };
             for (;;) {
-                const auto queued{ enqueue(m.registers[0], frame) };
+                const auto queued{ enqueue(c.endpoint->registers[0], frame) };
                 if (queued == QueueResult::Success) {
                     break;
                 }
-                if (queued != QueueResult::Full || acquire(m.closed) || host_now() >= deadline) {
+                if (queued != QueueResult::Full || acquire(m.closed) || acquire(c.endpoint->closed) ||
+                    host_now() >= deadline) {
                     fault();
                     return result;
                 }
@@ -174,7 +306,7 @@ namespace simulation::client
             for (;;) {
                 std::array<std::byte, FRAME_BYTES> bytes{};
                 std::size_t size{};
-                const auto state{ dequeue(m.registers[1], bytes, size) };
+                const auto state{ dequeue(c.endpoint->registers[1], bytes, size) };
                 if (state == QueueResult::Success) {
                     auto reply{ decode(std::span{ bytes }.first(size)) };
                     if (reply.session != m.session || reply.sequence != request.sequence ||
@@ -188,7 +320,7 @@ namespace simulation::client
                     fault();
                     return result;
                 }
-                if (acquire(m.closed) || host_now() >= deadline) {
+                if (acquire(m.closed) || acquire(c.endpoint->closed) || host_now() >= deadline) {
                     fault();
                     return result;
                 }
@@ -332,12 +464,16 @@ extern "C" int protomate_sim_wait_interrupt()
     }
     auto& m{ c.mapping->memory() };
     for (;;) {
-        release(m.client_heartbeat, host_now());
-        if (acquire(m.closed) || c.failed) {
+        release(c.endpoint->client_heartbeat, host_now());
+        if (acquire(m.closed) || acquire(c.endpoint->closed) || c.failed) {
             return -1;
         }
-        if (acquire(m.irq_sequence) != acquire(m.irq_ack)) {
-            return static_cast<int>(acquire(m.irq_flags));
+        auto& local{ *c.endpoint };
+        c.interrupt_sequence = acquire(local.irq_sequence);
+        c.doorbell_generation = acquire(local.doorbell);
+        c.interrupt_flags = c.interrupt_sequence != acquire(local.irq_ack) ? acquire(local.irq_flags) : 0U;
+        if (c.interrupt_flags || c.doorbell_generation != acquire(local.doorbell_ack)) {
+            return static_cast<int>(c.interrupt_flags);
         }
         const auto last{ acquire(m.server_heartbeat) };
         const auto wall{ host_now() };
@@ -353,7 +489,11 @@ extern "C" void protomate_sim_dispatch_interrupt()
 {
     auto& c{ simulation::client::connection() };
     c.isr = true;
-    const auto flags{ simulation::acquire(c.mapping->memory().irq_flags) };
+    const auto flags{ c.interrupt_flags };
+    if (c.endpoint && c.doorbell_generation != simulation::acquire(c.endpoint->doorbell_ack) &&
+        c.intercore_callback) {
+        c.intercore_callback();
+    }
     if ((flags & 2U) && c.step_callback) {
         c.step_callback();
     }
@@ -380,7 +520,7 @@ extern "C" void protomate_sim_ack_interrupt()
     if (!c.mapping) {
         return;
     }
-    auto& m{ c.mapping->memory() };
-    simulation::release(m.irq_ack, simulation::acquire(m.irq_sequence));
+    simulation::release(c.endpoint->doorbell_ack, c.doorbell_generation);
+    simulation::release(c.endpoint->irq_ack, c.interrupt_sequence);
     simulation::notify(c.acknowledged_fd);
 }

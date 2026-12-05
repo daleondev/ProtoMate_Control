@@ -10,16 +10,15 @@
 
 namespace simulation
 {
-    inline constexpr std::uint32_t VERSION{ 4 };
-    inline constexpr std::size_t FRAME_BYTES{ 2048 }, PAYLOAD_BYTES{ 1536 };
-    // Ratios, lead, native origins/directions, geometry, cam contact datums and separate usable soft
-    // endpoints.
-    namespace mechanical
+    enum class CoreRole : std::uint8_t
     {
-        inline constexpr std::size_t RATIO{ 0 }, LEAD{ 3 }, AXIS_REFERENCE{ 4 }, SHAFT_REFERENCE{ 7 },
-          DIRECTION{ 10 }, GEOMETRY{ 13 }, TOOL_Z{ 16 }, UPPER_CONTACT{ 17 }, LOWER_CONTACT{ 20 },
-          SOFT_MINIMUM{ 23 }, SOFT_MAXIMUM{ 26 }, FIELDS{ 29 };
-    }
+        Host,
+        M4,
+        M7
+    };
+
+    inline constexpr std::uint32_t VERSION{ 5 };
+    inline constexpr std::size_t FRAME_BYTES{ 2048 }, PAYLOAD_BYTES{ 1536 };
     namespace state_wire
     {
         inline constexpr std::size_t VALUE_BYTES{ sizeof(std::uint64_t) }, AXES{ 3 }, SHAFT{ 0 },
@@ -31,7 +30,6 @@ namespace simulation
     {
         inline constexpr unsigned HEADER_WORDS{ 3 }, CHANNEL_WORDS{ 8 }, PENDING_FIELD{ 5 }, HIGH_FIELD{ 6 };
     }
-    using MechanicalConfiguration = std::array<double, mechanical::FIELDS>;
     // Fixed representation is part of the existing protocol/diagnostic contract.
     // NOLINTNEXTLINE(performance-enum-size)
     enum class Operation : std::uint32_t
@@ -74,8 +72,7 @@ namespace simulation
         PwmStart,
         PwmStop,
         Retarget,
-        PublishFuture,
-        Configuration
+        PublishFuture
     };
     // Fixed representation is part of the existing protocol/diagnostic contract.
     // NOLINTNEXTLINE(performance-enum-size)
@@ -166,7 +163,7 @@ namespace simulation
         }
         Packet packet{};
         const auto op{ get(in, wire::OPERATION_OFFSET, wire::U32_BYTES) };
-        if (op > std::to_underlying(Operation::Configuration)) {
+        if (op > std::to_underlying(Operation::PublishFuture)) {
             throw std::invalid_argument{ "simulation operation" };
         }
         packet.operation = static_cast<Operation>(op);

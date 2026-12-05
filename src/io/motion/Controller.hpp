@@ -41,14 +41,11 @@ namespace io::motion
         // only external devices while retaining the real timer/DMA implementation.
         // Creates motors/feedback and a diagnostic worker, but neither configures
         // drivers nor starts the STEP timebase nor energizes the motors.
-        // The optional sink is shared by all motor workers.
         explicit Controller(const Configuration& configuration,
                             const DriverFactory& driver_factory = {},
-                            const std::shared_ptr<pnm::log::ISink>& log_sink = {},
                             std::pmr::memory_resource* profile_memory = std::pmr::get_default_resource(),
                             const Hardware* hardware = nullptr);
         ~Controller();
-        [[nodiscard]] std::shared_ptr<pnm::log::ISink> logSink(pnm::log::Level level) const;
         Controller(const Controller&) = delete;
         Controller& operator=(const Controller&) = delete;
         Controller(Controller&&) = delete;
@@ -169,7 +166,6 @@ namespace io::motion
         void serviceHomeLocked(Group& group);
         void stopProgramsLocked(std::uint8_t mask, bool abort);
 
-        std::shared_ptr<pnm::log::ISink> m_logSink;
         std::shared_ptr<hal::IDigitalOutput> m_enable;
         std::shared_ptr<hal::IStepGenerator> m_generator;
         // Callback destinations outlive every motor and its driver observer.

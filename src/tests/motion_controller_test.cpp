@@ -736,7 +736,7 @@ TEST(MotionController, CompilationLeavesAdmissionUnlockedAndCancellationCannotAr
         }
     } memory;
     Hardware hw;
-    Controller controller{ CONFIGURATION, hw.factory(), {}, &memory };
+    Controller controller{ CONFIGURATION, hw.factory(), &memory };
     releaseSwitches();
     controller.initializeDrivers();
     controller.enable();

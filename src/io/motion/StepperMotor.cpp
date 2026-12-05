@@ -1,8 +1,8 @@
 #include "StepperMotor.hpp"
 #include "Limits.hpp"
 #include "Sequence.hpp"
-
 #include "pneumo/logging.hpp"
+
 #include "runtime/thread.hpp"
 
 #include <algorithm>
@@ -73,8 +73,7 @@ namespace io::motion
                 }
             });
 
-            pnm::log::debug(logSink(pnm::log::Level::Debug),
-                            "Motor initialized: {} degrees per microstep",
+            pnm::log::debug("Motor initialized: {} degrees per microstep",
                             m_stepAngle.get<pnm::units::AngleUnits::deg>());
         } catch (...) {
             m_driver->clearFaultCallback();
@@ -96,11 +95,6 @@ namespace io::motion
         m_referenceSwitchInput->clearEdgeCallback();
         report_cleanup_failure(m_stepOutput->setProgressCallback(nullptr),
                                "Motor STEP callback cleanup failed\n");
-    }
-
-    std::shared_ptr<pnm::log::ISink> StepperMotor::logSink(pnm::log::Level level) const
-    {
-        return m_logSink ? m_logSink : pnm::log::get_default_sink(level);
     }
 
     std::future<StepperMotor::Result> StepperMotor::moveRel(pnm::units::Angle distance,
@@ -601,7 +595,6 @@ namespace io::motion
                                                               pnm::units::Time timeout)
     {
         pnm::log::debug(
-          logSink(pnm::log::Level::Debug),
           "Motor {} reference requested: seek={} rpm, latch={} rpm, timeout={} s, switch position={} deg",
           static_cast<unsigned>(m_id) + 1U,
           seek_velocity.get<pnm::units::AngularVelocityUnits::rpm>(),
@@ -611,8 +604,7 @@ namespace io::motion
 
         return startMotion([this, seek_velocity, latch_velocity, timeout](const std::stop_token& stop) {
             const auto result{ performReference(seek_velocity, latch_velocity, timeout, stop) };
-            pnm::log::debug(logSink(pnm::log::Level::Debug),
-                            "Motor {} reference ended: {}, referenced={}, position={} deg",
+            pnm::log::debug("Motor {} reference ended: {}, referenced={}, position={} deg",
                             static_cast<unsigned>(m_id) + 1U,
                             result,
                             isReferenced(),
@@ -745,14 +737,12 @@ namespace io::motion
         m_events->reference_activated.store(false);
         m_events->reference_released.store(false);
         if (!m_driver->status().ready || !isReferenced() || referenceSwitchActive()) {
-            pnm::log::warn(logSink(pnm::log::Level::Warn),
-                           "Motor {} coordinated preparation: driver/reference readiness failed",
+            pnm::log::warn("Motor {} coordinated preparation: driver/reference readiness failed",
                            static_cast<unsigned>(m_id) + 1);
             return false;
         }
         if (const auto result{ m_stepOutput->prepareSequence(std::move(sequence)) }; !result) {
-            pnm::log::warn(logSink(pnm::log::Level::Warn),
-                           "Motor {} coordinated STEP preparation failed: errno={}",
+            pnm::log::warn("Motor {} coordinated STEP preparation failed: errno={}",
                            static_cast<unsigned>(m_id) + 1,
                            result.error().value());
             return false;
@@ -922,16 +912,14 @@ namespace io::motion
         }
         const auto timing{ timingFor(velocity) };
         if (!timing || !timeout.isFinite() || timeout < 0_s) {
-            pnm::log::warn(logSink(pnm::log::Level::Warn),
-                           "Motor move rejected: invalid velocity or timeout");
+            pnm::log::warn("Motor move rejected: invalid velocity or timeout");
             return Result::Rejected;
         }
 
         const auto now{ std::chrono::steady_clock::now() };
         const auto available{ (std::chrono::steady_clock::time_point::max() - now) / 2 };
         if (timeout >= available) {
-            pnm::log::warn(logSink(pnm::log::Level::Warn),
-                           "Motor move rejected: invalid timeout={} s",
+            pnm::log::warn("Motor move rejected: invalid timeout={} s",
                            timeout.get<pnm::units::TimeUnits::s>());
             return Result::Rejected;
         }
@@ -953,7 +941,7 @@ namespace io::motion
         m_events->reference_released.store(false);
 
         if (!m_stepOutput->prepare(*timing, count)) {
-            pnm::log::warn(logSink(pnm::log::Level::Warn), "Motor move rejected: invalid timing");
+            pnm::log::warn("Motor move rejected: invalid timing");
             return Result::Rejected;
         }
 
@@ -973,8 +961,7 @@ namespace io::motion
 
             if (!switch_target && (m_events->reference_activated.load() ||
                                    m_referenceSwitchInput->read() == hal::gpio::Level::High)) {
-                pnm::log::warn(logSink(pnm::log::Level::Warn),
-                               "Motor move rejected: reference limit switch active");
+                pnm::log::warn("Motor move rejected: reference limit switch active");
                 return Result::Rejected;
             }
 
@@ -982,7 +969,7 @@ namespace io::motion
                                                                : hal::gpio::Level::Low);
             m_motionSign = direction == Direction::Forward ? 1.0 : -1.0;
             if (!m_stepOutput->start()) {
-                pnm::log::warn(logSink(pnm::log::Level::Warn), "Motor move rejected: step generation failed");
+                pnm::log::warn("Motor move rejected: step generation failed");
                 return Result::Rejected;
             }
         }
@@ -1002,8 +989,7 @@ namespace io::motion
             result = Result::Faulted;
         }
 
-        pnm::log::debug(logSink(pnm::log::Level::Debug),
-                        "Motor motion ended: {}, position={} deg",
+        pnm::log::debug("Motor motion ended: {}, position={} deg",
                         result,
                         setpointPosition().get<pnm::units::AngleUnits::deg>());
         return result;
@@ -1029,7 +1015,7 @@ namespace io::motion
 
             if (!m_driver->status().ready || status.state == hal::step::State::Underrun ||
                 status.state == hal::step::State::DmaError || !status.counts_exact) {
-                pnm::log::warn(logSink(pnm::log::Level::Warn), "Motor move faulted: {}", status.state);
+                pnm::log::warn("Motor move faulted: {}", status.state);
                 result = Result::Faulted;
                 break;
             }
@@ -1041,12 +1027,12 @@ namespace io::motion
                 break;
             }
             if (status.state != hal::step::State::Running) {
-                pnm::log::warn(logSink(pnm::log::Level::Warn), "Motor move faulted: {}", status.state);
+                pnm::log::warn("Motor move faulted: {}", status.state);
                 result = Result::Faulted;
                 break;
             }
             if (std::chrono::steady_clock::now() >= deadline) {
-                pnm::log::warn(logSink(pnm::log::Level::Warn), "Motor move timed out");
+                pnm::log::warn("Motor move timed out");
                 result = Result::TimedOut;
                 break;
             }

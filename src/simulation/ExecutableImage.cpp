@@ -7,7 +7,7 @@
 
 namespace simulation
 {
-    ExecutableImage::ExecutableImage(std::span<const std::byte> bytes)
+    ExecutableImage::ExecutableImage(std::span<const std::byte> bytes, const char* name)
     {
         if (bytes.empty()) {
             throw std::invalid_argument{ "empty controller image" };
@@ -16,7 +16,7 @@ namespace simulation
 #ifdef MFD_EXEC
         flags |= MFD_EXEC;
 #endif
-        m_fd = memfd_create("Application-controller", flags);
+        m_fd = memfd_create(name, flags);
         if (m_fd < 0) {
             throw std::system_error{ errno, std::generic_category(), "create controller image" };
         }

@@ -6,44 +6,28 @@ cmake --build --preset debug-linux -j4
 ./build/debug-linux/Application
 ```
 
-`Application` is the only project executable needed for deployment. It forks
-before starting threads or SDL. The parent runs the native simulation and robot
-viewer; the child executes the embedded controller image from a sealed Linux
-`memfd`, retaining its own ThreadX C++ runtime and TouchGFX window. Nothing is
-extracted to disk, and no sibling controller executable is required. The normal
-system shared libraries are still required.
+For a robot ready to initialize and reference using the nominal CAD profile,
+start with `./build/debug-linux/Application --demo-profile --media-dir ./sim-media`.
+This keeps commissioning and later tuning saves across launches.
 
-The build links the controller privately at
-`CMakeFiles/controller/controller.elf` and embeds it as read-only data in
-`Application` using C++26 `#embed` in `ControllerImage.cpp`. It is a build
-intermediate, not a second deployment artifact. Models and standalone GLSL
-files are embedded by `assets/RobotModels.cpp` and `assets/Shaders.cpp`
-(and contact meshes by `assets/CollisionMeshes.cpp`); all
-asset views refer to immutable static storage. No assembly embedding templates
-or generated C++ byte lists are used. GCC's dependency files track embedded
-model/shader inputs, and CMake also explicitly tracks the generated controller
-ELF. Editing an asset rebuilds its embedding translation unit. Shader sources
-are passed to OpenGL with explicit lengths, without assuming NUL termination.
-The controller must remain a separate link image because its ThreadX threading
-ABI and libc hooks cannot be mixed with the native C++ runtime. This packaging
-preserves process isolation without loading both runtimes into one address space.
+`Application` contains both controller images. The native parent owns the plant,
+raw media and robot viewer. It launches an M4 IO child and an M7 UI child from
+sealed Linux memfds. Each runs the corresponding GIGA application entry point
+with its own ThreadX kernel, C++ runtime, heap and role-specific HAL catalog.
+M7 owns the terminal, TouchGFX window and OPC UA server. M4 waits for M7 to
+release it before initializing the IO runtime.
 
-The parent reports child startup/exec errors immediately, propagates its exit
-status after reaping it (even when IPC closes first), and bounds shutdown.
-Latched IO/UI application or combined-state faults produce a failing exit status,
-including when both ICC endpoints subsequently shut down normally.
-`ControllerProcess` owns fork/exec/reaping; `Session` owns IPC and the worker.
-Typed `SessionOptions` supplies the media path, trace path and one immutable
-physical profile shared with the viewer. Simulator options are not ambient
-process environment variables. The child also receives SIGKILL if the parent
-dies unexpectedly. Linux must permit executable `memfd` images.
+The build embeds `CMakeFiles/controller/m4.elf` and
+`CMakeFiles/controller/m7.elf` using C++26 `#embed` in `ControllerImage.cpp`.
+The launcher also embeds the meshes, robot models and shaders. Only
+`Application` and the normal Linux system libraries are needed at run time.
 
-The controller still owns its TouchGFX window. The viewer uses SDL2, OpenGL 4.5 core,
-GLSL 450, epoxy, GLM and Assimp; it shares no renderer, shaders, widgets or graphics
-resources with TouchGFX. Closing the robot window leaves simulation running.
-EOF in the controller terminal requests normal application shutdown. SIGINT or
-SIGTERM stops the simulator and its child. The embedded controller requires its
-inherited simulator session; there is no automatic mock-hardware fallback.
+`ControllerProcess` launches and reaps each child. `Session` owns the shared
+board, event descriptors and native worker. If M4 dies, the plant inhibits STEP
+and disables the drivers. M7 keeps the console available for diagnosis.
+Losing M7 ends the session. A parent exit signal stops both children, including
+when the parent is killed. Terminal EOF requests normal shutdown. Closing the
+robot viewer leaves the simulation running.
 
 Assimp is found with `find_package(assimp CONFIG REQUIRED)` and linked through
 `assimp::assimp`, using the system installation like GLM/epoxy. It is required
@@ -62,6 +46,10 @@ Options:
 - `--media-dir DIR`: retain isolated `flash.img` and `sd.img`; otherwise use
   temporary, unlinked files. Existing images are size-checked and exclusively
   locked. Host `/flash` files are not used as simulated raw media.
+- `--demo-profile` installs the nominal simulator TOML when `/flash/robot.toml`
+  is absent or contains the untouched first-boot template. Without the flag,
+  blank media gets the same uncommissioned template as a GIGA. Later launches
+  use the stored profile. Tuning is written when the operator first saves it.
 - `--trace FILE.csv`: write timestamped GPIO transitions, including STEP, DIR,
   enable and reference contacts. The file is replaced. Capture buffering is
   bounded; overflow fails the session instead of silently losing edges.
@@ -124,8 +112,8 @@ mechanism backs clear. These are nominal assumptions, not measured calibration.
 | Axis 2 | −102.911135° / −102.293583° | +114.666272° / +114.408289° |
 
 Axis 3 positive contact remains approximately +29.9 mm. Contact coordinates are
-measured from the geometry oracle, not hardcoded switch thresholds. Mechanical
-configuration exports contact datums separately from soft endpoints, which sit
+computed from contact geometry. The demo TOML records those datums alongside
+the operating limits. For the rotary axes the soft endpoints sit
 halfway between operation and release. Final homing backoff clears the switch
 and therefore lies inside usable travel. Axis 1/2 seek toward negative angles;
 Axis 3 seeks toward positive travel. Outside homing either contact is a hard
@@ -157,30 +145,20 @@ mechanical position feedback.
 
 ## Process and time boundaries
 
-The controller child owns production device behavior, control, scheduling,
-planning, FileX/LevelX, CLI and TouchGFX. The native parent owns the timer/DMA register model,
-GPIO levels, motor-driver registers, encoder count, shaft truth, raw media files
-and native rendering. Legacy STEP/TMC emulators are isolated test fixtures and
-are not linked into the production controller executable.
+M4 owns driver logic, homing, STEP generation and motion execution. M7 owns
+planning, FileX/LevelX, CLI, TouchGFX and OPC UA. Their production ICC bridges
+use `InterCoreTransport` over the same shared-memory layout as the GIGA. Each
+direction has four frame slots per lane. On Linux an eventfd wakes the peer's
+interrupt thread, which dispatches the notification through ThreadX.
 
-A dedicated instance of the existing ICC bridge carries simulator control and
-status over three bounded shared-memory lanes. It has its own bus and session,
-separate from UI/IO ICC. A distinct synchronous register mailbox handles HAL
-access while ThreadX interrupts are masked. It cannot depend on a coroutine
-worker being scheduled. All wire packets use explicit little-endian fields,
-version/session validation, checksums and bounded payloads. Shared DMA slots
-are generation-checked and active banks cannot be overwritten.
-
-One native worker owns all mutable machine state. Register transactions freeze
-device time; callbacks run in the ThreadX interrupt context. Callback writes
-use a fixed batch and are drained after callbacks return, before time advances.
-The clock steps to the next device event, including timer rollover, DMA bank
-transitions, PWM transitions and feedback edges; 1 ms clock ticks feed ThreadX.
-After each interrupt, the scheduler must report that all runnable controller
-work has suspended before the next event advances time. An ISR acknowledgement
-alone is insufficient: its callbacks may just have woken a homing worker.
-The acknowledgement carries the interrupt sequence, so an old idle report cannot
-authorize a new advance. Register requests remain available during this wait.
+A separate bridge connects M7's `sim` commands to the native plant. Each core
+has its own register mailbox, interrupt acknowledgements and scheduler-idle
+sequence. One native worker services register access and owns the electrical
+and mechanical state. It advances device time to the next hardware event or
+1 ms tick once every released core has drained runnable work from its previous
+interrupts and ICC notifications. It continues servicing HAL requests while
+waiting. DMA publications are generation-checked and callbacks can submit
+bounded batches of register writes before the next advance.
 
 The controller's simulated display VSYNC and input timestamps use this same
 clock. SDL event pumping remains on wall time, so the window stays responsive.
@@ -190,11 +168,19 @@ functional ordering, not Cortex-M execution time or worst-case latency; hardware
 refill and fault-response qualification remain separate. No firmware priorities
 or motion deadlines are changed by this host scheduling policy.
 
-Host-monotonic heartbeats operate independently of device time and detect a
-stopped peer even during a time lease. Disconnect stops native STEP output and
-disables the ideal plant. Neither process automatically replays uncertain
-motion or reconnects to an old session. The viewer receives immutable snapshots
-at up to 100 Hz and renders at approximately 60 Hz.
+The Linux ThreadX port suspends workers using a POSIX signal. The controller
+runtime defers that signal during host allocation, deallocation and heap
+sampling so a preempted worker can release the allocator lock before another
+firmware thread needs it. Each hosted worker has a protected stack guard page
+and additional space for native calls. The `stack` command reports the
+configured ThreadX budget for comparison with the board.
+
+Host-monotonic heartbeats detect a stopped core even while device time is held.
+When M4 dies, the plant inhibits STEP and disables the simulated drives.
+When M7 dies, the supervisor lets the surviving M4 detect loss of its peer and
+stop active motion through the firmware path. Holding enable can remain asserted
+until session shutdown. An explicit reset starts a new pair with fresh queues.
+The viewer receives immutable snapshots at up to 100 Hz and renders at approximately 60 Hz.
 
 ## Device fidelity
 
@@ -214,12 +200,14 @@ at up to 100 Hz and renders at approximately 60 Hz.
   independently of mechanical truth. Feedback disconnect, missed motor motion
   and shaft slip are distinct faults.
 - Native general timers and PWM advance only with device time. Counted PWM
-  ends low; normal PWM remains uncounted. RTC follows the session epoch plus
-  device time. The standard-library wall clock remains a host service.
-- Raw storage provides 16 MiB NOR and 64 MiB SD images; production FileX/LevelX
-  still format, mount and access them when its runtime is initialized. The Linux
-  CLI retains its existing host-filesystem behavior; the storage qualification
-  probe explicitly uses the production FileX syscall adapter. NOR rejects zero-to-one programming.
+  ends low. Normal PWM remains uncounted. Both cores read the same RTC, which
+  advances with device time and retains adjustments across a paired reset.
+  The standard-library wall clock remains a host service.
+- Raw storage provides 16 MiB NOR and 64 MiB SD images. Production FileX and
+  LevelX format and mount them. M7 commissioning, tuning and diagnostic reports
+  use the mounted volumes. The Linux shell’s general filesystem commands use host
+  paths. The storage qualification probe inspects the FileX images directly.
+  NOR rejects zero-to-one programming.
   Media models do not claim SD command-level, wear, power-cut atomicity or
   flash erase/program latency fidelity.
 - Host display/input, console, OS entropy and explicitly selected real host
@@ -239,6 +227,10 @@ motor home m2 --seek 30 --latch 3 --timeout 90
 motor home m3 --seek 180 --latch 30 --timeout 90
 motor disable
 ```
+
+`reset all` inhibits outputs and restarts both core images in a fresh shared
+session. The native plant retains shaft positions, FileX media and RTC. Startup
+leaves drives disabled and clears references.
 
 `sim status` reports native truth independently of `motor status`. `sim power
 on|off` controls the simulated motor supply only; MCU timers, GPIO enable and
@@ -282,18 +274,19 @@ homing example uses a faster seek because the nominal 1.25 mm/revolution screw
 requires many motor turns; the simulation does not teleport to a home position. `simulation.opengl` uses Xvfb/Mesa where installed to test
 actual shader execution, pixel readback, move-only resource ownership and FBO
 resize/error handling. All original HAL, application, GUI and runtime tests
-remain available. `simulation.lifecycle` kills/stalls peers and checks child
-cleanup. `simulation.storage` writes files through FileX/LevelX, restarts both
-processes, and reads them from the retained native images. GIGA builds exclude
-the native simulator.
+remain available. `simulation.lifecycle` kills or stalls each role, checks STEP
+inhibition, child reaping, terminal recovery and a paired reset with retained
+media, shaft position and RTC. `simulation.storage` exercises FileX/LevelX
+persistence. `simulation.reports` checks both cores’ log metadata, stack ownership,
+RTC and commissioning files across restarts. GIGA builds exclude the native simulator.
 
 `simulation.packaging` copies only `Application` to an empty directory, starts
-it, reads native hardware state through the controller, verifies exactly one
-controller child executing from memory, and checks shutdown without extracted
+it, reads native hardware state through the controller, verifies both
+controller children execute from sealed memory, and checks shutdown without extracted
 files. `simulation.launch` checks image seals and failure/reaping behavior for
 invalid embedded images.
 
-The architecture test inspects both real link images to prevent ThreadX/TouchGFX
+The architecture test inspects all three link images to prevent ThreadX/TouchGFX
 from entering the native process and simulated hardware from entering the
 controller. Additional regressions exercise early IPC close with delayed or
 stalled child exit, invalid session descriptors, a delayed initial heartbeat,

@@ -18,7 +18,7 @@ def application(tmp_path_factory):
     binary = Path(os.environ.get("PROTOMATE_APPLICATION", "build/debug-linux/Application")).resolve()
     with log_path.open("w") as log:
         process = subprocess.Popen(
-            [str(binary), "--headless", "--media-dir", str(directory / "media")],
+            [str(binary), "--headless", "--demo-profile", "--media-dir", str(directory / "media")],
             stdin=subprocess.PIPE,
             stdout=log,
             stderr=subprocess.STDOUT,

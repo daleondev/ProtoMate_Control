@@ -203,15 +203,21 @@ def source_file(entry):
     return (Path(entry["directory"]) / entry["file"]).resolve()
 
 
+def linux_context(arguments, output):
+    for core in ("M4", "M7"):
+        if f"-DPROTOMATE_SIMULATED_CORE={core}" in arguments:
+            return f"linux-{core.lower()}"
+    return "linux-native" if "src/simulation/CMakeFiles/" in str(output) else "linux"
+
+
 def prepare_database(build, output, extra_databases=(), arm_includes=()):
     selected = []
-    databases = [("linux", build), *extra_databases]
     host_entries = json.loads((build / "compile_commands.json").read_text())
-    if any(
-        "src/simulation/CMakeFiles/" in entry.get("command", str(entry.get("arguments", [])))
-        for entry in host_entries
-    ):
-        databases.append(("linux-native", build))
+    contexts = set()
+    for entry in host_entries:
+        arguments = entry.get("arguments") or shlex.split(entry["command"])
+        contexts.add(linux_context(arguments, entry.get("output") or arguments))
+    databases = [(context, build) for context in sorted(contexts)] + list(extra_databases)
     for context, directory in databases:
         entries = json.loads((directory / "compile_commands.json").read_text())
         commands = []
@@ -244,15 +250,17 @@ def prepare_database(build, output, extra_databases=(), arm_includes=()):
                     raise ValueError("Runtime startup command has no output; cannot identify Application")
                 relative_output = os.path.relpath(Path(entry["directory"]) / object_file, directory)
                 if not relative_output.startswith(
-                    ("CMakeFiles/Application.dir/", "CMakeFiles/protomate_controller.dir/")
+                    (
+                        "CMakeFiles/Application.dir/",
+                        "CMakeFiles/protomate_m4.dir/",
+                        "CMakeFiles/protomate_m7.dir/",
+                    )
                 ):
                     continue
-            # Native simulation deliberately compiles ICC/codec sources again
-            # without ThreadX's C++ ABI. Analyze both real configurations.
-            if context in ("linux", "linux-native"):
-                native = object_file is not None and "src/simulation/CMakeFiles/" in str(object_file)
-                if native != (context == "linux-native"):
-                    continue
+            # Keep each core's actual startup/catalog definitions separate, as
+            # well as native recompilations of ThreadX sources such as the ICC codec.
+            if context in contexts and context != linux_context(arguments, object_file):
+                continue
             arm = any(arg.startswith("-mcpu=") for arg in arguments)
             cxx = source.suffix != ".c"
             if arm and not arm_includes:

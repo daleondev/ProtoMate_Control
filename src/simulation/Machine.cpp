@@ -1,5 +1,6 @@
 #include "Machine.hpp"
 #include "hal/devices/util/Tmc2209Protocol.hpp"
+#include "hal/drivers/itf/ITimer.hpp"
 #include <algorithm>
 #include <cerrno>
 #include <cmath>
@@ -12,7 +13,7 @@ namespace simulation
         namespace tmc = hal::device::util::tmc2209;
         constexpr std::int64_t ENCODER_COUNTS_PER_REVOLUTION{ 1600 };
         constexpr double DEGREES_PER_REVOLUTION{ 360.0 }, ENCODER_ROUNDING_TOLERANCE{ 1e-9 };
-        constexpr double FULL_STEP_DEGREES{ 1.8 }, MILLIMETRES_PER_METRE{ 1000. }, MIDPOINT_DIVISOR{ 2. };
+        constexpr double FULL_STEP_DEGREES{ 1.8 };
         constexpr unsigned ELECTRICAL_PHASE_STEPS{ 1024 }, INDEX_HIGH_STEPS{ 256 };
         constexpr unsigned ENCODER_A_PIN{ pin(1, 4) }, ENCODER_B_PIN{ pin(0, 7) }, ENCODER_Z_PIN{ pin(6, 7) };
         constexpr std::uint64_t DIRECTION_MARGIN_NS{ 5000 }, MINIMUM_PULSE_HIGH_NS{ 2500 };
@@ -29,13 +30,15 @@ namespace simulation
     Machine::Machine(SharedMemory& memory,
                      Profile profile,
                      const std::filesystem::path& media,
-                     std::optional<Configuration> configuration)
+                     std::shared_ptr<Media> retained_media)
       : m_memory{ memory }
       , m_profile{ profile }
-      , m_configuration{ configuration }
       , m_kinematics{ profile }
       , m_contacts{ profile }
-      , m_media{ media }
+      , m_time{ acquire(memory.time_ns) }
+      , m_stepClock{ m_time }
+      , m_edgeEpoch{ m_time }
+      , m_media{ retained_media ? std::move(retained_media) : std::make_shared<Media>(media) }
       , m_peripherals{ m_memory,
                        [this](unsigned index, bool high, std::uint64_t time) { output(index, high, time); } }
     {
@@ -49,35 +52,6 @@ namespace simulation
         m_step.edge_callback = [this](const auto& value) { edge(value); };
         sensors();
         publish();
-    }
-    Machine::Configuration Machine::configuration(const Profile& profile)
-    {
-        // Calibration of the simulated geometry, independent of the
-        // controller's commanded/reference positions.
-        Configuration values{};
-        profile.validate();
-        for (unsigned i{ 0 }; i < 3; ++i) {
-            values[i] = profile.ratio[i];
-            values[mechanical::AXIS_REFERENCE + i] = profile.axis_reference[i];
-            values[mechanical::SHAFT_REFERENCE + i] = profile.shaft_reference[i];
-            values[mechanical::DIRECTION + i] = double(profile.direction[i]);
-            values[mechanical::GEOMETRY + i] = profile.geometry_mm[i];
-            const auto upper{ ContactSensors::boundary(profile, i, true) };
-            const auto lower{ i < 2 ? ContactSensors::boundary(profile, i, false)
-                                    : ContactSensors::Boundary{} };
-            const auto units{ i < 2 ? 1. : MILLIMETRES_PER_METRE };
-            values[mechanical::UPPER_CONTACT + i] = upper.operate / units;
-            values[mechanical::LOWER_CONTACT + i] = lower.operate / units;
-            // Soft endpoints lie inside actuation and outside the final homing
-            // release. Keep the switch datum separate from usable travel.
-            values[mechanical::SOFT_MINIMUM + i] =
-              (lower.operate + lower.release) / (MIDPOINT_DIVISOR * units);
-            values[mechanical::SOFT_MAXIMUM + i] =
-              (upper.operate + upper.release) / (MIDPOINT_DIVISOR * units);
-        }
-        values[mechanical::LEAD] = profile.z_mm_per_revolution;
-        values[mechanical::TOOL_Z] = cad::REST_TCP_Z_MM;
-        return values;
     }
     void Machine::record(std::uint64_t time, unsigned index, bool high) noexcept
     {
@@ -109,9 +83,9 @@ namespace simulation
                     m_fault[i] == Fault::ReferenceDisconnected);
             input(ALARM_PINS[i], m_fault[i] == Fault::DriverAlarm);
             if (i) {
-                auto status{ m_tmc.getRegister(i - 1, tmc::DRV_STATUS) };
+                auto status{ m_tmc->getRegister(i - 1, tmc::DRV_STATUS) };
                 status = m_fault[i] == Fault::DriverAlarm ? (status | (1U << 2)) : (status & ~(1U << 2));
-                m_tmc.setRegister(i - 1, tmc::DRV_STATUS, status);
+                m_tmc->setRegister(i - 1, tmc::DRV_STATUS, status);
             }
         }
         const auto count{ encoder(m_shaft[0]) };
@@ -134,12 +108,15 @@ namespace simulation
               std::floor(m_electrical[i] / FULL_STEP_DEGREES * double(tmc::MAX_MICROSTEPS))) };
             const auto phase256{ static_cast<unsigned>(
               (phase_steps % ELECTRICAL_PHASE_STEPS + ELECTRICAL_PHASE_STEPS) % ELECTRICAL_PHASE_STEPS) };
-            m_tmc.setRegister(i - 1, tmc::MSCNT, phase256);
+            m_tmc->setRegister(i - 1, tmc::MSCNT, phase256);
             input(INDEX_PINS[i - 1], phase256 < INDEX_HIGH_STEPS);
         }
     }
     void Machine::output(unsigned index, bool high, std::uint64_t time)
     {
+        if (m_driveInhibited && index == ENABLE_PIN && !high) {
+            return;
+        }
         if (acquire(m_memory.gpio[index]) == std::uint32_t(high)) {
             return;
         }
@@ -209,7 +186,7 @@ namespace simulation
         }
         unsigned resolution{ m_profile.dm542_microsteps };
         if (axis) {
-            resolution = m_tmc.microsteps(axis - 1);
+            resolution = m_tmc->microsteps(axis - 1);
         }
         m_pendingDirection[axis] = m_outputs[DIR_PINS[axis]] ? 1 : -1;
         m_pendingResolution[axis] = resolution;
@@ -218,7 +195,7 @@ namespace simulation
     }
     void Machine::advance(std::uint64_t nanoseconds)
     {
-        if (m_lease || m_disconnected) {
+        if (leased() || m_disconnected) {
             return;
         }
         if (nanoseconds > UINT64_MAX - m_time) {
@@ -279,15 +256,55 @@ namespace simulation
         }
         result.enabled = !m_outputs[ENABLE_PIN];
         result.powered = m_power;
-        result.connected = !m_disconnected && acquire(m_memory.client_ready) != 0;
+        result.connected = !m_disconnected && acquire(m_memory.endpoint(CoreRole::M7).client_ready) != 0;
         return result;
     }
-    void Machine::disconnect() noexcept
+    Machine::PhysicalState Machine::physicalState() const
     {
-        if (m_disconnected) {
-            return;
+        return { .time = m_time,
+                 .shaft = m_shaft,
+                 .electrical = m_electrical,
+                 .steps = m_steps,
+                 .rejected = m_rejectedPulses,
+                 .faults = m_fault,
+                 .drivers = m_tmc,
+                 .powered = m_power };
+    }
+
+    void Machine::restorePhysicalState(const PhysicalState& state)
+    {
+        m_time = state.time;
+        m_stepClock = state.time;
+        m_edgeEpoch = state.time;
+        m_shaft = state.shaft;
+        m_electrical = state.electrical;
+        m_steps = state.steps;
+        m_rejectedPulses = state.rejected;
+        m_fault = state.faults;
+        m_tmc = state.drivers;
+        m_power = state.powered;
+        for (unsigned i{}; i < m_fault.size(); ++i) {
+            m_step.hold_dma[i] = m_fault[i] == Fault::DmaDelay;
         }
-        m_disconnected = true;
+        m_step.interrupts_enabled =
+          std::ranges::none_of(m_fault, [](auto f) { return f == Fault::InterruptDelay; });
+        sensors();
+        publish();
+    }
+
+    void Machine::coreLost(CoreRole role) noexcept
+    {
+        m_leases[role == CoreRole::M4 ? 0 : 1] = false;
+        if (role == CoreRole::M4) {
+            m_driveInhibited = true;
+            inhibitDrive();
+            m_peripherals.stop(m_time, role);
+            publish();
+        }
+    }
+
+    void Machine::inhibitDrive() noexcept
+    {
         // Withdraw drive before forcing STEP low: cleanup must not invent a
         // final mechanical step from a half-finished pulse.
         m_pendingStep = {};
@@ -301,8 +318,17 @@ namespace simulation
         for (const auto index : STEP_PINS) {
             output(index, false, m_time);
         }
+    }
+
+    void Machine::disconnect() noexcept
+    {
+        if (m_disconnected) {
+            return;
+        }
+        m_disconnected = true;
+        inhibitDrive();
         m_peripherals.stop(m_time);
-        m_lease = false;
+        m_leases = {};
         publish();
         m_interrupt = 0;
     }
@@ -553,32 +579,18 @@ namespace simulation
         }
         return true;
     }
-    bool Machine::systemCommand(const Packet& q, Packet& r)
+    bool Machine::systemCommand(const Packet& q, Packet& r, CoreRole role)
     {
         switch (q.operation) {
             case Operation::Hello:
                 r.arguments = { VERSION, hal::util::STEP_TICK_NS, 3, m_profile.dm542_microsteps };
                 break;
             case Operation::Begin:
-                m_lease = true;
+                m_leases[role == CoreRole::M4 ? 0 : 1] = true;
                 break;
             case Operation::End:
-                m_lease = false;
+                m_leases[role == CoreRole::M4 ? 0 : 1] = false;
                 break;
-            case Operation::Configuration: {
-                if (!m_configuration) {
-                    m_configuration = configuration(m_profile);
-                }
-                const auto& values{ *m_configuration };
-                for (unsigned i{ 0 }; i < values.size(); ++i) {
-                    put(r.data,
-                        static_cast<std::size_t>(i) * state_wire::VALUE_BYTES,
-                        std::bit_cast<std::uint64_t>(values[i]),
-                        state_wire::VALUE_BYTES);
-                }
-                r.size = values.size() * state_wire::VALUE_BYTES;
-                break;
-            }
             case Operation::State: {
                 const auto s{ snapshot() };
                 r.arguments[0] = s.references;
@@ -619,14 +631,14 @@ namespace simulation
             case Operation::TimerRead:
             case Operation::TimerStart:
             case Operation::TimerStop:
-                m_peripherals.execute(q, r, m_time);
+                m_peripherals.execute(q, r, m_time, role);
                 break;
             case Operation::MediaInfo:
             case Operation::MediaFlush:
             case Operation::MediaRead:
             case Operation::MediaWrite:
             case Operation::MediaErase:
-                m_media.execute(q, r);
+                m_media->execute(q, r);
                 break;
             default:
                 return false;
@@ -645,7 +657,7 @@ namespace simulation
         for (unsigned i{}; i < q.size; ++i) {
             tx[i] = std::to_integer<std::uint8_t>(q.data[i]);
         }
-        const auto result{ m_tmc.exchange(
+        const auto result{ m_tmc->exchange(
           std::span{ tx }.first(q.size), std::span{ rx }.first(axis), tmc::TRANSACTION_TIMEOUT) };
         if (!result) {
             r.status = static_cast<std::uint32_t>(result.error().value());
@@ -686,13 +698,69 @@ namespace simulation
         m_step.interrupts_enabled =
           std::ranges::none_of(m_fault, [](Fault f) { return f == Fault::InterruptDelay; });
         if (axis) {
-            m_tmc.setConnected(static_cast<unsigned>(axis - 1), m_fault[axis] != Fault::UartDisconnected);
+            m_tmc->setConnected(static_cast<unsigned>(axis - 1), m_fault[axis] != Fault::UartDisconnected);
         }
         m_step.hold_dma[axis] = m_fault[axis] == Fault::DmaDelay;
         sensors();
     }
-    Packet Machine::execute(const Packet& q)
+    namespace
     {
+        bool owns_register(CoreRole role, const Packet& q) noexcept
+        {
+            if (role == CoreRole::Host) {
+                return true;
+            }
+            const auto resource{ q.arguments[0] };
+            switch (q.operation) {
+                case Operation::Begin:
+                case Operation::End:
+                case Operation::Hello:
+                    return true;
+                case Operation::GpioConfigure:
+                case Operation::GpioWrite:
+                case Operation::GpioRead: {
+                    constexpr std::array feedback_and_bus{
+                        ENCODER_A_PIN, ENCODER_B_PIN, ENCODER_Z_PIN, pin(5, 6)
+                    };
+                    const bool motor_pin{ resource == ENABLE_PIN ||
+                                          std::ranges::contains(feedback_and_bus, resource) ||
+                                          std::ranges::contains(STEP_PINS, resource) ||
+                                          std::ranges::contains(DIR_PINS, resource) ||
+                                          std::ranges::contains(REF_PINS, resource) ||
+                                          std::ranges::contains(ALARM_PINS, resource) ||
+                                          std::ranges::contains(INDEX_PINS, resource) };
+                    return motor_pin == (role == CoreRole::M4);
+                }
+                case Operation::TimerConfigure:
+                case Operation::TimerStart:
+                case Operation::TimerStop:
+                case Operation::TimerRead:
+                    // The runtime timers on the board are TIM5 for IO and TIM12 for UI.
+                    return (resource == std::to_underlying(hal::timer::Peripheral::Tim12) ||
+                            resource == std::to_underlying(hal::timer::Peripheral::Tim8))
+                             ? role == CoreRole::M7
+                             : role == CoreRole::M4;
+                case Operation::MediaInfo:
+                case Operation::MediaFlush:
+                case Operation::MediaRead:
+                case Operation::MediaWrite:
+                case Operation::MediaErase:
+                    return role == CoreRole::M7;
+                case Operation::Fault:
+                case Operation::Power:
+                case Operation::State:
+                case Operation::Shutdown:
+                    // Only the simulator's separate control link owns machine operations.
+                    return false;
+                default:
+                    return role == CoreRole::M4;
+            }
+        }
+    }
+
+    Packet Machine::execute(const Packet& q, CoreRole role)
+    {
+        auto& cache{ m_requests[role == CoreRole::M4 ? 0 : 1] };
         Packet r{ q };
         r.status = 0;
         r.time_ns = m_time;
@@ -709,20 +777,24 @@ namespace simulation
             r.status = ESTALE;
             return r;
         }
-        if (q.sequence && q.sequence == m_lastRequest) {
-            if (encode(q) == encode(m_lastCommand)) {
-                return m_lastReply;
+        if (!owns_register(role, q)) {
+            r.status = EPERM;
+            return r;
+        }
+        if (q.sequence && q.sequence == cache.sequence) {
+            if (encode(q) == encode(cache.command)) {
+                return cache.reply;
             }
             r.status = EILSEQ;
             return r;
         }
-        if (q.sequence && q.sequence < m_lastRequest) {
+        if (q.sequence && q.sequence < cache.sequence) {
             r.status = ESTALE;
             return r;
         }
         try {
             if (!(stepCommand(q, r) || gpioCommand(q, r) || publicationCommand(q, r) || driverCommand(q, r) ||
-                  systemCommand(q, r))) {
+                  systemCommand(q, r, role))) {
                 r.status = ENOTSUP;
             }
         } catch (const std::exception&) {
@@ -731,9 +803,9 @@ namespace simulation
         publish();
         r.time_ns = m_time;
         if (q.sequence) {
-            m_lastRequest = q.sequence;
-            m_lastCommand = q;
-            m_lastReply = r;
+            cache.sequence = q.sequence;
+            cache.command = q;
+            cache.reply = r;
         }
         return r;
     }

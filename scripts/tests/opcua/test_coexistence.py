@@ -88,12 +88,12 @@ def test_shared_diagnostics_are_read_only_and_async(application):
                             else await node("Diagnostics").call_method(node("Diagnostics/ReadHeap"))
                         )
                         if not page.busy:
-                            assert page.available and page.io == io, page
+                            assert page.available and page.io == io and not page.shared, page
                             if stacks:
                                 assert page.records and all(row.capacity > 0 for row in page.records)
                             else:
                                 assert page.reserved > 0
-                                assert page.capacity > 0 or page.shared
+                                assert page.used > 0
                             break
                         assert time.monotonic() < deadline
                         await asyncio.sleep(0.05)

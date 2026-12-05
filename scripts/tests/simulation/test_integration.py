@@ -14,7 +14,7 @@ import time
 def test_motion_feedback_homing_fault_and_shutdown(simulator, tmp_path, spawn):
     trace_path = str(tmp_path / "signals.csv")
     process = spawn(
-        [simulator, "--headless", "--trace", trace_path],
+        [simulator, "--headless", "--demo-profile", "--trace", trace_path],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,

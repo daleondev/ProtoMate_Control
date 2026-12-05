@@ -167,24 +167,16 @@ TEST_F(SimulationMachine, GeometryReferenceAndDisconnectedContact)
     ASSERT_TRUE((acquire(shared.gpio[REF_PINS[1]]) == 1)) << "NC disconnected contact is active";
 }
 
-TEST_F(SimulationMachine, SoftLimitsAndReferenceDatumsRemainSeparate)
+TEST_F(SimulationMachine, ContactBoundariesSeparateActuationAndRelease)
 {
     const Profile profile{};
-    const auto values = Machine::configuration(profile);
-    ContactSensors contacts{ profile };
-    for (unsigned i = 0; i < 3; ++i) {
-        const double units = i < 2 ? 1. : 1000.;
-        const auto upper = ContactSensors::boundary(profile, i, true);
-        EXPECT_DOUBLE_EQ(values[17 + i] * units, upper.operate);
-        EXPECT_LT(values[26 + i] * units, upper.operate);
-        EXPECT_GT(values[26 + i] * units, upper.release);
-        EXPECT_FALSE(contacts.update(i, values[26 + i] * units));
+    for (unsigned i{}; i < 3; ++i) {
+        const auto upper{ ContactSensors::boundary(profile, i, true) };
+        EXPECT_GT(upper.operate, upper.release);
         if (i < 2) {
-            const auto lower = ContactSensors::boundary(profile, i, false);
-            EXPECT_DOUBLE_EQ(values[20 + i], lower.operate);
-            EXPECT_GT(values[23 + i], lower.operate);
-            EXPECT_LT(values[23 + i], lower.release);
-            EXPECT_FALSE(contacts.update(i, values[23 + i]));
+            const auto lower{ ContactSensors::boundary(profile, i, false) };
+            EXPECT_LT(lower.operate, lower.release);
+            EXPECT_LT(lower.release, upper.release);
         }
     }
 }

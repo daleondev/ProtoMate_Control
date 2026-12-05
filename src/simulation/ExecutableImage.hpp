@@ -11,7 +11,7 @@ namespace simulation
         ExecutableImage(ExecutableImage&&) = delete;
         auto operator=(ExecutableImage&&) -> ExecutableImage& = delete;
 
-        explicit ExecutableImage(std::span<const std::byte> bytes);
+        explicit ExecutableImage(std::span<const std::byte> bytes, const char* name);
         ~ExecutableImage();
         ExecutableImage(const ExecutableImage&) = delete;
         ExecutableImage& operator=(const ExecutableImage&) = delete;

@@ -11,6 +11,10 @@ namespace hal::util
         Host
     };
 
+#if defined(HAL_PLATFORM_LINUX)
+    // Each simulator child links its own catalog. Standalone HAL tests link Host.
+    [[nodiscard]] auto executing_core() noexcept -> Core;
+#else
     [[nodiscard]] constexpr auto executing_core() noexcept -> Core
     {
 #if defined(CORE_CM4) && defined(CORE_CM7)
@@ -25,4 +29,5 @@ namespace hal::util
         return Core::Host;
 #endif
     }
+#endif
 }

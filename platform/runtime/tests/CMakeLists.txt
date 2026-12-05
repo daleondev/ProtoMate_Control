@@ -46,6 +46,7 @@ target_compile_definitions(runtime_tests PRIVATE RUNTIME_APPLICATION_THREAD_STAC
 runtime_attach(runtime_tests)
 
 add_test(NAME runtime COMMAND runtime_tests --gtest_color=no)
+set_tests_properties(runtime PROPERTIES ENVIRONMENT "MALLOC_ARENA_MAX=1")
 set_tests_properties(runtime PROPERTIES TIMEOUT 30)
 
 add_executable(runtime_thread_group_tests thread_group_test.cpp)

@@ -13,6 +13,15 @@
 #include <sys/time.h>
 #include <thread>
 
+#if defined(HAL_PLATFORM_LINUX)
+#include "runtime/thread.hpp"
+#include <atomic>
+#include <chrono>
+#include <malloc.h>
+#include <memory>
+#include <semaphore>
+#endif
+
 extern "C" int _gettimeofday(struct timeval* value, void* timezone);
 
 namespace
@@ -32,6 +41,57 @@ namespace
         return hash;
     }
 }
+
+#if defined(HAL_PLATFORM_LINUX)
+TEST(RuntimeLibc, AllocationDuringPreemptedHeapSampling)
+{
+    using namespace std::chrono_literals;
+    constexpr std::size_t block_size{ 4096 }, block_count{ 512 };
+    std::atomic_bool stop{};
+    std::atomic<void*> handoff{};
+    std::binary_semaphore ready{ 0 };
+    unsigned samples{}, transferred{};
+    auto allocator{ runtime::thread::create({ .name = "heap allocate", .priority = 4, .stack_size = 16384 },
+                                            [&] {
+        ready.acquire();
+        for (unsigned i{}; i < 128; ++i) {
+            std::this_thread::sleep_for(1ms);
+            if (void* pointer{ handoff.exchange(nullptr) }) {
+                ::operator delete(pointer);
+                ++transferred;
+            }
+            auto* aligned{ ::operator new(block_size, std::align_val_t{ 64 }) };
+            ::operator delete(aligned, std::align_val_t{ 64 });
+        }
+        stop = true;
+    }) };
+    auto sampler{ runtime::thread::create({ .name = "heap sample", .priority = 20, .stack_size = 16384 },
+                                          [&] {
+        std::array<std::unique_ptr<std::byte[]>, block_count> blocks{};
+        for (auto& block : blocks) {
+            block = std::make_unique_for_overwrite<std::byte[]>(block_size);
+        }
+        for (std::size_t i{}; i < blocks.size(); i += 2) {
+            blocks[i].reset();
+        }
+        ready.release();
+        while (!stop.load()) {
+            if (!handoff.load()) {
+                handoff.store(::operator new(block_size));
+            }
+            // Walking a fragmented arena holds glibc's allocation lock long
+            // enough to overlap the higher-priority worker's tick wakeups.
+            static_cast<void>(::mallinfo2());
+            ++samples;
+        }
+    }) };
+    allocator.join();
+    sampler.join();
+    ::operator delete(handoff.load());
+    EXPECT_GT(samples, 0U);
+    EXPECT_GT(transferred, 0U);
+}
+#endif
 
 TEST(RuntimeLibc, ConcurrentAllocationAndStdio)
 {

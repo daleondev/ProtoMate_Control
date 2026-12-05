@@ -13,7 +13,7 @@ urgent, normal and background lanes; M7 writes the physical USB-C CDC console.
 The STM32H747 CubeMX, HAL, external-flash bootstrap and build port are implemented.
 **Both applications boot from QSPI; USB/ICC services and STEP generation under combined load are verified.**
 Factory backups are preserved. [Wiring, memory, backup/flash/debug commands and acceptance gates](#arduino-giga-hardware-boot-and-bring-up)
-are documented below. Linux keeps the paired in-process transport for tests.
+are documented below. The packaged Linux simulator runs these same two applications in separate processes and uses the firmware ICC transport.
 
 M4 exposes STEP/DIR/enable, switches, DM542T/TMC2209 drivers, feedback and the
 future EtherCAT SPI connection. M7 owns the RGB LED, user button, display/touch
@@ -132,9 +132,11 @@ acceptance and the eventual result. Returning to the prompt does not cancel a mo
 | `motion` | Shared lifecycle/jobs | `init`, `enable`, `disable`, `status`, `jobs`, `wait`, `cancel`, `stop`, `abort` |
 
 `motion init` leaves drivers disabled. Initialize and enable explicitly, then home
-before absolute/axis/robot motion. Execution requires the native simulator's
-mechanical configuration or a commissioned physical profile installed at
-`/flash/robot.toml`. Settings → Robot displays the active profile and any loading error.
+before absolute/axis/robot motion. Both targets create an uncommissioned `/flash/robot.toml` on blank media.
+Axis and robot motion require a validated profile matching the IO hardware fingerprint.
+On Linux, pass `--demo-profile` to install the nominal CAD/simulator profile over
+an absent or untouched template. An operator-edited file takes precedence.
+Settings → Robot displays the active profile and any loading error.
 
 Examples after homing:
 
@@ -209,8 +211,7 @@ validation, an interrupted-wait wakeup race, telemetry waiting on raw startup's
 command lock, a native display-mutex preemption deadlock, and an unnecessary
 peak allocation when STEP scratch storage grows. Preparation/start failures now
 retain their stage and allocation failures report capacity exhaustion. The
-native simulator caches mechanical configuration before starting live transport.
-Its clock waits for interrupt-woken controller work to suspend before advancing
+native simulator reads its commissioned configuration from FileX. Its clock waits for interrupt-woken controller work to suspend before advancing
 the next event, and simulated display refresh uses that same clock. This prevents
 instrumentation overhead from starving homing behind repeated periodic wakeups.
 
@@ -231,8 +232,8 @@ Powered mechanical acceptance requires calibrated limits and transmissions.
 ## Native Linux robot simulation
 
 Build as usual, then launch **`build/debug-linux/Application`**. This one
-executable forks into a native simulation process and a controller process,
-opening the TouchGFX window plus a separate robot window. Use
+executable launches a native plant and viewer with separate M4 IO and M7 UI
+children. M7 opens the TouchGFX window and owns the terminal. Use
 `--headless` to omit only the robot window. See [simulator usage and model
 boundaries](src/simulation/README.md) for the provisional physical profile,
 fault controls, persistent media, signal capture and verification commands.
@@ -268,9 +269,9 @@ Each firmware compiles only its own application target, `proto::io` or
 their nested `INTERFACE` targets collect sources privately into the owning
 library. Tests and examples link the compiled libraries so implementation files
 are compiled once per build. Public include paths start at `src/`, for example
-`common/icc/bridge/Bridge.hpp` and `io/app/Application.hpp`. The Linux entry point in
-`src/main.cpp` retains the in-process paired transport for host development and
-lifecycle tests. It is not compiled into either GIGA image.
+`common/icc/bridge/Bridge.hpp` and `io/app/Application.hpp`. Linux builds the same `src/io/main.cpp` and `src/ui/main.cpp` entry points
+into private executables embedded in the native launcher. Component tests can
+link the in-process transport when they need both ends in a single test.
 
 The [application concept](src/common/app/Application.hpp) enforces `void start()`,
 `void requestStop()` and `void join()` without inheritance. Construction initializes
@@ -477,8 +478,8 @@ with names limited to 31 characters; omitted threads and shortened names are
 identified in the output. Stack usage is sampled/saved usage and a recorded
 high-water mark, not a continuous measurement. The collection copies thread
 records under the local ThreadX interrupt lock, without allocation or formatting.
-On Linux both controllers share the process allocator and ThreadX kernel; the
-output explicitly labels that scope even when the request travels through ICC.
+In the packaged Linux simulator each controller reports its own allocator and
+ThreadX threads. Requests for IO diagnostics use ICC on both platforms.
 
 `reset all` immediately aborts motion and resets the complete GIGA, including both
 controllers. STEP/enable outputs are inhibited before reset; startup leaves motors
@@ -488,8 +489,9 @@ USB CDC disconnects during
 reboot. This is **not** a controlled stop: use `motion stop` first when deceleration
 is required. Individual `reset ui` / `reset io` requests are rejected without any
 reset. ST does not guarantee CPU-only watchdog reset (RM0399 §9.7.36), and our ICC
-transport currently requires coordinated startup. Linux reports hardware reset as
-unsupported; close and restart the simulation instead.
+transport currently requires coordinated startup. In the simulator `reset all`
+restarts both controller processes with fresh ICC queues. The native plant retains
+physical shaft positions, media and the current RTC setting.
 
 IO's Pneumo sink publishes already formatted records on `io/logs`; UI adds an
 `[IO]` prefix and writes them directly to the console without logging them again.
@@ -505,9 +507,10 @@ It prefixes local records with `[UI]` and calls `cli::writeLog`, the same output
 function used by the IO subscriber. Received IO records retain `[IO]` and bypass
 the local sink. The CLI frontend does not replace either logging route.
 
-The M4 entrypoint installs this sink as Pneumo's default for all levels. The motion
-controller also passes it explicitly to its motors, so Linux's IO logs use the same
-ICC path while UI retains its separate console routing in the shared process.
+The M4 installs the IO sink as its default for every severity before its first
+startup log. On Linux each controller has its own process-wide defaults, just as
+each GIGA image has its own globals. A plain `pnm::log::error(...)` from any
+worker retains its core and source location.
 Shutdown closes the IO sink before stopping ICC and wakes/joins UI's log worker.
 Logs are best effort and may be discarded at shutdown. These bounds apply to the
 ICC path; Pneumo's existing asynchronous logger queue is separate. Logging remains
@@ -1054,9 +1057,10 @@ ctest --preset sanitize-linux
 ```
 
 The test preset sets `ASAN_OPTIONS=use_sigaltstack=0` because the ThreadX Linux
-port owns its threads' alternate signal stacks. Instrumented builds also reserve
-at least 1 MiB of native stack per simulated thread for sanitizer overhead;
-firmware stack sizes are unchanged. Memory and leak checking remain enabled.
+port owns its threads' alternate signal stacks. Each hosted worker has a
+protected guard page and an extra 64 KiB for native calls and pthread overhead.
+Sanitizer builds reserve at least 1 MiB per worker. The stack diagnostics still
+report each thread's configured firmware budget.
 Instrumented simulator workflows receive three times the host wall-time wait
 budget, since geometric queries and rendering run more slowly; simulated time,
 motion limits and controller deadlines are unchanged. GUI input latency is still
@@ -1440,8 +1444,9 @@ ownership require separate hardware validation as each subsystem is ported.
 
 The ICC implementation in `proto::common` supports serialized topics, services
 and actions, with peer readiness, connection health and state-change callbacks.
-The bridge is independent of hardware; the common library also includes the
-HAL/runtime inter-core adapter and, on Linux, the in-process transport.
+The bridge uses the HAL inter-core adapter on both targets. Linux maps the firmware
+queues into both processes and delivers peer notifications through eventfd.
+Component tests and examples can use the paired in-process transport.
 The [two-bus examples](src/common/icc/examples/README.md), including the
 [action example](src/common/icc/examples/actions.cpp), also run independently.
 
@@ -1455,7 +1460,7 @@ The implementation separates message routing from byte transport:
 | [bridge/ActionBridge](src/common/icc/bridge/ActionBridge.hpp) | Reflected action registration, deferred admission, feedback, cancellation, acknowledged terminal results and cleanup |
 | [bridge/ConnectionHealth](src/common/icc/bridge/ConnectionHealth.hpp) | Handshake, acknowledged heartbeats, deadlines and connection state notifications |
 | [bridge/Frame](src/common/icc/bridge/Frame.hpp), [bridge/OutgoingWakeup](src/common/icc/bridge/OutgoingWakeup.hpp) | Shared wire encoding and coalesced readiness signals per lane |
-| [transport/](src/common/icc/transport/ITransport.hpp) | Transport interface and paired in-process transport; transfers bytes without interpreting messages |
+| [transport/](src/common/icc/transport/ITransport.hpp) | Frame transport interface, production inter-core transport and in-process transport for standalone examples and unit tests |
 
 `Bridge` owns its routing and connection helpers by value and serializes registration against startup.
 The helpers run on its coroutine context and cannot call back into `Bridge` or
@@ -1467,17 +1472,21 @@ the previous application thread glue is archived with `system_threads`.
 ```mermaid
 flowchart LR
     IO[IO bus] <--> IB[IO bridge]
-    IB <-- serialized frames --> T[InProcessTransport pair]
+    IB <-- serialized frames --> T[Shared ICC queues]
     T <-- serialized frames --> UB[UI bridge]
     UB <--> UI[UI bus]
 ```
+
+The M4 and M7 applications each own a bus, bridge and coroutine runner. Their
+`InterCoreTransport` endpoints share SRAM4 on the GIGA and a shared memory
+mapping on Linux. Inter-core interrupts on the GIGA and event descriptors on
+Linux notify the peer when readiness changes.
 
 The standalone topic example owns two independent buses and two bridges. Both bridges run on one
 coroutine context on a dedicated p2p thread. Each has a send and receive coroutine per lane, all on the same context.
 They suspend while waiting and yield after each frame so normal traffic cannot
 monopolize the context. Application subscriptions dispatch on
-their caller's thread. The application shells already use separate contexts and
-runners, matching the intended ownership of the future core applications.
+their caller's thread.
 
 [Topics.hpp](src/common/icc/examples/Topics.hpp) specifies the forwarded topics using
 `pnm::msg::Topic<T>` fields annotated with a publisher. No catalog
@@ -1527,8 +1536,9 @@ through `hal::drivers`, while HAL remains independent of application code.
 
 `ITransport` asynchronously sends and receives complete frames using borrowed
 spans. Its `Lane::Urgent`, `Lane::Normal` and `Lane::Background` queues have independent
-capacity, waiters and sender/receiver coroutines. `InProcessTransport::pair()`
-reserves eight frame slots per lane and direction (six queues). Normal and urgent
+capacity, waiters and sender/receiver coroutines. The GIGA and Linux controller
+images use four slots per lane and direction. The standalone
+`InProcessTransport::pair()` uses eight. Normal and urgent
 frames may use 2048 bytes; background frames are limited to 512 bytes including
 header and topic name. A full background queue cannot block normal or urgent
 traffic. Each lane preserves FIFO order. At each receive boundary, queued urgent
@@ -1840,8 +1850,9 @@ accuracy. Blends, live override, hold/resume and continuous toolpath execution
 remain future work.
 
 The physical controller loads calibrated transmissions, limits, homing coordinates
-and geometry from its commissioned profile. On empty media the native simulator
-derives its profile from the selected plant. The `180` and `archived` fixtures
+and geometry from its commissioned profile. On blank media both targets install
+the uncommissioned template. The Linux `--demo-profile` option supplies the
+nominal plant profile for motion exercises. The `180` and `archived` fixtures
 provide additional models for previews. The touchscreen saves operating settings
 for the active profile to `/flash/motion.toml`.
 

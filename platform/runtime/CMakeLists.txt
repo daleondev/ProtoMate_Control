@@ -36,12 +36,9 @@ add_library(runtime::threads ALIAS runtime_threads)
 target_sources(runtime_threads INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/ThreadGroup.hpp)
 target_link_libraries(runtime_threads INTERFACE runtime::runtime pneumo::meta)
 
-if(NOT DEFINED PROTOMATE_CONTROLLER_TARGET)
-    set(PROTOMATE_CONTROLLER_TARGET ${PROJECT_NAME})
-endif()
-
 # Link the platform runtime and startup code into the executable.
 function(runtime_attach target_name)
+    cmake_parse_arguments(ATTACH "" "SIMULATED_CORE" "" ${ARGN})
     if(NOT TARGET ${target_name})
         message(FATAL_ERROR "Unknown runtime executable target: ${target_name}")
     endif()
@@ -55,7 +52,13 @@ function(runtime_attach target_name)
 
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         target_link_options(${target_name} PRIVATE LINKER:--undefined=protomate_sim_wait_interrupt)
-        if(NOT "${target_name}" STREQUAL "${PROTOMATE_CONTROLLER_TARGET}")
+        if(ATTACH_SIMULATED_CORE)
+            target_link_libraries(${target_name} PRIVATE hal_core_${ATTACH_SIMULATED_CORE})
+            target_compile_definitions(${target_name} PRIVATE PROTOMATE_SIMULATED_CORE=${ATTACH_SIMULATED_CORE})
+            if(ATTACH_SIMULATED_CORE STREQUAL "M4")
+                target_compile_definitions(${target_name} PRIVATE RUNTIME_SKIP_STORAGE_INIT)
+            endif()
+        else()
             target_sources(
                 ${target_name}
                 PRIVATE ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/Hardware.cpp
@@ -68,7 +71,12 @@ function(runtime_attach target_name)
     target_link_options(${target_name} PRIVATE LINKER:--wrap=main)
 endfunction()
 
-runtime_attach(${PROTOMATE_CONTROLLER_TARGET})
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    runtime_attach(protomate_m4 SIMULATED_CORE M4)
+    runtime_attach(protomate_m7 SIMULATED_CORE M7)
+else()
+    runtime_attach(${PROJECT_NAME})
+endif()
 
 if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_subdirectory(tests)

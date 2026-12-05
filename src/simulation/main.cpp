@@ -45,6 +45,9 @@ try {
         if (argument == "--headless") {
             headless = true;
         }
+        else if (argument == "--demo-profile") {
+            options.demo_profile = true;
+        }
         else if (argument == "--trace" && i + 1 < argc) {
             options.trace_path = argv[++i];
         }
@@ -66,13 +69,14 @@ try {
         }
         else if (argument == "--help") {
             std::puts(
-              "Application [--headless] [--media-dir directory] [--trace file.csv] [-- controller "
+              "Application [--headless] [--demo-profile] [--media-dir directory] [--trace file.csv] [-- "
+              "controller "
               "arguments]\n"
               "Models: --robot-models DIR [--model-scale mm-per-unit] [--model-up y|z]\n"
               "        defaults: 1000, y (coordinates after Assimp import).\n"
               "DIR contains base_link/base_link.dae and link_1..3/link_1..3.dae; defaults are embedded "
               "Fusion exports.\n"
-              "One executable, two processes: native simulation and the embedded ThreadX controller.\n"
+              "One executable launches the native simulator and independent M4 IO and M7 UI controllers.\n"
               "Close the robot window to continue headless.");
             return 0;
         }
@@ -82,10 +86,11 @@ try {
     }
     viewer_options.coordinates.matrix();
     simulation::viewer::robot_model_transforms(options.profile, { 0, 0, 0 });
-    simulation::ExecutableImage controller{ simulation::assets::controller_image() };
+    simulation::ExecutableImage m4{ simulation::assets::m4_image(), "Application-m4" };
+    simulation::ExecutableImage m7{ simulation::assets::m7_image(), "Application-m7" };
     simulation::Session session{ std::move(options) };
-    session.launch(controller.fd(),
-                   std::span{ argv + first_argument, static_cast<std::size_t>(argc - first_argument) });
+    session.launch(
+      m4.fd(), m7.fd(), std::span{ argv + first_argument, static_cast<std::size_t>(argc - first_argument) });
     session.start();
     if (!headless) {
         try {

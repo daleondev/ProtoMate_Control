@@ -2,6 +2,7 @@
 #include "hal/linux/DisplayHost.hpp"
 #include "simulation/Client.hpp"
 #include <algorithm>
+#include <mutex>
 #include <tx_api.h>
 namespace hal
 {

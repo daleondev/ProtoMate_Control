@@ -165,7 +165,7 @@ def check_build(root, build, platform_name):
         elif source.startswith('hal/board/'):
             owners = ('hal_board',)
         elif source.startswith('hal/core/'):
-            owners = ('hal_core',)
+            owners = ('hal_core', 'hal_core_M4', 'hal_core_M7') if platform_name == 'linux' else ('hal_core',)
         else:
             owners = ('hal',)
         if source == 'hal/linux/DisplayHost.cpp':

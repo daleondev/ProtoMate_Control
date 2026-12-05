@@ -5,7 +5,7 @@
 #include "runtime/thread.hpp"
 #include "simulation/Client.hpp"
 #include "ui/cli/Parser.hpp"
-#include "ui/motion/RobotConfiguration.hpp"
+#include "ui/config/MotionSettingsStore.hpp"
 #include <cmath>
 #include <map>
 #include <ostream>
@@ -19,92 +19,9 @@ namespace simulation
           SHUTDOWN_TIMEOUT{ std::chrono::milliseconds{ 100 } };
         constexpr std::size_t WORKER_STACK{ 65536 }, SLIP_ARGUMENTS{ 4 };
         constexpr double MAX_SLIP_DEGREES{ 36000 }, NANOSECONDS_PER_SECOND{ 1e9 };
-        using namespace pnm::units;
-        using namespace pnm::units::literals;
-        constexpr auto ROTARY_HOME_SPEED{ 60_rpm }, LINEAR_HOME_SPEED{ 180_rpm }, HOME_LATCH_SPEED{ 5_rpm };
-        constexpr auto HOME_TIMEOUT{ 90_s };
-        constexpr ui::motion::RotaryDynamics ROTARY_DYNAMICS{ .velocity = 20_deg / 1_s,
-                                                              .acceleration = 100_deg_s2,
-                                                              .deceleration = 100_deg_s2,
-                                                              .jerk = 1000_deg_s3 };
-        constexpr ui::motion::LinearDynamics LINEAR_DYNAMICS{ .velocity = 4_mm_s,
-                                                              .acceleration = 20_mm_s2,
-                                                              .deceleration = 20_mm_s2,
-                                                              .jerk = 200_mm_s3 };
-        constexpr auto WORKSPACE_EXTENT{ 600_mm }, PATH_TOLERANCE{ .1_mm };
-        constexpr ui::motion::JointPosition NEUTRAL_POSITION{ 0_deg, -60_deg, 15_mm };
         // Process-local bridge binding; installed and cleared before/after its worker lifetime.
         // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
         pnm::msg::Bus* active_bus{};
-        std::optional<ui::motion::RobotConfiguration> configuration_for(
-          const motion::trajectory::Capabilities& hardware)
-        {
-            if (!active_bus) {
-                return {};
-            }
-            auto call{ active_bus->service<^^Catalog::control>().request(
-              Packet{ .operation = Operation::Configuration }, REQUEST_TIMEOUT) };
-            auto response{ call.get() };
-            if (!response || response->status || response->size != sizeof(MechanicalConfiguration)) {
-                return {};
-            }
-            MechanicalConfiguration v{};
-            for (unsigned i{ 0 }; i < v.size(); ++i) {
-                v[i] = std::bit_cast<double>(get(response->data,
-                                                 static_cast<std::size_t>(i) * state_wire::VALUE_BYTES,
-                                                 state_wire::VALUE_BYTES));
-            }
-            using namespace pnm::units;
-            using namespace pnm::units::literals;
-            auto c{ ui::motion::simulation_configuration(hardware, true) };
-            std::array<double, 3> home{};
-            for (unsigned i{ 0 }; i < 3; ++i) {
-                const bool motor_positive{ (hardware.reference_forward_mask & (1U << i)) != 0 };
-                const bool joint_positive{ motor_positive != (unsigned(v[mechanical::DIRECTION + i]) != 0U) };
-                home[i] = v[(joint_positive ? mechanical::UPPER_CONTACT : mechanical::LOWER_CONTACT) + i];
-                c.homing[i] = { .configured = true,
-                                .positive = motor_positive,
-                                .seek = i == 2 ? LINEAR_HOME_SPEED : ROTARY_HOME_SPEED,
-                                .latch = HOME_LATCH_SPEED,
-                                .timeout = HOME_TIMEOUT };
-            }
-            for (unsigned i{ 0 }; i < 2; ++i) {
-                c.rotary[i].motor_revolutions_per_axis_revolution = v[i];
-                c.rotary[i].direction =
-                  static_cast<ui::motion::AxisDirection>(unsigned(v[mechanical::DIRECTION + i]));
-                c.rotary[i].axis_reference = Angle::create(home[i]);
-                c.rotary_dynamics[i] = ROTARY_DYNAMICS;
-            }
-            c.linear.travel_per_output_revolution = v[mechanical::LEAD] * 1_mm;
-            c.linear.motor_revolutions_per_output_revolution = v[2];
-            c.linear.direction =
-              static_cast<ui::motion::AxisDirection>(unsigned(v[mechanical::DIRECTION + 2]));
-            c.linear.axis_reference = Distance::create(home[2]);
-            c.linear_dynamics = LINEAR_DYNAMICS;
-            c.geometry.first_arm_length = v[mechanical::GEOMETRY] * 1_mm;
-            c.geometry.second_arm_length = v[mechanical::GEOMETRY + 1] * 1_mm;
-            c.geometry.tool_offset = { .x = v[mechanical::GEOMETRY + 2] * 1_mm,
-                                       .y = 0_mm,
-                                       .z = v[mechanical::TOOL_Z] * 1_mm };
-            c.geometry.limits = ui::motion::ScaraKinematics::JointLimits{
-                .minimum = { .shoulder = Angle::create(v[mechanical::SOFT_MINIMUM]),
-                             .elbow = Angle::create(v[mechanical::SOFT_MINIMUM + 1]),
-                             .z = Distance::create(v[mechanical::SOFT_MINIMUM + 2]) },
-                .maximum = { .shoulder = Angle::create(v[mechanical::SOFT_MAXIMUM]),
-                             .elbow = Angle::create(v[mechanical::SOFT_MAXIMUM + 1]),
-                             .z = Distance::create(v[mechanical::SOFT_MAXIMUM + 2]) }
-            };
-            c.workspace_minimum = { .x = -WORKSPACE_EXTENT,
-                                    .y = -WORKSPACE_EXTENT,
-                                    .z = v[mechanical::TOOL_Z] * 1_mm };
-            c.workspace_maximum = { .x = WORKSPACE_EXTENT,
-                                    .y = WORKSPACE_EXTENT,
-                                    .z = v[mechanical::TOOL_Z] * 1_mm +
-                                         Distance::create(v[mechanical::SOFT_MAXIMUM + 2]) };
-            c.path_tolerance = PATH_TOLERANCE;
-            c.neutral_position = NEUTRAL_POSITION;
-            return c;
-        }
         ui::cli::CallbackResult parse_fault(const ui::cli::Arguments& args, Packet& q)
         {
             static const std::map<std::string_view, Fault> names{
@@ -226,11 +143,9 @@ namespace simulation
             bridge.registerServices<Catalog>(Provider::Controller);
             bridge.start();
             active_bus = &bus;
-            ui::motion::set_simulation_configuration_provider(configuration_for);
         }
         ~Impl()
         {
-            ui::motion::set_simulation_configuration_provider({});
             active_bus = nullptr;
             bridge.stop(SHUTDOWN_TIMEOUT);
         }
@@ -240,6 +155,17 @@ namespace simulation
     {
     }
     ControllerLink::~ControllerLink() = default;
+    int prepare_commissioning() noexcept
+    {
+        if (const auto* board{ client::memory() }; board && board->demo_profile) {
+            static constexpr char profile[]{
+#embed "../../docs/robot/profiles/simulator.toml"
+            };
+            return ui::config::install_demo_profile(std::string_view{ profile, sizeof(profile) });
+        }
+        return ui::config::ensure_commissioning_template();
+    }
+
     void setup_commands(ui::cli::Parser& parser)
     {
         const auto registration{ parser.registerCommand(

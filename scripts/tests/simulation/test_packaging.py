@@ -9,11 +9,13 @@ import time
 from pathlib import Path
 
 
-def test_self_contained_embedded_controller(simulator, controller, tmp_path, spawn):
+def test_self_contained_embedded_cores(simulator, m4, m7, tmp_path, spawn):
     executable = tmp_path / "Application"
     shutil.copy2(simulator, executable)
     environment = {key: value for key, value in os.environ.items() if not key.startswith("PROTOMATE_")}
     environment["SDL_VIDEODRIVER"] = "dummy"
+    # Exercise complete shutdown with the native workers sharing one heap arena.
+    environment["MALLOC_ARENA_MAX"] = "1"
     process = spawn(
         [str(executable), "--headless"],
         cwd=tmp_path,
@@ -36,14 +38,20 @@ def test_self_contained_embedded_controller(simulator, controller, tmp_path, spa
                 assert block, output.decode(errors="replace")
                 output.extend(block)
         children = Path(f"/proc/{process.pid}/task/{process.pid}/children").read_text().split()
-        assert len(children) == 1, children
-        child = int(children[0])
-        assert "memfd:Application-controller" in os.readlink(f"/proc/{child}/exe")
-        with open(controller, "rb") as source, open(f"/proc/{child}/exe", "rb") as embedded:
-            assert (
-                hashlib.file_digest(source, "sha256").digest()
-                == hashlib.file_digest(embedded, "sha256").digest()
-            ), "embedded ELF bytes differ from the linked controller"
+        assert len(children) == 2, children
+        # Both controller ELFs are sealed memfds owned by this launch.
+        by_name = {os.readlink(f"/proc/{pid}/exe").split(" (deleted)")[0]: pid for pid in children}
+        for role, expected in (("m4", m4), ("m7", m7)):
+            executable_name = f"/memfd:Application-{role}"
+            assert executable_name in by_name, by_name
+            with (
+                open(expected, "rb") as source,
+                open(f"/proc/{by_name[executable_name]}/exe", "rb") as embedded,
+            ):
+                assert (
+                    hashlib.file_digest(source, "sha256").digest()
+                    == hashlib.file_digest(embedded, "sha256").digest()
+                ), f"embedded {role} ELF bytes differ from the linked image"
         assert Path(f"/proc/{process.pid}/exe").resolve() == executable
         assert sorted(path.name for path in tmp_path.iterdir()) == ["Application"], (
             "executable extracted files"
@@ -52,6 +60,6 @@ def test_self_contained_embedded_controller(simulator, controller, tmp_path, spa
         status = process.wait(15)
         output.extend(process.stdout.read())
         assert status == 0, (status, output.decode(errors="replace"))
-        assert not Path(f"/proc/{child}").exists(), "orphaned controller"
+        assert all(not Path(f"/proc/{pid}").exists() for pid in children), "orphaned controller"
     finally:
         events.close()
