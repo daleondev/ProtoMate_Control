@@ -59,14 +59,17 @@ namespace ui::reports::storage
     }
 #else
     int ensure_directory() { return ENODEV; }
-    auto read(const char*, std::size_t) -> std::expected<std::string, int>
+    auto read(const char* /*path*/, std::size_t /*limit*/) -> std::expected<std::string, int>
     {
         return std::unexpected{ ENODEV };
     }
-    int write(const char*, std::string_view, bool) { return ENODEV; }
-    int publish(const char*, const char*, bool) { return ENODEV; }
-    int remove(const char*) { return ENODEV; }
-    auto free_space(std::uint64_t&) -> std::expected<std::uint64_t, int> { return std::unexpected{ ENODEV }; }
-    int visit(Visitor) { return ENODEV; }
+    int write(const char* /*path*/, std::string_view /*text*/, bool /*exclusive*/) { return ENODEV; }
+    int publish(const char* /*from*/, const char* /*to*/, bool /*replace*/) { return ENODEV; }
+    int remove(const char* /*path*/) { return ENODEV; }
+    auto free_space(std::uint64_t& /*allocation_unit*/) -> std::expected<std::uint64_t, int>
+    {
+        return std::unexpected{ ENODEV };
+    }
+    int visit(Visitor /*callback*/) { return ENODEV; }
 #endif
 }

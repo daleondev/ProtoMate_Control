@@ -60,17 +60,6 @@ namespace
     void observe(void*, const hal::display::State& s, std::uint32_t window)
     {
         auto n = s.vsyncs;
-        if (std::getenv("GUI_TEST_KEYBOARD") || std::getenv("GUI_TEST_MESSAGES")) {
-            // Hold scripted inputs across GUI ticks even when rendering lags VSync.
-            // Advance once per observed tick to dispatch every edge exactly once.
-            static unsigned last_tick{}, step{};
-            const auto tick = guiTicks.load();
-            if (tick == last_tick) {
-                return;
-            }
-            last_tick = tick;
-            n = ++step;
-        }
         if (inputAt) {
             const auto pixels = hal::linux::display::framebuffer(s.active);
             if (pixels[sampleY * 1024 + sampleX] != beforePixel) {
@@ -85,6 +74,19 @@ namespace
                 std::fprintf(
                   stderr, "Press sample %u: %.2f ms\n", sampleControl, latencies[latencyCount - 1]);
             }
+        }
+
+        if (!std::getenv("GUI_TEST_DETAIL") && !std::getenv("GUI_TEST_WHEEL") &&
+            !std::getenv("GUI_TEST_PAGES")) {
+            // A VSync can arrive before the GUI consumes a press. Advance the input
+            // script once per observed GUI tick, while measuring feedback on every poll.
+            static unsigned last_tick{}, step{};
+            const auto tick = guiTicks.load();
+            if (tick == last_tick) {
+                return;
+            }
+            last_tick = tick;
+            n = ++step;
         }
 
         if (std::getenv("GUI_TEST_MESSAGES")) {

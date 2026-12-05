@@ -332,7 +332,9 @@ namespace
         static auto emitWheel(InputBatch& output, unsigned int button) -> void
         {
             // xterm adds the Shift, Alt and Ctrl bits to the button number.
-            constexpr unsigned int modifiers{ 4U | 8U | 16U }, wheel_up{ 64U }, wheel_down{ 65U };
+            constexpr unsigned int modifiers{ 4U | 8U | 16U };
+            constexpr unsigned int wheel_up{ 64U };
+            constexpr unsigned int wheel_down{ 65U };
             const auto unmodified{ button & ~modifiers };
             if (unmodified == wheel_up) {
                 emitKey(output, KEY_SR);
@@ -410,7 +412,7 @@ namespace
                 m_encoding = {};
                 character = L'\uFFFD';
             }
-            if (!(after_cr && byte == '\n')) {
+            if (!after_cr || byte != '\n') {
                 emitCharacter(output, character);
             }
         }

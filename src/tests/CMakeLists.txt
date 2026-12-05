@@ -42,7 +42,10 @@ runtime_attach(proto_motor_cli_tests)
 add_test(NAME application.motor_cli COMMAND proto_motor_cli_tests)
 set_tests_properties(application.motor_cli PROPERTIES TIMEOUT 45)
 
-add_executable(proto_robot_math_tests axis_conversion_test.cpp scara_kinematics_test.cpp robot_planner_test.cpp motion_profile_test.cpp)
+add_executable(
+    proto_robot_math_tests axis_conversion_test.cpp scara_kinematics_test.cpp robot_planner_test.cpp
+                           motion_profile_test.cpp
+)
 if(RUNTIME_FILESYSTEM)
     target_sources(proto_robot_math_tests PRIVATE motion_settings_store_test.cpp)
 endif()
@@ -79,6 +82,7 @@ add_executable(
     ../common/motion/ProgressPath.cpp
     ../common/motion/Polynomial.cpp
     ${PROJECT_SOURCE_DIR}/platform/hal/drivers/impl/StepGenerator.cpp
+    ${PROJECT_SOURCE_DIR}/platform/hal/linux/Mutex.cpp
     ${PROJECT_SOURCE_DIR}/platform/hal/drivers/impl/StepOutput.cpp
     ${PROJECT_SOURCE_DIR}/platform/hal/tests/fixtures/SimulatedStepHardware.cpp
 )

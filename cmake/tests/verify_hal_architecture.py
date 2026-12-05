@@ -146,13 +146,15 @@ def check_build(root, build, platform_name):
             continue
         source = path.relative_to(root / 'platform').as_posix()
         command = entry.get('output', entry.get('command', ''))
+        executor_fixture = 'CMakeFiles/proto_executor_tests.dir/' in command
         if (
             '/tests/' in source
             or 'hal/tests/CMakeFiles/' in command
-            or 'CMakeFiles/proto_executor_tests.dir/' in command
+            or (executor_fixture and source != 'hal/linux/Mutex.cpp')
         ):
             continue
-        compiled.add(source)
+        if not executor_fixture:
+            compiled.add(source)
         if source.startswith('hal/drivers/'):
             owners = ('hal_drivers',)
             if source in (
@@ -170,6 +172,8 @@ def check_build(root, build, platform_name):
             owners = ('hal',)
         if source == 'hal/linux/DisplayHost.cpp':
             owners = ('hal_linux_display',)
+        elif source == 'hal/linux/Mutex.cpp':
+            owners = ('hal_drivers', 'proto_executor_tests')
         if not any(f'CMakeFiles/{owner}.dir/' in command for owner in owners):
             errors.append(f'{source}: source must be compiled by {owners}')
         if f'/{forbidden}/' in source:

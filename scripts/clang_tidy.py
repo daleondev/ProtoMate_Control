@@ -45,6 +45,7 @@ SOURCE_ROOTS = (
     ROOT / "platform/simulation",
     ROOT / "external/threadx_port/linux/gnu/src",
 )
+SOURCE_EXTENSIONS = (".c", ".cc", ".cpp", ".cxx")
 EXCLUDED_DIRECTORIES = ("test", "tests", "vendor")
 EXCLUDED_HEADERS = r"(^|/)(" + "|".join(EXCLUDED_DIRECTORIES) + r")/"
 
@@ -223,7 +224,7 @@ def prepare_database(build, output, extra_databases=(), arm_includes=()):
         commands = []
         for entry in entries:
             source = source_file(entry)
-            if not in_scope(source):
+            if source.suffix not in SOURCE_EXTENSIONS or not in_scope(source):
                 continue
             arguments = entry.get("arguments") or shlex.split(entry["command"])
             # Hardware-model tests also compile production files with fakes.
@@ -313,7 +314,7 @@ def prepare_database(build, output, extra_databases=(), arm_includes=()):
             for directory in SOURCE_ROOTS
             if directory != ROOT / "src"
             for source in directory.rglob("*")
-            if source.suffix in (".cpp", ".cc", ".c", ".cxx")
+            if source.suffix in SOURCE_EXTENSIONS
             and in_scope(source.resolve())
             and (
                 not source.is_relative_to(ROOT / "platform/hal/board")
@@ -395,6 +396,10 @@ def exit_status(reports, findings, strict):
         return 2
     if strict and any(report["status"] == "blocked" for report in reports):
         return 2
+    # A diagnostic can be anchored at an SDK declaration with a note at our definition.
+    # Its primary location is outside our findings table, but strict mode must retain the failure.
+    if strict and any(report.get("exit_code") for report in reports if report["status"] == "parsed"):
+        return 1
     return 1 if findings else 0
 
 
@@ -578,6 +583,12 @@ def write_report(args, reports, version):
         f"Coverage: {'PARTIAL' if blocked or failures else 'COMPLETE'}. "
         f"Mode: {'strict' if args.strict else 'partial coverage accepted'}.\n"
     )
+    unmatched = [report for report in parsed if report.get("exit_code") and not report["diagnostics"]]
+    if unmatched:
+        summary += "Nonzero analyzer results without a first-party primary location are in these logs.\n"
+        summary += "".join(
+            f"  {report['context']}/{report['file'].replace('/', '__')}.log\n" for report in unmatched
+        )
     blocked_text = "\n".join(
         report["context"] + ": " + report["file"] + "\n  " + "\n  ".join(report["blockers"])
         for report in blocked

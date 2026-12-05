@@ -14,21 +14,25 @@ namespace std _GLIBCXX_VISIBILITY(default)
 {
     _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
+    // These public names implement the libstdc++ 16 semaphore interface.
+    // NOLINTBEGIN(bugprone-reserved-identifier,readability-identifier-naming)
     class __threadx_semaphore
     {
       public:
         static constexpr ptrdiff_t _S_max{ numeric_limits<int>::max() };
 
-        explicit __threadx_semaphore(ptrdiff_t count) noexcept
+        constexpr explicit __threadx_semaphore(ptrdiff_t count) noexcept
+          : m_semaphore{ .initial_count = static_cast<unsigned int>(count) }
         {
-            if (count < 0 ||
-                runtime::detail::semaphore_init(&m_semaphore, static_cast<unsigned int>(count)) != 0) {
+            if (count < 0 || count > _S_max) {
                 std::terminate();
             }
         }
 
         __threadx_semaphore(const __threadx_semaphore&) = delete;
         __threadx_semaphore& operator=(const __threadx_semaphore&) = delete;
+        __threadx_semaphore(__threadx_semaphore&&) = delete;
+        __threadx_semaphore& operator=(__threadx_semaphore&&) = delete;
 
         ~__threadx_semaphore()
         {
@@ -69,49 +73,96 @@ namespace std _GLIBCXX_VISIBILITY(default)
         template<typename Rep, typename Period>
         [[nodiscard]] bool _M_try_acquire_for(const chrono::duration<Rep, Period>& duration)
         {
-            return _M_try_acquire_until(chrono::steady_clock::now() + duration);
+            return timedWait(timeoutNanoseconds(duration), runtime::detail::SemaphoreTimeout::Relative);
         }
 
         template<typename Clock, typename Duration>
         [[nodiscard]] bool _M_try_acquire_until(const chrono::time_point<Clock, Duration>& deadline)
         {
-            if constexpr (is_same_v<Clock, chrono::steady_clock>) {
-                const auto deadline_ns{
-                    chrono::ceil<chrono::nanoseconds>(deadline).time_since_epoch().count()
-                };
-                const int status{ runtime::detail::semaphore_wait_until_steady(&m_semaphore, deadline_ns) };
-                if (status != 0 && status != ETIMEDOUT) {
-                    std::terminate();
-                }
-                return status == 0;
-            }
-            else if constexpr (is_same_v<Clock, chrono::system_clock>) {
-                const auto seconds{ chrono::time_point_cast<chrono::seconds>(deadline) };
-                const auto nanoseconds{ chrono::duration_cast<chrono::nanoseconds>(deadline - seconds) };
-                const runtime::detail::TimePoint native_deadline{
-                    .tv_sec = static_cast<time_t>(seconds.time_since_epoch().count()),
-                    .tv_nsec = static_cast<long>(nanoseconds.count())
-                };
-                const int status{ runtime::detail::semaphore_timed_wait(&m_semaphore, &native_deadline) };
-                if (status != 0 && status != ETIMEDOUT) {
-                    std::terminate();
-                }
-                return status == 0;
+            if constexpr (is_same_v<Clock, chrono::steady_clock> || is_same_v<Clock, chrono::system_clock>) {
+                constexpr auto mode{ is_same_v<Clock, chrono::steady_clock>
+                                       ? runtime::detail::SemaphoreTimeout::Steady
+                                       : runtime::detail::SemaphoreTimeout::System };
+                return timedWait(timeoutNanoseconds(deadline.time_since_epoch()), mode);
             }
             else {
-                const auto remaining{ deadline - Clock::now() };
-                if (remaining <= Duration::zero()) {
-                    return _M_try_acquire();
+                // A custom clock can advance at a different rate or be adjusted during a wait.
+                while (true) {
+                    const auto remaining{ remainingNanoseconds(deadline, Clock::now()) };
+                    if (remaining == 0) {
+                        return _M_try_acquire();
+                    }
+                    if (timedWait(remaining, runtime::detail::SemaphoreTimeout::Relative)) {
+                        return true;
+                    }
                 }
-                return _M_try_acquire_until(chrono::system_clock::now() + remaining);
             }
         }
 
+        // NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
+
       private:
+        template<typename Rep, typename Period>
+        static int64_t timeoutNanoseconds(chrono::duration<Rep, Period> value)
+        {
+            if (!(value > value.zero())) {
+                return 0;
+            }
+            constexpr auto maximum{ numeric_limits<int64_t>::max() };
+            if constexpr (is_integral_v<Rep> && nano::den % Period::den == 0 &&
+                          Period::num <= maximum / nano::den) {
+                constexpr int64_t scale{ Period::num * (nano::den / Period::den) };
+                using Count = common_type_t<Rep, int64_t>;
+                return static_cast<Count>(value.count()) > static_cast<Count>(maximum / scale)
+                         ? maximum
+                         : static_cast<int64_t>(value.count()) * scale;
+            }
+            else {
+                using FractionalNanoseconds = chrono::duration<long double, nano>;
+                const auto scaled{ chrono::duration<long double>{ value }.count() * nano::den };
+                return scaled >= static_cast<long double>(maximum)
+                         ? maximum
+                         : chrono::ceil<chrono::nanoseconds>(FractionalNanoseconds{ scaled }).count();
+            }
+        }
+
+        template<typename Clock, typename Duration, typename ClockDuration>
+        static int64_t remainingNanoseconds(chrono::time_point<Clock, Duration> deadline,
+                                            chrono::time_point<Clock, ClockDuration> current)
+        {
+            using Rep = typename Duration::rep;
+            if constexpr (is_same_v<Duration, ClockDuration> && is_integral_v<Rep> && !is_same_v<Rep, bool>) {
+                if (deadline <= current) {
+                    return 0;
+                }
+                // Unsigned subtraction represents the entire distance between two signed epochs.
+                using Unsigned = make_unsigned_t<Rep>;
+                const auto delta{ static_cast<Unsigned>(
+                  static_cast<Unsigned>(deadline.time_since_epoch().count()) -
+                  static_cast<Unsigned>(current.time_since_epoch().count())) };
+                return timeoutNanoseconds(chrono::duration<Unsigned, typename Duration::period>{ delta });
+            }
+            else {
+                using Seconds = chrono::duration<long double>;
+                return timeoutNanoseconds(Seconds{ deadline.time_since_epoch() } -
+                                          Seconds{ current.time_since_epoch() });
+            }
+        }
+
+        bool timedWait(int64_t nanoseconds, runtime::detail::SemaphoreTimeout mode)
+        {
+            const int status{ runtime::detail::semaphore_timed_wait(&m_semaphore, nanoseconds, mode) };
+            if (status != 0 && status != ETIMEDOUT) {
+                std::terminate();
+            }
+            return status == 0;
+        }
+
         runtime::detail::SemaphoreHandle m_semaphore{};
     };
 
     template<ptrdiff_t>
+    // NOLINTNEXTLINE(bugprone-reserved-identifier) -- libstdc++ 16 implementation alias.
     using _Semaphore_impl = __threadx_semaphore;
 
     _GLIBCXX_END_NAMESPACE_VERSION

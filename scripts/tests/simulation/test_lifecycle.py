@@ -1,7 +1,6 @@
 import ctypes
 import os
 import re
-import selectors
 import signal
 import subprocess
 import termios
@@ -9,6 +8,7 @@ import time
 from pathlib import Path
 
 import pytest
+from _console import read_prompt
 
 
 @pytest.fixture
@@ -35,23 +35,13 @@ def live_cores(parent):
 
 
 class Console:
-    def __init__(self, process):
+    def __init__(self, process, wall_time_factor):
         self.process = process
-        self.selector = selectors.DefaultSelector()
-        self.selector.register(process.stdout, selectors.EVENT_READ)
         self.pending = bytearray()
+        self.wall_time_factor = wall_time_factor
 
-    def prompt(self, timeout=30):
-        deadline = time.monotonic() + timeout
-        while (match := re.search(rb"^> ", self.pending, re.MULTILINE)) is None:
-            assert time.monotonic() < deadline, self.pending.decode(errors="replace")
-            for key, _ in self.selector.select(0.1):
-                block = os.read(key.fileobj.fileno(), 8192)
-                assert block, (self.process.poll(), self.pending.decode(errors="replace"))
-                self.pending.extend(block)
-        result = self.pending[: match.start()].decode(errors="replace")
-        del self.pending[: match.end()]
-        return result.strip()
+    def prompt(self):
+        return read_prompt(self.process, self.pending, 30 * self.wall_time_factor).strip()
 
     def command(self, value):
         self.process.stdin.write((value + "\n").encode())
@@ -59,7 +49,7 @@ class Console:
         return self.prompt()
 
     def ready(self):
-        deadline = time.monotonic() + 15
+        deadline = time.monotonic() + 15 * self.wall_time_factor
         while True:
             state = self.command("state")
             if "Combined: Ready" in state and "ICC: Connected" in state:
@@ -68,7 +58,7 @@ class Console:
             time.sleep(0.05)
 
 
-def start_board(simulator, spawn, *options, pass_fds=()):
+def start_board(simulator, spawn, *options, wall_time_factor, pass_fds=()):
     process = spawn(
         [simulator, "--headless", *options],
         stdin=subprocess.PIPE,
@@ -77,7 +67,7 @@ def start_board(simulator, spawn, *options, pass_fds=()):
         pass_fds=pass_fds,
         env={**os.environ, "SDL_VIDEODRIVER": "dummy", "SIMPLCITY_CLI_PLAIN": "1"},
     )
-    console = Console(process)
+    console = Console(process, wall_time_factor)
     console.prompt()
     console.ready()
     children = live_cores(process.pid)
@@ -88,11 +78,11 @@ def start_board(simulator, spawn, *options, pass_fds=()):
 @pytest.mark.parametrize(
     "failure", ["m4-kill", "m4-stall", "m7-kill", "m7-stall", "simulator-stop", "simulator-kill"]
 )
-def test_process_failure_reaps_both_cores(simulator, spawn, subreaper, tmp_path, failure):
+def test_process_failure_reaps_both_cores(simulator, spawn, subreaper, tmp_path, failure, wall_time_factor):
     active_move = failure in ("m4-kill", "m7-kill")
     trace = tmp_path / "signals.csv"
     process, console, children = start_board(
-        simulator, spawn, *(["--trace", str(trace)] if active_move else [])
+        simulator, spawn, *(["--trace", str(trace)] if active_move else []), wall_time_factor=wall_time_factor
     )
     try:
         if failure == "simulator-stop":
@@ -156,15 +146,21 @@ def test_process_failure_reaps_both_cores(simulator, spawn, subreaper, tmp_path,
                     os.waitpid(child, 0)
                 except ChildProcessError:
                     pass
-        console.selector.close()
 
 
-def test_explicit_reset_restarts_both_cores_and_preserves_media_and_rtc(simulator, spawn, tmp_path):
+def test_explicit_reset_restarts_both_cores_and_preserves_media_and_rtc(
+    simulator, spawn, tmp_path, wall_time_factor
+):
     trace = tmp_path / "reset-trace.csv"
     sentinel = tmp_path / "parent-only"
     with sentinel.open("wb") as parent_only:
         process, console, first = start_board(
-            simulator, spawn, "--trace", str(trace), pass_fds=(parent_only.fileno(),)
+            simulator,
+            spawn,
+            "--trace",
+            str(trace),
+            wall_time_factor=wall_time_factor,
+            pass_fds=(parent_only.fileno(),),
         )
 
     def mapping_for(cores):
@@ -182,30 +178,27 @@ def test_explicit_reset_restarts_both_cores_and_preserves_media_and_rtc(simulato
         assert len(mappings) == 1
         return mappings.pop()
 
-    try:
-        original_mapping = mapping_for(first)
-        assert "not supported" in console.command("reset io")
-        assert "2028-02-29" in console.command("clock set 2028-02-29T10:00:00Z")
-        assert console.command("reports level off") == "off"
-        assert "Simulator change acknowledged" in console.command("sim fault m1 slip 12.5")
-        assert "m1 shaft=12.5 deg" in console.command("sim status")
-        assert "Resetting both controllers" in console.command("reset all")
-        console.ready()
-        second = live_cores(process.pid)
-        assert set(second) == set(first) and set(second.values()).isdisjoint(first.values())
-        assert mapping_for(second) != original_mapping
-        assert all(not Path(f"/proc/{pid}").exists() for pid in first.values())
-        assert console.command("reports level") == "off"
-        assert "m1 shaft=12.5 deg" in console.command("sim status")
-        assert "2028-02-29" in console.command("clock status")
-        assert "enable=0" in console.command("sim status")
-        process.stdin.close()
-        assert process.wait(10) == 0
-    finally:
-        console.selector.close()
+    original_mapping = mapping_for(first)
+    assert "not supported" in console.command("reset io")
+    assert "2028-02-29" in console.command("clock set 2028-02-29T10:00:00Z")
+    assert console.command("reports level off") == "off"
+    assert "Simulator change acknowledged" in console.command("sim fault m1 slip 12.5")
+    assert "m1 shaft=12.5 deg" in console.command("sim status")
+    assert "Resetting both controllers" in console.command("reset all")
+    console.ready()
+    second = live_cores(process.pid)
+    assert set(second) == set(first) and set(second.values()).isdisjoint(first.values())
+    assert mapping_for(second) != original_mapping
+    assert all(not Path(f"/proc/{pid}").exists() for pid in first.values())
+    assert console.command("reports level") == "off"
+    assert "m1 shaft=12.5 deg" in console.command("sim status")
+    assert "2028-02-29" in console.command("clock status")
+    assert "enable=0" in console.command("sim status")
+    process.stdin.close()
+    assert process.wait(10) == 0
 
 
-def test_killed_m7_restores_terminal(simulator, spawn):
+def test_killed_m7_restores_terminal(simulator, spawn, wall_time_factor):
     master, slave = os.openpty()
     try:
         termios.tcsetwinsize(slave, (24, 80))
@@ -213,7 +206,7 @@ def test_killed_m7_restores_terminal(simulator, spawn):
         env = {**os.environ, "TERM": "xterm-256color", "SDL_VIDEODRIVER": "dummy"}
         env.pop("SIMPLCITY_CLI_PLAIN", None)
         process = spawn([simulator, "--headless"], stdin=slave, stdout=slave, stderr=slave, env=env)
-        deadline = time.monotonic() + 30
+        deadline = time.monotonic() + 30 * wall_time_factor
         while termios.tcgetattr(slave)[3] & termios.ICANON:
             assert process.poll() is None and time.monotonic() < deadline, "M7 did not enter curses"
             time.sleep(0.03)

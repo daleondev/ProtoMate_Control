@@ -4,9 +4,8 @@ target_compile_definitions(proto_cli_tests PRIVATE RUNTIME_APPLICATION_THREAD_ST
 runtime_attach(proto_cli_tests)
 # An empty media directory gives each run its own automatically removed device images.
 add_dependencies(proto_cli_tests protomate_simulation_test_launcher)
-add_test(
-    NAME application.cli
-    COMMAND protomate_simulation_test_launcher $<TARGET_FILE:proto_cli_tests> "" --gtest_color=no
+add_test(NAME application.cli COMMAND protomate_simulation_test_launcher $<TARGET_FILE:proto_cli_tests> ""
+                                      --gtest_color=no
 )
 if(PROTOMATE_TEST_INSTRUMENTED)
     set_tests_properties(application.cli PROPERTIES TIMEOUT 90)

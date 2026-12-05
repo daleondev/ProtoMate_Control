@@ -1060,8 +1060,8 @@ cmake --build --preset sanitize-linux
 ctest --preset sanitize-linux
 ```
 
-The test preset sets `ASAN_OPTIONS=use_sigaltstack=0` because the ThreadX Linux
-port owns its threads' alternate signal stacks. Each hosted worker has a
+The test preset enables leak detection. The ThreadX Linux port preserves an
+alternate signal stack already installed by the sanitizer. Each hosted worker has a
 protected guard page and an extra 64 KiB for native calls and pthread overhead.
 Sanitizer builds reserve at least 1 MiB per worker. The stack diagnostics still
 report each thread's configured firmware budget.

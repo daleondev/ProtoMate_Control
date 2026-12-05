@@ -4,10 +4,10 @@ import json
 import math
 import os
 import re
-import selectors
 import subprocess
 import time
 
+from _console import read_prompt
 from PIL import Image
 
 
@@ -22,24 +22,12 @@ def test_hmi_motion_workflow(simulator, tmp_path, spawn, wall_time_factor, motio
         stderr=subprocess.STDOUT,
         env={**os.environ, 'SDL_VIDEODRIVER': 'dummy', 'PROTOMATE_HMI_AUTOMATION': str(fifo)},
     )
-    selector = selectors.DefaultSelector()
-    selector.register(proc.stdout, selectors.EVENT_READ)
-    pending = b''
-    transcript = bytearray()
+    pending = bytearray()
+    log_path = tmp_path / 'console.log'
+    log = log_path.open('wb', buffering=0)
 
-    def prompt(timeout=30):
-        nonlocal pending
-        end = time.monotonic() + timeout
-        while b'> ' not in pending:
-            assert time.monotonic() < end, transcript.decode(errors='replace')[-5000:]
-            for key, _ in selector.select(0.1):
-                block = os.read(key.fileobj.fileno(), 16384)
-                assert block, f'Controller exited {proc.poll()}'
-                transcript.extend(block)
-                pending += block
-                (tmp_path / 'console.log').write_bytes(transcript)
-        reply, pending = pending.split(b'> ', 1)
-        return reply.decode(errors='replace')
+    def prompt():
+        return read_prompt(proc, pending, 30 * wall_time_factor, log.write)
 
     def command(text):
         proc.stdin.write((text + '\n').encode())
@@ -194,7 +182,9 @@ def test_hmi_motion_workflow(simulator, tmp_path, spawn, wall_time_factor, motio
             line = next((x for x in out.splitlines() if x.startswith(f'{job}: ')), out)
             if any(s in line for s in states):
                 return line
-            assert not any(s in line for s in ('completed', 'stopped', 'rejected', 'faulted', 'unknown;')), line
+            assert not any(s in line for s in ('completed', 'stopped', 'rejected', 'faulted', 'unknown;')), (
+                line
+            )
             time.sleep(0.1)
         raise AssertionError(out)
 
@@ -415,7 +405,7 @@ def test_hmi_motion_workflow(simulator, tmp_path, spawn, wall_time_factor, motio
         click(338, 58)
         capture('letterbox-home')
         input('quit')
-        assert proc.wait(10) == 0, transcript.decode(errors='replace')[-2000:]
+        assert proc.wait(10 * wall_time_factor) == 0, log_path.read_text(errors='replace')[-2000:]
     finally:
         os.close(pipe)
-        selector.close()
+        log.close()

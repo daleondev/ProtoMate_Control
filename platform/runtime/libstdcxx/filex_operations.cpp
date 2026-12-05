@@ -6,7 +6,8 @@
 #include "linux/filex_bindings.hpp"
 #else
 #include <cstdlib>
-// FileX supplies the realpath operation missing from Newlib.
+// GCC's fs_ops.cc checks this feature macro to use the realpath supplied by FileX on Newlib.
+// NOLINTNEXTLINE(bugprone-reserved-identifier,cppcoreguidelines-macro-usage,readability-identifier-naming)
 #define _GLIBCXX_USE_REALPATH 1
 #endif
 

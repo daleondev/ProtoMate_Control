@@ -9,9 +9,11 @@
 
 namespace hal::crash::slot
 {
-    using Word = std::array<std::uint32_t, 8>;
+    constexpr std::size_t FLASHWORD_WORDS{ 8 };
+    using Word = std::array<std::uint32_t, FLASHWORD_WORDS>;
     constexpr std::size_t BYTES{ 512 };
-    constexpr std::size_t COMMIT_OFFSET{ BYTES - 3 * sizeof(Word) }, ACK_OFFSET{ BYTES - 2 * sizeof(Word) };
+    constexpr std::size_t COMMIT_OFFSET{ BYTES - (3 * sizeof(Word)) },
+      ACK_OFFSET{ BYTES - (2 * sizeof(Word)) };
     constexpr std::uint32_t MAGIC{ 0x31524D50U }, COMMIT{ 0x31434D50U }, ACK{ 0x31414D50U },
       ERASED{ UINT32_MAX };
 
@@ -25,13 +27,15 @@ namespace hal::crash::slot
 
     constexpr auto crc(const Words& words) noexcept -> std::uint32_t
     {
+        constexpr unsigned byte_bits{ 8 };
+        constexpr std::uint32_t reflected_polynomial{ 0xEDB88320U };
         std::uint32_t value{ UINT32_MAX };
         for (const auto& word : words) {
             for (auto part : word) {
-                for (unsigned byte{}; byte < sizeof(part); ++byte, part >>= 8U) {
-                    value ^= part & 0xFFU;
-                    for (unsigned bit{}; bit != 8; ++bit) {
-                        value = (value >> 1U) ^ ((0U - (value & 1U)) & 0xEDB88320U);
+                for (unsigned byte{}; byte < sizeof(part); ++byte, part >>= byte_bits) {
+                    value ^= static_cast<std::uint8_t>(part);
+                    for (unsigned bit{}; bit != byte_bits; ++bit) {
+                        value = (value >> 1U) ^ ((0U - (value & 1U)) & reflected_polynomial);
                     }
                 }
             }
@@ -67,7 +71,7 @@ namespace hal::crash::slot
     {
         const auto words{ std::bit_cast<Words>(Payload{ .record = record }) };
         for (std::size_t index{}; index < words.size(); ++index) {
-            if (!media.program(at + index * sizeof(Word), words[index])) {
+            if (!media.program(at + (index * sizeof(Word)), words[index])) {
                 return false;
             }
         }
@@ -83,18 +87,19 @@ namespace hal::crash::slot
     template<class Media>
     State recover(Media& media, std::size_t at, Record& record) noexcept
     {
-        Word commit{}, ack{};
+        Word commit{};
+        Word ack{};
         if (!media.read(at + COMMIT_OFFSET, commit) || commit != marker(COMMIT, commit[2])) {
             return State::Missing;
         }
-        for (auto offset = ACK_OFFSET; offset < BYTES; offset += sizeof(Word)) {
+        for (auto offset{ ACK_OFFSET }; offset < BYTES; offset += sizeof(Word)) {
             if (media.read(at + offset, ack) && ack == marker(ACK, commit[2])) {
                 return State::Consumed;
             }
         }
         Words words{};
         for (std::size_t index{}; index < words.size(); ++index) {
-            if (!media.read(at + index * sizeof(Word), words[index])) {
+            if (!media.read(at + (index * sizeof(Word)), words[index])) {
                 return State::Missing;
             }
         }
@@ -116,7 +121,7 @@ namespace hal::crash::slot
             return false;
         }
         Word ack{};
-        for (auto offset = ACK_OFFSET; offset < BYTES; offset += sizeof(Word)) {
+        for (auto offset{ ACK_OFFSET }; offset < BYTES; offset += sizeof(Word)) {
             if (!media.read(at + offset, ack)) {
                 continue;
             }

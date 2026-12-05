@@ -1,8 +1,12 @@
 #include "../Machine.hpp"
 #include <cerrno>
 #include <cmath>
+#include <csignal>
+#include <cstdlib>
+#include <experimental/scope>
 #include <gtest/gtest.h>
 #include <limits>
+#include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -198,6 +202,66 @@ TEST_F(SimulationMachine, TimerWrapAndInterrupt)
     command(Operation::TimerStop, { 5 });
     machine.advance(1000000);
     ASSERT_TRUE((acquire(shared.timers[5][0]) == 0)) << "stopped timer frozen";
+}
+
+TEST(SimulationMedia, FailedOrInterruptedInitializationCanBeRetried)
+{
+    auto directory{ (std::filesystem::temp_directory_path() / "protomate-media-test-XXXXXX").string() };
+    ASSERT_NE(mkdtemp(directory.data()), nullptr);
+    const std::experimental::scope_exit cleanup{ [&] {
+        std::error_code error{};
+        std::filesystem::remove_all(directory, error);
+    } };
+
+    for (unsigned device{}; device < 2; ++device) {
+        const Packet info{ .operation = Operation::MediaInfo, .arguments = { device } };
+        Packet reply{};
+        const auto child{ fork() };
+        ASSERT_GE(child, 0);
+        if (child == 0) {
+            // Fail the second block write. Exercise both unwinding on a write error
+            // and abrupt process exit without running any cleanup handlers.
+            const rlimit limit{ .rlim_cur = 4096, .rlim_max = 4096 };
+            if (setrlimit(RLIMIT_FSIZE, &limit) != 0 ||
+                std::signal(SIGXFSZ, device == 0 ? SIG_IGN : +[](int) { _exit(42); }) == SIG_ERR) {
+                _exit(1);
+            }
+            try {
+                Media media{ directory };
+                media.execute(info, reply);
+            } catch (const std::runtime_error&) {
+                _exit(device == 0 ? 42 : 1);
+            }
+            _exit(1);
+        }
+        int status{};
+        ASSERT_EQ(waitpid(child, &status, 0), child);
+        ASSERT_TRUE(WIFEXITED(status));
+        ASSERT_EQ(WEXITSTATUS(status), 42);
+        const auto path{ std::filesystem::path{ directory } / (device == 0 ? "flash.img" : "sd.img") };
+        ASSERT_FALSE(std::filesystem::exists(path));
+        {
+            Media media{ directory };
+            media.execute(info, reply);
+            ASSERT_EQ(reply.arguments[1], 1U);
+            ASSERT_EQ(std::filesystem::file_size(path), reply.arguments[0]);
+            media.execute(
+              Packet{ .operation = Operation::MediaRead, .arguments = { device, reply.arguments[0] - 1, 1 } },
+              reply);
+            EXPECT_EQ(reply.data[0], device == 0 ? std::byte{ 0xFF } : std::byte{});
+            Media contender{ directory };
+            EXPECT_THROW(contender.execute(info, reply), std::runtime_error);
+        }
+        {
+            Media reopened{ directory };
+            reopened.execute(info, reply);
+            EXPECT_EQ(reply.arguments[1], 0U);
+        }
+        std::filesystem::resize_file(path, 1);
+        Media existing{ directory };
+        EXPECT_THROW(existing.execute(info, reply), std::runtime_error);
+        EXPECT_EQ(std::filesystem::file_size(path), 1U);
+    }
 }
 
 TEST_F(SimulationMachine, NorProgrammingAndBounds)

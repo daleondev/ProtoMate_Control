@@ -3,12 +3,13 @@
 import math
 import os
 import re
-import selectors
 import subprocess
 import time
 
+from _console import read_prompt
 
-def test_axis_and_robot_workflow(simulator, tmp_path, spawn, motion_deadline):
+
+def test_axis_and_robot_workflow(simulator, tmp_path, spawn, motion_deadline, wall_time_factor):
     proc = spawn(
         [simulator, "--headless", "--demo-profile"],
         stdin=subprocess.PIPE,
@@ -16,24 +17,11 @@ def test_axis_and_robot_workflow(simulator, tmp_path, spawn, motion_deadline):
         stderr=subprocess.STDOUT,
         env={**os.environ, "SDL_VIDEODRIVER": "dummy"},
     )
-    selector = selectors.DefaultSelector()
-    selector.register(proc.stdout, selectors.EVENT_READ)
-    pending = b""
-    transcript = bytearray()
+    pending = bytearray()
+    log = (tmp_path / "motion-console.log").open("wb", buffering=0)
 
-    def prompt(timeout=30):
-        nonlocal pending
-        deadline = time.monotonic() + timeout
-        while b"> " not in pending:
-            assert time.monotonic() < deadline, "CLI timeout"
-            for key, _ in selector.select(0.1):
-                data = os.read(key.fileobj.fileno(), 16384)
-                assert data, f"controller exited {proc.poll()}"
-                transcript.extend(data)
-                (tmp_path / "motion-console.log").write_bytes(transcript)
-                pending += data
-        result, pending = pending.split(b"> ", 1)
-        return result.decode(errors="replace")
+    def prompt():
+        return read_prompt(proc, pending, 30 * wall_time_factor, log.write)
 
     def command(value):
         proc.stdin.write((value + "\n").encode())
@@ -166,7 +154,6 @@ def test_axis_and_robot_workflow(simulator, tmp_path, spawn, motion_deadline):
         assert int(rows[0]) == zero_ids[-32]
         command("motion disable")
         proc.stdin.close()
-        assert proc.wait(15) == 0
+        assert proc.wait(15 * wall_time_factor) == 0
     finally:
-        (tmp_path / "motion-console.log").write_bytes(transcript)
-        selector.close()
+        log.close()

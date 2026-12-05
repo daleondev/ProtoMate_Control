@@ -224,7 +224,7 @@ namespace hal
       , m_interrupt{ interrupt_for(configuration.pin.number) }
     {
         const stm32::InterruptGuard local_guard{};
-        const stm32::HardwareSemaphore register_guard{ 5 };
+        const stm32::HardwareSemaphore register_guard{ stm32::SemaphoreId::Gpio };
         if (!register_guard) {
             hal::panic("GPIO configuration lock timeout");
         }
@@ -260,7 +260,7 @@ namespace hal
     GpioInput::~GpioInput()
     {
         const stm32::InterruptGuard local_guard{};
-        const stm32::HardwareSemaphore register_guard{ 5 };
+        const stm32::HardwareSemaphore register_guard{ stm32::SemaphoreId::Gpio };
         if (!register_guard) {
             hal::panic("GPIO configuration lock timeout");
         }
@@ -321,7 +321,7 @@ namespace hal
       , m_pinMask{ pin_mask(configuration.pin.number) }
     {
         const stm32::InterruptGuard local_guard{};
-        const stm32::HardwareSemaphore register_guard{ 5 };
+        const stm32::HardwareSemaphore register_guard{ stm32::SemaphoreId::Gpio };
         if (!register_guard) {
             hal::panic("GPIO configuration lock timeout");
         }
@@ -341,7 +341,7 @@ namespace hal
     GpioOutput::~GpioOutput()
     {
         const stm32::InterruptGuard local_guard{};
-        const stm32::HardwareSemaphore register_guard{ 5 };
+        const stm32::HardwareSemaphore register_guard{ stm32::SemaphoreId::Gpio };
         if (!register_guard) {
             hal::panic("GPIO configuration lock timeout");
         }

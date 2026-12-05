@@ -77,8 +77,7 @@ namespace ui
     __attribute__((section(".dtcm_bss"))) Application::NetworkStacks Application::s_networkStacks{};
 #endif
 #if defined(GIGA_APPLICATION) && defined(CORE_CM7)
-    __attribute__((
-      section(".ui_report_stack"))) decltype(Application::s_reportStack) Application::s_reportStack{};
+    __attribute__((section(".ui_report_stack"))) Application::ReportStack Application::s_reportStack{};
 #endif
     Application::Application(icc::ITransport& transport)
       : m_bridge{ m_bus, m_iccContext, transport }
@@ -141,7 +140,8 @@ namespace ui
                     }
                 }
                 else {
-                    std::array<char, 32> reason{};
+                    constexpr std::size_t reason_capacity{ 32 };
+                    std::array<char, reason_capacity> reason{};
                     services::format(reason, "connection reason {}", std::to_underlying(status.reason));
                     reportFailure("ICC", reason.data(), std::source_location::current());
                 }

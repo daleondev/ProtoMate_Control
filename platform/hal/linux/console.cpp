@@ -1,4 +1,5 @@
 #include "console.hpp"
+#include "Mutex.hpp"
 #include "hal/console.hpp"
 #include <cerrno>
 #include <poll.h>
@@ -6,7 +7,6 @@
 
 #include <algorithm>
 #include <charconv>
-#include <cstdio>
 #include <cstring>
 #include <pthread.h>
 #include <system_error>
@@ -47,7 +47,7 @@ namespace
         auto operator=(Lock&&) -> Lock& = delete;
 
         Lock() noexcept
-          : m_locked{ pthread_mutex_lock(&console_state().mutex) == 0 }
+          : m_locked{ hal::linux::lock_native(console_state().mutex) == 0 }
         {
         }
 
@@ -64,13 +64,20 @@ namespace
         [[nodiscard]] explicit operator bool() const noexcept { return m_locked; }
 
       private:
-        bool m_locked;
+        bool m_locked{};
     };
 
-    auto write(FILE* stream, std::string_view text) noexcept -> void
+    void write_output(int descriptor, std::string_view text) noexcept
     {
-        if (!text.empty()) {
-            static_cast<void>(std::fwrite(text.data(), sizeof(char), text.size(), stream));
+        // Bypass stdio's independent host lock. A record stays serialized by the broker lock.
+        while (!text.empty()) {
+            const auto count{ ::write(descriptor, text.data(), text.size()) };
+            if (count > 0) {
+                text.remove_prefix(static_cast<std::size_t>(count));
+            }
+            else if (count == 0 || errno != EINTR) {
+                return;
+            }
         }
     }
 
@@ -99,8 +106,8 @@ namespace
             .channel = linux_console::Channel::System,
             .end_of_record = true,
         };
-        constexpr std::string_view prefix{ "[console] console_state().dropped " };
-        constexpr std::string_view suffix{ " queued output chunks\n" };
+        constexpr std::string_view prefix{ "[console] dropped " };
+        const std::string_view suffix{ amount == 1U ? " queued output chunk\n" : " queued output chunks\n" };
 
         std::memcpy(message.text.data(), prefix.data(), prefix.size());
         char* const number_begin{ message.text.data() + prefix.size() };
@@ -114,21 +121,20 @@ namespace
         return message;
     }
 
-    auto flush_queue(FILE* stream) noexcept -> void
+    auto flush_queue(int descriptor) noexcept -> void
     {
         if (console_state().dropped != 0U) {
             const auto message{ make_drop_message(console_state().dropped) };
-            write(stream, { message.text.data(), message.size });
+            write_output(descriptor, { message.text.data(), message.size });
             console_state().dropped = 0U;
         }
 
         while (console_state().count != 0U) {
             const auto& message{ console_state().queue[console_state().head] };
-            write(stream, { message.text.data(), message.size });
+            write_output(descriptor, { message.text.data(), message.size });
             console_state().head = (console_state().head + 1U) % console_state().queue.size();
             --console_state().count;
         }
-        static_cast<void>(std::fflush(stream));
     }
 }
 
@@ -181,7 +187,7 @@ namespace linux_console
             return;
         }
         console_state().mode = Mode::Plain;
-        flush_queue(stderr);
+        flush_queue(STDERR_FILENO);
     }
 
     auto publish(Channel channel, std::string_view text) noexcept -> void
@@ -192,13 +198,11 @@ namespace linux_console
         }
 
         if (console_state().mode == Mode::PassThrough) {
-            write(stdout, text);
-            static_cast<void>(std::fflush(stdout));
+            write_output(STDOUT_FILENO, text);
             return;
         }
         if (console_state().mode == Mode::Plain) {
-            write(stderr, text);
-            static_cast<void>(std::fflush(stderr));
+            write_output(STDERR_FILENO, text);
             return;
         }
 

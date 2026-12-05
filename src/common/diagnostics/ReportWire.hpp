@@ -31,5 +31,6 @@ namespace reports::wire
         std::uint16_t next{};
         std::uint8_t level{}, finished{};
     };
-    static_assert(sizeof(Chunk) <= 448U);
+    inline constexpr std::size_t MAX_CHUNK_BYTES{ 448U };
+    static_assert(sizeof(Chunk) <= MAX_CHUNK_BYTES);
 }

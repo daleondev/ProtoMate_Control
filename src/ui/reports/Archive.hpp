@@ -65,12 +65,18 @@ namespace ui::reports
         static auto key(const ::reports::Event& event) -> Key;
         auto store(const ::reports::Event& event) -> std::expected<std::uint64_t, int>;
         void recordError(int error);
+        void saveRequestedLevel();
+#if defined(GIGA_APPLICATION) && defined(CORE_CM7)
+        bool importPendingCrash(std::chrono::steady_clock::time_point now,
+                                std::chrono::steady_clock::time_point& next_try);
+#endif
 
         mutable std::mutex m_mutex{};
         std::mutex m_storage{};
         std::atomic<pnm::log::Level> m_level{ pnm::log::Level::Error };
         std::list<::reports::Event> m_queue{};
-        std::array<Key, 32> m_recent{};
+        static constexpr std::size_t RECENT_CAPACITY{ 32 };
+        std::array<Key, RECENT_CAPACITY> m_recent{};
         std::size_t m_nextRecent{}, m_recentCount{};
         Status m_status{};
         std::optional<pnm::log::Level> m_requestedLevel{};

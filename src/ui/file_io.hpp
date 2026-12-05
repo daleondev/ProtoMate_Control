@@ -28,7 +28,8 @@ namespace ui
         }
         std::string text{};
         text.reserve(static_cast<std::size_t>(size));
-        std::array<char, 256> chunk{};
+        constexpr std::size_t chunk_bytes{ 256 };
+        std::array<char, chunk_bytes> chunk{};
         while (file.read(chunk.data(), chunk.size()) || file.gcount() > 0) {
             const auto count{ static_cast<std::size_t>(file.gcount()) };
             if (count > limit - text.size()) {

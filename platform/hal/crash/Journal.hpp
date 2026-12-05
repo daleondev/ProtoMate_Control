@@ -64,8 +64,8 @@ namespace hal::crash
 #endif
 #else
     [[nodiscard]] inline std::uint64_t boot_id() noexcept { return 0; }
-    inline void set_clock(std::uint64_t, std::int64_t) noexcept {}
-    [[nodiscard]] inline bool next(Pending&) noexcept { return false; }
-    [[nodiscard]] inline bool acknowledge(const Pending&) noexcept { return false; }
+    inline void set_clock(std::uint64_t /*uptime_ms*/, std::int64_t /*utc_ms*/) noexcept {}
+    [[nodiscard]] inline bool next(Pending& /*pending*/) noexcept { return false; }
+    [[nodiscard]] inline bool acknowledge(const Pending& /*pending*/) noexcept { return false; }
 #endif
 }

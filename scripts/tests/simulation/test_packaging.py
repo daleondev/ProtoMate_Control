@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 
-def test_self_contained_embedded_cores(simulator, m4, m7, tmp_path, spawn):
+def test_self_contained_embedded_cores(simulator, m4, m7, tmp_path, spawn, wall_time_factor):
     executable = tmp_path / "Application"
     shutil.copy2(simulator, executable)
     environment = {key: value for key, value in os.environ.items() if not key.startswith("PROTOMATE_")}
@@ -30,7 +30,7 @@ def test_self_contained_embedded_cores(simulator, m4, m7, tmp_path, spawn):
     try:
         process.stdin.write(b"sim status\n")
         process.stdin.flush()
-        deadline = time.monotonic() + 30
+        deadline = time.monotonic() + 30 * wall_time_factor
         while b"m3 shaft=" not in output:
             assert time.monotonic() < deadline, output.decode(errors="replace")
             for key, _ in events.select(0.1):
@@ -57,7 +57,7 @@ def test_self_contained_embedded_cores(simulator, m4, m7, tmp_path, spawn):
             "executable extracted files"
         )
         process.stdin.close()
-        status = process.wait(15)
+        status = process.wait(15 * wall_time_factor)
         output.extend(process.stdout.read())
         assert status == 0, (status, output.decode(errors="replace"))
         assert all(not Path(f"/proc/{pid}").exists() for pid in children), "orphaned controller"

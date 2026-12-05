@@ -882,7 +882,8 @@ namespace ui::cli
             }
 
             errno = 0;
-            std::array<char, 256> buffer{};
+            constexpr std::size_t redirection_buffer_bytes{ 256 };
+            std::array<char, redirection_buffer_bytes> buffer{};
             std::ofstream file{};
             file.rdbuf()->pubsetbuf(buffer.data(), buffer.size());
             file.open(*path, std::ios::binary | (redirection.append ? std::ios::app : std::ios::trunc));

@@ -460,7 +460,8 @@ namespace ui::cli::utilities
                 }
                 const fs::path path{ std::move(*resolved) };
 
-                std::array<char, 256> buffer{};
+                constexpr std::size_t chunk_bytes{ 256 };
+                std::array<char, chunk_bytes> buffer{};
                 std::ifstream file{};
                 file.rdbuf()->pubsetbuf(buffer.data(), buffer.size());
                 file.open(path, std::ios::binary);

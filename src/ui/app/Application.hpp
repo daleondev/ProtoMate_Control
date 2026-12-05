@@ -84,11 +84,16 @@ namespace ui
         [[= CLI_THREAD]] void cliThread();
         [[= LOG_THREAD]] void logThread();
 #if defined(GIGA_APPLICATION) && defined(CORE_CM7)
-        static constexpr std::size_t REPORT_STACK_BYTES{ 8UZ * 1024UZ };
-        alignas(32) static std::array<std::byte, REPORT_STACK_BYTES> s_reportStack;
+        static constexpr std::size_t REPORT_STACK_ALIGNMENT{ 32 }, REPORT_STACK_BYTES{ 8UZ * 1024UZ };
+        struct alignas(REPORT_STACK_ALIGNMENT) ReportStack
+        {
+            std::array<std::byte, REPORT_STACK_BYTES> bytes{};
+        };
+        static ReportStack s_reportStack;
         static constexpr runtime::thread::Definition REPORT_THREAD{ .priority = 21,
                                                                     .stack_size = REPORT_STACK_BYTES,
-                                                                    .stack_storage = s_reportStack.data() };
+                                                                    .stack_storage =
+                                                                      s_reportStack.bytes.data() };
 #else
         static constexpr runtime::thread::Definition REPORT_THREAD{ .priority = 21,
                                                                     .stack_size = sizeof(void*) == 4

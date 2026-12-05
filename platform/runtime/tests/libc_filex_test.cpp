@@ -197,6 +197,56 @@ TEST_F(FileXTest, ResolvesShortDirectoryNamesBeforeAMissingSuffix)
     EXPECT_EQ(runtime::filex::weakly_canonical_path(at_limit.c_str(), result), ENAMETOOLONG);
 }
 
+TEST_F(FileXTest, ShortNamesShareTheWriterAndFollowAnOpenFileThroughRename)
+{
+    auto name{ std::to_array("/rename-source.bin") };
+    const int writer{ _open("/flash/rename-source.bin", O_CREAT | O_RDWR | O_TRUNC, 0666) };
+    ASSERT_GE(writer, 0);
+    std::array<char, FX_MAX_SHORT_NAME_LEN> alias{};
+    auto* media{ runtime::storage::media(runtime::storage::Volume::Flash) };
+    ASSERT_EQ(fx_directory_short_name_get_extended(media, name.data(), alias.data(), alias.size()),
+              FX_SUCCESS);
+    const std::string short_path{ std::string{ "/flash/" } + alias.data() };
+    ASSERT_EQ(_write(writer, "abc", 3), 3);
+    struct stat status{};
+    ASSERT_EQ(_stat(short_path.c_str(), &status), 0);
+    EXPECT_EQ(status.st_size, 3);
+    struct stat writer_status{};
+    ASSERT_EQ(_fstat(writer, &writer_status), 0);
+    EXPECT_EQ(status.st_ino, writer_status.st_ino);
+    const int replacement{ _open("/flash/other.bin", O_CREAT | O_WRONLY, 0666) };
+    ASSERT_GE(replacement, 0);
+    ASSERT_EQ(_close(replacement), 0);
+    EXPECT_EQ(_rename("/flash/other.bin", short_path.c_str()), -1);
+    EXPECT_EQ(errno, EBUSY);
+    const int reader{ _open(short_path.c_str(), O_RDONLY) };
+    ASSERT_GE(reader, 0);
+    std::array<char, 3> buffer{};
+    EXPECT_EQ(_read(reader, buffer.data(), buffer.size()), 3);
+    EXPECT_EQ(std::string_view(buffer.data(), buffer.size()), "abc");
+    EXPECT_EQ(_close(reader), 0);
+    ASSERT_EQ(_rename(short_path.c_str(), "/flash/renamed.bin"), 0);
+    EXPECT_EQ(_fstat(writer, &status), 0);
+    EXPECT_EQ(_close(writer), 0);
+}
+
+TEST_F(FileXTest, DirectoryShortNamePreservesTheCurrentDirectoryAndPreventsSelfMoves)
+{
+    auto name{ std::to_array("/working-directory") };
+    ASSERT_EQ(_mkdir("/flash/working-directory", S_IRWXU), 0);
+    std::array<char, FX_MAX_SHORT_NAME_LEN> alias{};
+    auto* media{ runtime::storage::media(runtime::storage::Volume::Flash) };
+    ASSERT_EQ(fx_directory_short_name_get_extended(media, name.data(), alias.data(), alias.size()),
+              FX_SUCCESS);
+    const std::string short_path{ std::string{ "/flash/" } + alias.data() };
+    ASSERT_EQ(runtime::filex::set_current_path(short_path.c_str()), 0);
+    EXPECT_EQ(_rmdir("/flash/working-directory"), -1);
+    EXPECT_EQ(errno, EBUSY);
+    ASSERT_EQ(runtime::filex::set_current_path("/flash"), 0);
+    EXPECT_EQ(_rename("/flash/working-directory", (short_path + "/child").c_str()), -1);
+    EXPECT_EQ(errno, EINVAL);
+}
+
 TEST_F(FileXTest, ExposesPersistentFlashAndSdMounts)
 {
     runtime::filex::EntryInformation information{};

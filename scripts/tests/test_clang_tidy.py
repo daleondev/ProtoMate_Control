@@ -45,6 +45,7 @@ class PartialLintTests(unittest.TestCase):
                     "external/dependency.cpp",
                     "platform/runtime/vendor/dependency.cpp",
                     "platform/hal_extra/example.cpp",
+                    "platform/hal/stm32/CrashEntry.S",
                     "src_other/example.cpp",
                     "platform/runtime_extra/example.cpp",
                     "platform/runtime/tests/libc_test.cpp",
@@ -484,6 +485,22 @@ class PartialLintTests(unittest.TestCase):
         self.assertEqual(tidy.exit_status(reports, [], False), 0)
         self.assertEqual(tidy.exit_status(reports, [{"message": "finding"}], False), 1)
         self.assertEqual(tidy.exit_status(reports, [], True), 2)
+
+    def test_strict_reports_a_warning_at_an_sdk_declaration(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            result = {
+                "file": "platform/runtime/libc/filesystem.cpp",
+                "context": "stm32-io",
+                "status": "parsed",
+                "exit_code": 1,
+                "diagnostics": [],
+            }
+            status = tidy.write_report(SimpleNamespace(output=output, strict=True), [result], "clang-tidy")
+            self.assertEqual(status, 1)
+            self.assertIn(
+                "stm32-io/platform__runtime__libc__filesystem.cpp.log", (output / "summary.txt").read_text()
+            )
 
     def test_empty_or_entirely_blocked_runs_fail(self):
         self.assertEqual(tidy.exit_status([], [], False), 2)

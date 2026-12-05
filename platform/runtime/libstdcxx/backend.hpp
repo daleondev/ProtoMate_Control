@@ -117,12 +117,18 @@ namespace runtime
 
         int once(OnceHandle* once_control, void (*function)());
 
-        int semaphore_init(SemaphoreHandle* semaphore, unsigned int value) noexcept;
+        enum class SemaphoreTimeout : std::uint8_t
+        {
+            Relative,
+            Steady,
+            System
+        };
         int semaphore_destroy(SemaphoreHandle* semaphore) noexcept;
         int semaphore_wait(SemaphoreHandle* semaphore) noexcept;
         int semaphore_try_wait(SemaphoreHandle* semaphore) noexcept;
-        int semaphore_timed_wait(SemaphoreHandle* semaphore, const TimePoint* deadline) noexcept;
-        int semaphore_wait_until_steady(SemaphoreHandle* semaphore, std::int64_t deadline_ns) noexcept;
+        int semaphore_timed_wait(SemaphoreHandle* semaphore,
+                                 std::int64_t nanoseconds,
+                                 SemaphoreTimeout mode) noexcept;
         int semaphore_post(SemaphoreHandle* semaphore) noexcept;
 
         [[nodiscard]] std::uint64_t steady_ticks() noexcept;

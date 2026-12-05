@@ -75,7 +75,10 @@ set(PROTOMATE_IMAGE_DIR ${PROJECT_BINARY_DIR}/CMakeFiles/controller)
 foreach(core IN ITEMS m4 m7)
     add_executable(protomate_${core})
     set_target_properties(
-        protomate_${core} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROTOMATE_IMAGE_DIR} OUTPUT_NAME ${core} SUFFIX .elf
+        protomate_${core}
+        PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROTOMATE_IMAGE_DIR}
+                   OUTPUT_NAME ${core}
+                   SUFFIX .elf
     )
     target_link_libraries(protomate_${core} PRIVATE platform project_compiler_settings)
     target_compile_options(protomate_${core} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:-Wall;-Wextra;-Wpedantic>")
@@ -120,7 +123,9 @@ if(BUILD_TESTING)
                                            ${PROJECT_SOURCE_DIR}/scripts/tests/test_giga_images.py
     )
     add_test(NAME boot.giga_mpu COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/tests/test_giga_mpu.py)
-    add_test(NAME boot.giga_program COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/tests/test_giga_program.py)
+    add_test(NAME boot.giga_program COMMAND ${Python3_EXECUTABLE}
+                                            ${PROJECT_SOURCE_DIR}/scripts/tests/test_giga_program.py
+    )
 endif()
 
 add_custom_target(

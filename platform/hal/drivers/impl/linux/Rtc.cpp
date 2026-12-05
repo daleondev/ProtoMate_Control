@@ -20,7 +20,7 @@ namespace hal
             if (clock_gettime(CLOCK_REALTIME, &now) != 0) {
                 return std::unexpected(std::error_code{ errno, std::generic_category() });
             }
-            return now.tv_sec * static_cast<std::int64_t>(IRtc::NANOSECONDS_PER_SECOND) + now.tv_nsec;
+            return (now.tv_sec * static_cast<std::int64_t>(IRtc::NANOSECONDS_PER_SECOND)) + now.tv_nsec;
         }
     }
 
@@ -41,17 +41,14 @@ namespace hal
     auto Rtc::setTime(std::int64_t utc_seconds) noexcept -> util::Result<>
     {
         using namespace std::chrono;
-        if (utc_seconds <
-              duration_cast<seconds>(sys_days{ 2000y / January / 1 }.time_since_epoch()).count() ||
-            utc_seconds >=
-              duration_cast<seconds>(sys_days{ 2100y / January / 1 }.time_since_epoch()).count()) {
+        if (!supportsTime(sys_seconds{ seconds{ utc_seconds } })) {
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         }
         const auto now{ simulation_time() };
         if (!now) {
             return std::unexpected(now.error());
         }
-        const auto offset{ utc_seconds * static_cast<std::int64_t>(NANOSECONDS_PER_SECOND) - *now };
+        const auto offset{ (utc_seconds * static_cast<std::int64_t>(NANOSECONDS_PER_SECOND)) - *now };
         if (auto* board{ simulation::client::memory() }) {
             simulation::release(board->rtc_offset_ns, offset);
         }

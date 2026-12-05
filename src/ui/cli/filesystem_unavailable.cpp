@@ -4,7 +4,7 @@
 
 namespace ui::cli::filesystem
 {
-    auto resolve_path(std::string_view, std::string_view) -> PathResult
+    auto resolve_path(std::string_view /*value*/, std::string_view /*argument_name*/) -> PathResult
     {
         return std::unexpected(CallbackError{ .message = "filesystem unavailable", .exit_code = 1 });
     }
@@ -18,5 +18,5 @@ namespace ui::cli::filesystem
         return std::vector<std::string>{ std::string{ pattern } };
     }
 
-    void setup(Parser&) {}
+    void setup(Parser& /*parser*/) {}
 }

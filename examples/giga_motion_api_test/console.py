@@ -31,9 +31,13 @@ class Console:
         self.port.write(b"\r\n")
         self.prompt()
 
-    def prompt(self, timeout=10):
+    def prompt(self, timeout=10, *, command=None):
         deadline = time.monotonic() + timeout
-        while b"> " not in self.pending:
+        while True:
+            prompt = re.search(rb"^> ", self.pending, re.MULTILINE)
+            if prompt:
+                result, self.pending = self.pending[: prompt.start()], self.pending[prompt.end() :]
+                return result.decode(errors="replace")
             if time.monotonic() >= deadline:
                 raise TimeoutError("Application CLI did not return a prompt")
             data = self.port.read(8192)
@@ -41,8 +45,14 @@ class Console:
                 self.log.write(data.decode(errors="replace"))
                 self.log.flush()
                 self.pending += data
-        result, self.pending = self.pending.split(b"> ", 1)
-        return result.decode(errors="replace")
+            elif self.pending.endswith(b"> "):
+                # cat can print a file without a final newline. Its prompt then
+                # follows the last byte. Wait for an idle read and a complete
+                # command echo so a fragmented redirect cannot end the reply.
+                lines = self.pending.split(b"\n")
+                if command is None or any(line.rstrip().endswith(command.encode()) for line in lines[:-1]):
+                    result, self.pending = self.pending[:-2], b""
+                    return result.decode(errors="replace")
 
     def command(self, command, timeout=10):
         self.port.write((command + "\r\n").encode())
@@ -50,14 +60,17 @@ class Console:
         # buffer was cleared. Pair the response with the CLI's command echo.
         deadline = time.monotonic() + timeout
         while True:
-            result = self.prompt(max(0, deadline - time.monotonic()))
+            result = self.prompt(max(0, deadline - time.monotonic()), command=command)
             # Logging can precede the echo on the same physical line. Match
             # its line ending, while still rejecting unrelated/stale prompts.
             if any(line.rstrip().endswith(command) for line in result.splitlines()):
                 break
             if time.monotonic() >= deadline:
                 raise TimeoutError(f"No response to {command}")
-        if any(line.lstrip().lower().startswith("error:") for line in result.splitlines()) or "[panic]" in result:
+        if (
+            any(line.lstrip().lower().startswith("error:") for line in result.splitlines())
+            or "[panic]" in result
+        ):
             raise RuntimeError(command + "\n" + result)
         return result
 
@@ -78,9 +91,13 @@ class Console:
             if len(lines) != 1:
                 raise RuntimeError("Missing job status: " + result)
             line = lines[0]
-            if expected in line:
+            # The diagnostic after the semicolon can name a different outcome
+            # (for example "schedule replacement rejected" on a stopped job).
+            header = line.partition(";")[0]
+            state = header.split(" ", 2)[-1]
+            if expected == state:
                 return line
-            if any(state in line for state in ("rejected", "faulted", "unknown", "stopped", "completed")):
+            if state in ("rejected", "faulted", "unknown", "stopped", "completed", "timed out"):
                 raise RuntimeError("Unexpected terminal result: " + line)
             time.sleep(0.1)
         raise TimeoutError(f"Job {job} did not reach {expected}")

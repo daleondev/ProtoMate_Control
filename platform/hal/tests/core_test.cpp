@@ -1,6 +1,12 @@
 #include "hal/board/board.hpp"
 #include "hal/core/Catalog.hpp"
 #include "hal/core/core.hpp"
+#include "hal/linux/Mutex.hpp"
+
+#include <chrono>
+#include <mutex>
+#include <semaphore>
+#include <thread>
 
 #include <gtest/gtest.h>
 
@@ -10,6 +16,23 @@ namespace
     constexpr auto M4 = hal::core::devices_for(Core::M4);
     constexpr auto M7 = hal::core::devices_for(Core::M7);
     constexpr auto HOST = hal::core::devices_for(Core::Host);
+
+    TEST(HalLinuxMutex, WaitingThreadLetsThePreemptedOwnerRun)
+    {
+        hal::linux::Mutex mutex{};
+        std::binary_semaphore entered{ 0 };
+        std::thread waiter{};
+        {
+            const std::scoped_lock owner{ mutex };
+            waiter = std::thread{ [&] {
+                entered.release();
+                const std::scoped_lock contender{ mutex };
+            } };
+            entered.acquire();
+            std::this_thread::sleep_for(std::chrono::milliseconds{ 10 });
+        }
+        waiter.join();
+    }
 
     // Exercise both hardware catalogs without selecting another executing core
     // or touching real hardware: the board underneath these tests is virtual.

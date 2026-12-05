@@ -45,7 +45,7 @@ namespace hal
         {
             // Startup runs before application threads/callback registration.
             // Leave SysTick enabled so HAL peripheral timeout loops stay bounded.
-            const stm32::HardwareSemaphore shared{ 5 };
+            const stm32::HardwareSemaphore shared{ stm32::SemaphoreId::Gpio };
             if (!shared) {
                 panic("GPIO startup lock timeout");
             }
@@ -137,9 +137,16 @@ void hal_panic_handler(const HalPanicInfo* info) noexcept
     if (info) {
         hal_last_panic = *info;
     }
-    // Flush diagnostics for SWD on M7 before parking, without touching peer GPIOs.
 #if defined(CORE_CM7)
-    SCB_CleanDCache();
+    // Publish dirty diagnostics to SWD when the D-cache is active. Before cache enablement,
+    // completing the uncached stores is sufficient and avoids walking every cache set and way.
+    // NOLINTNEXTLINE(clang-analyzer-core.FixedAddressDereference) -- CMSIS cache control register.
+    if ((SCB->CCR & SCB_CCR_DC_Msk) != 0U) {
+        SCB_CleanDCache();
+    }
+    else {
+        __DSB();
+    }
 #endif
     for (;;) {
         __NOP();

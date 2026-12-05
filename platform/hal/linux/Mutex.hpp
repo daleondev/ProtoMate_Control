@@ -5,6 +5,9 @@
 
 namespace hal::linux
 {
+    // Also accepts a statically initialized mutex before the scheduler starts.
+    [[nodiscard]] int lock_native(pthread_mutex_t& mutex) noexcept;
+
     // The Linux HAL sits below the ThreadX C++ runtime. std::mutex has a
     // different layout in native and ThreadX translation units; never embed
     // it in a HAL type also included by applications/tests. Use one explicit
@@ -37,12 +40,7 @@ namespace hal::linux
         }
         Mutex(const Mutex&) = delete;
         Mutex& operator=(const Mutex&) = delete;
-        auto lock() noexcept -> void
-        {
-            if (pthread_mutex_lock(&m_mutex) != 0) {
-                std::terminate();
-            }
-        }
+        void lock() noexcept;
         auto unlock() noexcept -> void
         {
             if (pthread_mutex_unlock(&m_mutex) != 0) {

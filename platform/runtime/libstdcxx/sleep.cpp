@@ -20,12 +20,15 @@ namespace std::this_thread
             return;
         }
         constexpr std::uint64_t nanoseconds_per_second{ 1'000'000'000ULL };
+        constexpr auto maximum{ std::numeric_limits<std::uint64_t>::max() };
         const auto seconds_count{ static_cast<std::uint64_t>(seconds.count()) };
-        if (seconds_count > (std::numeric_limits<std::uint64_t>::max() / nanoseconds_per_second)) {
-            runtime::detail::sleep_for(std::numeric_limits<std::uint64_t>::max());
+        const auto fraction{ static_cast<std::uint64_t>(nanoseconds.count()) };
+        if (seconds_count > maximum / nanoseconds_per_second ||
+            (seconds_count == maximum / nanoseconds_per_second &&
+             fraction > maximum % nanoseconds_per_second)) {
+            runtime::detail::sleep_for(maximum);
             return;
         }
-        runtime::detail::sleep_for((seconds_count * nanoseconds_per_second) +
-                                   static_cast<std::uint64_t>(nanoseconds.count()));
+        runtime::detail::sleep_for((seconds_count * nanoseconds_per_second) + fraction);
     }
 }

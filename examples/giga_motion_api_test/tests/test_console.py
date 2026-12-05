@@ -46,6 +46,20 @@ def test_command_error_still_fails():
         console.command("motion init")
 
 
+def test_redirect_in_fragmented_command_echo_is_not_a_prompt():
+    response = iter([b"echo saved > ", b"", b"/flash/file\r\n> "])
+    port = Port(b"")
+    port.read = lambda count: next(response)
+    console = module.Console(port, io.StringIO())
+    assert console.command("echo saved > /flash/file") == "echo saved > /flash/file\r\n"
+
+
+def test_template_in_report_and_file_without_final_newline():
+    response = b'cat report\r\n{"function":"value<T> read()"}> '
+    console = module.Console(Port(response), io.StringIO())
+    assert console.command("cat report") == 'cat report\r\n{"function":"value<T> read()"}'
+
+
 def test_motion_disable_succeeds_after_async_job_error():
     response = b"[IO] Error: Motion preparation 3 failed\nmotion disable\nDrivers disabled.\n> "
     console = module.Console(Port(response), io.StringIO())
@@ -71,6 +85,17 @@ def test_interleaved_echo_does_not_accept_another_job():
     response = console.command("motion jobs 5")
     assert "5: robot running" in response
     assert "50: robot completed" not in response
+
+
+@pytest.mark.parametrize(
+    ("outcome", "expected"),
+    [("stopped; axes=1; schedule replacement rejected", "rejected"), ("timed out; axes=1", "running")],
+)
+def test_wait_recognizes_the_reported_terminal_state(outcome, expected):
+    response = f"motion jobs 5\n5: robot {outcome}\n> ".encode()
+    console = module.Console(Port(response), io.StringIO())
+    with pytest.raises(RuntimeError, match="Unexpected terminal result"):
+        console.wait(5, expected)
 
 
 @pytest.mark.parametrize(

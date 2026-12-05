@@ -39,9 +39,12 @@ namespace ui::config
         }
 
 #else
-        Document read_text_file(const char*, std::size_t) { return std::unexpected{ ENODEV }; }
-        int write_text_file(const char*, std::string_view) { return ENODEV; }
-        int replace_file(const char*, const char*) { return ENODEV; }
+        Document read_text_file(const char* /*path*/, std::size_t /*limit*/)
+        {
+            return std::unexpected{ ENODEV };
+        }
+        int write_text_file(const char* /*path*/, std::string_view /*text*/) { return ENODEV; }
+        int replace_file(const char* /*from*/, const char* /*to*/) { return ENODEV; }
 #endif
 
         FileStamp stamp(const Document& file)

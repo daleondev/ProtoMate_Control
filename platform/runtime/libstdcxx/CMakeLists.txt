@@ -67,10 +67,19 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     if(CMAKE_SIZEOF_VOID_P EQUAL 4)
         set(size_abi "j")
     endif()
-    set(allocation_symbols malloc calloc realloc free aligned_alloc posix_memalign mallinfo2)
+    set(allocation_symbols
+        malloc
+        calloc
+        realloc
+        free
+        aligned_alloc
+        posix_memalign
+        mallinfo2
+    )
     foreach(op IN ITEMS "_Znw${size_abi}" "_Zna${size_abi}" _ZdlPv _ZdaPv)
         list(APPEND allocation_symbols "${op}" "${op}RKSt9nothrow_t" "${op}St11align_val_t"
-             "${op}St11align_val_tRKSt9nothrow_t")
+             "${op}St11align_val_tRKSt9nothrow_t"
+        )
     endforeach()
     foreach(op IN ITEMS _ZdlPv _ZdaPv)
         list(APPEND allocation_symbols "${op}${size_abi}" "${op}${size_abi}St11align_val_t")

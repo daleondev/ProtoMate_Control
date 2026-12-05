@@ -64,8 +64,7 @@ set(m4_image ${PROTOMATE_IMAGE_DIR}/m4.elf)
 set(m7_image ${PROTOMATE_IMAGE_DIR}/m7.elf)
 set_source_files_properties(
     ControllerImage.cpp
-    PROPERTIES OBJECT_DEPENDS "${m4_image};${m7_image}"
-               # Each private ELF already retains its own debug information.
+    PROPERTIES OBJECT_DEPENDS "${m4_image};${m7_image}" # Each private ELF already retains its own debug information.
                COMPILE_OPTIONS "-g0"
 )
 add_executable(Application main.cpp viewer/Viewer.cpp ControllerImage.cpp)
@@ -137,8 +136,8 @@ if(BUILD_TESTING)
                 ${Python3_EXECUTABLE} -m pytest -q -ra ${PROJECT_SOURCE_DIR}/scripts/tests/simulation/${file} -o
                 cache_dir=${PROJECT_BINARY_DIR}/pytest-cache/simulation
                 --junitxml=${PROJECT_BINARY_DIR}/test-results/simulation-${name}.xml
-                --simulator=$<TARGET_FILE:Application> --m4=$<TARGET_FILE:protomate_m4> --m7=$<TARGET_FILE:protomate_m7>
-                --launcher=$<TARGET_FILE:protomate_simulation_test_launcher>
+                --simulator=$<TARGET_FILE:Application> --m4=$<TARGET_FILE:protomate_m4>
+                --m7=$<TARGET_FILE:protomate_m7> --launcher=$<TARGET_FILE:protomate_simulation_test_launcher>
                 --client-probe=$<TARGET_FILE:protomate_simulation_client_probe>
                 --storage-probe=$<TARGET_FILE:protomate_simulation_storage_probe> --nm=${CMAKE_NM} ${ARGN}
         )
@@ -207,7 +206,7 @@ if(BUILD_TESTING)
     set_tests_properties(simulation.report_archive PROPERTIES TIMEOUT 245)
     add_simulation_pytest(storage test_storage.py --wall-time-factor=${workflow_wall_time_factor})
     set_tests_properties(simulation.storage PROPERTIES TIMEOUT 245)
-    add_simulation_pytest(lifecycle test_lifecycle.py)
+    add_simulation_pytest(lifecycle test_lifecycle.py --wall-time-factor=${workflow_wall_time_factor})
     set_tests_properties(simulation.lifecycle PROPERTIES TIMEOUT 150)
     add_executable(protomate_simulation_launch_tests tests/launch_test.cpp)
     target_link_libraries(
@@ -217,9 +216,16 @@ if(BUILD_TESTING)
     add_test(NAME simulation.launch COMMAND protomate_simulation_launch_tests)
     set_tests_properties(simulation.launch PROPERTIES TIMEOUT 10)
     add_simulation_pytest(reports test_reports.py --wall-time-factor=${workflow_wall_time_factor})
+    # FileX persists each commit through sector RPCs to the simulator. Concurrent flash
+    # workloads can exhaust their wall-clock budgets even as writes continue to complete.
+    set_tests_properties(
+        simulation.report_archive simulation.reports simulation.storage PROPERTIES RESOURCE_LOCK
+                                                                                   simulation_flash_workflow
+    )
     set_tests_properties(simulation.reports PROPERTIES TIMEOUT 90)
-    add_simulation_pytest(packaging test_packaging.py)
-    set_tests_properties(simulation.packaging PROPERTIES TIMEOUT 60)
+    add_simulation_pytest(packaging test_packaging.py --wall-time-factor=${workflow_wall_time_factor})
+    math(EXPR packaging_timeout "60 * ${workflow_wall_time_factor}")
+    set_tests_properties(simulation.packaging PROPERTIES TIMEOUT ${packaging_timeout})
     find_program(SIM_XVFB_RUN xvfb-run)
     if(SIM_XVFB_RUN)
         add_test(NAME simulation.opengl COMMAND ${SIM_XVFB_RUN} -a -s "-screen 0 1280x1024x24 -noreset"
@@ -259,6 +265,6 @@ if(BUILD_TESTING)
     set_tests_properties(simulation.hmi PROPERTIES TIMEOUT ${workflow_timeout} RUN_SERIAL TRUE)
     add_simulation_pytest(motion_api test_motion_api.py --wall-time-factor=${workflow_wall_time_factor})
     set_tests_properties(simulation.motion_api PROPERTIES TIMEOUT ${workflow_timeout} RUN_SERIAL TRUE)
-    add_simulation_pytest(integration test_integration.py)
+    add_simulation_pytest(integration test_integration.py --wall-time-factor=${workflow_wall_time_factor})
     set_tests_properties(simulation.integration PROPERTIES TIMEOUT 180)
 endif()

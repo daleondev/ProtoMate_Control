@@ -2,9 +2,17 @@
 
 #include "hal/hal.hpp"
 #include <cstdint>
+#include <utility>
 
 namespace hal::stm32
 {
+    enum class SemaphoreId : std::uint8_t
+    {
+        Rtc = 3,
+        Rng = 4,
+        Gpio = 5
+    };
+
     // HSEM allocation: 0 boot; 1/2 core doorbells; 3 RTC; 4 RNG; 5 GPIO configuration; 6 crash flash.
     // The caller must also prevent reentry on its own core (interrupt guard or
     // local mutex). Bounded acquisition fails if a stopped peer owns the lock.
@@ -14,11 +22,11 @@ namespace hal::stm32
         HardwareSemaphore(HardwareSemaphore&&) = delete;
         auto operator=(HardwareSemaphore&&) -> HardwareSemaphore& = delete;
 
-        explicit HardwareSemaphore(std::uint32_t id, std::uint32_t attempts = ACQUISITION_ATTEMPTS) noexcept
+        explicit HardwareSemaphore(SemaphoreId id, std::uint32_t attempts = ACQUISITION_ATTEMPTS) noexcept
           : m_id{ id }
         {
             for (std::uint32_t attempt{}; attempt < attempts; ++attempt) {
-                if (HAL_HSEM_FastTake(id) == HAL_OK) {
+                if (HAL_HSEM_FastTake(std::to_underlying(m_id)) == HAL_OK) {
                     __DMB();
                     m_owned = true;
                     break;
@@ -29,7 +37,7 @@ namespace hal::stm32
         {
             if (m_owned) {
                 __DMB();
-                HAL_HSEM_Release(m_id, 0);
+                HAL_HSEM_Release(std::to_underlying(m_id), 0);
             }
         }
         HardwareSemaphore(const HardwareSemaphore&) = delete;
@@ -38,7 +46,7 @@ namespace hal::stm32
 
       private:
         static constexpr std::uint32_t ACQUISITION_ATTEMPTS{ 100'000 };
-        std::uint32_t m_id;
+        SemaphoreId m_id;
         bool m_owned{};
     };
 }

@@ -2,6 +2,7 @@
 
 #include "hal/util/Result.hpp"
 
+#include <chrono>
 #include <cstdint>
 
 namespace hal
@@ -10,6 +11,13 @@ namespace hal
     {
       public:
         static constexpr std::uint32_t NANOSECONDS_PER_SECOND{ 1'000'000'000U };
+        // The hardware stores a two-digit calendar year starting in 2000.
+        static constexpr std::chrono::year FIRST_YEAR{ 2000 }, END_YEAR{ 2100 };
+        [[nodiscard]] static constexpr bool supportsTime(std::chrono::sys_seconds time) noexcept
+        {
+            using namespace std::chrono;
+            return time >= sys_days{ FIRST_YEAR / January / 1 } && time < sys_days{ END_YEAR / January / 1 };
+        }
 
         struct Timestamp
         {

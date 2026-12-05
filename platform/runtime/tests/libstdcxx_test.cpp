@@ -59,6 +59,18 @@ namespace
     constexpr AtomicRecord SECOND_RECORD{ .first = 4U, .second = 5U, .third = 6U };
     constexpr AtomicRecord THIRD_RECORD{ .first = 7U, .second = 8U, .third = 9U };
 
+    struct SemaphoreTestClock
+    {
+        using duration = std::chrono::milliseconds;
+        using period = duration::period;
+        using rep = duration::rep;
+        using time_point = std::chrono::time_point<SemaphoreTestClock>;
+        static constexpr bool is_steady{ false };
+
+        static inline std::atomic<rep> next_reading{};
+        static time_point now() noexcept { return time_point{ duration{ next_reading.fetch_add(1) } }; }
+    };
+
     std::atomic_uint static_access_count{};
     std::atomic_uint static_constructor_count{};
     std::atomic_bool static_constructor_synchronized{};
@@ -326,6 +338,39 @@ TEST(RuntimeLibstdcxx, AbortedConditionWaitIsUnlinked)
     EXPECT_EQ(runtime::detail::mutex_destroy(&mutex), 0);
 }
 
+TEST(RuntimeLibstdcxx, NotifiedConditionCanBeDestroyedBeforeAbortedWaiterResumes)
+{
+    auto condition{ std::make_unique<std::condition_variable>() };
+    std::mutex mutex;
+    std::binary_semaphore entered{ 0 };
+    auto waiter{ runtime::thread::create({ .priority = TX_MAX_PRIORITIES - 1U }, [&] {
+        std::unique_lock lock{ mutex };
+        entered.release();
+        condition->wait(lock);
+    }) };
+
+    entered.acquire();
+    {
+        std::scoped_lock lock{ mutex };
+        UINT state{};
+        const auto deadline{ std::chrono::steady_clock::now() + 250ms };
+        while (
+          tx_thread_info_get(
+            waiter.native_handle(), nullptr, &state, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr) ==
+            TX_SUCCESS &&
+          state != TX_SEMAPHORE_SUSP && std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::sleep_for(1ms);
+        }
+        EXPECT_EQ(state, TX_SEMAPHORE_SUSP);
+        // The lower-priority waiter cannot process the abort until after
+        // notify_one has removed it from the condition's wait queue.
+        EXPECT_EQ(tx_thread_wait_abort(waiter.native_handle()), TX_SUCCESS);
+        condition->notify_one();
+        condition.reset();
+    }
+    waiter.join();
+}
+
 TEST(RuntimeLibstdcxx, RecursiveConditionWaitAbi)
 {
     runtime::detail::RecursiveMutexHandle mutex{};
@@ -366,6 +411,50 @@ TEST(RuntimeLibstdcxx, Semaphores)
     counting_semaphore.acquire();
     EXPECT_FALSE(counting_semaphore.try_acquire());
     EXPECT_FALSE(counting_semaphore.try_acquire_for(1ms));
+}
+
+TEST(RuntimeLibstdcxx, ConstantInitializedSemaphoreRetainsItsInitialPermit)
+{
+    static constinit std::binary_semaphore semaphore{ 1 };
+    EXPECT_TRUE(semaphore.try_acquire());
+    EXPECT_FALSE(semaphore.try_acquire());
+    semaphore.release();
+}
+
+TEST(RuntimeLibstdcxx, LargeSemaphoreTimeoutsStillWaitForAReleasedPermit)
+{
+    using namespace std::chrono;
+    const auto acquire_after_release{ [](auto timeout) {
+        std::binary_semaphore semaphore{ 0 };
+        std::jthread producer{ [&] {
+            std::this_thread::sleep_for(2ms);
+            semaphore.release();
+        } };
+        if constexpr (requires { timeout.time_since_epoch(); }) {
+            return semaphore.try_acquire_until(timeout);
+        }
+        else {
+            return semaphore.try_acquire_for(timeout);
+        }
+    } };
+    EXPECT_TRUE(acquire_after_release(nanoseconds::max()));
+    EXPECT_TRUE(acquire_after_release(hours::max()));
+    EXPECT_TRUE(acquire_after_release(duration<double>{ 0x1p63 }));
+    EXPECT_TRUE(acquire_after_release(time_point<steady_clock, hours>::max()));
+    EXPECT_TRUE(acquire_after_release(time_point<system_clock, hours>::max()));
+    SemaphoreTestClock::next_reading = milliseconds::min().count();
+    EXPECT_TRUE(acquire_after_release(SemaphoreTestClock::time_point::max()));
+    EXPECT_TRUE(acquire_after_release(time_point<SemaphoreTestClock, hours>::max()));
+    std::binary_semaphore semaphore{ 0 };
+    EXPECT_FALSE(semaphore.try_acquire_for(nanoseconds::min()));
+}
+
+TEST(RuntimeLibstdcxx, SemaphoreChecksTheCustomClockAgainAfterARelativeTimeout)
+{
+    SemaphoreTestClock::next_reading = -2;
+    std::binary_semaphore semaphore{ 0 };
+    EXPECT_FALSE(semaphore.try_acquire_until(SemaphoreTestClock::time_point{}));
+    EXPECT_GE(SemaphoreTestClock::next_reading.load(), 1);
 }
 
 TEST(RuntimeLibstdcxx, Atomics)

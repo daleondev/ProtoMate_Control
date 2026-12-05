@@ -1,4 +1,5 @@
 #include "Timer.hpp"
+#include "hal/linux/Mutex.hpp"
 
 #include <system_error>
 
@@ -22,7 +23,7 @@ namespace hal
             explicit PthreadLock(pthread_mutex_t& mutex) noexcept
               : m_mutex{ mutex }
             {
-                if (pthread_mutex_lock(&m_mutex) != 0) {
+                if (linux::lock_native(m_mutex) != 0) {
                     std::terminate();
                 }
             }

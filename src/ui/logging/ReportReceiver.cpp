@@ -38,7 +38,7 @@ namespace ui::logging
         const auto size{ std::accumulate(
           chunk.record.lengths.begin(), chunk.record.lengths.end(), std::size_t{}) };
         if (m_ack.finished || chunk.offset != m_ack.next || chunk.count > chunk.text.size() ||
-            size > ::reports::wire::MAX_TEXT || chunk.offset + chunk.count > size ||
+            size > ::reports::wire::MAX_TEXT || static_cast<std::size_t>(chunk.offset) + chunk.count > size ||
             chunk.record.level < std::to_underlying(pnm::log::Level::Trace) ||
             chunk.record.level > std::to_underlying(pnm::log::Level::Critical)) {
             return;
@@ -87,6 +87,7 @@ namespace ui::logging
             m_outgoing.publish(m_ack);
         }
     } catch (const std::bad_alloc&) {
-        // Transient allocation failure must not stop motion or advance the acknowledgement.
+        // Leave the acknowledgement at the current offset so the sender retries this chunk.
+        return;
     }
 }

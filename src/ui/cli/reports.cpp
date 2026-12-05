@@ -16,34 +16,82 @@ namespace ui::cli::reporting
         auto parse_utc(std::string_view input) -> std::optional<std::int64_t>
         {
             using namespace std::chrono;
-            if (input.size() != 20 || input[4] != '-' || input[7] != '-' || input[10] != 'T' ||
-                input[13] != ':' || input[16] != ':' || input[19] != 'Z') {
-                return {};
-            }
-            const auto digits{ [&](std::size_t offset, std::size_t length) -> unsigned {
+            constexpr auto invalid{ std::numeric_limits<unsigned>::max() };
+            const auto digits{ [&input](std::size_t length, char separator) -> unsigned {
+                if (input.size() <= length || input[length] != separator) {
+                    return invalid;
+                }
+                const auto token{ input.substr(0, length) };
                 unsigned value{};
-                const auto token{ input.substr(offset, length) };
                 const auto [end, error]{ std::from_chars(token.data(), token.data() + token.size(), value) };
-                return error == std::errc{} && end == token.data() + token.size()
-                         ? value
-                         : std::numeric_limits<unsigned>::max();
+                input.remove_prefix(length + 1);
+                return error == std::errc{} && end == token.data() + token.size() ? value : invalid;
             } };
-            const auto y{ digits(0, 4) }, m{ digits(5, 2) }, d{ digits(8, 2) };
-            const auto h{ digits(11, 2) }, min{ digits(14, 2) }, sec{ digits(17, 2) };
-            if (y < 2000U || y > 2099U || m > 12U || d > 31U || h > 23U || min > 59U || sec > 59U) {
+            const auto y{ digits(4, '-') };
+            const auto m{ digits(2, '-') };
+            const auto d{ digits(2, 'T') };
+            const auto h{ digits(2, ':') };
+            const auto min{ digits(2, ':') };
+            const auto sec{ digits(2, 'Z') };
+            // Check before constructing the narrow chrono calendar fields.
+            if (!input.empty() || y == invalid || m == invalid || d == invalid ||
+                h >= duration_cast<hours>(days{ 1 }).count() ||
+                min >= duration_cast<minutes>(hours{ 1 }).count() ||
+                sec >= duration_cast<seconds>(minutes{ 1 }).count()) {
                 return {};
             }
             const year_month_day calendar{ year{ static_cast<int>(y) }, month{ m }, day{ d } };
             if (!calendar.ok()) {
                 return {};
             }
-            return (sys_days{ calendar } + hours{ h } + minutes{ min } + seconds{ sec })
-              .time_since_epoch()
-              .count();
+            const auto when{ sys_days{ calendar } + hours{ h } + minutes{ min } + seconds{ sec } };
+            if (!hal::IRtc::supportsTime(when)) {
+                return {};
+            }
+            return when.time_since_epoch().count();
         }
         auto storage_error(int code) -> CallbackResult
         {
             return callback_failure(std::error_code{ code, std::generic_category() }.message());
+        }
+        auto write_result(std::ostream& out) -> CallbackResult
+        {
+            return out ? CallbackResult{ 0 } : callback_failure("cannot write command output");
+        }
+
+        auto report_level(ui::reports::Archive& archive, const Arguments& args, std::ostream& out)
+          -> CallbackResult
+        {
+            if (args.size() == 2) {
+                const auto level{ ::reports::parse_level(args.at(1)) };
+                if (!level) {
+                    return callback_failure("levels: off, trace, debug, info, warn, error, critical");
+                }
+                if (const auto result{ archive.setLevel(*level) }; !result) {
+                    return storage_error(result.error());
+                }
+            }
+            out << ::reports::level_name(archive.level()) << '\n';
+            return write_result(out);
+        }
+
+        auto show_report(ui::reports::Archive& archive, std::string_view token, std::ostream& out)
+          -> CallbackResult
+        {
+            std::uint64_t id{};
+            const auto [end, err]{ std::from_chars(token.data(), token.data() + token.size(), id) };
+            if (err != std::errc{} || end != token.data() + token.size() || !id) {
+                return callback_failure("expected a positive numeric report ID");
+            }
+            const auto report{ archive.show(id) };
+            if (!report) {
+                return storage_error(report.error());
+            }
+            out << *report;
+            if (!report->ends_with('\n')) {
+                out << '\n';
+            }
+            return write_result(out);
         }
     }
 
@@ -54,7 +102,8 @@ namespace ui::cli::reporting
             = "Show or set the controller RTC in UTC"_fs,
             = Arg{ .name = "operation"_fs, .description = "status or set"_fs },
             = Arg{ .name = "utc"_fs, .description = "YYYY-MM-DDTHH:MM:SSZ"_fs, .optional = true }
-        ]] auto clock(ui::reports::Archive&, const Arguments& args, std::ostream& out) -> CallbackResult
+        ]] auto clock(ui::reports::Archive& /*archive*/, const Arguments& args, std::ostream& out)
+          -> CallbackResult
         {
             if (args.at(0) == "set" && args.size() == 2) {
                 const auto utc{ parse_utc(args.at(1)) };
@@ -89,7 +138,7 @@ namespace ui::cli::reporting
                 out << "UTC unsynchronized";
             }
             out << " | uptime " << reading.uptime_ms << " ms\n";
-            return 0;
+            return write_result(out);
         }
 
         [[
@@ -101,18 +150,9 @@ namespace ui::cli::reporting
         {
             const auto op{ args.at(0) };
             if (op == "level") {
-                if (args.size() == 2) {
-                    const auto level{ ::reports::parse_level(args.at(1)) };
-                    if (!level) {
-                        return callback_failure("levels: off, trace, debug, info, warn, error, critical");
-                    }
-                    if (const auto result{ archive.setLevel(*level) }; !result) {
-                        return storage_error(result.error());
-                    }
-                }
-                out << ::reports::level_name(archive.level()) << '\n';
+                return report_level(archive, args, out);
             }
-            else if (op == "status" && args.size() == 1) {
+            if (op == "status" && args.size() == 1) {
                 const auto s{ archive.status() };
                 out << "level=" << ::reports::level_name(s.level) << " pending=" << s.pending
                     << " dropped=" << s.dropped << " truncated=" << s.truncated << " written=" << s.written
@@ -134,25 +174,12 @@ namespace ui::cli::reporting
                 }
             }
             else if (op == "show" && args.size() == 2) {
-                const std::string_view token{ args.at(1) };
-                std::uint64_t id{};
-                const auto [end, err]{ std::from_chars(token.data(), token.data() + token.size(), id) };
-                if (err != std::errc{} || end != token.data() + token.size() || !id) {
-                    return callback_failure("expected a positive numeric report ID");
-                }
-                const auto report{ archive.show(id) };
-                if (!report) {
-                    return storage_error(report.error());
-                }
-                out << *report;
-                if (!report->ends_with('\n')) {
-                    out << '\n';
-                }
+                return show_report(archive, args.at(1), out);
             }
             else {
                 return callback_failure("use reports status, list, show <id>, or level [severity]");
             }
-            return out ? CallbackResult{ 0 } : callback_failure("cannot write command output");
+            return write_result(out);
         }
     }
     void setup(Parser& parser, ui::reports::Archive& archive)

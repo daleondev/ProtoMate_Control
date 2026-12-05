@@ -349,16 +349,10 @@ void _tx_execution_thread_exit(void)
 
 // ThreadX execution-change ABI entry point.
 // NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
-void _tx_execution_isr_enter(void)
-{
-    profile_irq_enter(__get_IPSR());
-}
+void _tx_execution_isr_enter(void) { profile_irq_enter(__get_IPSR()); }
 
 // ThreadX execution-change ABI entry point.
 // NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
-void _tx_execution_isr_exit(void)
-{
-    profile_irq_exit(__get_IPSR());
-}
+void _tx_execution_isr_exit(void) { profile_irq_exit(__get_IPSR()); }
 
 #endif

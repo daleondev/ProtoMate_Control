@@ -489,6 +489,14 @@ namespace ui::gui::hmi::layout
                                                                  .width = 544,
                                                                  .height = 26 };
         inline constexpr Bounds CONTROL_DIAGNOSTIC_PREVIOUS{ .x = 700, .y = 452, .width = 140, .height = 56 };
+        inline constexpr Bounds REPORT_TITLE{ .x = 136, .y = 226, .width = 816, .height = 44 };
+        inline constexpr RepeatedBounds REPORT_LEVELS{
+            .first = { .x = 120, .y = 276, .width = 118, .height = 56 },
+            .dx = 126
+        };
+        inline constexpr Bounds REPORT_QUEUE{ .x = 136, .y = 343, .width = 840, .height = 44 };
+        inline constexpr Bounds REPORT_STATUS{ .x = 136, .y = 390, .width = 840, .height = 44 };
+        inline constexpr Bounds REPORT_JOURNAL{ .x = 136, .y = 452, .width = 695, .height = 56 };
         inline constexpr Bounds CONTROL_DIAGNOSTIC_NEXT{ .x = 852, .y = 452, .width = 148, .height = 56 };
         inline constexpr Bounds LABEL_RETRIEVING_DIAGNOSTIC_SNAPSHOT{ .x = 136,
                                                                       .y = 248,

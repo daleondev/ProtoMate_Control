@@ -8,6 +8,22 @@ import time
 from contextlib import contextmanager
 
 
+def read_prompt(app, buffered, timeout, record=None):
+    deadline = time.monotonic() + timeout
+    # A template signature or an echoed redirection can contain "> " within a line.
+    while (prompt := re.search(rb"^> ", buffered, re.MULTILINE)) is None:
+        remaining = deadline - time.monotonic()
+        assert remaining > 0 and select.select([app.stdout], [], [], remaining)[0], bytes(buffered)
+        chunk = os.read(app.stdout.fileno(), 16384)
+        assert chunk, (app.poll(), bytes(buffered))
+        buffered.extend(chunk)
+        if record is not None:
+            record(chunk)
+    line = buffered[: prompt.start()].decode(errors="replace")
+    del buffered[: prompt.end()]
+    return line
+
+
 @contextmanager
 def console(simulator, media=None, wall_time_factor=1, *, demo=False, cwd=None):
     arguments = [simulator, "--headless"]
@@ -24,26 +40,13 @@ def console(simulator, media=None, wall_time_factor=1, *, demo=False, cwd=None):
     ) as app:
         buffered = bytearray()
 
-        def read_prompt():
-            deadline = time.monotonic() + 20 * wall_time_factor
-            # Source function signatures in JSON can contain a template's closing "> ".
-            while (prompt := re.search(rb"^> ", buffered, re.MULTILINE)) is None:
-                timeout = max(0, deadline - time.monotonic())
-                assert select.select([app.stdout], [], [], timeout)[0], bytes(buffered)
-                chunk = os.read(app.stdout.fileno(), 8192)
-                assert chunk, (app.poll(), buffered)
-                buffered.extend(chunk)
-            line = buffered[: prompt.start()].decode()
-            del buffered[: prompt.end()]
-            return line
-
         def command(line):
             app.stdin.write((line + "\n").encode())
             app.stdin.flush()
-            return read_prompt().strip()
+            return read_prompt(app, buffered, 20 * wall_time_factor).strip()
 
         try:
-            read_prompt()
+            read_prompt(app, buffered, 20 * wall_time_factor)
             yield command
         finally:
             app.stdin.close()

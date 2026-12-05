@@ -69,7 +69,6 @@ namespace ui::motion
         std::array<double, 3> coordinates(CartesianPosition p) { return { p.x.get(), p.y.get(), p.z.get() }; }
     }
 
-
     RobotConfiguration simulation_configuration(const tr::Capabilities& hardware, bool archived)
     {
         RobotConfiguration c{};

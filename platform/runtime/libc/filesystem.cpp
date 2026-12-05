@@ -384,6 +384,86 @@ namespace
         return error == 0 ? resolve_normalized_path(normalized.data(), result) : error;
     }
 
+    enum class PathSpelling : std::uint8_t
+    {
+        Stored,
+        RequestedLeaf
+    };
+
+    auto copy_canonical_path(const ResolvedPath& resolved,
+                             std::span<char, MAXIMUM_PATH> output,
+                             bool allow_missing,
+                             PathSpelling spelling) noexcept -> int
+    {
+        const std::string_view mount{ resolved.virtual_root ? "/" : mount_name(resolved.volume) };
+        std::memcpy(output.data(), mount.data(), mount.size() + 1U);
+        // Both the virtual root and a volume root have the local path "/".
+        if (std::strcmp(resolved.local, "/") == 0) {
+            return 0;
+        }
+
+        // Resolve each prefix through FileX. An 8.3 alias may expand in any parent directory.
+        std::size_t length{ mount.size() };
+        for (char* component{ resolved.local + 1 }; component != nullptr;) {
+            char* next{ std::strchr(component, '/') };
+            if (next != nullptr) {
+                *next = '\0';
+            }
+            if (length + 1U >= output.size()) {
+                return ENAMETOOLONG;
+            }
+            output[length++] = '/';
+            const UINT status{ fx_directory_long_name_get_extended(
+              resolved.media,
+              resolved.local,
+              output.data() + length,
+              static_cast<UINT>(output.size() - length)) };
+            // A case-only rename must retain the spelling requested by the caller.
+            if (status == FX_SUCCESS && spelling == PathSpelling::RequestedLeaf && next == nullptr &&
+                paths_equal(output.data() + length, component)) {
+                std::memcpy(output.data() + length, component, std::strlen(component) + 1U);
+            }
+            if (next != nullptr) {
+                *next = '/';
+            }
+            if (status == FX_NOT_FOUND && allow_missing) {
+                const auto remaining{ std::strlen(component) };
+                if (remaining >= output.size() - length) {
+                    return ENAMETOOLONG;
+                }
+                std::memcpy(output.data() + length, component, remaining + 1U);
+                return 0;
+            }
+            if (status != FX_SUCCESS) {
+                return status == FX_BUFFER_ERROR ? ENAMETOOLONG : filex_errno(status);
+            }
+            length += std::strlen(output.data() + length);
+            component = next != nullptr ? next + 1 : nullptr;
+        }
+        return 0;
+    }
+
+    // The descriptor registry and current directory use the same path for a FAT
+    // entry whether it was named by its long filename or its 8.3 alias.
+    auto resolve_tracked_path_unlocked(const char* path,
+                                       std::span<char, MAXIMUM_PATH> output,
+                                       ResolvedPath& resolved,
+                                       PathSpelling spelling = PathSpelling::Stored,
+                                       bool allow_missing = true) noexcept -> int
+    {
+        std::array<char, MAXIMUM_PATH> normalized{};
+        if (const int error{ resolve_path_unlocked(path, normalized, resolved) }; error != 0) {
+            return error;
+        }
+        const int error{ copy_canonical_path(resolved, output, allow_missing, spelling) };
+        // A mount root already points to the fixed "/" string. Other local paths
+        // start at the same mount offset in the caller's canonical buffer.
+        if (!resolved.mount_root) {
+            resolved.local = output.data() + (resolved.local - normalized.data());
+        }
+        return error;
+    }
+
     [[nodiscard]] auto migrated_path_length(const char* path,
                                             const char* old_prefix,
                                             const char* new_prefix,
@@ -775,11 +855,13 @@ namespace
 
         int prepare(const char* old_path, const char* new_path)
         {
-            int error{ resolve_path_unlocked(old_path, old_name, old_resolved) };
+            int error{ resolve_tracked_path_unlocked(
+              old_path, old_name, old_resolved, PathSpelling::RequestedLeaf) };
             if (error != 0) {
                 return error;
             }
-            error = resolve_path_unlocked(new_path, new_name, new_resolved);
+            error =
+              resolve_tracked_path_unlocked(new_path, new_name, new_resolved, PathSpelling::RequestedLeaf);
             if (error != 0) {
                 return error;
             }
@@ -962,52 +1044,8 @@ namespace
         if (!guard) {
             return guard.error();
         }
-        std::array<char, MAXIMUM_PATH> normalized{};
         ResolvedPath resolved{};
-        if (const int error{ resolve_path_unlocked(path, normalized, resolved) }; error != 0) {
-            return error;
-        }
-        const std::string_view mount{ resolved.virtual_root ? "/" : mount_name(resolved.volume) };
-        std::memcpy(output.data(), mount.data(), mount.size() + 1U);
-        // Both the virtual root and a volume root have the local path "/".
-        if (std::strcmp(resolved.local, "/") == 0) {
-            return 0;
-        }
-
-        // Resolve each prefix through FileX. An 8.3 alias may expand in any parent directory.
-        std::size_t length{ mount.size() };
-        for (char* component{ resolved.local + 1 }; component != nullptr;) {
-            char* next{ std::strchr(component, '/') };
-            if (next != nullptr) {
-                *next = '\0';
-            }
-            if (length + 1U >= output.size()) {
-                return ENAMETOOLONG;
-            }
-            output[length++] = '/';
-            const UINT status{ fx_directory_long_name_get_extended(
-              resolved.media,
-              resolved.local,
-              output.data() + length,
-              static_cast<UINT>(output.size() - length)) };
-            if (next != nullptr) {
-                *next = '/';
-            }
-            if (status == FX_NOT_FOUND && allow_missing) {
-                const auto remaining{ std::strlen(component) };
-                if (remaining >= output.size() - length) {
-                    return ENAMETOOLONG;
-                }
-                std::memcpy(output.data() + length, component, remaining + 1U);
-                return 0;
-            }
-            if (status != FX_SUCCESS) {
-                return status == FX_BUFFER_ERROR ? ENAMETOOLONG : filex_errno(status);
-            }
-            length += std::strlen(output.data() + length);
-            component = next != nullptr ? next + 1 : nullptr;
-        }
-        return 0;
+        return resolve_tracked_path_unlocked(path, output, resolved, PathSpelling::Stored, allow_missing);
     }
 
 }
@@ -1052,7 +1090,7 @@ namespace runtime::filex
         std::array<char, MAXIMUM_PATH> normalized{};
         EntryInformation info{};
         ResolvedPath resolved{};
-        int error{ resolve_path_unlocked(path, normalized, resolved) };
+        int error{ resolve_tracked_path_unlocked(path, normalized, resolved) };
         if (error == 0) {
             error = information_unlocked(resolved, info);
         }
@@ -1177,7 +1215,7 @@ extern "C" int _open(const char* path, int flags, ...)
     }
     std::array<char, MAXIMUM_PATH> normalized{};
     ResolvedPath resolved{};
-    int error{ resolve_path_unlocked(path, normalized, resolved) };
+    int error{ resolve_tracked_path_unlocked(path, normalized, resolved) };
     if (error != 0) {
         errno = error;
         return -1;
@@ -1507,7 +1545,7 @@ extern "C" int _stat(const char* path, struct stat* value)
     EntryInformation info{};
     ResolvedPath resolved{};
     std::array<char, MAXIMUM_PATH> normalized{};
-    int error{ resolve_path_unlocked(path, normalized, resolved) };
+    int error{ resolve_tracked_path_unlocked(path, normalized, resolved) };
     if (error == 0) {
         error = information_unlocked(resolved, info);
     }
@@ -1630,7 +1668,7 @@ extern "C" int _rmdir(const char* path)
     std::array<char, MAXIMUM_PATH> normalized{};
     ResolvedPath resolved{};
     EntryInformation info{};
-    int error{ resolve_path_unlocked(path, normalized, resolved) };
+    int error{ resolve_tracked_path_unlocked(path, normalized, resolved) };
     if (error == 0) {
         error = information_unlocked(resolved, info);
     }
@@ -1781,7 +1819,7 @@ extern "C" int _utime(const char* path, const struct utimbuf* times)
     }
     std::array<char, MAXIMUM_PATH> normalized{};
     ResolvedPath resolved{};
-    int error{ resolve_path_unlocked(path, normalized, resolved) };
+    int error{ resolve_tracked_path_unlocked(path, normalized, resolved) };
     if (error == 0 && (resolved.virtual_root || resolved.mount_root)) {
         // FAT volume roots and our virtual root have no writable directory entry.
         error = EROFS;
@@ -2011,7 +2049,10 @@ extern "C" int _rename_r(_reent* context, const char* _old, const char* _new)
 }
 // NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
 
-extern "C" char* realpath(const char* path, char* output) { return filex_realpath(path, output); }
+extern "C" char* realpath(const char* path, char* resolved_path)
+{
+    return filex_realpath(path, resolved_path);
+}
 extern "C" int mkdir(const char* path, mode_t mode) { return _mkdir(path, mode); }
 extern "C" int rmdir(const char* path) { return _rmdir(path); }
 extern "C" int remove(const char* path) { return filex_remove(path); }

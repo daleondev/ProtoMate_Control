@@ -12,7 +12,7 @@ namespace io::logging
 
     void Sink::observe(const pnm::log::LogRecord& record) noexcept
     {
-        std::shared_ptr<ReportSender> sender;
+        std::shared_ptr<ReportSender> sender{};
         {
             std::scoped_lock lock{ m_mutex };
             sender = m_reports.lock();

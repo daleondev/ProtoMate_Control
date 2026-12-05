@@ -6,6 +6,7 @@
 #include "simulation/Client.hpp"
 #include "ui/cli/Parser.hpp"
 #include "ui/config/MotionSettingsStore.hpp"
+#include <array>
 #include <cmath>
 #include <map>
 #include <ostream>
@@ -158,10 +159,10 @@ namespace simulation
     int prepare_commissioning() noexcept
     {
         if (const auto* board{ client::memory() }; board && board->demo_profile) {
-            static constexpr char profile[]{
+            static constexpr auto profile{ std::to_array<char>({
 #embed "../../docs/robot/profiles/simulator.toml"
-            };
-            return ui::config::install_demo_profile(std::string_view{ profile, sizeof(profile) });
+            }) };
+            return ui::config::install_demo_profile(std::string_view{ profile });
         }
         return ui::config::ensure_commissioning_template();
     }

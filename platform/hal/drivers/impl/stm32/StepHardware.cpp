@@ -125,7 +125,7 @@ namespace hal::stm32
     }
     auto StepHardware::pinMode(std::size_t axis, bool alternate) noexcept -> void
     {
-        const HardwareSemaphore shared{ 5 };
+        const HardwareSemaphore shared{ SemaphoreId::Gpio };
         if (!shared) {
             hal::panic("STEP GPIO configuration lock timeout");
         }
@@ -175,7 +175,7 @@ namespace hal::stm32
 #endif
         static_cast<void>(stop());
         {
-            const HardwareSemaphore shared{ 5 };
+            const HardwareSemaphore shared{ SemaphoreId::Gpio };
             if (!shared) {
                 return false;
             }

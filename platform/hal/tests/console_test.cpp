@@ -34,5 +34,15 @@ TEST(ConsoleBroker, BuffersCompleteAndChunkedRecordsForTheInteractiveFrontend)
               std::string_view(long_output).substr(linux_console::MESSAGE_PAYLOAD_SIZE));
 
     EXPECT_EQ(linux_console::drain(messages), 0U);
+    for (unsigned index{}; index < 257; ++index) {
+        linux_console::publish(linux_console::Channel::Log, "x");
+    }
+    ASSERT_EQ(linux_console::drain(messages), messages.size());
+    EXPECT_EQ(messages.front().channel, linux_console::Channel::System);
+    EXPECT_EQ(std::string_view(messages.front().text.data(), messages.front().size),
+              "[console] dropped 1 queued output chunk\n");
+    // Empty the queue before restoring plain stderr output.
+    while (linux_console::drain(messages) != 0U) {
+    }
     linux_console::activate_plain();
 }

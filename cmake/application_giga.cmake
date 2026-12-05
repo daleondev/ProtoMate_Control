@@ -487,6 +487,7 @@ target_link_options(
     PRIVATE
     -T${CMAKE_CURRENT_BINARY_DIR}/giga.ld
     --specs=nosys.specs
+    -Wl,-z,noexecstack
     -Wl,--gc-sections
     -Wl,--print-memory-usage
     -Wl,--wrap=HAL_RCCEx_PeriphCLKConfig

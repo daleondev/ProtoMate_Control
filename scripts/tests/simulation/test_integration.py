@@ -5,13 +5,14 @@ import itertools
 import math
 import os
 import re
-import selectors
 import subprocess
 import sys
 import time
 
+from _console import read_prompt
 
-def test_motion_feedback_homing_fault_and_shutdown(simulator, tmp_path, spawn):
+
+def test_motion_feedback_homing_fault_and_shutdown(simulator, tmp_path, spawn, wall_time_factor):
     trace_path = str(tmp_path / "signals.csv")
     process = spawn(
         [simulator, "--headless", "--demo-profile", "--trace", trace_path],
@@ -20,25 +21,11 @@ def test_motion_feedback_homing_fault_and_shutdown(simulator, tmp_path, spawn):
         stderr=subprocess.STDOUT,
         env={**os.environ, "SDL_VIDEODRIVER": "dummy"},
     )
-    selector = selectors.DefaultSelector()
-    selector.register(process.stdout, selectors.EVENT_READ)
-    buffer = b""
+    buffer = bytearray()
     transcript = bytearray()
 
-    def prompt(timeout=30):
-        nonlocal buffer
-        deadline = time.monotonic() + timeout
-        while b"> " not in buffer:
-            if time.monotonic() > deadline:
-                raise AssertionError("controller response timed out")
-            for key, _ in selector.select(0.1):
-                chunk = os.read(key.fileobj.fileno(), 8192)
-                if not chunk:
-                    raise AssertionError(f"controller exited {process.poll()}")
-                transcript.extend(chunk)
-                buffer += chunk
-        result, buffer = buffer.split(b"> ", 1)
-        return result.decode(errors="replace")
+    def prompt():
+        return read_prompt(process, buffer, 30 * wall_time_factor, transcript.extend)
 
     def command(value):
         process.stdin.write((value + "\n").encode())
@@ -207,5 +194,3 @@ def test_motion_feedback_homing_fault_and_shutdown(simulator, tmp_path, spawn):
     except BaseException:
         sys.stderr.write(transcript.decode(errors="replace"))
         raise
-    finally:
-        selector.close()

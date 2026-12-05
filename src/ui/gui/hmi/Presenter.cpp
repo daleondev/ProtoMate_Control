@@ -12,6 +12,22 @@ namespace ui::gui::hmi
     {
         constexpr unsigned MESSAGE_BYTES{ 160 }, BUFFER_MODES{ 6 };
         constexpr double RAW_DEFAULT_SPEED{ 10 }, DEFAULT_JOG_FACTOR{ .1 };
+        unsigned diagnostic_total(const Model& model)
+        {
+            if (model.diagnostic_tab == 2) {
+                return GRAPHICS_METRICS;
+            }
+            if (!model.backend) {
+                return 0;
+            }
+            DiagnosticPage page{};
+            model.backend->diagnostics(model.diagnostic_offset, page);
+            return page.available && !page.busy && !page.error[0] && page.io == model.diagnostic_io &&
+                       page.stacks == (model.diagnostic_tab == 1)
+                     ? page.total
+                     : 0;
+        }
+
         Kind reference_kind(Page page)
         {
             if (page == Page::Motors) {
@@ -598,19 +614,7 @@ namespace ui::gui::hmi
                 m_pending.changed = true;
                 break;
             case DiagnosticNext: {
-                unsigned total{ GRAPHICS_METRICS };
-                if (m_model.diagnostic_tab != 2) {
-                    DiagnosticPage page{};
-                    if (m_model.backend) {
-                        m_model.backend->diagnostics(m_model.diagnostic_offset, page);
-                    }
-                    total = page.available && !page.busy && !page.error[0] &&
-                                page.io == m_model.diagnostic_io &&
-                                page.stacks == (m_model.diagnostic_tab == 1)
-                              ? page.total
-                              : 0;
-                }
-                if (m_model.diagnostic_offset + DIAGNOSTIC_ROWS < total) {
+                if (m_model.diagnostic_offset + DIAGNOSTIC_ROWS < diagnostic_total(m_model)) {
                     m_model.diagnostic_offset += DIAGNOSTIC_ROWS;
                 }
                 m_pending.changed = true;

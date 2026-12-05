@@ -22,7 +22,6 @@ namespace hal
 {
     namespace
     {
-        constexpr std::int32_t RTC_EPOCH_YEAR{ 2000 };
         constexpr std::int64_t SECONDS_PER_DAY{ 86'400 };
         constexpr std::int64_t SECONDS_PER_HOUR{ 3'600 };
         constexpr std::int64_t SECONDS_PER_MINUTE{ 60 };
@@ -67,8 +66,8 @@ namespace hal
             }
             // A peer may be commissioning the clock. Bound the time spent
             // with interrupts masked so the motion timer can always run.
-            constexpr std::uint32_t READ_ATTEMPTS{ 8 };
-            const stm32::HardwareSemaphore shared{ 3, READ_ATTEMPTS };
+            constexpr std::uint32_t read_attempts{ 8 };
+            const stm32::HardwareSemaphore shared{ stm32::SemaphoreId::Rtc, read_attempts };
             if (!shared) {
                 return make_error_result<Timestamp>(HalError::Timeout);
             }
@@ -82,7 +81,7 @@ namespace hal
             return make_error_result<Timestamp>(HalError::Error);
         }
 
-        const std::int32_t year{ RTC_EPOCH_YEAR + static_cast<std::int32_t>(date.Year) };
+        const std::int32_t year{ static_cast<int>(FIRST_YEAR) + static_cast<std::int32_t>(date.Year) };
         const std::chrono::year_month_day calendar{ std::chrono::year{ year },
                                                     std::chrono::month{ date.Month },
                                                     std::chrono::day{ date.Date } };
@@ -109,14 +108,14 @@ namespace hal
     {
         using namespace std::chrono;
         const sys_seconds point{ seconds{ utc_seconds } };
-        if (point < sys_days{ 2000y / January / 1 } || point >= sys_days{ 2100y / January / 1 }) {
+        if (!supportsTime(point)) {
             return std::unexpected(std::make_error_code(std::errc::invalid_argument));
         }
         const auto day_point{ floor<days>(point) };
         const year_month_day calendar{ day_point };
         const hh_mm_ss clock{ point - day_point };
         RTC_DateTypeDef date{};
-        date.Year = static_cast<uint8_t>(static_cast<int>(calendar.year()) - RTC_EPOCH_YEAR);
+        date.Year = static_cast<uint8_t>((calendar.year() - FIRST_YEAR).count());
         date.Month = static_cast<uint8_t>(static_cast<unsigned>(calendar.month()));
         date.Date = static_cast<uint8_t>(static_cast<unsigned>(calendar.day()));
         date.WeekDay = static_cast<uint8_t>(weekday{ day_point }.iso_encoding());
@@ -130,7 +129,7 @@ namespace hal
         // HAL calendar programming waits for RTC synchronization using the system tick.
         // Leave interrupts enabled, and reject reentrant readers while holding HSEM.
         const auto result{ [&]() -> util::Result<> {
-            const stm32::HardwareSemaphore shared{ 3 };
+            const stm32::HardwareSemaphore shared{ stm32::SemaphoreId::Rtc };
             if (!shared) {
                 return make_error_result<void>(HalError::Timeout);
             }

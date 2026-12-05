@@ -58,6 +58,7 @@ namespace ui::gui::hmi
         void robotSettingsPage();
         void diagnosticsPage();
         void graphicsDiagnosticsPage();
+        void reportDiagnosticsPage();
         void memoryDiagnosticTable(const DiagnosticPage& page);
         void dialog();
         void card(unsigned index, layout::Bounds bounds, std::uint32_t color = theme::SURFACE);

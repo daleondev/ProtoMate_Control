@@ -110,11 +110,14 @@ namespace io::logging
         m_outgoing.publish(chunk);
     } catch (...) {
         // Keep the head queued. A later housekeeping tick retries the same offset.
+        return;
     }
     void ReportSender::drain(std::chrono::milliseconds timeout)
     {
-        const auto deadline{ std::chrono::steady_clock::now() + timeout };
-        do {
+        using Clock = std::chrono::steady_clock;
+        constexpr auto poll_interval{ std::chrono::milliseconds{ 10 } };
+        const auto deadline{ Clock::now() + timeout };
+        for (;;) {
             poll();
             {
                 std::scoped_lock lock{ m_mutex };
@@ -122,8 +125,12 @@ namespace io::logging
                     return;
                 }
             }
-            std::this_thread::sleep_for(std::chrono::milliseconds{ 10 });
-        } while (std::chrono::steady_clock::now() < deadline);
+            const auto now{ Clock::now() };
+            if (now >= deadline) {
+                return;
+            }
+            std::this_thread::sleep_until(std::min(deadline, now + poll_interval));
+        }
     }
 
 }

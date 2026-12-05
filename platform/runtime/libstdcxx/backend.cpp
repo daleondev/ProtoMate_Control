@@ -89,7 +89,6 @@ namespace runtime
 
             struct ConditionImplementation
             {
-                TX_MUTEX mutex{};
                 Waiter* first{};
                 Waiter* last{};
             };
@@ -190,7 +189,6 @@ namespace runtime
             CHAR reaper_thread_name[]{ "std reaper" };
             CHAR rollover_timer_name[]{ "std clock wrap" };
             CHAR mutex_name[]{ "std mutex" };
-            CHAR condition_mutex_name[]{ "std condition" };
             CHAR waiter_semaphore_name[]{ "std cv waiter" };
             CHAR semaphore_name[]{ "std semaphore" };
             CHAR join_name[]{ "std join" };
@@ -605,17 +603,8 @@ namespace runtime
                 raw_mutex_get(&initialization_mutex);
                 auto* result{ load_implementation<ConditionImplementation>(handle) };
                 if (result == nullptr) {
-                    auto* candidate{ new (std::nothrow) ConditionImplementation{} };
-                    if (candidate != nullptr) {
-                        if (tx_mutex_create(&candidate->mutex, condition_mutex_name, TX_INHERIT) ==
-                            TX_SUCCESS) {
-                            store_implementation(handle, candidate);
-                            result = candidate;
-                        }
-                        else {
-                            delete candidate;
-                        }
-                    }
+                    result = new (std::nothrow) ConditionImplementation{};
+                    store_implementation(handle, result);
                 }
                 raw_mutex_put(&initialization_mutex);
                 return result;
@@ -1140,16 +1129,15 @@ namespace runtime
             if (implementation == nullptr) {
                 return 0;
             }
-            raw_mutex_get(&implementation->mutex);
+            raw_mutex_get(&initialization_mutex);
             const bool busy{ implementation->first != nullptr };
-            raw_mutex_put(&implementation->mutex);
+            if (!busy) {
+                store_implementation(condition, nullptr);
+            }
+            raw_mutex_put(&initialization_mutex);
             if (busy) {
                 return EBUSY;
             }
-            if (tx_mutex_delete(&implementation->mutex) != TX_SUCCESS) {
-                return EBUSY;
-            }
-            store_implementation(condition, nullptr);
             delete implementation;
             return 0;
         }
@@ -1175,14 +1163,14 @@ namespace runtime
                     return EAGAIN;
                 }
 
-                raw_mutex_get(&condition_implementation->mutex);
+                raw_mutex_get(&initialization_mutex);
                 append_waiter(condition_implementation, &waiter);
                 const int unlock_status{ mutex_unlock(mutex) };
-                raw_mutex_put(&condition_implementation->mutex);
                 if (unlock_status != 0) {
-                    raw_mutex_get(&condition_implementation->mutex);
                     remove_waiter(condition_implementation, &waiter);
-                    raw_mutex_put(&condition_implementation->mutex);
+                }
+                raw_mutex_put(&initialization_mutex);
+                if (unlock_status != 0) {
                     static_cast<void>(tx_semaphore_delete(&waiter.semaphore));
                     return unlock_status;
                 }
@@ -1198,7 +1186,10 @@ namespace runtime
                 }
 
                 if (wait_status != 0) {
-                    raw_mutex_get(&condition_implementation->mutex);
+                    // A notifier can unlink us and destroy the condition before
+                    // this thread resumes. Only the stack waiter and the runtime
+                    // lock are guaranteed to outlive that notification.
+                    raw_mutex_get(&initialization_mutex);
                     if (waiter.linked) {
                         remove_waiter(condition_implementation, &waiter);
                     }
@@ -1208,7 +1199,7 @@ namespace runtime
                             wait_status = 0;
                         }
                     }
-                    raw_mutex_put(&condition_implementation->mutex);
+                    raw_mutex_put(&initialization_mutex);
                 }
 
                 if (tx_semaphore_delete(&waiter.semaphore) != TX_SUCCESS) {
@@ -1260,7 +1251,7 @@ namespace runtime
             if (implementation == nullptr) {
                 return 0;
             }
-            raw_mutex_get(&implementation->mutex);
+            raw_mutex_get(&initialization_mutex);
             Waiter* const waiter{ implementation->first };
             if (waiter != nullptr) {
                 remove_waiter(implementation, waiter);
@@ -1268,7 +1259,7 @@ namespace runtime
                     fatal_error("condition signal", TX_SEMAPHORE_ERROR);
                 }
             }
-            raw_mutex_put(&implementation->mutex);
+            raw_mutex_put(&initialization_mutex);
             return 0;
         }
 
@@ -1285,7 +1276,7 @@ namespace runtime
             if (implementation == nullptr) {
                 return 0;
             }
-            raw_mutex_get(&implementation->mutex);
+            raw_mutex_get(&initialization_mutex);
             while (implementation->first != nullptr) {
                 Waiter* const waiter{ implementation->first };
                 remove_waiter(implementation, waiter);
@@ -1293,7 +1284,7 @@ namespace runtime
                     fatal_error("condition broadcast", TX_SEMAPHORE_ERROR);
                 }
             }
-            raw_mutex_put(&implementation->mutex);
+            raw_mutex_put(&initialization_mutex);
             return 0;
         }
 
@@ -1326,15 +1317,6 @@ namespace runtime
                 }
                 tx_thread_sleep(1U);
             }
-        }
-
-        int semaphore_init(SemaphoreHandle* semaphore, unsigned int value) noexcept
-        {
-            if (semaphore == nullptr || value == SEMAPHORE_CREATED) {
-                return EINVAL;
-            }
-            semaphore->initial_count = value;
-            return 0;
         }
 
         int semaphore_destroy(SemaphoreHandle* semaphore) noexcept
@@ -1376,33 +1358,27 @@ namespace runtime
             return status == TX_SUCCESS ? 0 : EAGAIN;
         }
 
-        namespace
+        int semaphore_timed_wait(SemaphoreHandle* semaphore,
+                                 std::int64_t nanoseconds,
+                                 SemaphoreTimeout mode) noexcept
         {
-            template<typename Clock>
-            int semaphore_wait_until(SemaphoreHandle* semaphore, std::int64_t deadline_ns, Clock now) noexcept
-            {
-                const int context_status{ require_thread_context() };
-                if (context_status != 0) {
-                    return context_status;
-                }
-                auto* native{ ensure_semaphore(semaphore) };
-                if (native == nullptr) {
-                    return ENOMEM;
-                }
-                return wait_until(
-                  deadline_ns, now, [&](ULONG ticks) { return tx_semaphore_get(native, ticks); });
+            const int context_status{ require_thread_context() };
+            if (context_status != 0) {
+                return context_status;
             }
-        }
-
-        int semaphore_timed_wait(SemaphoreHandle* semaphore, const TimePoint* deadline) noexcept
-        {
-            return semaphore_wait_until(
-              semaphore, deadline ? timespec_to_nanoseconds(*deadline) : -1, system_time_nanoseconds);
-        }
-
-        int semaphore_wait_until_steady(SemaphoreHandle* semaphore, std::int64_t deadline_ns) noexcept
-        {
-            return semaphore_wait_until(semaphore, deadline_ns, steady_time_nanoseconds);
+            auto deadline_ns{ nanoseconds };
+            if (mode == SemaphoreTimeout::Relative) {
+                const auto now{ steady_time_nanoseconds() };
+                constexpr auto maximum{ std::numeric_limits<std::int64_t>::max() };
+                deadline_ns = nanoseconds > maximum - now ? maximum : now + nanoseconds;
+            }
+            auto* native{ ensure_semaphore(semaphore) };
+            if (native == nullptr) {
+                return ENOMEM;
+            }
+            const auto now{ mode == SemaphoreTimeout::System ? system_time_nanoseconds
+                                                             : steady_time_nanoseconds };
+            return wait_until(deadline_ns, now, [&](ULONG ticks) { return tx_semaphore_get(native, ticks); });
         }
 
         int semaphore_post(SemaphoreHandle* semaphore) noexcept

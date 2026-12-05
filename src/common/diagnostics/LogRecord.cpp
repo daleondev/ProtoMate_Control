@@ -13,9 +13,7 @@ namespace reports
 {
     namespace
     {
-        constexpr std::size_t MESSAGE_BYTES{ 768 }, SOURCE_FILE_BYTES{ 256 }, FUNCTION_BYTES{ 384 },
-          CONTEXT_BYTES{ 64 };
-        constexpr unsigned UTF8_CONTINUATION_MASK{ 0xc0U }, UTF8_CONTINUATION_TAG{ 0x80U };
+        constexpr std::size_t CONTEXT_BYTES{ 64 };
         std::uint64_t boot_id()
         {
 #if defined(GIGA_APPLICATION)
@@ -43,18 +41,6 @@ namespace reports
 #endif
         }
 
-        std::string bounded(std::string_view text, std::size_t limit, bool& truncated)
-        {
-            if (text.size() > limit) {
-                truncated = true;
-                // Keep UTF-8 code points intact when the budget cuts a field.
-                while (limit && (static_cast<unsigned char>(text[limit]) & UTF8_CONTINUATION_MASK) ==
-                                  UTF8_CONTINUATION_TAG) {
-                    --limit;
-                }
-            }
-            return std::string{ text.substr(0, limit) };
-        }
     }
 
     std::string format_build_id(std::span<const std::byte> bytes)
@@ -100,12 +86,13 @@ namespace reports
         event.uptime_ms = static_cast<std::uint64_t>(std::max<std::int64_t>(when.uptime_ms, 0));
         event.utc_ms = when.utc_ms;
         event.build_id = m_build;
-        event.message = bounded(record.message, MESSAGE_BYTES, event.truncated);
-        event.file = bounded(record.source.file_name(), SOURCE_FILE_BYTES, event.truncated);
-        event.function = bounded(record.source.function_name(), FUNCTION_BYTES, event.truncated);
+        event.message = bounded_text(record.message, MESSAGE_BYTES, event.truncated);
+        event.file = bounded_text(record.source.file_name(), SOURCE_FILE_BYTES, event.truncated);
+        event.function = bounded_text(record.source.function_name(), FUNCTION_BYTES, event.truncated);
         event.line = record.source.line();
         event.column = record.source.column();
-        event.context = bounded(runtime::diagnostics::current_thread_name(), CONTEXT_BYTES, event.truncated);
+        event.context =
+          bounded_text(runtime::diagnostics::current_thread_name(), CONTEXT_BYTES, event.truncated);
         return event;
     }
 }

@@ -11,6 +11,12 @@ namespace ui::logging
     {
       public:
         ReportReceiver(pnm::msg::Bus& bus, reports::Archive& archive);
+        ~ReportReceiver() = default;
+        // The bus subscription calls back into this instance.
+        ReportReceiver(const ReportReceiver&) = delete;
+        ReportReceiver& operator=(const ReportReceiver&) = delete;
+        ReportReceiver(ReportReceiver&&) = delete;
+        ReportReceiver& operator=(ReportReceiver&&) = delete;
         void poll();
 
       private:

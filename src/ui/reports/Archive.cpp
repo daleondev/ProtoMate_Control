@@ -16,23 +16,40 @@
 
 namespace ui::reports
 {
+    namespace archive_format
+    {
+        struct Settings
+        {
+            std::string level{};
+        };
+
+        struct Document
+        {
+            std::uint32_t schema{};
+            std::uint64_t id{}, boot_id{}, event_id{}, uptime_ms{};
+            std::optional<std::int64_t> utc_ms{};
+            std::string_view kind{}, core{}, level{}, build_id{}, message{}, file{}, function{}, context{};
+            std::uint32_t line{}, column{};
+            bool truncated{};
+            std::optional<::reports::Fault> fault{};
+        };
+
+    }
+
     namespace
     {
+        using archive_format::Document;
+        using archive_format::Settings;
         using pnm::log::Level;
         using ::reports::Core;
         using ::reports::Event;
         using ::reports::Kind;
         using namespace std::chrono_literals;
         constexpr std::size_t QUEUE_LIMIT{ 16 }, REPORT_LIMIT{ 32 }, BURST{ 4 };
-        constexpr std::uint64_t ARCHIVE_BYTES{ 64UZ * 1024 }, FREE_RESERVE{ 32UZ * 1024 };
-        constexpr char SETTINGS[]{ "/flash/diagnostics.toml" }, SETTINGS_TMP[]{ "/flash/diagnostics.tmp" };
+        constexpr std::uint64_t ARCHIVE_BYTES{ 64ULL * 1024 }, FREE_RESERVE{ 32ULL * 1024 };
+        constexpr auto SETTINGS{ "/flash/diagnostics.toml" }, SETTINGS_TMP{ "/flash/diagnostics.tmp" };
         constexpr auto REFILL{ 1min };
         constexpr auto RETRY{ 5s };
-
-        struct Settings
-        {
-            std::string level{};
-        };
 
         struct JsonOptions : glz::opts
         {
@@ -47,24 +64,13 @@ namespace ui::reports
             }
             constexpr std::string_view hex{ "0123456789abcdef" };
             fallback = "[bytes hex] ";
-            fallback.reserve(fallback.size() + 2U * value.size());
+            fallback.reserve(fallback.size() + (2U * value.size()));
             for (const unsigned char byte : value) {
-                fallback += hex[byte >> 4U];
-                fallback += hex[byte & 15U];
+                fallback += hex[byte / hex.size()];
+                fallback += hex[byte % hex.size()];
             }
             return fallback;
         }
-
-        struct Document
-        {
-            std::uint32_t schema{};
-            std::uint64_t id{}, boot_id{}, event_id{}, uptime_ms{};
-            std::optional<std::int64_t> utc_ms{};
-            std::string_view kind{}, core{}, level{}, build_id{}, message{}, file{}, function{}, context{};
-            std::uint32_t line{}, column{};
-            bool truncated{};
-            std::optional<::reports::Fault> fault{};
-        };
 
         std::string path(std::string_view name) { return std::format("{}/{}", storage::DIRECTORY, name); }
 
@@ -105,7 +111,7 @@ namespace ui::reports
                                stamp(event.utc_ms, event.uptime_ms));
         }
 
-        constexpr std::size_t HEX_DIGITS{ 16 }, KEY_START{ 19 }, KEY_LENGTH{ 36 }, STAMP_START{ 56 };
+        constexpr std::size_t HEX_DIGITS{ 16 }, KEY_START{ 19 }, KEY_LENGTH{ 36 };
         bool hex(std::string_view s)
         {
             return s.size() == HEX_DIGITS && std::ranges::all_of(s, [](char c) {
@@ -113,33 +119,47 @@ namespace ui::reports
             });
         }
 
+        bool valid_stamp(std::string_view date)
+        {
+            constexpr std::size_t date_digits{ 8 };
+            constexpr std::size_t time_digits{ 9 };
+            const auto digits{ [](std::string_view s) {
+                return !s.empty() && std::ranges::all_of(s, [](char c) { return c >= '0' && c <= '9'; });
+            } };
+            if (date.starts_with("up")) {
+                date.remove_prefix(2);
+                return date.size() <= std::numeric_limits<std::uint64_t>::digits10 + 1 && digits(date);
+            }
+            return date.size() == date_digits + time_digits + 2 && date[date_digits] == 'T' &&
+                   date.ends_with('Z') && digits(date.substr(0, date_digits)) &&
+                   digits(date.substr(date_digits + 1, time_digits));
+        }
+
         auto parse_id(std::string_view name) -> std::optional<std::uint64_t>
         {
             if (!name.starts_with("r-") || !(name.ends_with(".json") || name.ends_with(".tmp"))) {
                 return {};
             }
-            name = name.substr(0, name.rfind('.'));
-            if (name.size() <= STAMP_START || name[18] != '-' || name[21] != '-' || name[38] != '-' ||
-                name[55] != '-' || (name[19] != 'c' && name[19] != 'l') ||
-                (name[20] != '4' && name[20] != '7') || !hex(name.substr(2, HEX_DIGITS)) ||
-                !hex(name.substr(22, HEX_DIGITS)) || !hex(name.substr(39, HEX_DIGITS))) {
-                return {};
-            }
-            const auto date{ name.substr(STAMP_START) };
-            const auto digit{ [](char c) { return c >= '0' && c <= '9'; } };
-            if (date.starts_with("up")) {
-                if (date.size() < 3 || date.size() > 22 || !std::ranges::all_of(date.substr(2), digit)) {
-                    return {};
+            name = name.substr(2, name.rfind('.') - 2);
+            const auto take_field{ [&name] {
+                const auto end{ name.find('-') };
+                if (end == std::string_view::npos) {
+                    return std::string_view{};
                 }
-            }
-            else if (date.size() != 19 || date[8] != 'T' || date.back() != 'Z' ||
-                     !std::ranges::all_of(date.substr(0, 8), digit) ||
-                     !std::ranges::all_of(date.substr(9, 9), digit)) {
+                const auto field{ name.substr(0, end) };
+                name.remove_prefix(end + 1);
+                return field;
+            } };
+            const auto sequence{ take_field() };
+            const auto source{ take_field() };
+            if (!hex(sequence) || (source != "l4" && source != "l7" && source != "c4" && source != "c7") ||
+                !hex(take_field()) || !hex(take_field()) || !valid_stamp(name)) {
                 return {};
             }
-            const auto sequence{ name.substr(2, HEX_DIGITS) };
+            constexpr int hex_base{ 16 };
             std::uint64_t id{};
-            const auto parsed{ std::from_chars(sequence.data(), sequence.data() + sequence.size(), id, 16) };
+            const auto parsed{ std::from_chars(
+              sequence.data(), sequence.data() + sequence.size(), id, hex_base) };
             if (parsed.ec != std::errc{} || id == 0) {
                 return {};
             }
@@ -147,7 +167,7 @@ namespace ui::reports
         }
 
         template<class F>
-        int visit_entries(bool staging, F&& visit)
+        int visit_entries(bool staging, const F& visit)
         {
             return storage::visit([&](std::string_view name, std::uint64_t size, bool directory) noexcept {
                 if (!directory && name.ends_with(".tmp") == staging) {
@@ -179,7 +199,10 @@ namespace ui::reports
 
         auto serialize(std::uint64_t id, const Event& e) -> std::expected<std::string, int>
         {
-            std::array<std::string, 6> fallback{};
+            struct Fallback
+            {
+                std::string build{}, message{}, file{}, function{}, context{}, detail{};
+            } fallback{};
             Document doc{ .schema = 1,
                           .id = id,
                           .boot_id = e.boot_id,
@@ -189,22 +212,24 @@ namespace ui::reports
                           .kind = e.kind == Kind::Crash ? "crash" : "log",
                           .core = e.core == Core::IO ? "M4" : "M7",
                           .level = ::reports::level_name(e.level),
-                          .build_id = json_text(e.build_id, fallback[0]),
-                          .message = json_text(e.message, fallback[1]),
-                          .file = json_text(e.file, fallback[2]),
-                          .function = json_text(e.function, fallback[3]),
-                          .context = json_text(e.context, fallback[4]),
+                          .build_id = json_text(e.build_id, fallback.build),
+                          .message = json_text(e.message, fallback.message),
+                          .file = json_text(e.file, fallback.file),
+                          .function = json_text(e.function, fallback.function),
+                          .context = json_text(e.context, fallback.context),
                           .line = e.line,
                           .column = e.column,
                           .truncated = e.truncated,
                           .fault = e.fault };
             if (e.fault) {
-                doc.fault->detail = json_text(e.fault->detail, fallback[5]);
+                doc.fault->detail = json_text(e.fault->detail, fallback.detail);
             }
             // A resizable Glaze buffer reserves six bytes for every input byte in a string.
             // A bounded span measures actual escaping. Allow room for keys and integer fields.
             constexpr std::size_t padding{ glz::write_padding_bytes + 32 };
-            std::size_t capacity{ padding + (doc.fault ? 576UZ : 384UZ) };
+            constexpr std::size_t fault_overhead{ 576 };
+            constexpr std::size_t log_overhead{ 384 };
+            std::size_t capacity{ padding + (doc.fault ? fault_overhead : log_overhead) };
             for (const auto field :
                  { doc.build_id,
                    doc.message,
@@ -214,8 +239,8 @@ namespace ui::reports
                    doc.fault ? std::string_view{ doc.fault->detail } : std::string_view{} }) {
                 capacity += field.size();
                 for (const unsigned char c : field) {
-                    if (c < 0x20U) {
-                        capacity += 5;
+                    if (c < ' ') {
+                        capacity += std::string_view{ "\\u0000" }.size() - 1;
                     }
                     else if (c == '"' || c == '\\') {
                         ++capacity;
@@ -224,7 +249,8 @@ namespace ui::reports
             }
             // Keep the published limit exact even when the conservative sizing allowance exceeds it.
             capacity = std::min(capacity, storage::MAX_DOCUMENT + padding);
-            std::string text(capacity, '\0');
+            std::string text{};
+            text.resize(capacity);
             auto output{ std::span{ text } };
             const auto result{ glz::write<JsonOptions{}>(doc, output) };
             if (result || result.count >= storage::MAX_DOCUMENT) {
@@ -238,7 +264,13 @@ namespace ui::reports
             return text;
         }
 
-        int make_room(std::uint64_t bytes, bool staged)
+        enum class Publication : std::uint8_t
+        {
+            New,
+            Staged
+        };
+
+        int make_room(std::uint64_t bytes, Publication publication)
         {
             std::uint64_t unit{};
             auto free{ storage::free_space(unit) };
@@ -251,7 +283,7 @@ namespace ui::reports
                 return EFBIG;
             }
             // Staging and publication can extend the FAT directory by one cluster.
-            const auto headroom{ FREE_RESERVE + (staged ? 0 : need + unit) };
+            const auto headroom{ FREE_RESERVE + (publication == Publication::Staged ? 0 : need + unit) };
             for (;;) {
                 // Keep one name for rotation. Holding all 32 long FileX names while encoding a
                 // report needlessly consumes several KiB of the M7 heap.
@@ -285,6 +317,45 @@ namespace ui::reports
             }
         }
 
+        bool valid_staging(std::string& text, std::uint64_t id, const std::string& final)
+        {
+            Document doc{};
+            if (glz::read_json(doc, text) || doc.schema != 1 || doc.id != id ||
+                (doc.core != "M4" && doc.core != "M7") || (doc.kind != "log" && doc.kind != "crash")) {
+                return false;
+            }
+            return final == filename(id,
+                                     Event{ .kind = doc.kind == "crash" ? Kind::Crash : Kind::Log,
+                                            .core = doc.core == "M4" ? Core::IO : Core::UI,
+                                            .boot_id = doc.boot_id,
+                                            .event_id = doc.event_id,
+                                            .uptime_ms = doc.uptime_ms,
+                                            .utc_ms = doc.utc_ms });
+        }
+
+        // A duplicate leaves its staging file for the caller to remove.
+        auto publish_staged(const Entry& item, const std::string& tmp, const std::string& final)
+          -> std::expected<bool, int>
+        {
+            bool present{};
+            if (const int err{
+                  visit_entries(false, [&](auto, auto name, auto) { present |= name == final; }) };
+                err) {
+                return std::unexpected{ err };
+            }
+            if (present) {
+                return false;
+            }
+            if (const int err{ make_room(item.bytes, Publication::Staged) }; err) {
+                return std::unexpected{ err };
+            }
+            const int error{ storage::publish(tmp.c_str(), path(final).c_str(), false) };
+            if (error && error != EEXIST) {
+                return std::unexpected{ error };
+            }
+            return error == 0;
+        }
+
         // Every fully closed staging document can be recovered after power loss; short JSON is discarded.
         int recover(std::uint64_t& high)
         {
@@ -310,36 +381,15 @@ namespace ui::reports
                 if (!text && text.error() != EFBIG) {
                     return text.error();
                 }
-                Document d{};
-                const auto final{ item.name.substr(0, item.name.size() - 4) + ".json" };
-                const bool valid{ text && !glz::read_json(d, *text) && d.schema == 1 && d.id == item.id &&
-                                  (d.core == "M4" || d.core == "M7") &&
-                                  (d.kind == "log" || d.kind == "crash") &&
-                                  final ==
-                                    filename(d.id,
-                                             Event{ .kind = d.kind == "crash" ? Kind::Crash : Kind::Log,
-                                                    .core = d.core == "M4" ? Core::IO : Core::UI,
-                                                    .boot_id = d.boot_id,
-                                                    .event_id = d.event_id,
-                                                    .uptime_ms = d.uptime_ms,
-                                                    .utc_ms = d.utc_ms }) };
-                if (valid) {
-                    bool present{};
-                    if (const int err{
-                          visit_entries(false, [&](auto, auto name, auto) { present |= name == final; }) };
-                        err) {
-                        return err;
+                const auto final{ item.name.substr(0, item.name.size() - std::string_view{ ".tmp" }.size()) +
+                                  ".json" };
+                if (text && valid_staging(*text, item.id, final)) {
+                    const auto published{ publish_staged(item, tmp, final) };
+                    if (!published) {
+                        return published.error();
                     }
-                    if (!present) {
-                        if (auto err{ make_room(item.bytes, true) }; err) {
-                            return err;
-                        }
-                        if (auto err{ storage::publish(tmp.c_str(), path(final).c_str(), false) }; !err) {
-                            continue;
-                        }
-                        else if (err != EEXIST) {
-                            return err;
-                        }
+                    if (*published) {
+                        continue;
                     }
                 }
                 if (auto err{ storage::remove(tmp.c_str()) }; err && err != ENOENT) {
@@ -350,7 +400,8 @@ namespace ui::reports
 
         auto saved_level(const char* location) -> std::expected<Level, int>
         {
-            const auto text{ storage::read(location, 512) };
+            constexpr std::size_t max_settings_bytes{ 512 };
+            const auto text{ storage::read(location, max_settings_bytes) };
             if (!text) {
                 return std::unexpected{ text.error() };
             }
@@ -367,19 +418,13 @@ namespace ui::reports
 
         void bound(std::string& field, std::size_t limit, bool& truncated)
         {
-            if (field.size() > limit) {
-                while (limit > 0 && (static_cast<unsigned char>(field[limit]) & 0xC0U) == 0x80U) {
-                    --limit;
-                }
-                field.resize(limit);
-                truncated = true;
-            }
+            field.resize(::reports::bounded_text(field, limit, truncated).size());
         }
     }
 
     auto Archive::key(const Event& event) -> Key
     {
-        return { event.kind, event.core, event.boot_id, event.event_id };
+        return { .kind = event.kind, .core = event.core, .boot = event.boot_id, .id = event.event_id };
     }
 
     auto Archive::level() const noexcept -> Level { return m_level.load(std::memory_order_relaxed); }
@@ -443,7 +488,8 @@ namespace ui::reports
             return std::unexpected{ EINVAL };
         }
         std::scoped_lock lock{ m_storage };
-        std::array<char, glz::write_padding_bytes + 64> text{};
+        constexpr std::size_t settings_capacity{ 64 };
+        std::array<char, glz::write_padding_bytes + settings_capacity> text{};
         const auto result{ glz::write_toml(Settings{ std::string{ name } }, text) };
         if (result) {
             return std::unexpected{ EINVAL };
@@ -482,11 +528,13 @@ namespace ui::reports
             ::reports::level_name(event.level).empty()) {
             return Admission::Filtered;
         }
-        bound(event.build_id, 96, event.truncated);
-        bound(event.message, 768, event.truncated);
-        bound(event.file, 256, event.truncated);
-        bound(event.function, 384, event.truncated);
-        bound(event.context, 96, event.truncated);
+        constexpr std::size_t max_build_bytes{ 96 };
+        constexpr std::size_t max_context_bytes{ 96 };
+        bound(event.build_id, max_build_bytes, event.truncated);
+        bound(event.message, ::reports::MESSAGE_BYTES, event.truncated);
+        bound(event.file, ::reports::SOURCE_FILE_BYTES, event.truncated);
+        bound(event.function, ::reports::FUNCTION_BYTES, event.truncated);
+        bound(event.context, max_context_bytes, event.truncated);
         const auto identity{ key(event) };
         std::scoped_lock lock{ m_mutex };
         if (std::ranges::contains(std::span{ m_recent }.first(m_recentCount), identity)) {
@@ -599,7 +647,7 @@ namespace ui::reports
         if (!text) {
             return std::unexpected{ text.error() };
         }
-        if (const auto err{ make_room(text->size(), false) }; err) {
+        if (const auto err{ make_room(text->size(), Publication::New) }; err) {
             return std::unexpected{ err };
         }
         if (const auto err{ storage::write(temporary.c_str(), *text, true) }; err) {
@@ -635,6 +683,76 @@ namespace ui::reports
         return std::unexpected{ ENOMEM };
     }
 
+    void Archive::saveRequestedLevel()
+    {
+        std::optional<Level> requested{};
+        {
+            std::scoped_lock lock{ m_mutex };
+            requested = std::exchange(m_requestedLevel, {});
+        }
+        if (requested) {
+            try {
+                const auto saved{ setLevel(*requested) };
+                std::scoped_lock lock{ m_mutex };
+                m_status.last_error = saved ? 0 : saved.error();
+            } catch (const std::bad_alloc&) {
+                recordError(ENOMEM);
+            }
+            std::scoped_lock lock{ m_mutex };
+            m_status.saving_level = false;
+        }
+    }
+
+#if defined(GIGA_APPLICATION) && defined(CORE_CM7)
+    bool Archive::importPendingCrash(std::chrono::steady_clock::time_point now,
+                                     std::chrono::steady_clock::time_point& next_try)
+    {
+        hal::crash::Pending pending{};
+        if (!hal::crash::next(pending)) {
+            return false;
+        }
+        const auto& record{ pending.record };
+        const auto text{ [](const auto& field) {
+            return std::string{ field.begin(), std::ranges::find(field, '\0') };
+        } };
+        Event event{ .kind = Kind::Crash,
+                     .core = record.core == 4 ? Core::IO : Core::UI,
+                     .level = Level::Critical,
+                     .boot_id = record.boot,
+                     .event_id = pending.slot,
+                     .uptime_ms = record.uptime_ms,
+                     .build_id = ::reports::format_build_id(std::as_bytes(std::span{ record.pair_id })),
+                     .message = text(record.message),
+                     .file = text(record.file),
+                     .function = text(record.function),
+                     .line = record.line,
+                     .column = record.column,
+                     .truncated = (record.flags & hal::crash::TRUNCATED) != 0,
+                     .fault = ::reports::Fault{ .pc = record.pc,
+                                                .lr = record.lr,
+                                                .sp = record.sp,
+                                                .cfsr = record.cfsr,
+                                                .hfsr = record.hfsr,
+                                                .bfar = record.bfar,
+                                                .mmfar = record.mmfar,
+                                                .ipsr = record.ipsr,
+                                                .flags = record.flags,
+                                                .detail = text(record.detail) } };
+        if ((record.flags & hal::crash::VALID_UTC) != 0) {
+            event.utc_ms = record.utc_ms;
+        }
+        const auto committed{ importCrash(event) };
+        if (committed && hal::crash::acknowledge(pending)) {
+            return true;
+        }
+        if (committed) {
+            recordError(EIO);
+        }
+        next_try = now + RETRY;
+        return false;
+    }
+#endif
+
     void Archive::run(const std::stop_token& stop)
     {
         using Clock = std::chrono::steady_clock;
@@ -652,67 +770,11 @@ namespace ui::reports
                 next_refill += minutes * REFILL;
             }
             auto deadline{ Clock::time_point::max() };
-            std::optional<Level> requested{};
-            {
-                std::scoped_lock lock{ m_mutex };
-                requested = std::exchange(m_requestedLevel, {});
-            }
-            if (requested) {
-                try {
-                    const auto saved{ setLevel(*requested) };
-                    std::scoped_lock lock{ m_mutex };
-                    m_status.last_error = saved ? 0 : saved.error();
-                } catch (const std::bad_alloc&) {
-                    recordError(ENOMEM);
-                }
-                std::scoped_lock lock{ m_mutex };
-                m_status.saving_level = false;
-            }
+            saveRequestedLevel();
             try {
 #if defined(GIGA_APPLICATION) && defined(CORE_CM7)
-                if (now >= next_try) {
-                    hal::crash::Pending pending{};
-                    if (hal::crash::next(pending)) {
-                        const auto& record{ pending.record };
-                        const auto text{ [](const auto& field) {
-                            return std::string{ field.begin(), std::ranges::find(field, '\0') };
-                        } };
-                        Event event{ .kind = Kind::Crash,
-                                     .core = record.core == 4 ? Core::IO : Core::UI,
-                                     .level = Level::Critical,
-                                     .boot_id = record.boot,
-                                     .event_id = pending.slot,
-                                     .uptime_ms = record.uptime_ms,
-                                     .build_id =
-                                       ::reports::format_build_id(std::as_bytes(std::span{ record.pair_id })),
-                                     .message = text(record.message),
-                                     .file = text(record.file),
-                                     .function = text(record.function),
-                                     .line = record.line,
-                                     .column = record.column,
-                                     .truncated = (record.flags & hal::crash::TRUNCATED) != 0,
-                                     .fault = ::reports::Fault{ record.pc,
-                                                                record.lr,
-                                                                record.sp,
-                                                                record.cfsr,
-                                                                record.hfsr,
-                                                                record.bfar,
-                                                                record.mmfar,
-                                                                record.ipsr,
-                                                                record.flags,
-                                                                text(record.detail) } };
-                        if ((record.flags & hal::crash::VALID_UTC) != 0) {
-                            event.utc_ms = record.utc_ms;
-                        }
-                        const auto committed{ importCrash(event) };
-                        if (committed && hal::crash::acknowledge(pending)) {
-                            continue;
-                        }
-                        if (committed) {
-                            recordError(EIO);
-                        }
-                        next_try = now + RETRY;
-                    }
+                if (now >= next_try && importPendingCrash(now, next_try)) {
+                    continue;
                 }
                 deadline = now + RETRY;
 #endif

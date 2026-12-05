@@ -7,7 +7,7 @@ namespace hal
     auto Rng::generate() noexcept -> util::Result<Value>
     {
         const std::scoped_lock local{ m_mutex };
-        const stm32::HardwareSemaphore shared{ 4 };
+        const stm32::HardwareSemaphore shared{ stm32::SemaphoreId::Rng };
         if (!shared) {
             return make_error_result<Value>(HalError::Timeout);
         }

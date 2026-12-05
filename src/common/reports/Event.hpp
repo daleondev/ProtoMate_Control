@@ -39,6 +39,25 @@ namespace reports
         std::optional<Fault> fault{};
     };
 
+    inline constexpr std::size_t MESSAGE_BYTES{ 768 }, SOURCE_FILE_BYTES{ 256 }, FUNCTION_BYTES{ 384 };
+
+    // Preserve complete UTF-8 code points when a capture or archive limit cuts a field.
+    [[nodiscard]] constexpr std::string_view bounded_text(std::string_view value,
+                                                          std::size_t limit,
+                                                          bool& truncated) noexcept
+    {
+        if (value.size() <= limit) {
+            return value;
+        }
+        constexpr unsigned continuation_mask{ 0xc0U };
+        constexpr unsigned continuation_tag{ 0x80U };
+        truncated = true;
+        while (limit && (static_cast<unsigned char>(value[limit]) & continuation_mask) == continuation_tag) {
+            --limit;
+        }
+        return value.substr(0, limit);
+    }
+
     inline constexpr std::array<std::string_view, 7> LEVEL_NAMES{ "off",  "trace", "debug",   "info",
                                                                   "warn", "error", "critical" };
 
