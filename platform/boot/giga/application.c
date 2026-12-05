@@ -1,6 +1,7 @@
 #include "platform.h"
 extern uint32_t g_pfnVectors[];
 extern void __libc_init_array(void);
+extern void giga_crash_initialize(void);
 extern int main(int, char**);
 
 /* The validated internal bootstrap has already loaded all RAM sections. */
@@ -23,6 +24,7 @@ void giga_start(void)
 #endif
     __DSB();
     __ISB();
+    giga_crash_initialize();
     __libc_init_array();
     __enable_irq();
     (void)main(0, 0);

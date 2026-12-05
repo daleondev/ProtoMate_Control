@@ -49,6 +49,8 @@ namespace ui::gui::hmi
         Snapshot state{};
         Page page{ Page::Home };
         unsigned axis{}, coordinates{}, job_offset{}, buffer{};
+        std::optional<ReportStatus> reports{};
+        std::optional<pnm::log::Level> report_level_draft{};
         unsigned axis_tab{}, motor_tab{}, settings_tab{}, io_tab{}, diagnostic_tab{}, diagnostic_offset{},
           driver_detail{};
         unsigned jog_mode{ 2 }, cartesian_jog_mode{ 2 }, cartesian_tab{};

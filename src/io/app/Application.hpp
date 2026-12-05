@@ -16,6 +16,7 @@ namespace io
     namespace logging
     {
         class Sink;
+        class ReportSender;
     }
 
     class Application final
@@ -77,6 +78,7 @@ namespace io
         app::ControllerState m_state;
         pnm::msg::Topic<app::State> m_stateTopic;
         pnm::coro::Context::Timer m_stateTimer;
+        std::shared_ptr<logging::ReportSender> m_reports;
         std::shared_ptr<logging::Sink> m_logSink;
         diagnostics::Server m_diagnostics;
         std::mutex m_mutex;

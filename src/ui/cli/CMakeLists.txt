@@ -45,6 +45,8 @@ target_sources(
               profiling.cpp
               network.hpp
               network.cpp
+              reports.hpp
+              reports.cpp
               state.hpp
               state.cpp
               motor.hpp

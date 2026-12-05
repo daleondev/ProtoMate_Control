@@ -24,7 +24,7 @@ namespace ui::logging
     {
     }
 
-    void Subscriber::run(const std::stop_token& stop)
+    void Subscriber::run(const std::stop_token& stop, const std::function<void()>& poll_reports)
     {
         // A readiness callback already in flight may finish after unregistering.
         // Its shared notification remains alive until that callback returns.
@@ -32,6 +32,9 @@ namespace ui::logging
         const auto ready{ pnm::msg::watch(m_subscription, [notification] { notification->signal(); }) };
         const std::stop_callback cancellation{ stop, [notification] { notification->signal(); } };
         while (!stop.stop_requested()) {
+            if (poll_reports) {
+                poll_reports();
+            }
             diagnostics::poll_profiling();
 #if defined(PROTOMATE_PROFILING)
             const auto stats{ m_subscription.statistics() };

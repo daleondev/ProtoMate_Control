@@ -49,6 +49,11 @@ target_include_directories(
     PRIVATE ${googletest_SOURCE_DIR}/googletest
 )
 target_link_libraries(hal_register_gtest PRIVATE Threads::Threads)
+add_executable(crash_journal_tests crash_slot_test.cpp)
+target_include_directories(crash_journal_tests PRIVATE ${PROJECT_SOURCE_DIR}/platform)
+target_link_libraries(crash_journal_tests PRIVATE hal_register_gtest project_compiler_settings)
+add_test(NAME hal.crash_journal COMMAND crash_journal_tests)
+set_tests_properties(hal.crash_journal PROPERTIES TIMEOUT 10)
 add_executable(
     step_stm32_tests step_model/step_stm32_test.cpp ../drivers/impl/StepGenerator.cpp ../drivers/impl/StepOutput.cpp
                      ../drivers/impl/stm32/StepHardware.cpp ../stm32/FaultShutdown.cpp

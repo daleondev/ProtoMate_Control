@@ -1,0 +1,38 @@
+--- logging.hpp
++++ logging.hpp
+@@ -169,11 +169,21 @@
+     template<typename... Args>
+     using LogFormatString = BasicLogFormatString<std::type_identity_t<Args>...>;
+ 
++    // Views are valid only during the producer-thread callback.
++    struct RecordView
++    {
++        Level level;
++        std::string_view message;
++        std::chrono::system_clock::time_point timestamp;
++        std::source_location source;
++    };
++
+     class ISink
+     {
+       public:
+         virtual ~ISink() = default;
+ 
++        virtual void observe(const RecordView&) noexcept {}
+         virtual auto isOpen() const -> bool = 0;
+         virtual auto open() -> pnm::Result<> = 0;
+         virtual auto close() -> pnm::Result<> = 0;
+@@ -881,6 +891,13 @@
+                                             .source = source,
+                                             .color = color },
+                                 .sinks = std::move(sinks) };
++
++                const RecordView view{ level, entry.record.message, entry.record.timestamp, source };
++                for (const auto& target : entry.sinks) {
++                    if (target) {
++                        target->observe(view);
++                    }
++                }
+ 
+ #if defined(__cpp_lib_stacktrace)
+                 // Capture once on the producer thread, before handing the record to the worker.

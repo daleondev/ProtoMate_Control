@@ -5,6 +5,7 @@ include(${PROJECT_SOURCE_DIR}/cmake/opcua.cmake)
 add_subdirectory(gui)
 add_subdirectory(app)
 add_subdirectory(logging)
+add_subdirectory(reports)
 add_subdirectory(cli)
 add_subdirectory(motion)
 
@@ -14,7 +15,13 @@ add_library(proto::ui ALIAS proto_ui)
 target_link_libraries(
     proto_ui
     PUBLIC proto::common
-    PRIVATE proto::ui::gui proto::ui::app proto::ui::logging proto::ui::cli proto::ui::motion proto::ui::opcua
+    PRIVATE proto::ui::gui
+            proto::ui::app
+            proto::ui::logging
+            proto::ui::reports
+            proto::ui::cli
+            proto::ui::motion
+            proto::ui::opcua
 )
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic")

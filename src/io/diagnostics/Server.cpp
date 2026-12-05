@@ -12,7 +12,7 @@ namespace io::diagnostics
     {
     }
 
-    void Server::run(const std::stop_token& stop)
+    void Server::run(const std::stop_token& stop, const std::function<void()>& poll_reports)
     {
         constexpr auto profile_poll_interval{ std::chrono::milliseconds{ 100 } };
         auto notification{ std::make_shared<runtime::Notification>() };
@@ -20,6 +20,9 @@ namespace io::diagnostics
         const auto ready{ pnm::msg::watch(m_memory, [notification] { notification->signal(); }) };
         const std::stop_callback cancellation{ stop, [notification] { notification->signal(); } };
         while (!stop.stop_requested()) {
+            if (poll_reports) {
+                poll_reports();
+            }
             m_profile.poll();
 #if !defined(HAL_PLATFORM_LINUX)
             ::diagnostics::poll_profiling();

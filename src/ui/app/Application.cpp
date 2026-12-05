@@ -15,6 +15,7 @@
 #include "ui/cli/motor.hpp"
 #include "ui/cli/network.hpp"
 #include "ui/cli/profiling.hpp"
+#include "ui/cli/reports.hpp"
 #include "ui/cli/robot.hpp"
 #include "ui/cli/state.hpp"
 #include "ui/cli/utilities.hpp"
@@ -26,6 +27,13 @@
 
 #include "pneumo/logging.hpp"
 
+#if !defined(NDEBUG)
+// Debugger-only qualification mailbox. The worker emits an inert diagnostic and clears it.
+extern "C" {
+volatile std::uint32_t protomate_ui_report_probe{};
+}
+#endif
+
 namespace ui
 {
     namespace
@@ -33,21 +41,29 @@ namespace ui
         constexpr unsigned LOG_PRIORITY{ 20 };
         constexpr std::size_t LOG_STACK_BYTES{ 8192 };
     }
-    namespace
+    void Application::reportFailure(const char* worker,
+                                    const char* detail,
+                                    std::source_location source) noexcept
     {
-        void report_failure(const char* worker) noexcept
-        {
-            try {
-                throw;
-            } catch (const std::exception& error) {
-                // Keep failure diagnostics nonthrowing, including allocation-failure paths.
-                // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,modernize-use-std-print)
-                std::fprintf(stderr, "UI %s failed: %s\n", worker, error.what());
-            } catch (...) {
-                // Keep failure diagnostics nonthrowing, including allocation-failure paths.
-                // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,modernize-use-std-print)
-                std::fprintf(stderr, "UI %s failed: unknown exception\n", worker);
-            }
+        // Preserve the immediate stderr diagnostic even if the allocator or log worker failed.
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,modernize-use-std-print)
+        std::fprintf(stderr, "UI %s failed: %s\n", worker, detail);
+        try {
+            const auto message{ std::format("UI {} failed: {}", worker, detail) };
+            m_logSink->observe({ pnm::log::Level::Error, message, std::chrono::system_clock::now(), source });
+        } catch (const std::bad_alloc&) {
+            m_archive->transportLoss(1U);
+        }
+    }
+
+    void Application::reportException(const char* worker, std::source_location source) noexcept
+    {
+        try {
+            throw;
+        } catch (const std::exception& error) {
+            reportFailure(worker, error.what(), source);
+        } catch (...) {
+            reportFailure(worker, "unknown exception", source);
         }
     }
 #if defined(CORE_CM7)
@@ -56,18 +72,27 @@ namespace ui
     __attribute__((section(".dtcm_bss"))) Application::PlannerStack Application::s_plannerStack{};
     __attribute__((section(".dtcm_bss"))) Application::NetworkStacks Application::s_networkStacks{};
 #endif
+#if defined(GIGA_APPLICATION) && defined(CORE_CM7)
+    __attribute__((
+      section(".ui_report_stack"))) decltype(Application::s_reportStack) Application::s_reportStack{};
+#endif
     Application::Application(icc::ITransport& transport)
       : m_bridge{ m_bus, m_iccContext, transport }
       , m_systemState{ hal::core::create_error_led(), hal::core::create_status_led() }
       , m_ioState{ m_bus.topic<^^icc::Topics::io_controller_state>().subscribe(
           [this](app::State state) { m_systemState.receiveIo(state); },
           pnm::msg::SubscriptionOptions::latestOnly()) }
+      , m_archive{ std::make_shared<reports::Archive>() }
+      , m_logSink{ std::make_shared<logging::Sink>(m_archive) }
+      , m_reportReceiver{ m_bus, *m_archive }
       , m_logs{ m_bus, cli::write_log }
       , m_motors{ m_bus }
       , m_robot{ m_bus, m_motors }
       , m_services{ m_bus, m_motors, m_robot, m_systemState }
       , m_guiBackend{ m_services, m_motors }
     {
+        m_archive->initialize();
+        m_services.setReportArchive(m_archive.get());
         m_gui.backend(m_guiBackend);
         m_guiBackend.networking(m_network, m_opcua);
         m_services.networkHook([this] { return m_network.diagnostics(); });
@@ -96,25 +121,26 @@ namespace ui
             if (status.state == icc::ConnectionState::Failed ||
                 (status.reason == icc::ConnectionReason::PeerStopped && !m_stopSource.stop_requested())) {
                 m_systemState.setLocal(app::State::Fault);
-                // Keep failure diagnostics nonthrowing, including allocation-failure paths.
-                // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,modernize-use-std-print)
-                std::fprintf(stderr, "UI ICC failed: reason=%u\n", static_cast<unsigned>(status.reason));
-                if (const auto failure{ m_bridge.failure() }) {
-                    if (const auto* exception{ std::get_if<std::exception_ptr>(&*failure) }) {
-                        try {
-                            std::rethrow_exception(*exception);
-                        } catch (const std::exception& error) {
-                            m_systemState.setFailure(error.what());
-                            m_guiBackend.connection(status, error.what());
-                            // Keep failure diagnostics nonthrowing, including allocation-failure paths.
-                            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,modernize-use-std-print)
-                            std::fprintf(stderr, "ICC exception: %s\n", error.what());
-                        } catch (...) {
-                            m_systemState.setFailure("non-standard exception");
-                            m_guiBackend.connection(status, "non-standard exception");
-                            report_failure("ICC");
-                        }
+                std::array<char, 32> reason{};
+                std::snprintf(
+                  reason.data(), reason.size(), "connection reason %u", static_cast<unsigned>(status.reason));
+                const auto failure{ m_bridge.failure() };
+                const auto* exception{ failure ? std::get_if<std::exception_ptr>(&*failure) : nullptr };
+                if (exception) {
+                    try {
+                        std::rethrow_exception(*exception);
+                    } catch (const std::exception& error) {
+                        m_systemState.setFailure(error.what());
+                        m_guiBackend.connection(status, error.what());
+                        reportException("ICC");
+                    } catch (...) {
+                        m_systemState.setFailure("non-standard exception");
+                        m_guiBackend.connection(status, "non-standard exception");
+                        reportException("ICC");
                     }
+                }
+                else {
+                    reportFailure("ICC", reason.data(), std::source_location::current());
                 }
             }
             m_motors.setConnected(status.state == icc::ConnectionState::Connected);
@@ -151,6 +177,7 @@ namespace ui
             m_bridge.start();
             m_systemState.setLocal(app::State::Ready);
         } catch (...) {
+            reportException("startup");
             m_systemState.setLocal(app::State::Fault);
             lock.unlock();
             requestStop();
@@ -181,8 +208,7 @@ namespace ui
 
     void Application::installLogSink()
     {
-        if (!pnm::log::set_default_sink(
-              pnm::log::Level::Trace, pnm::log::Level::Critical, std::make_shared<logging::Sink>())) {
+        if (!pnm::log::set_default_sink(pnm::log::Level::Trace, pnm::log::Level::Critical, m_logSink)) {
             throw std::runtime_error("failed to configure UI logging");
         }
     }
@@ -198,7 +224,7 @@ namespace ui
             }
         } catch (...) {
             if (!m_stopSource.stop_requested()) {
-                report_failure("state publication");
+                reportException("state publication");
                 m_systemState.setLocal(app::State::Fault);
                 requestStop();
             }
@@ -215,19 +241,23 @@ namespace ui
     void Application::logThread()
     {
         try {
-            m_logs.run(m_stopSource.get_token());
-        } catch (const std::exception& error) {
-            m_systemState.setLocal(app::State::Fault);
-            // Keep failure diagnostics nonthrowing, including allocation-failure paths.
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,modernize-use-std-print)
-            std::fprintf(stderr, "Log subscriber failed: %s\n", error.what());
-            requestStop();
+            m_logs.run(m_stopSource.get_token(), [this] {
+#if !defined(NDEBUG)
+                if (protomate_ui_report_probe == 1U) {
+                    protomate_ui_report_probe = 0;
+                    pnm::log::error("Report qualification (UI)");
+                }
+#endif
+                m_reportReceiver.poll();
+            });
         } catch (...) {
-            report_failure("log subscriber");
+            reportException("log subscriber");
             m_systemState.setLocal(app::State::Fault);
             requestStop();
         }
     }
+
+    void Application::reportThread() { m_archive->run(m_stopSource.get_token()); }
 
     void Application::guiThread()
     {
@@ -253,6 +283,7 @@ namespace ui
             cli::filesystem::setup(parser);
             cli::display::setup(parser, m_gui);
             cli::state::setup(parser, m_systemState);
+            cli::reporting::setup(parser, *m_archive);
             cli::network::setup(parser, m_network, m_opcua, m_services, m_stopSource.get_token());
             cli::utilities::setup(parser, m_bus, m_stopSource.get_token());
             cli::profiling::setup(parser, m_bus, m_stopSource.get_token());
@@ -260,12 +291,8 @@ namespace ui
             cli::robot::setup(parser, m_robot);
             cli::motion::setup(parser, m_motors, m_robot, m_stopSource.get_token());
             cli::run(parser, m_stopSource.get_token());
-        } catch (const std::exception& error) {
-            m_systemState.setLocal(app::State::Fault);
-            // Keep failure diagnostics nonthrowing, including allocation-failure paths.
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,modernize-use-std-print)
-            std::fprintf(stderr, "CLI failed: %s\n", error.what());
         } catch (...) {
+            reportException("CLI");
             m_systemState.setLocal(app::State::Fault);
         }
         // Closing the console also shuts down the UI and its peer cleanly.
@@ -277,7 +304,7 @@ namespace ui
         try {
             m_robot.run(m_stopSource.get_token());
         } catch (...) {
-            report_failure("planner");
+            reportException("planner");
             m_systemState.setLocal(app::State::Fault);
             requestStop();
         }
@@ -295,7 +322,7 @@ namespace ui
             m_services.message(
               "OPC UA worker failed; remote admission revoked; local controls remain available",
               services::Severity::Error);
-            report_failure("OPC UA");
+            reportException("OPC UA");
         }
     }
     void Application::networkThread()
@@ -311,7 +338,7 @@ namespace ui
             m_services.message(
               "Network worker failed; remote admission revoked; local controls remain available",
               services::Severity::Error);
-            report_failure("network");
+            reportException("network");
         }
     }
 
@@ -322,13 +349,8 @@ namespace ui
         }
         try {
             m_motors.run(m_stopSource.get_token());
-        } catch (const std::exception& error) {
-            m_systemState.setLocal(app::State::Fault);
-            // Keep failure diagnostics nonthrowing, including allocation-failure paths.
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,modernize-use-std-print)
-            std::fprintf(stderr, "Motor client failed: %s\n", error.what());
-            requestStop();
         } catch (...) {
+            reportException("motor client");
             m_systemState.setLocal(app::State::Fault);
             requestStop();
         }

@@ -126,9 +126,12 @@ else()
     set(GIGA_GUI_INTERNAL_SECTION
         ".gui_internal (NOLOAD) : ALIGN(32) {
       __gui_internal_start = .; KEEP(*(.gui_internal)) . = ALIGN(32);
+      __gui_internal_objects_end = .;
+      KEEP(*(.ui_report_stack)) . = ALIGN(32);
       __gui_internal_end = .;
     } >${giga_gui_metadata_region}
-    ASSERT(SIZEOF(.gui_internal) <= 24576, \"GUI bookkeeping exceeds 24 KiB\")"
+    ASSERT(__gui_internal_objects_end - __gui_internal_start <= 24576, \"GUI bookkeeping exceeds 24 KiB\")
+    ASSERT(__gui_internal_end - __gui_internal_objects_end <= 8192, \"Archive stack exceeds 8 KiB\")"
     )
     # Owner initializes every pixel/depth word before use. No bootstrap clear,
     # heap, general C++ objects or M4 SDRAM code overlap in this reservation.
@@ -384,6 +387,11 @@ else()
     set(GIGA_CODE_MEMORY "")
     set(GIGA_CODE_ALIAS "REGION_ALIAS(\"CODE\", FLASH);")
 endif()
+# Fault entry and the complete emergency writer run from internal RAM on either core.
+string(APPEND GIGA_FAST_OBJECTS " *:CrashRecorder.cpp.obj(.text* .rodata*) *:CrashEntry.S.obj(.text* .rodata*)")
+if(STM32_CORE STREQUAL "CM7")
+    string(APPEND GIGA_FAST_OBJECTS " *:FaultShutdown.cpp.obj(.text* .rodata*) *libc_a-memcpy.o(.text* .rodata*)")
+endif()
 string(REPLACE ".text* .rodata*" ".ARM.extab*" GIGA_FAST_EXTAB "${GIGA_FAST_OBJECTS}")
 string(REPLACE ".text* .rodata*" ".ARM.exidx*" GIGA_FAST_EXIDX "${GIGA_FAST_OBJECTS}")
 string(REPLACE ".text." ".ARM.extab.text." GIGA_FAST_EXTAB "${GIGA_FAST_EXTAB}")
@@ -484,9 +492,16 @@ target_link_options(
     -Wl,--wrap=HAL_RCCEx_PeriphCLKConfig
     -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/${application_role}-controller.map
 )
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set_property(
+    TARGET ${PROJECT_NAME}
+    APPEND
+    PROPERTY LINK_DEPENDS ${PROJECT_SOURCE_DIR}/scripts/giga_crash_audit.py
+)
 add_custom_command(
     TARGET ${PROJECT_NAME}
     POST_BUILD
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/giga_crash_audit.py $<TARGET_FILE:${PROJECT_NAME}>
     COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${PROJECT_NAME}>
             ${CMAKE_CURRENT_BINARY_DIR}/${application_role}-controller.hex
     COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${PROJECT_NAME}>
@@ -519,6 +534,7 @@ if(STM32_CORE STREQUAL "CM7")
     set(PFMT_ENABLE_TOML ON)
 endif()
 add_subdirectory(external/pneumo)
+include(cmake/pneumo_log_record.cmake)
 add_subdirectory(platform/profiling)
 add_subdirectory(platform/hal)
 add_subdirectory(platform/runtime)

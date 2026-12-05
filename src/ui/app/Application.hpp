@@ -6,6 +6,7 @@
 #include "common/icc/bridge/Bridge.hpp"
 #include "runtime/ThreadGroup.hpp"
 #include "ui/gui/Controller.hpp"
+#include "ui/logging/ReportReceiver.hpp"
 #include "ui/logging/Subscriber.hpp"
 #include "ui/motion/Client.hpp"
 #include "ui/motion/Robot.hpp"
@@ -38,7 +39,7 @@ namespace ui
         [[nodiscard]] icc::ConnectionStatus connectionStatus() const;
         [[nodiscard]] app::State state() const { return m_systemState.snapshot().ui; }
         [[nodiscard]] SystemState::Snapshot systemState() const { return m_systemState.snapshot(); }
-        static void installLogSink();
+        void installLogSink();
 
       private:
         friend class runtime::ThreadGroup;
@@ -82,6 +83,19 @@ namespace ui
         [[= APPLICATION_THREAD]] void applicationThread();
         [[= CLI_THREAD]] void cliThread();
         [[= LOG_THREAD]] void logThread();
+#if defined(GIGA_APPLICATION) && defined(CORE_CM7)
+        static constexpr std::size_t REPORT_STACK_BYTES{ 8UZ * 1024UZ };
+        alignas(32) static std::array<std::byte, REPORT_STACK_BYTES> s_reportStack;
+        static constexpr runtime::thread::Definition REPORT_THREAD{ .priority = 21,
+                                                                    .stack_size = REPORT_STACK_BYTES,
+                                                                    .stack_storage = s_reportStack.data() };
+#else
+        static constexpr runtime::thread::Definition REPORT_THREAD{ .priority = 21,
+                                                                    .stack_size = sizeof(void*) == 4
+                                                                                    ? 12UZ * 1024UZ
+                                                                                    : 32UZ * 1024UZ };
+#endif
+        [[= REPORT_THREAD]] void reportThread();
 #if defined(CORE_CM7)
         static constexpr std::size_t NETWORK_STACK_ALIGNMENT{ 8 }, OPCUA_STACK_BYTES{ 14UZ * 1024UZ },
           NETWORK_STACK_BYTES{ 8UZ * 1024UZ };
@@ -111,6 +125,9 @@ namespace ui
         [[= OPCUA_THREAD]] void opcuaThread();
         [[= NETWORK_THREAD]] void networkThread();
         void refreshState();
+        void reportFailure(const char* worker, const char* detail, std::source_location source) noexcept;
+        void reportException(const char* worker,
+                             std::source_location source = std::source_location::current()) noexcept;
 
         pnm::msg::Bus m_bus;
         pnm::coro::Context m_iccContext;
@@ -118,6 +135,9 @@ namespace ui
         SystemState m_systemState;
         pnm::msg::Subscription<app::State> m_ioState;
         pnm::coro::Context::Timer m_stateTimer;
+        std::shared_ptr<reports::Archive> m_archive;
+        std::shared_ptr<pnm::log::ISink> m_logSink;
+        logging::ReportReceiver m_reportReceiver;
         logging::Subscriber m_logs;
         motion::Client m_motors;
         motion::Robot m_robot;

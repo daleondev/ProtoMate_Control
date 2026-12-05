@@ -29,6 +29,10 @@
 #include "usb_device.h"
 #endif
 
+#if defined(GIGA_APPLICATION)
+extern "C" [[noreturn]] void giga_software_panic(const HalPanicInfo*, std::uint32_t column) noexcept;
+#endif
+
 namespace hal
 {
     void initialize() noexcept
@@ -106,7 +110,12 @@ namespace hal
         const HalPanicInfo info{
             message, detail, location.file_name(), location.function_name(), location.line()
         };
+        stm32::shutdown_motion_on_fault();
+#if defined(GIGA_APPLICATION)
+        giga_software_panic(&info, location.column());
+#else
         hal_panic_handler(&info);
+#endif
     }
 }
 
@@ -115,7 +124,11 @@ extern "C" {
 HalPanicInfo hal_last_panic{};
 }
 
-extern "C" [[noreturn]] __attribute__((weak)) void hal_panic_handler(const HalPanicInfo* info) noexcept
+extern "C" [[noreturn, gnu::weak]]
+#if defined(GIGA_APPLICATION)
+[[gnu::section(".fast.crash_panic")]]
+#endif
+void hal_panic_handler(const HalPanicInfo* info) noexcept
 {
     __disable_irq();
 #if defined(CORE_CM4)
@@ -146,7 +159,9 @@ extern "C" [[noreturn]] void hal_fault_handler(const char* fault) noexcept
     hal::panic(fault);
 }
 extern "C" void Error_Handler() { hal_error_handler(); }
+#if !defined(GIGA_APPLICATION)
 extern "C" void HardFault_Handler() { hal_fault_handler("HardFault"); }
 extern "C" void MemManage_Handler() { hal_fault_handler("MemManage"); }
 extern "C" void BusFault_Handler() { hal_fault_handler("BusFault"); }
 extern "C" void UsageFault_Handler() { hal_fault_handler("UsageFault"); }
+#endif

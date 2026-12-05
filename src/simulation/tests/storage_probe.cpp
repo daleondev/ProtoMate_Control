@@ -12,6 +12,8 @@ extern "C" int _write(int, const char*, int);
 extern "C" int _fsync(int);
 extern "C" int _rename(const char*, const char*);
 
+bool report_archive_probe(std::string_view action);
+
 namespace
 {
     bool motion_settings(std::string_view action)
@@ -51,6 +53,9 @@ int main(int argc, char** argv)
     runtime_filex_initialize();
     if (!runtime::filex::initialized())
         return 2;
+    if (argc == 2 && std::string_view{ argv[1] }.starts_with("reports-")) {
+        return report_archive_probe(argv[1]) ? 0 : 8;
+    }
     constexpr std::string_view DATA{ "native raw hardware - production FileX/LevelX" };
     for (const auto* path : { "/flash/simulation.txt", "/sd/simulation.txt" }) {
         const bool write{ argc > 1 && std::string_view{ argv[1] } == "write" };

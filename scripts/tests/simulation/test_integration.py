@@ -67,6 +67,8 @@ def test_motion_feedback_homing_fault_and_shutdown(simulator, tmp_path, spawn):
 
     try:
         prompt()
+        # Exercise the report worker and its background ICC lane throughout motion.
+        assert 'trace' in command('reports level trace')
         zero = physical()
         assert all(shaft == 0 and joint == 0 for shaft, joint, _ in zero), zero
         assert abs(zero[0][2] - 563.4) < 1e-6 and zero[1][2] == 0 and zero[2][2] == 28.9, zero
@@ -146,6 +148,9 @@ def test_motion_feedback_homing_fault_and_shutdown(simulator, tmp_path, spawn):
         reply = command("motor move m1 1 --speed 10")
         wait_for(f"motor jobs {re.search(r'job (\d+)', reply).group(1)}", "faulted")
         command("motor disable")
+        report_stats = command('reports status')
+        assert 'level=trace' in report_stats and 'failures=0' in report_stats, report_stats
+        assert int(re.search(r'written=(\d+)', report_stats).group(1)) > 0, report_stats
         process.stdin.close()
         exit_code = process.wait(15)
         transcript.extend(process.stdout.read())

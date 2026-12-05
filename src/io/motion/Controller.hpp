@@ -48,6 +48,7 @@ namespace io::motion
                             std::pmr::memory_resource* profile_memory = std::pmr::get_default_resource(),
                             const Hardware* hardware = nullptr);
         ~Controller();
+        [[nodiscard]] std::shared_ptr<pnm::log::ISink> logSink(pnm::log::Level level) const;
         Controller(const Controller&) = delete;
         Controller& operator=(const Controller&) = delete;
         Controller(Controller&&) = delete;
@@ -168,6 +169,7 @@ namespace io::motion
         void serviceHomeLocked(Group& group);
         void stopProgramsLocked(std::uint8_t mask, bool abort);
 
+        std::shared_ptr<pnm::log::ISink> m_logSink;
         std::shared_ptr<hal::IDigitalOutput> m_enable;
         std::shared_ptr<hal::IStepGenerator> m_generator;
         // Callback destinations outlive every motor and its driver observer.

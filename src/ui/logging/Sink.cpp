@@ -3,6 +3,21 @@
 
 namespace ui::logging
 {
+    void Sink::observe(const pnm::log::RecordView& record) noexcept
+    {
+        if (const auto archive{ m_archive.lock() }) {
+            const auto level{ archive->level() };
+            if (level != pnm::log::Level::Off && record.level >= level) {
+                try {
+                    std::scoped_lock lock{ m_mutex };
+                    static_cast<void>(archive->submit(m_producer.capture(record)));
+                } catch (...) {
+                    archive->transportLoss(1U);
+                }
+            }
+        }
+    }
+
     bool Sink::isOpen() const { return true; }
     pnm::Result<> Sink::open() { return {}; }
     pnm::Result<> Sink::close() { return {}; }

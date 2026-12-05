@@ -86,14 +86,60 @@ def helper_commands(helper, *, test_sdram=False, probe_qspi=False):
 
 def validated_backup(directory):
     metadata = json.loads((directory / 'backup.json').read_text())
+    verified = {}
     for name, record in metadata['files'].items():
         data = (directory / name).read_bytes()
         if len(data) != record['size'] or hashlib.sha256(data).hexdigest() != record['sha256']:
             raise ValueError(f'Backup verification failed: {name}')
+        if name in ('internal.bin', 'uid.bin'):
+            verified[name] = data
     for name, length in [('internal.bin', 2 << 20), ('external.bin', 16 << 20), ('uid.bin', 12)]:
         if metadata['files'][name]['size'] != length:
             raise ValueError(f'Incomplete factory backup: {name}')
-    return (directory / 'uid.bin').read_bytes()
+    return verified['uid.bin'], verified['internal.bin']
+
+
+def provision_crash_sectors(backup, temporary):
+    """Generate halted-target comparisons for the two bank-1 crash sectors only."""
+    size = 128 << 10
+    erased = b'\xff' * size
+    blank = temporary / 'erased.bin'
+    blank.write_bytes(erased)
+    commands = [
+        'proc giga_read_file {path} {set fd [open $path rb]; set data [read $fd]; close $fd; return $data}',
+        f'set giga_erased [giga_read_file {quote(blank)}]',
+    ]
+    for core, address in [(4, 0x080C0000), (7, 0x080E0000)]:
+        offset = address - 0x08000000
+        factory = backup[offset : offset + size]
+        if len(factory) != size:
+            raise ValueError('Incomplete factory crash-sector image')
+        # A backup made after installing ProtoMate can itself contain a journal.
+        # Exclude committed, pending and interrupted journal sectors from provisioning.
+        if factory == erased or any(magic in factory for magic in (b'PMR1', b'PMC1', b'PMA1')):
+            commands.append(f'echo {{M{core} crash sector preserved (backup erased or contains journal)}}')
+            continue
+        reference = temporary / f'm{core}-factory.bin'
+        reference.write_bytes(factory)
+        current = quote(temporary / f'm{core}-current.bin')
+        # verify_image alone allows a target checksum match. Compare all bytes,
+        # in the same halted session and after matching the board UID.
+        read_sector = f'dump_image {current} {address:#x} {size}; set live [giga_read_file {current}]'
+        commands.append(
+            f'if {{[catch {{{read_sector}}}]}} {{\n'
+            f'    echo {{M{core} crash sector unreadable; preserving contents}}\n'
+            f'}} elseif {{[string equal $live $giga_erased]}} {{\n'
+            f'    echo {{M{core} crash sector already erased}}\n'
+            f'}} elseif {{[string equal $live [giga_read_file {quote(reference)}]]}} {{\n'
+            f'    echo {{Provisioning M{core} crash sector from verified factory contents}}\n'
+            f'    flash erase_address {address:#x} {size:#x}\n'
+            f'    {read_sector}\n'
+            f'    if {{![string equal $live $giga_erased]}} {{error "M{core} crash sector erase failed"}}\n'
+            f'}} else {{\n'
+            f'    echo {{M{core} crash sector differs from factory; preserving contents}}\n'
+            f'}}'
+        )
+    return commands
 
 
 def main():
@@ -175,7 +221,7 @@ def main():
     if args.operation == 'memory-test':
         run(commands + helper_commands(helper, test_sdram=True), build / 'memory-test.log')
         return
-    uid = validated_backup(args.backup)
+    uid, factory_internal = validated_backup(args.backup)
     # Match this physical board before any erase/program operation.
     for i, word in enumerate(struct.unpack('<III', uid)):
         commands += [
@@ -216,7 +262,7 @@ def main():
         ]
     # Preserve protection/watchdog/calibration settings. Boot0 keeps the M7 ROM
     # loader reachable; both M4 boot choices stay in its inert internal stub.
-    commands += [
+    activate = [
         'echo {Configuring boot addresses and activating the verified pair}',
         'stm32h7x option_write 0 0x44 0x1FF00800',
         'stm32h7x option_write 0 0x4c 0x08100810',
@@ -225,7 +271,13 @@ def main():
         f'verify_image {quote(images / "manifest.bin")} 0x90E00000 bin',
         'reset run',
     ]
-    run(commands, build / 'flash.log')
+    with tempfile.TemporaryDirectory(prefix='giga-crash-provision-') as directory:
+        if all(
+            'giga_crash_initialize' in symbols(elf)
+            for elf in (io / 'io-controller.elf', ui / 'ui-controller.elf')
+        ):
+            commands += provision_crash_sectors(factory_internal, Path(directory))
+        run(commands + activate, build / 'flash.log')
     print(
         'Both applications and bootstraps verified; activation written last. Power-cycle to verify cold startup.'
     )

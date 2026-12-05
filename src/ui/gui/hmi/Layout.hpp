@@ -476,12 +476,14 @@ namespace ui::gui::hmi::layout
         inline constexpr Bounds CONTROL_MOTORS{ .x = 136, .y = 436, .width = 300, .height = 56 };
         inline constexpr Bounds OPEN_MOTION_SETTINGS{ .x = 456, .y = 436, .width = 320, .height = 56 };
         inline constexpr Bounds PROFILE_STATUS{ .x = 136, .y = 404, .width = 848, .height = 35 };
-        inline constexpr Bounds CONTROL_DIAGNOSTIC_UI{ .x = 120, .y = 160, .width = 96, .height = 56 };
-        inline constexpr Bounds CONTROL_DIAGNOSTIC_IO{ .x = 224, .y = 160, .width = 92, .height = 56 };
-        inline constexpr Bounds CONTROL_DIAGNOSTIC_HEAP{ .x = 332, .y = 160, .width = 168, .height = 56 };
-        inline constexpr Bounds CONTROL_DIAGNOSTIC_STACKS{ .x = 508, .y = 160, .width = 168, .height = 56 };
-        inline constexpr Bounds CONTROL_DIAGNOSTIC_GRAPHICS{ .x = 684, .y = 160, .width = 168, .height = 56 };
-        inline constexpr Bounds CONTROL_DIAGNOSTIC_REFRESH{ .x = 860, .y = 160, .width = 140, .height = 56 };
+        inline constexpr Bounds CONTROL_DIAGNOSTIC_UI{ .x = 120, .y = 160, .width = 76, .height = 56 };
+        inline constexpr Bounds CONTROL_DIAGNOSTIC_IO{ .x = 204, .y = 160, .width = 76, .height = 56 };
+        inline constexpr Bounds CONTROL_DIAGNOSTIC_HEAP{ .x = 296, .y = 160, .width = 112, .height = 56 };
+        inline constexpr Bounds CONTROL_DIAGNOSTIC_STACKS{ .x = 416, .y = 160, .width = 116, .height = 56 };
+        inline constexpr Bounds CONTROL_DIAGNOSTIC_GRAPHICS{ .x = 540, .y = 160, .width = 140, .height = 56 };
+        inline constexpr Bounds CONTROL_DIAGNOSTIC_REPORTS{ .x = 688, .y = 160, .width = 152, .height = 56 };
+        inline constexpr Bounds CONTROL_DIAGNOSTIC_REFRESH{ .x = 852, .y = 160, .width = 148, .height = 56 };
+
         inline constexpr Bounds LABEL_UI_GRAPHICS_LIVE_COUNTERS{ .x = 136,
                                                                  .y = 467,
                                                                  .width = 544,

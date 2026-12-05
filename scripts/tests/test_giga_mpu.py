@@ -163,6 +163,22 @@ class MpuTests(unittest.TestCase):
             (r.BaseAddress, r.Size, r.SubRegionDisable, r.DisableExec), (0x30000000, 512 * 1024, 3, 1)
         )
 
+    def test_crash_sectors_are_separate_from_boot_and_filex_and_uncached(self):
+        for variant in ('m7', 'helper'):
+            region = self.regions(variant)[12]
+            self.assertEqual(
+                (
+                    region.BaseAddress,
+                    region.Size,
+                    region.DisableExec,
+                    region.IsCacheable,
+                    region.AccessPermission,
+                ),
+                (0x080C0000, 256 * 1024, 1, 0, 3),
+            )
+            self.assertEqual(region.BaseAddress + region.Size, 0x08100000)
+            self.assertGreater(self.regions(variant)[8].BaseAddress, region.BaseAddress + region.Size)
+
     def test_flash_is_read_only_and_cacheable(self):
         r = self.regions('m7')[1]
         self.assertEqual(
@@ -185,7 +201,7 @@ class MpuTests(unittest.TestCase):
             self.assertEqual(self.regions(variant)[9].Enable, 0)
 
     def test_ecc_probes_keep_mpu_attributes_at_fault_priority(self):
-        for variant in ['m7', 'helper']:
+        for variant in self.libraries:
             self.regions(variant)
             self.assertEqual(ctypes.c_uint32.in_dll(self.libraries[variant], 'control').value, 6)
 

@@ -162,6 +162,7 @@ include(${PROJECT_SOURCE_DIR}/cmake/memory_usage.cmake)
 firmware_memory_usage(${PROJECT_NAME} ${CMAKE_CURRENT_BINARY_DIR}/${application_role}-controller.map)
 
 add_subdirectory(external/pneumo)
+include(cmake/pneumo_log_record.cmake)
 add_subdirectory(platform/hal)
 add_subdirectory(platform/runtime)
 if(H755_STEP_BENCH)

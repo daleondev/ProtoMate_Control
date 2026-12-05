@@ -1,3 +1,4 @@
+#include "common/reports/Event.hpp"
 #include "hal/linux/DisplayHost.hpp"
 #include "runtime/thread.hpp"
 #include "ui/gui/Controller.hpp"
@@ -26,6 +27,12 @@ extern "C" bool gui_test_presented(int scenario) { return presented_sequence == 
 class ScreenFixture final : public ui::gui::hmi::Backend
 {
   public:
+    std::optional<ui::gui::hmi::ReportStatus> reportStatus() const override
+    {
+        return ui::gui::hmi::ReportStatus{ .level = pnm::log::Level::Error,
+                                           .utc_valid = true,
+                                           .last_id = 17 };
+    }
     ui::gui::hmi::NetworkStatus networkStatus() const override
     {
         ui::gui::hmi::NetworkStatus status{ .wifi = true,

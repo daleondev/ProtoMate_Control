@@ -745,12 +745,14 @@ namespace io::motion
         m_events->reference_activated.store(false);
         m_events->reference_released.store(false);
         if (!m_driver->status().ready || !isReferenced() || referenceSwitchActive()) {
-            pnm::log::warn("Motor {} coordinated preparation: driver/reference readiness failed",
+            pnm::log::warn(logSink(pnm::log::Level::Warn),
+                           "Motor {} coordinated preparation: driver/reference readiness failed",
                            static_cast<unsigned>(m_id) + 1);
             return false;
         }
         if (const auto result{ m_stepOutput->prepareSequence(std::move(sequence)) }; !result) {
-            pnm::log::warn("Motor {} coordinated STEP preparation failed: errno={}",
+            pnm::log::warn(logSink(pnm::log::Level::Warn),
+                           "Motor {} coordinated STEP preparation failed: errno={}",
                            static_cast<unsigned>(m_id) + 1,
                            result.error().value());
             return false;

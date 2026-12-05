@@ -79,6 +79,7 @@ void giga_configure_mpu(uint32_t m4_sdram_code)
     /* Persistent data: no speculative instruction fetch or stale D-cache/ECC
        reads. M7 is the only application core allowed to access the volume. */
     region(8, STORAGE_INTERNAL_ORIGIN, MPU_REGION_SIZE_512KB, 0, 0, MPU_REGION_FULL_ACCESS);
+    region(12, CRASH_M4_ORIGIN, MPU_REGION_SIZE_256KB, 0, 0, MPU_REGION_FULL_ACCESS);
 #if !defined(GIGA_MOTION_BENCH) && !defined(GIGA_MEMORY_HELPER)
     /* CPU-only GUI metadata occupies the upper ITCM half. DMA pixel data stays
        in SDRAM; the lower half retains the renderer's executable fast paths. */
@@ -89,14 +90,9 @@ void giga_configure_mpu(uint32_t m4_sdram_code)
     region(10, GIGA_UI_CACHE_BASE, MPU_REGION_SIZE_512KB, 0, 1, MPU_REGION_FULL_ACCESS);
     region(11, GIGA_UI_CACHE_SPLIT, MPU_REGION_SIZE_1MB, 0, 1, MPU_REGION_FULL_ACCESS);
 #endif
-#if defined(CORE_CM7)
-    /* Keep attributes in effect at FAULTMASK/HardFault priority too. Storage
-       ECC probes use FAULTMASK: bypassing the MPU there would make internal
-       flash cacheable again and return stale data after programming. */
+    /* ECC probes raise FAULTMASK. Preserve M7's non-cacheable flash mapping
+       and M4's executable SDRAM mapping at that priority and during faults. */
     HAL_MPU_Enable(MPU_HFNMI_PRIVDEF);
-#else
-    HAL_MPU_Enable(MPU_PRIVILEGED_DEFAULT);
-#endif
     __DSB();
     __ISB();
 }

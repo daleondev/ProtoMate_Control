@@ -16,6 +16,9 @@
 /* Manifest flag bit 0: unchanged wire value; permits the M4 SDRAM code segment. */
 #define GIGA_M4_SDRAM_CODE 1u
 #define GIGA_HANDOFF_ADDRESS 0x3800F000u
+/* Application-private boot identity following the stable 64-byte boot ABI. */
+#define GIGA_CRASH_BOOT_ADDRESS (GIGA_HANDOFF_ADDRESS + 64u)
+#define GIGA_CRASH_ARMED_ADDRESS (GIGA_CRASH_BOOT_ADDRESS + 8u)
 #define GIGA_HANDOFF_MAGIC 0x47424F54u
 #define GIGA_MAINTENANCE_TEST_SDRAM 1u
 

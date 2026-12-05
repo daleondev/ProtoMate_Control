@@ -105,7 +105,8 @@ namespace io::motion
             g.error = tr::Error::Fault;
             g.home_finished = true;
             try {
-                pnm::log::error("Homing job {} could not start motor {}: {}",
+                pnm::log::error(logSink(pnm::log::Level::Error),
+                                "Homing job {} could not start motor {}: {}",
                                 g.job,
                                 unsigned(g.home_order[g.home_stage % AXIS_COUNT]) + 1U,
                                 error.what());
@@ -117,7 +118,8 @@ namespace io::motion
             g.error = tr::Error::Fault;
             g.home_finished = true;
             try {
-                pnm::log::error("Homing job {} could not start motor {}: unknown exception",
+                pnm::log::error(logSink(pnm::log::Level::Error),
+                                "Homing job {} could not start motor {}: unknown exception",
                                 g.job,
                                 unsigned(g.home_order[g.home_stage % AXIS_COUNT]) + 1U);
             } catch (...) { // NOLINT(bugprone-empty-catch): The job is already faulted; logging failure must

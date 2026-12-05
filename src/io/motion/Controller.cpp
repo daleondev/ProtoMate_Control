@@ -31,7 +31,8 @@ namespace io::motion
                            const std::shared_ptr<pnm::log::ISink>& log_sink,
                            std::pmr::memory_resource* profile_memory,
                            const Hardware* hardware)
-      : m_enable{ hardware && hardware->enable ? hardware->enable
+      : m_logSink{ log_sink }
+      , m_enable{ hardware && hardware->enable ? hardware->enable
                                                : hal::core::create_steppers_enable_output() }
       , m_generator{ hardware && hardware->generator ? hardware->generator
                                                      : hal::core::create_stepper_generator() }
@@ -109,6 +110,11 @@ namespace io::motion
             static_cast<void>(m_generator->setRefillNotification({}));
             throw;
         }
+    }
+
+    std::shared_ptr<pnm::log::ISink> Controller::logSink(pnm::log::Level level) const
+    {
+        return m_logSink ? m_logSink : pnm::log::get_default_sink(level);
     }
 
     Controller::~Controller()
@@ -285,7 +291,8 @@ namespace io::motion
                 motor->m_events->limit_fault.store(true);
             }
             try {
-                pnm::log::error("Hard limit: all motion inhibited, references invalidated; clear the switch, "
+                pnm::log::error(logSink(pnm::log::Level::Error),
+                                "Hard limit: all motion inhibited, references invalidated; clear the switch, "
                                 "initialize and reference again");
             } catch (...) { // NOLINT(bugprone-empty-catch): Hardware inhibition and reference invalidation
                             // must proceed if logging fails.

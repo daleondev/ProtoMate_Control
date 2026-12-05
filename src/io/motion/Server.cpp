@@ -314,7 +314,8 @@ namespace io::motion
 
     void Server::prepareCommand(ProgramCommand& program)
     {
-        pnm::log::debug("Preparing job {}", program.request.job);
+        pnm::log::debug(
+          m_controller->logSink(pnm::log::Level::Debug), "Preparing job {}", program.request.job);
         const auto began{ std::chrono::steady_clock::now() };
         try {
             program.result = ::motion::trajectory::encode(
@@ -323,7 +324,9 @@ namespace io::motion
             program.result = ::motion::trajectory::encode(
               ::motion::trajectory::Reply{ .error = ::motion::trajectory::Error::Capacity });
             try {
-                pnm::log::error("Motion preparation {} exhausted its memory budget", program.request.job);
+                pnm::log::error(m_controller->logSink(pnm::log::Level::Error),
+                                "Motion preparation {} exhausted its memory budget",
+                                program.request.job);
             } catch (...) { // NOLINT(bugprone-empty-catch): The response already contains
                             // Capacity/Fault; diagnostics must not replace it.
             }
@@ -331,7 +334,10 @@ namespace io::motion
             program.result = ::motion::trajectory::encode(
               ::motion::trajectory::Reply{ .error = ::motion::trajectory::Error::Fault });
             try {
-                pnm::log::error("Motion preparation {} threw: {}", program.request.job, error.what());
+                pnm::log::error(m_controller->logSink(pnm::log::Level::Error),
+                                "Motion preparation {} threw: {}",
+                                program.request.job,
+                                error.what());
             } catch (...) { // NOLINT(bugprone-empty-catch): The response already contains
                             // Capacity/Fault; diagnostics must not replace it.
             }
@@ -340,6 +346,7 @@ namespace io::motion
               ::motion::trajectory::Reply{ .error = ::motion::trajectory::Error::Fault });
         }
         pnm::log::debug(
+          m_controller->logSink(pnm::log::Level::Debug),
           "Prepared job {} in {} us",
           program.request.job,
           std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - began)

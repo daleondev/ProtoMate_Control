@@ -513,6 +513,61 @@ Logs are best effort and may be discarded at shutdown. These bounds apply to the
 ICC path; Pneumo's existing asynchronous logger queue is separate. Logging remains
 a thread-context operation, not an ISR-safe or allocation-free API.
 
+### Error and crash reports
+
+The controller saves one JSON file per admitted event in `/flash/reports/`.
+The default cutoff is `error`, which includes `critical`. Change it under
+**Settings → Diagnostics → Reports** and press **Save**, or use the console.
+The selection persists in `/flash/diagnostics.toml`. Available levels are
+`off`, `trace`, `debug`, `info`, `warn`, `error` and `critical`.
+
+```text
+clock status
+clock set 2026-12-05T12:00:00Z
+reports level warn
+reports status
+reports list
+reports show 1
+```
+
+Set the GIGA clock to the actual UTC time during commissioning. If the RTC
+loses backup power, `clock status` shows `UTC unsynchronized` until the next
+`clock set`. Previously saved reports keep their original timestamps. Filenames use
+UTC when the RTC has been set and uptime otherwise. Each report includes its
+originating core, boot and event identifiers, build ID, uptime, message, and
+available source file, function, line, column and execution context. Use the
+numeric ID from `reports list` with `reports show`. The same commands work in
+the simulator and access its emulated flash. Setting the simulator clock affects
+only that run.
+
+M7 writes ordinary reports from a dedicated worker. It can queue 16 events,
+write four in a burst, and replenish one write per minute. At most 32 reports
+and 64 KiB of report content are retained, with 32 KiB reserved for other files.
+The oldest managed reports rotate first. Check `reports status` for pending
+writes, drops, truncation and storage failures when diagnosing a busy controller.
+
+On the GIGA, software panics and Cortex faults use a separate emergency journal
+even with the log cutoff set to `off`. Each core has a reserved internal flash
+sector. A fault handler writes a bounded record and a final commit word before
+parking. M7 imports committed records into the archive and acknowledges them
+after publication. A power cut before the commit can lose the current fault.
+On the GIGA, `reports status` also shows `crash_m4` and `crash_m7`. Each should
+read `armed`. An `unavailable` journal also appears on the Reports screen and
+means that core could not reserve an empty slot at boot.
+For each deployed firmware pair, keep `images/manifest.json`, `io-controller.elf`
+and `ui-controller.elf` together. Match the report's `build_id` to the manifest's
+`pair_id`, then use `arm-none-eabi-addr2line -f -C -e io-controller.elf <pc>`
+for M4 or substitute `ui-controller.elf` for M7. Pass the saved PC in hex.
+In `fault.flags`, bit 0 marks a valid exception frame, bits 1 and 2 mark BFAR
+and MMFAR, bit 3 marks verified UTC, and bit 4 marks truncated text.
+
+On the motor-disconnected GIGA, cold-start qualification recovered both
+debugger-injected faults after their commit words were verified and power was
+removed. Both saved PCs resolved to the injected instructions. A subsequent
+Release update preserved the reports and saved new startup records from both
+cores. The archive worker used 5,544 of its 8,188 usable stack bytes during
+that startup check.
+
 | Thread in each GIGA image | ThreadX priority (lower is higher) | Stack |
 | --- | --- | --- |
 | ThreadX timer worker | 0 | Port default |
@@ -529,6 +584,7 @@ a thread-context operation, not an ISR-safe or allocation-free API.
 | M4 motion diagnostics | 18 | 6 KiB (8 KiB on Linux) |
 | `io.diagnosticThread` (heap/stack service) | 20 | 4 KiB (16 KiB on Linux) |
 | `ui.logThread` | 20 | 8 KiB |
+| M7 report archive worker | 21 | 8 KiB in private on-chip RAM (32 KiB on Linux) |
 | Runtime cleanup/reaper | 31 | 2 KiB |
 
 Priorities belong to separate schedulers; M7 priorities do not preempt M4 work.
@@ -2056,7 +2112,7 @@ compatibility. No application filesystem writes to XIP flash.
 | 0x30030800 / 0x30046000 | 86 KiB M4 data/DMA; 8 KiB M4 MSP |
 | 0x24000000 / 0x24040000 | 256 KiB M7 data/heap; 256 KiB M4 unwind metadata/heap |
 | 0x00000000 | 32 KiB M7 ITCM code; renderer cap 24 KiB |
-| 0x00008000 | 32 KiB CPU-only GUI metadata; 24 KiB enforced allocation cap, execute-never |
+| 0x00008000 | 32 KiB execute-never ITCM for GUI metadata (up to 24 KiB) and the 8 KiB report worker stack |
 | 0x20000000 | M7 vectors (2 KiB), `.dtcm`/`.dtcm_bss` working data (110 KiB) |
 | 0x2001C000 / 0x2001E000 | 8 KiB bootstrap scratch; 8 KiB M7 MSP |
 | 0x38000000 / 0x3800F000 | 60 KiB ICC reservation; 4 KiB boot handoff |
@@ -2087,9 +2143,9 @@ of the region. M7 CPU-only filesystem metadata, startup/reaper stacks and consol
 rings occupy `.dtcm`/`.dtcm_bss`; USB FS copies through its FIFO and its DMA-capable
 Cube buffers remain in AXI SRAM. The general M7 heap remains in AXI SRAM. Both copy
 and zero tables cover these DTCM sections. The normal HMI reserves the upper
-32 KiB of ITCM for CPU-only GUI metadata, with a 24 KiB enforced allocation cap
-and an explicit bootstrap zero record. It is execute-never; DMA never accesses
-this region. The motion benchmark variant retains its separate all-ITCM-code
+32 KiB of ITCM for CPU-only GUI metadata (up to 24 KiB) and the 8 KiB report
+worker stack. The bootstrap zeros this execute-never region before startup.
+The motion benchmark variant retains its separate all-ITCM-code
 layout. Renderer code remains bounded to 24 KiB in normal builds.
 
 MPU is configured before M7 caches. A low-priority, no-access/XN region blocks
@@ -2141,8 +2197,10 @@ The **512 KiB physical partition** at `0x08180000` contains a **256 KiB logical
 FileX volume**, with **247.5 KiB free** on an empty formatted volume after FAT
 and recovery metadata.
 The remaining space accommodates append-only records and a spare erase sector
-for recycling. This leaves **1.25 MiB of internal flash unallocated**, in addition
-to the two reserved bootstrap sectors. No extra component is required and QSPI
+for recycling. Two further 128 KiB sectors in bank 1 hold independent emergency
+journals for M4 at `0x080C0000` and M7 at `0x080E0000`. This leaves **1 MiB of
+internal flash unallocated** in addition to the two reserved bootstrap sectors.
+No extra component is required and QSPI
 stays in execution mode during file operations.
 
 ```text
@@ -2273,7 +2331,19 @@ No factory flash or nonvolatile QSPI status is changed by backup/memory testing.
 Flashing validates the backup UID and exact ELF-derived image contents, halts
 both cores, initializes external memory, invalidates activation, programs and
 verifies both applications and bootstraps, then writes activation **last**.
-Internal erases cover only the two bootstrap sectors; `/flash` is preserved.
+Each bootstrap occupies a single internal sector. When installing a pair that
+supports crash recording, the programmer also provisions its two reserved
+bank-1 sectors. It compares all 128 KiB of each halted target sector with the
+verified factory backup for that board. It erases and verifies a sector only
+when the nonblank bytes match exactly and the backup contains no crash
+journal. Later updates preserve any existing journals and the bank-2 FileX
+volume, including `/flash/robot.toml` and `/flash/motion.toml`.
+
+Check `reports status` for the M4 and M7 capture state after startup. If a
+core is unarmed, check `flash.log` for its sector provisioning result. A
+sector containing unrecognized data stays untouched. A sector full of
+unarchived reports also stays unarmed. Once every report has been archived,
+the next startup can recycle that sector.
 Only boot-address/core-enable option bits are changed; protection/watchdog
 settings are preserved. BOOT0 high retains the M7 ROM loader. An interrupted
 update must be retried through SWD; no automatic mixed-pair activation occurs.
@@ -2284,16 +2354,15 @@ For debugging an already programmed pair:
 
 ```sh
 openocd -f scripts/openocd/arduino_giga.cfg \
-  -c "gdb_memory_map disable; gdb_flash_program disable" \
   -c "reset_config srst_only srst_nogate connect_deassert_srst"
 arm-none-eabi-gdb build/giga-ui-debug/ui-controller.elf
 # GDB: target extended-remote :3333
 # A second GDB loads the matching io-controller.elf and connects to :3334.
 ```
 
-Keep automatic GDB flash-map probing disabled for a live application:
-probing `stmqspi` changes the QSPI mode while M7 code and both cores' constants
-can still be read from it. After
+The board configuration disables GDB flash-map discovery and GDB flash
+programming on attachment. Probing `stmqspi` interrupts memory-mapped reads
+while M7 executes code and both cores read constants from QSPI. After
 detaching, explicitly resume any core left halted. A deliberate core halt will
 trigger the existing ICC connection-loss policy; reset both cores afterwards.
 

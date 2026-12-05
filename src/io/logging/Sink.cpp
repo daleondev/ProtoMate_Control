@@ -3,10 +3,23 @@
 
 namespace io::logging
 {
-    Sink::Sink(pnm::msg::Bus& bus)
-      : m_topic{ bus.topic<^^icc::Topics::io_logs>() }
+    Sink::Sink(pnm::msg::Bus& bus, const std::shared_ptr<ReportSender>& reports)
+      : m_reports{ reports }
+      , m_topic{ bus.topic<^^icc::Topics::io_logs>() }
     {
         colors(pnm::log::ColorMode::Never);
+    }
+
+    void Sink::observe(const pnm::log::RecordView& record) noexcept
+    {
+        std::shared_ptr<ReportSender> sender;
+        {
+            std::scoped_lock lock{ m_mutex };
+            sender = m_reports.lock();
+        }
+        if (sender) {
+            sender->observe(record);
+        }
     }
 
     bool Sink::isOpen() const
@@ -26,6 +39,7 @@ namespace io::logging
     pnm::Result<> Sink::close()
     {
         std::scoped_lock lock{ m_mutex };
+        m_reports.reset();
         m_topic.reset();
         return {};
     }

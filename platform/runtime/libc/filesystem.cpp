@@ -502,55 +502,55 @@ namespace
                                      : fx_file_delete(resolved.media, resolved.local.data()));
     }
 
-    [[nodiscard]] auto require_empty_directory_unlocked(const char* path) noexcept -> int
+    [[nodiscard]] auto visit_directory_unlocked(ResolvedPath& resolved,
+                                                EntryVisitor visit,
+                                                void* context) noexcept -> int
     {
-        ResolvedPath resolved{};
-        const int resolve_error{ resolve_normalized_path(path, resolved) };
-        if (resolve_error != 0) {
-            return resolve_error;
-        }
         UINT status{ fx_directory_default_set(resolved.media, resolved.local.data()) };
         int error{ filex_errno(status) };
         if (error == 0) {
             std::array<char, MAXIMUM_PATH> name{};
             UINT attributes{};
             ULONG size{};
-            status = fx_directory_first_full_entry_find(resolved.media,
-                                                        name.data(),
-                                                        &attributes,
-                                                        &size,
-                                                        nullptr,
-                                                        nullptr,
-                                                        nullptr,
-                                                        nullptr,
-                                                        nullptr,
-                                                        nullptr);
-            while (status == FX_SUCCESS &&
-                   (std::strcmp(name.data(), ".") == 0 || std::strcmp(name.data(), "..") == 0)) {
-                status = fx_directory_next_full_entry_find(resolved.media,
-                                                           name.data(),
-                                                           &attributes,
-                                                           &size,
-                                                           nullptr,
-                                                           nullptr,
-                                                           nullptr,
-                                                           nullptr,
-                                                           nullptr,
-                                                           nullptr);
-            }
-            if (status == FX_NO_MORE_ENTRIES) {
-                error = 0;
-            }
-            else if (status == FX_SUCCESS) {
-                error = ENOTEMPTY;
-            }
-            else {
-                error = filex_errno(status);
+            auto find{ fx_directory_first_full_entry_find };
+            for (;;) {
+                status = find(resolved.media,
+                              name.data(),
+                              &attributes,
+                              &size,
+                              nullptr,
+                              nullptr,
+                              nullptr,
+                              nullptr,
+                              nullptr,
+                              nullptr);
+                if (status != FX_SUCCESS) {
+                    error = filex_errno(status);
+                    break;
+                }
+                std::string_view entry{ name.data() };
+                if (entry != "." && entry != ".." && (attributes & FX_VOLUME) == 0U) {
+                    error = visit(context, entry, size, (attributes & FX_DIRECTORY) != 0U);
+                    if (error != 0) {
+                        break;
+                    }
+                }
+                find = fx_directory_next_full_entry_find;
             }
         }
-
         const int reset_error{ filex_errno(reset_default_directory(resolved.media)) };
         return error != 0 ? error : reset_error;
+    }
+
+    [[nodiscard]] auto require_empty_directory_unlocked(const char* path) noexcept -> int
+    {
+        ResolvedPath resolved{};
+        const int error{ resolve_normalized_path(path, resolved) };
+        if (error != 0) {
+            return error;
+        }
+        return visit_directory_unlocked(
+          resolved, [](void*, std::string_view, std::uint64_t, bool) noexcept { return ENOTEMPTY; }, nullptr);
     }
 
     [[nodiscard]] auto find_rename_backup_unlocked(runtime::storage::Volume volume,
@@ -1001,6 +1001,24 @@ namespace runtime::filex
         return guard ? information_unlocked(path, result) : guard.error();
     }
 
+    auto visit_directory(const char* path, EntryVisitor visit, void* context) noexcept -> int
+    {
+        if (!usable()) {
+            return errno;
+        }
+        const RegistryGuard guard{};
+        if (!guard) {
+            return guard.error();
+        }
+        ResolvedPath resolved{};
+        std::array<char, MAXIMUM_PATH> normalized{};
+        const int error{ resolve_path_unlocked(path, normalized, resolved) };
+        if (error != 0 || resolved.virtual_root || visit == nullptr) {
+            return error != 0 ? error : EINVAL;
+        }
+        return visit_directory_unlocked(resolved, visit, context);
+    }
+
     auto rename_if_absent(const char* from, const char* to) noexcept -> int
     {
         return rename_path(from, to, ExistingDestination::Keep);
@@ -1008,7 +1026,8 @@ namespace runtime::filex
 
     auto available_space(std::uint64_t& bytes) noexcept -> int { return available_space("/flash", bytes); }
 
-    auto available_space(const char* path, std::uint64_t& bytes) noexcept -> int
+    auto available_space(const char* path, std::uint64_t& bytes, std::uint64_t* allocation_unit) noexcept
+      -> int
     {
         if (!usable()) {
             return errno;
@@ -1027,6 +1046,10 @@ namespace runtime::filex
             return resolve_error != 0 ? resolve_error : EINVAL;
         }
         const UINT status{ fx_media_extended_space_available(resolved.media, &available) };
+        if (allocation_unit != nullptr && status == FX_SUCCESS) {
+            *allocation_unit = static_cast<std::uint64_t>(resolved.media->fx_media_bytes_per_sector) *
+                               resolved.media->fx_media_sectors_per_cluster;
+        }
         bytes = available;
         return filex_errno(status);
     }
@@ -2082,53 +2105,21 @@ extern "C" DIR* opendir(const char* path)
         }
         return &*slot;
     }
-    if (fx_directory_default_set(resolved.media, resolved.local.data()) != FX_SUCCESS) {
-        *slot = runtime_filex_directory_stream{};
-        errno = EIO;
-        return nullptr;
-    }
-    std::array<char, MAXIMUM_PATH> name{};
-    UINT attributes{};
-    ULONG size{};
-    UINT status{ fx_directory_first_full_entry_find(resolved.media,
-                                                    name.data(),
-                                                    &attributes,
-                                                    &size,
-                                                    nullptr,
-                                                    nullptr,
-                                                    nullptr,
-                                                    nullptr,
-                                                    nullptr,
-                                                    nullptr) };
-    try {
-        while (status == FX_SUCCESS) {
-            if (std::strcmp(name.data(), ".") != 0 && std::strcmp(name.data(), "..") != 0) {
-                runtime_filex_directory_stream::Entry entry{};
-                std::memcpy(entry.name.data(), name.data(), std::strlen(name.data()) + 1U);
-                entry.type = (attributes & FX_DIRECTORY) != 0U ? DT_DIR : DT_REG;
-                slot->entries.push_back(entry);
-            }
-            status = fx_directory_next_full_entry_find(resolved.media,
-                                                       name.data(),
-                                                       &attributes,
-                                                       &size,
-                                                       nullptr,
-                                                       nullptr,
-                                                       nullptr,
-                                                       nullptr,
-                                                       nullptr,
-                                                       nullptr);
+    error = visit_directory_unlocked(
+      resolved, [](void* context, std::string_view name, std::uint64_t, bool directory) noexcept -> int {
+        try {
+            runtime_filex_directory_stream::Entry entry{};
+            std::ranges::copy(name, entry.name.begin());
+            entry.type = directory ? DT_DIR : DT_REG;
+            static_cast<runtime_filex_directory_stream*>(context)->entries.push_back(entry);
+            return 0;
+        } catch (...) {
+            return ENOMEM;
         }
-    } catch (...) {
-        static_cast<void>(reset_default_directory(resolved.media));
+    }, &*slot);
+    if (error != 0) {
         *slot = runtime_filex_directory_stream{};
-        errno = ENOMEM;
-        return nullptr;
-    }
-    static_cast<void>(reset_default_directory(resolved.media));
-    if (status != FX_NO_MORE_ENTRIES) {
-        *slot = runtime_filex_directory_stream{};
-        errno = filex_errno(status);
+        errno = error;
         return nullptr;
     }
     return &*slot;

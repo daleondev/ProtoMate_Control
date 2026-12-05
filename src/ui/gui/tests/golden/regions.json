@@ -491,6 +491,10 @@
     "ignore": [],
     "include": []
   },
+  "page-settings-reports": {
+    "ignore": [],
+    "include": []
+  },
   "page-settings-robot-uncommissioned": {
     "ignore": [],
     "include": []

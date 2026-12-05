@@ -1,4 +1,5 @@
 #include "common/motion/VisualGeometry.hpp"
+#include "common/reports/Event.hpp"
 #include "ui/gui/hmi/Keyboard.hpp"
 #include "ui/gui/hmi/NumericField.hpp"
 #include "ui/gui/hmi/Presenter.hpp"
@@ -208,6 +209,39 @@ namespace
         void release() override { ++releases; }
     };
 }
+TEST(HmiReports, CutoffIsSavedOnlyOnApplyAndTracksExternalChanges)
+{
+    struct Reporting : BackendFixture
+    {
+        ReportStatus status{ .level = pnm::log::Level::Error, .utc_valid = true };
+        std::optional<pnm::log::Level> requested{};
+        std::optional<ReportStatus> reportStatus() const override { return status; }
+        bool saveReportLevel(pnm::log::Level level) override
+        {
+            requested = level;
+            return true;
+        }
+    } backend;
+    Model model{};
+    model.backend = &backend;
+    Presenter presenter{ model };
+    presenter.act(Settings, true);
+    presenter.act(SettingsDiagnostics, true);
+    presenter.act(DiagnosticReports, true);
+    ASSERT_TRUE(model.reports);
+    EXPECT_EQ(model.reports->level, pnm::log::Level::Error);
+    presenter.act(ReportLevelWarn, true);
+    EXPECT_FALSE(backend.requested);
+    presenter.act(ReportLevelSave, true);
+    EXPECT_EQ(backend.requested, pnm::log::Level::Warn);
+    backend.status.level = pnm::log::Level::Warn;
+    presenter.tick();
+    EXPECT_FALSE(model.report_level_draft);
+    backend.status.level = pnm::log::Level::Critical;
+    presenter.tick();
+    EXPECT_EQ(model.reports->level, pnm::log::Level::Critical);
+}
+
 TEST(HmiNetwork, ScanNavigationStopsAtTheLastRecordAndPreservesEditableNames)
 {
     struct Networks : BackendFixture

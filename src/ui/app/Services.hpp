@@ -5,6 +5,11 @@
 #include "ui/motion/Client.hpp"
 #include "ui/motion/Robot.hpp"
 
+namespace ui::reports
+{
+    class Archive;
+}
+
 namespace ui
 {
     // Shared, nonblocking application boundary for frontends. One client, planner
@@ -56,6 +61,8 @@ namespace ui
         void acknowledgeMessages(std::uint64_t through);
         // Installed once by composition before workers start. The GUI remains
         // the only physical display owner; these hooks enqueue/read bounded data.
+        void setReportArchive(reports::Archive* archive) noexcept { m_reportArchive = archive; }
+        reports::Archive* reportArchive() const noexcept { return m_reportArchive; }
         void graphicsHooks(std::function<services::Graphics()> read,
                            std::function<bool(unsigned)> brightness);
         services::Graphics graphics() const;
@@ -70,6 +77,7 @@ namespace ui
         }
 
       private:
+        reports::Archive* m_reportArchive{};
         void update(); // existing client worker
         void updateMemory();
         unsigned previewJobs(unsigned offset, std::span<services::Job> output, unsigned* total = nullptr);

@@ -8,6 +8,13 @@
 
 #include <stdexcept>
 
+#if !defined(NDEBUG)
+// Debugger-only qualification mailbox. The worker emits an inert diagnostic and clears it.
+extern "C" {
+volatile std::uint32_t protomate_io_report_probe{};
+}
+#endif
+
 namespace io
 {
     namespace
@@ -40,7 +47,8 @@ namespace io
     Application::Application(icc::ITransport& transport, ControllerFactory controller_factory)
       : m_bridge{ m_bus, m_iccContext, transport }
       , m_stateTopic{ m_bus.topic<^^icc::Topics::io_controller_state>() }
-      , m_logSink{ std::make_shared<logging::Sink>(m_bus) }
+      , m_reports{ std::make_shared<logging::ReportSender>(m_bus) }
+      , m_logSink{ std::make_shared<logging::Sink>(m_bus, m_reports) }
       , m_diagnostics{ m_bus }
       , m_controllerFactory{ std::move(controller_factory) }
     {
@@ -94,6 +102,7 @@ namespace io
             m_bridge.start();
             m_state.ready();
         } catch (...) {
+            pnm::log::error(m_logSink, "IO application startup failed");
             m_state.fail();
             lock.unlock();
             requestStop();
@@ -139,6 +148,7 @@ namespace io
             }
         } catch (...) {
             if (!m_stopSource.stop_requested()) {
+                pnm::log::error(m_logSink, "IO state publication failed");
                 m_state.fail();
                 requestStop();
             }
@@ -156,8 +166,17 @@ namespace io
     void Application::diagnosticThread()
     {
         try {
-            m_diagnostics.run(m_stopSource.get_token());
+            m_diagnostics.run(m_stopSource.get_token(), [this] {
+#if !defined(NDEBUG)
+                if (protomate_io_report_probe == 1U) {
+                    protomate_io_report_probe = 0;
+                    pnm::log::error(m_logSink, "Report qualification (IO)");
+                }
+#endif
+                m_reports->poll();
+            });
         } catch (...) {
+            pnm::log::error(m_logSink, "IO diagnostic worker failed");
             m_state.fail();
             requestStop();
         }
@@ -177,10 +196,16 @@ namespace io
             requestStop();
         } catch (...) {
             m_state.fail();
+            pnm::log::error(m_logSink, "Motor service failed: unknown exception");
             requestStop();
         }
         if (m_motion) {
             m_motion->disable();
+        }
+        // Motion is already disabled. Give an exception report a bounded chance
+        // to reach the archive while the ICC worker can still acknowledge it.
+        if (state() == app::State::Fault && connectionStatus().state == icc::ConnectionState::Connected) {
+            m_reports->drain(std::chrono::seconds{ 1 });
         }
         // Queued logger entries can outlive shutdown, but must no longer publish.
         static_cast<void>(m_logSink->close());

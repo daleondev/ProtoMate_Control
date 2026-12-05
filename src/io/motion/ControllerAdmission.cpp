@@ -15,16 +15,19 @@ namespace io::motion
     namespace
     {
 #if defined(GIGA_MOTION_API_TEST)
-        void reportStepTrace(std::uint64_t job)
+        void reportStepTrace(const Controller& controller, std::uint64_t job)
         {
             namespace st = hal::util::step_trace;
             const auto worst = st::worst(job), last = st::last(job);
-            pnm::log::debug("STEPTRACE mark_calibration={} ticks / 32 calls", st::markCost());
+            pnm::log::debug(controller.logSink(pnm::log::Level::Debug),
+                            "STEPTRACE mark_calibration={} ticks / 32 calls",
+                            st::markCost());
             for (const auto& t : std::array{ worst, last }) {
                 if (!t.sequence) {
                     continue;
                 }
-                pnm::log::debug("STEPTRACE seq={} job={} origin={} boundary={} cut={} site={} lead={} "
+                pnm::log::debug(controller.logSink(pnm::log::Level::Debug),
+                                "STEPTRACE seq={} job={} origin={} boundary={} cut={} site={} lead={} "
                                 "errno={} mask={} end={}",
                                 t.sequence,
                                 t.job,
@@ -36,7 +39,8 @@ namespace io::motion
                                 t.error,
                                 t.present,
                                 t.finished);
-                pnm::log::debug("STEPTRACE {} ticks={},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+                pnm::log::debug(controller.logSink(pnm::log::Level::Debug),
+                                "STEPTRACE {} ticks={},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
                                 t.sequence,
                                 t.ticks[0],
                                 t.ticks[1],
@@ -57,6 +61,7 @@ namespace io::motion
                                 t.ticks[16],
                                 t.ticks[17]);
                 pnm::log::debug(
+                  controller.logSink(pnm::log::Level::Debug),
                   "STEPTRACE {} generated={},{},{} copied={},{},{} entries={},{},{} pointer_only={}",
                   t.sequence,
                   t.generated[0],
@@ -243,13 +248,16 @@ namespace io::motion
             }
             return tr::Error::Unknown;
         }
-        void report_schedule_failure(std::uint64_t job, const Executor::Status& status)
+        void report_schedule_failure(const Controller& controller,
+                                     std::uint64_t job,
+                                     const Executor::Status& status)
         {
             const auto& d{ status.diagnostic };
             if (d.failure == ScheduleFailure::None) {
                 return;
             }
-            pnm::log::error("Motion job {}: {}; scope={} (0/1/2=axis, 3=progress), cut={} ticks; {}",
+            pnm::log::error(controller.logSink(pnm::log::Level::Error),
+                            "Motion job {}: {}; scope={} (0/1/2=axis, 3=progress), cut={} ticks; {}",
                             job,
                             tr::name(schedule_error(d.failure)),
                             d.axis,
@@ -258,28 +266,34 @@ namespace io::motion
                                                                   : "prior stopping branch retained");
             // 17 digits preserve the binary64 inputs for deterministic replay.
             // Separate bounded records fit the ICC log payload without truncation.
-            pnm::log::error("Motion job {} state: p={:.17g} v={:.17g} a={:.17g}",
+            pnm::log::error(controller.logSink(pnm::log::Level::Error),
+                            "Motion job {} state: p={:.17g} v={:.17g} a={:.17g}",
                             job,
                             d.state.position,
                             d.state.velocity,
                             d.state.acceleration);
-            pnm::log::error("Motion job {} limits: v={:.17g} a={:.17g} d={:.17g} j={:.17g}",
+            pnm::log::error(controller.logSink(pnm::log::Level::Error),
+                            "Motion job {} limits: v={:.17g} a={:.17g} d={:.17g} j={:.17g}",
                             job,
                             d.limits.velocity,
                             d.limits.acceleration,
                             d.limits.deceleration,
                             d.limits.jerk);
-            pnm::log::error("Motion job {} remaining={:.17g} brake={:.17g} frontier={} errno={}",
+            pnm::log::error(controller.logSink(pnm::log::Level::Error),
+                            "Motion job {} remaining={:.17g} brake={:.17g} frontier={} errno={}",
                             job,
                             d.remaining,
                             d.brake_distance,
                             status.stopping_at,
                             status.last_error);
         }
-        void report_completion(std::uint64_t job, const Executor::Status& status, tr::Update& update)
+        void report_completion(const Controller& controller,
+                               std::uint64_t job,
+                               const Executor::Status& status,
+                               tr::Update& update)
         {
 #if defined(GIGA_MOTION_API_TEST)
-            reportStepTrace(status.id);
+            reportStepTrace(controller, status.id);
 #endif
             update.counts_exact = status.counts_exact;
             if (status.state == Executor::State::Faulted) {
@@ -302,10 +316,11 @@ namespace io::motion
                                                                                   : tr::Error::SpliceRejected;
                 }
             }
-            report_schedule_failure(job, status);
+            report_schedule_failure(controller, job, status);
             if (status.reason == Executor::Reason::RenewalLate ||
                 status.reason == Executor::Reason::SpliceRejected) {
-                pnm::log::error("Motion job {}: {}; elapsed={} frontier={} ticks, build_max={} us "
+                pnm::log::error(controller.logSink(pnm::log::Level::Error),
+                                "Motion job {}: {}; elapsed={} frontier={} ticks, build_max={} us "
                                 "splice_max={} us, target_errno={}",
                                 job,
                                 tr::name(update.error),
@@ -315,7 +330,8 @@ namespace io::motion
                                 status.maximum_splice_us,
                                 status.last_error);
             }
-            pnm::log::debug("Execution job {} ended: state={} reason={} pulses={},{},{} elapsed={} "
+            pnm::log::debug(controller.logSink(pnm::log::Level::Debug),
+                            "Execution job {} ended: state={} reason={} pulses={},{},{} elapsed={} "
                             "frontier={} renewals={} rejected={} error={} hal_site={} exec_site={}",
                             job,
                             unsigned(status.state),
@@ -428,7 +444,8 @@ namespace io::motion
         if (request.operation != tr::Operation::Prepare || request.boot != m_boot || !owner ||
             owner->token != request.session || owner->state != J::Planning ||
             owner->deadline <= Ownership::Clock::now()) {
-            pnm::log::warn("Prepare reservation {}: boot={} owner={} token={} state={} expired={}",
+            pnm::log::warn(logSink(pnm::log::Level::Warn),
+                           "Prepare reservation {}: boot={} owner={} token={} state={} expired={}",
                            request.job,
                            request.boot == m_boot,
                            bool(owner),
@@ -447,7 +464,8 @@ namespace io::motion
             if (owner->axes & (1U << i)) {
                 if (request.axis_revisions[i] != m_ownership.revisions()[i] ||
                     request.expected_position[i] != result.position[i]) {
-                    pnm::log::warn("Prepare axis {}: revision={}/{} position={}/{}",
+                    pnm::log::warn(logSink(pnm::log::Level::Warn),
+                                   "Prepare axis {}: revision={}/{} position={}/{}",
                                    i,
                                    request.axis_revisions[i],
                                    m_ownership.revisions()[i],
@@ -462,7 +480,8 @@ namespace io::motion
             return tr::Error::Unreferenced;
         }
         if (!result.enabled || !result.counts_exact || !m_initialized || m_enabling || !driversReady()) {
-            pnm::log::warn("Motion preparation {}: driver/STEP readiness failed before compilation",
+            pnm::log::warn(logSink(pnm::log::Level::Warn),
+                           "Motion preparation {}: driver/STEP readiness failed before compilation",
                            request.job);
             return tr::Error::Fault;
         }
@@ -482,7 +501,8 @@ namespace io::motion
             return tr::Error::Stale;
         }
         if (m_admissionLost || !m_initialized || m_enabling || !enabled() || !driversReady()) {
-            pnm::log::warn("Motion preparation {}: driver/admission readiness changed during compilation",
+            pnm::log::warn(logSink(pnm::log::Level::Warn),
+                           "Motion preparation {}: driver/admission readiness changed during compilation",
                            request.job);
             return tr::Error::Fault;
         }
@@ -492,7 +512,8 @@ namespace io::motion
                     return tr::Error::Stale;
                 }
                 if (!m_motors[i]->isReferenced() || m_motors[i]->referenceSwitchActive()) {
-                    pnm::log::warn("Motion preparation {}: reference invalid or motion towards active switch",
+                    pnm::log::warn(logSink(pnm::log::Level::Warn),
+                                   "Motion preparation {}: reference invalid or motion towards active switch",
                                    request.job);
                     return tr::Error::Fault;
                 }
@@ -521,7 +542,9 @@ namespace io::motion
                 motor->m_events->group_notification.store(&m_executionNotification);
             }
             if (!compiled->bind()) {
-                pnm::log::error("Motion preparation {}: STEP output binding failed", owner.job);
+                pnm::log::error(logSink(pnm::log::Level::Error),
+                                "Motion preparation {}: STEP output binding failed",
+                                owner.job);
                 return tr::Error::Fault;
             }
             slot->executor = std::move(compiled);
@@ -738,7 +761,8 @@ namespace io::motion
                 }
                 if (!slot.homing && (!m_motors[i]->isReferenced() ||
                                      ((slot.moving & (1U << i)) && m_motors[i]->coordinatedBlocked()))) {
-                    pnm::log::error("Motion start {}: motor {} referenced={} reference-blocked={}",
+                    pnm::log::error(logSink(pnm::log::Level::Error),
+                                    "Motion start {}: motor {} referenced={} reference-blocked={}",
                                     owner.job,
                                     i + 1U,
                                     m_motors[i]->isReferenced(),
@@ -817,7 +841,8 @@ namespace io::motion
         result.session = request.session;
         const auto fail{ [&](tr::Error error, std::string_view detail = {}) {
             result.error = error;
-            pnm::log::warn("Motion preparation {} rejected: {}{}{}",
+            pnm::log::warn(logSink(pnm::log::Level::Warn),
+                           "Motion preparation {} rejected: {}{}{}",
                            request.job,
                            tr::name(error),
                            detail.empty() ? "" : "; ",
@@ -867,7 +892,7 @@ namespace io::motion
               m_profileMemory);
             if (!compiled->prepare(command, false)) {
                 const auto status{ compiled->status() };
-                report_schedule_failure(request.job, status);
+                report_schedule_failure(*this, request.job, status);
                 return fail(schedule_error(status.diagnostic.failure));
             }
         }
@@ -893,6 +918,7 @@ namespace io::motion
         if (run.boot != m_boot || !owner || owner->token != run.session || owner->state != J::Preparing ||
             Ownership::Clock::now() >= owner->deadline || slot == m_groups.end() || !slot->managed) {
             pnm::log::warn(
+              logSink(pnm::log::Level::Warn),
               "Motion start {} rejected: boot={} owner={} token={} state={} expired={} staged={}",
               run.job,
               run.boot == m_boot,
@@ -904,7 +930,8 @@ namespace io::motion
             return tr::Error::Stale;
         }
         if (m_admissionLost || !m_initialized || m_enabling || !enabled() || !driversReady()) {
-            pnm::log::error("Motion start {}: lost={} initialized={} enabling={} enabled={} drivers={}",
+            pnm::log::error(logSink(pnm::log::Level::Error),
+                            "Motion start {}: lost={} initialized={} enabling={} enabled={} drivers={}",
                             run.job,
                             m_admissionLost,
                             m_initialized,
@@ -919,7 +946,8 @@ namespace io::motion
         if (!slot->zero && !slot->homing) {
             const auto start{ slot->executor->start(owner->token) };
             if (!start) {
-                pnm::log::error("Motion start {}: STEP start failed: {} (errno={})",
+                pnm::log::error(logSink(pnm::log::Level::Error),
+                                "Motion start {}: STEP start failed: {} (errno={})",
                                 run.job,
                                 start.error().message(),
                                 start.error().value());
@@ -953,7 +981,7 @@ namespace io::motion
                 }
             }
             else if (!g.zero) {
-                report_completion(g.job, g.executor->status(), update);
+                report_completion(*this, g.job, g.executor->status(), update);
             }
             for (unsigned i{ 0 }; i < 3; ++i) {
                 const auto step{ m_configuration[i].full_step_angle.get() /

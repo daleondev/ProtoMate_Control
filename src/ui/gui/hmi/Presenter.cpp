@@ -1,6 +1,7 @@
 #include "Presenter.hpp"
 #include "NumericField.hpp"
 #include "Text.hpp"
+#include "common/reports/Event.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -53,6 +54,16 @@ namespace ui::gui::hmi
         }
         m_model.backend->read(m_model.state);
         refreshMotionSettings();
+        if (m_model.page == Page::Settings && m_model.settings_tab == 2 && m_model.diagnostic_tab == 3) {
+            const auto reports{ m_model.backend->reportStatus() };
+            if (m_model.reports != reports) {
+                m_model.reports = reports;
+                if (reports && reports->level == m_model.report_level_draft) {
+                    m_model.report_level_draft.reset();
+                }
+                m_pending.changed = true;
+            }
+        }
         const auto outcome_revision{ m_model.state.outcome.sequence ? m_model.state.outcome.sequence
                                                                     : m_model.state.outcome.operation };
         if (outcome_revision && outcome_revision != m_model.last_operation) {
@@ -197,7 +208,7 @@ namespace ui::gui::hmi
     }
     void Presenter::requestDiagnostics()
     {
-        if (m_model.diagnostic_tab == 2) {
+        if (m_model.diagnostic_tab >= 2) {
             return;
         }
         Kind kind{ m_model.diagnostic_io ? Kind::MemoryIO : Kind::MemoryUI };
@@ -529,13 +540,38 @@ namespace ui::gui::hmi
                 break;
             case DiagnosticUI:
             case DiagnosticIO:
-                if (m_model.diagnostic_tab == 2) {
+                if (m_model.diagnostic_tab >= 2) {
                     break;
                 }
                 m_model.diagnostic_io = a == DiagnosticIO;
                 m_model.diagnostic_offset = 0;
                 requestDiagnostics();
                 m_pending.changed = true;
+                break;
+            case DiagnosticReports:
+                m_model.diagnostic_tab = 3;
+                m_model.diagnostic_io = false;
+                m_model.report_level_draft.reset();
+                m_model.reports = m_model.backend ? m_model.backend->reportStatus() : std::nullopt;
+                m_pending.changed = true;
+                break;
+            case ReportLevelOff:
+            case ReportLevelTrace:
+            case ReportLevelDebug:
+            case ReportLevelInfo:
+            case ReportLevelWarn:
+            case ReportLevelError:
+            case ReportLevelCritical:
+                m_model.report_level_draft = static_cast<pnm::log::Level>(a - ReportLevelOff);
+                m_pending.changed = true;
+                break;
+            case ReportLevelSave:
+                if (m_model.report_level_draft && m_model.backend) {
+                    if (!m_model.backend->saveReportLevel(*m_model.report_level_draft)) {
+                        m_model.report("Could not queue report settings", Severity::Warning);
+                    }
+                    m_pending.changed = true;
+                }
                 break;
             case DiagnosticHeap:
             case DiagnosticStacks:

@@ -1,6 +1,7 @@
 #include "Text.hpp"
 #include "View.hpp"
 #include "common/diagnostics/Memory.hpp"
+#include "common/reports/Event.hpp"
 #include "ui/gui/frontend/Theme.hpp"
 #include <algorithm>
 #include <array>
@@ -510,11 +511,15 @@ namespace ui::gui::hmi
 
     void View::diagnosticsPage()
     {
-        control(DiagnosticUI, "UI", layout::settings::CONTROL_DIAGNOSTIC_UI, true, !m_model.diagnostic_io);
+        control(DiagnosticUI,
+                "UI",
+                layout::settings::CONTROL_DIAGNOSTIC_UI,
+                m_model.diagnostic_tab < 2,
+                m_model.diagnostic_tab < 2 && !m_model.diagnostic_io);
         control(DiagnosticIO,
                 "IO",
                 layout::settings::CONTROL_DIAGNOSTIC_IO,
-                m_model.diagnostic_tab != 2,
+                m_model.diagnostic_tab < 2,
                 m_model.diagnostic_io);
         control(DiagnosticHeap,
                 "Heap",
@@ -531,6 +536,72 @@ namespace ui::gui::hmi
                 layout::settings::CONTROL_DIAGNOSTIC_GRAPHICS,
                 true,
                 m_model.diagnostic_tab == 2);
+        control(DiagnosticReports,
+                "Reports",
+                layout::settings::CONTROL_DIAGNOSTIC_REPORTS,
+                true,
+                m_model.diagnostic_tab == 3);
+        if (m_model.diagnostic_tab == 3) {
+            if (!m_model.reports) {
+                label("Report archive unavailable", layout::settings::SNAPSHOT_ERROR);
+                return;
+            }
+            const auto& status{ *m_model.reports };
+            label("Minimum severity to save", 136, 226, 816, 44, true);
+            constexpr std::array names{ "Off", "Trace", "Debug", "Info", "Warn", "Error", "Critical" };
+            static_assert(names.size() == ::reports::LEVEL_NAMES.size());
+            const auto selected{ m_model.report_level_draft.value_or(status.level) };
+            for (unsigned i{}; i < names.size(); ++i) {
+                control(ReportLevelOff + i,
+                        names[i],
+                        120 + static_cast<int>(i) * 126,
+                        276,
+                        118,
+                        !status.saving,
+                        static_cast<unsigned>(selected) == i);
+            }
+            std::array<char, 128> line{};
+            format(line,
+                   "Clock: {}    Pending: {}    Dropped: {}",
+                   status.utc_valid ? "UTC" : "uptime only",
+                   status.pending,
+                   status.dropped);
+            label(line.data(), 136, 343, 840, 44);
+            if (status.error) {
+                format(line,
+                       "Storage error {}: {}",
+                       status.error,
+                       std::error_code{ status.error, std::generic_category() }.message());
+            }
+            else if (status.last_id) {
+                format(line, "Last saved report: #{}", status.last_id);
+            }
+            else {
+                text(line, "No saved report");
+            }
+            label(line.data(),
+                  136,
+                  390,
+                  840,
+                  44,
+                  false,
+                  touchgfx::LEFT,
+                  Typography::Caption,
+                  status.error ? theme::AMBER : theme::TEXT);
+            if (status.crash_io_unavailable || status.crash_ui_unavailable) {
+                const auto* cores{ status.crash_io_unavailable && status.crash_ui_unavailable ? "M4 and M7"
+                                   : status.crash_io_unavailable                              ? "M4"
+                                                                                              : "M7" };
+                format(line, "{} crash journal unavailable", cores);
+                label(
+                  line.data(), 136, 452, 695, 56, false, touchgfx::LEFT, Typography::Caption, theme::AMBER);
+            }
+            control(ReportLevelSave,
+                    status.saving ? "Saving…" : "Save",
+                    layout::settings::CONTROL_DIAGNOSTIC_NEXT,
+                    !status.saving && selected != status.level);
+            return;
+        }
         if (m_model.diagnostic_tab == 2) {
             graphicsDiagnosticsPage();
             return;

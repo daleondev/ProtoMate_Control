@@ -28,6 +28,8 @@ namespace ui
         void input(const gui::hmi::Input& input) override;
         void release() override;
         void diagnostics(unsigned offset, gui::hmi::DiagnosticPage& result) override;
+        std::optional<gui::hmi::ReportStatus> reportStatus() const override;
+        bool saveReportLevel(pnm::log::Level level) override;
         void recordMessage(const char* text, services::Severity severity) override
         {
             m_services.message(text, severity);

@@ -3,6 +3,8 @@
 #include "common/icc/transport/InProcessTransport.hpp"
 #include "io/logging/Sink.hpp"
 #include "runtime/thread.hpp"
+#include "ui/logging/ReportReceiver.hpp"
+#include "ui/logging/Sink.hpp"
 #include "ui/logging/Subscriber.hpp"
 
 #include <chrono>
@@ -172,6 +174,81 @@ namespace
         EXPECT_EQ(subscriber.statistics().dropped, 0U);
         worker.request_stop();
         worker.join(); // Cancellation wakes an idle worker, no periodic timeout.
+    }
+
+    TEST_F(LoggingTest, TypedReportsKeepProducerSourceAndRetryWholeRecordsOutsideConsoleLane)
+    {
+        auto sender{ std::make_shared<io::logging::ReportSender>(ioBus) };
+        auto reporting_sink{ std::make_shared<io::logging::Sink>(ioBus, sender) };
+        auto archive{ std::make_shared<ui::reports::Archive>() };
+        ui::logging::ReportReceiver receiver{ uiBus, *archive };
+        std::optional<reports::wire::Chunk> latest;
+        auto packets{ uiBus.topic<^^icc::Topics::io_report_chunk>().subscribe(
+          [&latest](const auto& packet) { latest = packet; }) };
+        connect();
+        const std::string message(720U, 'x');
+        const auto expected_line{ __LINE__ + 1U };
+        pnm::log::error(pnm::log::immediate, reporting_sink, "{}", message);
+        receiver.poll(); // advertise cutoff
+        pump();
+        sender->poll();
+        pump();
+        ASSERT_EQ(packets.pollSome(1U), 1U);
+        const auto first{ latest };
+        ASSERT_TRUE(first);
+        EXPECT_EQ(first->record.line, expected_line);
+        EXPECT_EQ(first->record.level, std::to_underlying(pnm::log::Level::Error));
+        EXPECT_EQ(first->offset, 0U);
+        EXPECT_EQ(first->record.lengths[1], message.size());
+        EXPECT_GT(first->record.column, 0U);
+
+        // Delay the acknowledgement: a duplicate chunk has the same identity and offset.
+        sender->poll();
+        pump();
+        ASSERT_EQ(packets.pollSome(1U), 1U);
+        const auto repeated{ latest };
+        ASSERT_TRUE(repeated);
+        EXPECT_EQ(repeated->record.id, first->record.id);
+        EXPECT_EQ(repeated->offset, first->offset);
+        for (unsigned attempt{}; attempt < 12U; ++attempt) {
+            receiver.poll();
+            pump();
+            sender->poll();
+            pump();
+        }
+        EXPECT_EQ(archive->status().pending, 1U);
+        EXPECT_EQ(archive->status().dropped, 0U);
+        EXPECT_EQ(reporting_sink->truncatedRecords(), 1U);
+
+        // Explicit M4 sink, M7 sink and the global simulator logger have separate routing.
+        auto local{ std::make_shared<ui::logging::Sink>(archive) };
+        pnm::log::warn(pnm::log::immediate, local, "below the cutoff");
+        EXPECT_EQ(archive->status().pending, 1U);
+        pnm::log::critical(pnm::log::immediate, local, "local critical");
+        EXPECT_EQ(archive->status().pending, 2U);
+    }
+
+    TEST_F(LoggingTest, StartupBacklogHonorsPersistedCutoffAndCountsLostRecordsOnce)
+    {
+        auto sender{ std::make_shared<io::logging::ReportSender>(ioBus) };
+        auto reporting_sink{ std::make_shared<io::logging::Sink>(ioBus, sender) };
+        auto archive{ std::make_shared<ui::reports::Archive>() };
+        ui::logging::ReportReceiver receiver{ uiBus, *archive };
+        for (unsigned i{}; i < 15U; ++i) {
+            pnm::log::info(pnm::log::immediate, reporting_sink, "startup {}", i);
+        }
+        pnm::log::error(pnm::log::immediate, reporting_sink, "pending at startup");
+        pnm::log::error(pnm::log::immediate, reporting_sink, "over capacity");
+        EXPECT_EQ(archive->status().pending, 0U);
+        connect();
+        for (unsigned attempt{}; attempt < 12U; ++attempt) {
+            receiver.poll();
+            pump();
+            sender->poll();
+            pump();
+        }
+        EXPECT_EQ(archive->status().pending, 1U);
+        EXPECT_EQ(archive->status().dropped, 1U);
     }
 
     TEST(LoggingLifetime, ClosedSinkCannotReopenOrPublishAfterBusDestruction)

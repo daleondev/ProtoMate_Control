@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ReportSender.hpp"
 #include <pneumo/logging.hpp>
 #include <pneumo/messaging.hpp>
 
@@ -12,7 +13,8 @@ namespace io::logging
     class Sink final : public pnm::log::SinkBase<Sink>
     {
       public:
-        explicit Sink(pnm::msg::Bus& bus);
+        explicit Sink(pnm::msg::Bus& bus, const std::shared_ptr<ReportSender>& reports = {});
+        void observe(const pnm::log::RecordView& record) noexcept override;
         bool isOpen() const override;
         pnm::Result<> open() override;
         pnm::Result<> close() override;
@@ -21,6 +23,7 @@ namespace io::logging
         std::size_t truncatedRecords() const noexcept;
 
       private:
+        std::weak_ptr<ReportSender> m_reports;
         mutable std::mutex m_mutex;
         std::optional<pnm::msg::Topic<std::string>> m_topic;
         std::atomic_size_t m_truncated{};

@@ -237,6 +237,7 @@ namespace ui::cli
             State,
             Profiling,
             Network,
+            Reporting,
             Count
         };
         // One registration per module and parser. An exception leaves the flag

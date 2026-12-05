@@ -1,4 +1,5 @@
 #include "../frontend/Theme.hpp"
+#include "../hmi/Layout.hpp"
 #include "hal/linux/DisplayHost.hpp"
 #include <SDL.h>
 #include <algorithm>
@@ -58,7 +59,18 @@ namespace
     }
     void observe(void*, const hal::display::State& s, std::uint32_t window)
     {
-        const auto n = s.vsyncs;
+        auto n = s.vsyncs;
+        if (std::getenv("GUI_TEST_KEYBOARD") || std::getenv("GUI_TEST_MESSAGES")) {
+            // Hold scripted inputs across GUI ticks even when rendering lags VSync.
+            // Advance once per observed tick to dispatch every edge exactly once.
+            static unsigned last_tick{}, step{};
+            const auto tick = guiTicks.load();
+            if (tick == last_tick) {
+                return;
+            }
+            last_tick = tick;
+            n = ++step;
+        }
         if (inputAt) {
             const auto pixels = hal::linux::display::framebuffer(s.active);
             if (pixels[sampleY * 1024 + sampleX] != beforePixel) {
@@ -399,6 +411,10 @@ namespace
                 const char* typed{};
                 const char* expected_editor{};
             };
+            constexpr auto click_control = [](const ui::gui::hmi::layout::Bounds bounds, const char* name) {
+                return PageStep{ bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, name };
+            };
+            using namespace ui::gui::hmi::layout::settings;
             static constexpr PageStep pages[]{
                 { 50, 58, "home" },
                 { 50, 154, "axis-jog" },
@@ -450,15 +466,16 @@ namespace
                 { 616, 464, "motion-uncommissioned", 3 },
                 { 220, 470, "settings-robot" },
                 { 670, 118, "settings-heap" },
-                { 920, 184, "settings-heap" },
+                click_control(CONTROL_DIAGNOSTIC_REFRESH, "settings-heap"),
                 { 920, 490, "settings-heap-next" },
-                { 270, 184, "settings-io-heap" },
-                { 590, 184, "settings-io-stacks" },
+                click_control(CONTROL_DIAGNOSTIC_IO, "settings-io-heap"),
+                click_control(CONTROL_DIAGNOSTIC_STACKS, "settings-io-stacks"),
                 { 920, 490, "settings-io-stacks-next" },
                 { 594, 490, "settings-stack-names" },
                 { 594, 490, "settings-io-stacks-next" },
-                { 770, 184, "settings-graphics" },
+                click_control(CONTROL_DIAGNOSTIC_GRAPHICS, "settings-graphics"),
                 { 920, 490, "settings-graphics-next" },
+                click_control(CONTROL_DIAGNOSTIC_REPORTS, "settings-reports"),
                 { 890, 118, "settings-network" },
                 { 936, 449, "settings-network-last" },
                 { 230, 449, "settings-network-selected" },
@@ -690,8 +707,8 @@ extern "C" int runtime_host_main(void (*kernel)())
 
 extern "C" void hmi_observe_editor(bool open, const char* text, double value)
 {
-    ++guiTicks;
     editorOpen = open;
     editorText = textHash(text);
     editorValue = value;
+    ++guiTicks;
 }

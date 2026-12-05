@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/app/State.hpp"
+#include "common/diagnostics/ReportWire.hpp"
 #include "common/icc/transport/ITransport.hpp"
 #include "common/motion/Motor.hpp"
 #include <cstdint>
@@ -28,6 +29,15 @@ namespace icc
 
         [[ = TopicPublisher::IO, = Lane::Background, = LOG_SUBSCRIPTION ]] pnm::msg::Topic<std::string>
           io_logs;
+
+        [[ = TopicPublisher::IO,
+           = Lane::Background,
+           = pnm::msg::SubscriptionOptions::latestOnly() ]] pnm::msg::Topic<reports::wire::Chunk>
+          io_report_chunk;
+        [[ = TopicPublisher::UI,
+           = Lane::Background,
+           = pnm::msg::SubscriptionOptions::latestOnly() ]] pnm::msg::Topic<reports::wire::Receipt>
+          ui_report_receipt;
 
         [[ = TopicPublisher::IO,
            = pnm::msg::SubscriptionOptions::latestOnly() ]] pnm::msg::Topic<motion::MotorSnapshot>

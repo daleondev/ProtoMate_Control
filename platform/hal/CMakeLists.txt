@@ -7,7 +7,7 @@ add_subdirectory(core)
 
 add_library(hal STATIC)
 add_library(platform::hal ALIAS hal)
-target_sources(hal PRIVATE console.hpp)
+target_sources(hal PRIVATE console.hpp ReportClock.cpp)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
     set(HAL_PLATFORM_DIRECTORY stm32)
@@ -15,6 +15,17 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
         hal PRIVATE stm32/FaultShutdown.cpp stm32/FaultShutdown.hpp stm32/TimerClock.hpp stm32/console.cpp
                     stm32/UsbConsole.h
     )
+    if(DEFINED GIGA_FLASH_ORIGIN)
+        target_link_options(hal INTERFACE LINKER:--undefined=giga_exception_entry)
+        set_source_files_properties(
+            stm32/CrashEntry.S PROPERTIES COMPILE_DEFINITIONS "$<$<CONFIG:Debug>:GIGA_CRASH_PROBE>"
+        )
+        target_sources(hal PRIVATE stm32/CrashRecorder.cpp stm32/CrashRecovery.cpp stm32/CrashEntry.S)
+        set_source_files_properties(
+            stm32/CrashRecorder.cpp stm32/CrashRecovery.cpp
+            PROPERTIES COMPILE_OPTIONS "-O2;-fno-tree-vectorize;-fno-unwind-tables;-fno-asynchronous-unwind-tables"
+        )
+    endif()
     if(STM32_CORE STREQUAL "CM4")
         set_source_files_properties(
             stm32/FaultShutdown.cpp PROPERTIES COMPILE_OPTIONS

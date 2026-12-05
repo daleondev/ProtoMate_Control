@@ -1,7 +1,9 @@
 #include "GuiBackend.hpp"
+#include "hal/drivers/factory/rtc.hpp"
 #include "ui/config/MotionSettingsStore.hpp"
 #include "ui/opcua/Network.hpp"
 #include "ui/opcua/Server.hpp"
+#include "ui/reports/Archive.hpp"
 namespace ui
 {
     namespace hmi = gui::hmi;
@@ -9,6 +11,28 @@ namespace ui
     {
         constexpr auto JOG_INPUT_DEADLINE{ std::chrono::milliseconds{ 200 } };
         constexpr auto INPUT_MAX_AGE{ std::chrono::milliseconds{ 100 } };
+    }
+    std::optional<hmi::ReportStatus> GuiBackend::reportStatus() const
+    {
+        const auto* archive{ m_services.reportArchive() };
+        if (!archive) {
+            return {};
+        }
+        const auto state{ archive->status() };
+        return hmi::ReportStatus{ .level = state.level,
+                                  .utc_valid = hal::rtc::snapshot().utc_ms.has_value(),
+                                  .saving = state.saving_level,
+                                  .pending = state.pending,
+                                  .dropped = state.dropped,
+                                  .last_id = state.last_id,
+                                  .error = state.last_error,
+                                  .crash_io_unavailable = state.m4_crash_armed == false,
+                                  .crash_ui_unavailable = state.m7_crash_armed == false };
+    }
+    bool GuiBackend::saveReportLevel(pnm::log::Level level)
+    {
+        auto* archive{ m_services.reportArchive() };
+        return archive && archive->requestLevel(level);
     }
     void GuiBackend::connection(icc::ConnectionStatus state, const char* detail)
     {

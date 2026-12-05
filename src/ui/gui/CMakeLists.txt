@@ -127,7 +127,8 @@ if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_tests_properties(
         gui.presentation_timeout PROPERTIES TIMEOUT 10 ENVIRONMENT "SDL_VIDEODRIVER=dummy;GUI_TEST_STALL=1"
     )
-    set_tests_properties(gui.integration PROPERTIES TIMEOUT 35 ENVIRONMENT "SDL_VIDEODRIVER=dummy")
+    # Press feedback is a wall-clock performance qualification. Give these runs an idle test host.
+    set_tests_properties(gui.integration PROPERTIES RUN_SERIAL TRUE TIMEOUT 35 ENVIRONMENT "SDL_VIDEODRIVER=dummy")
     set_tests_properties(gui.integration gui.pages gui.messages gui.keyboard PROPERTIES FIXTURES_SETUP hmi_frames)
     add_test(NAME gui.screenshots
              COMMAND ${Python3_EXECUTABLE} -m pytest -q -ra ${PROJECT_SOURCE_DIR}/scripts/tests/gui/test_screenshots.py
@@ -143,8 +144,10 @@ if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                                       SDL_VIDEODRIVER=x11 $<TARGET_FILE:gui_integration_tests>
         )
         # Exercise the real SDL/Mesa shared-library ABI, independently of the
-        # dummy renderer. Isolate its captures from the parallel dummy test.
+        # dummy renderer. Keep its captures separate from the screenshot fixtures.
         file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/x11)
-        set_tests_properties(gui.x11 PROPERTIES TIMEOUT 30 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/x11)
+        set_tests_properties(
+            gui.x11 PROPERTIES RUN_SERIAL TRUE TIMEOUT 30 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/x11
+        )
     endif()
 endif()
