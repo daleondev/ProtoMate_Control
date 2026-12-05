@@ -179,6 +179,24 @@ TEST_F(FileXTest, NormalizesInPlaceAndAcceptsAFullLengthPath)
     EXPECT_EQ(std::strlen(path.data()), path.size() - 1U);
 }
 
+TEST_F(FileXTest, ResolvesShortDirectoryNamesBeforeAMissingSuffix)
+{
+    auto name{ std::to_array("/working-directory") };
+    ASSERT_EQ(_mkdir("/flash/working-directory", S_IRWXU), 0);
+    std::array<char, FX_MAX_SHORT_NAME_LEN> alias{};
+    auto* media{ runtime::storage::media(runtime::storage::Volume::Flash) };
+    ASSERT_EQ(fx_directory_short_name_get_extended(media, name.data(), alias.data(), alias.size()),
+              FX_SUCCESS);
+
+    std::array<char, runtime::filex::MAXIMUM_PATH> result{};
+    const std::string prefix{ std::string{ "/FLASH/" } + alias.data() };
+    ASSERT_EQ(runtime::filex::weakly_canonical_path((prefix + "/new/file").c_str(), result), 0);
+    EXPECT_STREQ(result.data(), "/flash/working-directory/new/file");
+
+    const std::string at_limit{ prefix + "/" + std::string(result.size() - prefix.size() - 2U, 'x') };
+    EXPECT_EQ(runtime::filex::weakly_canonical_path(at_limit.c_str(), result), ENAMETOOLONG);
+}
+
 TEST_F(FileXTest, ExposesPersistentFlashAndSdMounts)
 {
     runtime::filex::EntryInformation information{};

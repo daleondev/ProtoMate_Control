@@ -116,8 +116,8 @@ filesystem adapters and storage failure/startup policies. Retired board-specific
 bench images and their hardware checks are preserved under `backups/`.
 
 The GIGA M7 uses FileX over the internal flash journal. The Linux simulator runs
-FileX over file-backed NOR and SD media for application settings and reports.
-General Linux shell filesystem commands use host paths. See the
+FileX over file-backed NOR and SD media. The shell starts in `/flash` and uses
+the same mounted volumes as application settings and reports. See the
 [simulator storage model](../../src/simulation/README.md) for image locations and persistence.
 
 `RUNTIME_STORAGE_REQUIRED=ON` requires at least one mounted volume. Each runtime

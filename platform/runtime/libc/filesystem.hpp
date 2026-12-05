@@ -25,6 +25,9 @@ namespace runtime::filex
 
     [[nodiscard]] auto initialized() noexcept -> bool;
     [[nodiscard]] auto normalize_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept -> int;
+    // Expand existing FileX names (including FAT short aliases) and retain any missing suffix.
+    [[nodiscard]] auto weakly_canonical_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept
+      -> int;
     [[nodiscard]] auto information(const char* path, EntryInformation& result) noexcept -> int;
     // Called with the registry locked; return an errno to stop. The name is valid only in the callback.
     using EntryVisitor = int (*)(void*, std::string_view, std::uint64_t size, bool directory) noexcept;

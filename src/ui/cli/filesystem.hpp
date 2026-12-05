@@ -16,14 +16,13 @@ namespace ui::cli::filesystem
     using WildcardResult = std::expected<std::vector<std::string>, CallbackError>;
 
     /**
-     * Resolve a path against the CLI-local working directory without changing
-     * the process working directory.
+     * Resolve a shell path against the current directory in the FileX volume namespace.
      */
     [[nodiscard]] auto resolve_path(std::string_view value, std::string_view argument_name = "path")
       -> PathResult;
 
     /**
-     * Expand active '*' characters against the CLI-local working directory.
+     * Expand active '*' characters against mounted FileX volumes.
      * Mask entries are nonzero only for unquoted and unescaped wildcards.
      */
     [[nodiscard]] auto expand_wildcards(std::string_view pattern, std::span<const std::uint8_t> wildcard_mask)

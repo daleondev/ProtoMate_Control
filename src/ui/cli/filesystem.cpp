@@ -1,6 +1,8 @@
 #include "filesystem.hpp"
 
+#include "FileStream.hpp"
 #include "Parser.hpp"
+#include "runtime/libc/filesystem.hpp"
 
 #include "pneumo/meta.hpp"
 
@@ -8,16 +10,25 @@
 #include <array>
 #include <cerrno>
 #include <filesystem>
-#include <fstream>
-#include <mutex>
-#include <optional>
+#include <new>
 #include <ostream>
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <sys/stat.h>
 #include <system_error>
 #include <utility>
+#include <utime.h>
 #include <vector>
+
+// These Newlib ABI functions operate on FileX descriptors and paths on both targets.
+// NOLINTBEGIN(bugprone-reserved-identifier,readability-identifier-naming)
+extern "C" int _mkdir(const char*, mode_t);
+extern "C" int _rmdir(const char*);
+extern "C" int _unlink(const char*);
+extern "C" int _rename(const char*, const char*);
+extern "C" int _utime(const char*, const struct utimbuf*);
+// NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
 
 namespace ui::cli::filesystem
 {
@@ -25,13 +36,13 @@ namespace ui::cli::filesystem
     {
         namespace
         {
-            constexpr std::size_t PATH_BUFFER_CAPACITY{ 256U };
+            constexpr std::size_t COPY_BUFFER_SIZE{ 256U };
             using namespace pnm::meta::string::literals;
             namespace fs = std::filesystem;
 
             constexpr std::size_t MAXIMUM_WILDCARD_MATCHES{ 256U };
 
-            using PathResult = std::expected<fs::path, CallbackError>;
+            namespace filex = runtime::filex;
 
             struct PatternComponent
             {
@@ -39,43 +50,79 @@ namespace ui::cli::filesystem
                 std::vector<std::uint8_t> wildcard_mask;
             };
 
-            [[nodiscard]] auto current_dir() -> fs::path&
+            [[nodiscard]] auto filesystem_failure(std::string_view action, const fs::path& path, int error)
+              -> std::unexpected<CallbackError>
             {
-                static fs::path directory{ [] {
-                    std::error_code error{};
-                    auto initial{ fs::current_path(error) };
-                    return error ? fs::path{ "/" } : initial.lexically_normal();
-                }() };
+                return std::unexpected(CallbackError{
+                  .message = std::string{ action } + " '" + path.generic_string() +
+                             "': " + std::error_code{ error, std::generic_category() }.message(),
+                  .exit_code = 1,
+                });
+            }
+
+            [[nodiscard]] auto canonical_path(const fs::path& path) -> PathResult
+            {
+                std::array<char, filex::MAXIMUM_PATH> resolved{};
+                if (const int error{ filex::weakly_canonical_path(path.c_str(), resolved) }; error != 0) {
+                    return filesystem_failure("cannot resolve", path, error);
+                }
+                return fs::path{ resolved.data() };
+            }
+
+            [[nodiscard]] auto current_directory(bool physical = false) -> PathResult
+            {
+                std::array<char, filex::MAXIMUM_PATH> text{};
+                if (const int error{ filex::current_path(text) }; error != 0) {
+                    return filesystem_failure("cannot read working directory", ".", error);
+                }
+                fs::path directory{ text.data() };
+                if (physical) {
+                    return canonical_path(directory);
+                }
                 return directory;
             }
 
-            [[nodiscard]] auto path_text(const fs::path& path) -> std::string
-            {
-                const auto text{ path.generic_string() };
-                return text.empty() ? std::string{ "." } : text;
-            }
-
-            // The second string is the diagnostic label for the first; call sites use label literals.
+            // The argument name is used in diagnostics.
             // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
             [[nodiscard]] auto resolve_path(std::string_view value, std::string_view argument_name)
               -> PathResult
             {
-                if (value.empty()) {
+                if (value.empty() || value.contains('\0')) {
                     return std::unexpected(CallbackError{
-                      .message = std::string{ argument_name } + " must not be empty",
+                      .message = std::string{ argument_name } + " must be a nonempty path without NUL bytes",
                       .exit_code = 2,
                     });
                 }
+                if (value == ".") {
+                    return current_directory();
+                }
+                std::array<char, filex::MAXIMUM_PATH> normalized{};
+                const fs::path path{ value };
+                if (const int error{ filex::normalize_path(path.c_str(), normalized) }; error != 0) {
+                    return filesystem_failure("cannot resolve", path, error);
+                }
+                return fs::path{ normalized.data() };
+            }
 
-                fs::path path{ std::string{ value } };
-                if (path.is_relative()) {
-                    path = current_dir() / path;
-                }
-                path = path.lexically_normal();
-                if (path != path.root_path() && path.filename().empty()) {
-                    path = path.parent_path();
-                }
-                return path;
+            [[nodiscard]] auto is_directory(const filex::EntryInformation& entry) noexcept -> bool
+            {
+                constexpr std::uint32_t fat_directory{ 0x10U };
+                return (entry.attributes & fat_directory) != 0U;
+            }
+
+            template<class Visitor>
+            int visit_entries(const fs::path& path, Visitor visitor)
+            {
+                return filex::visit_directory(
+                  path.c_str(),
+                  [](void* context, std::string_view name, std::uint64_t size, bool directory) noexcept {
+                    try {
+                        return (*static_cast<Visitor*>(context))(name, size, directory);
+                    } catch (const std::bad_alloc&) {
+                        return ENOMEM;
+                    }
+                },
+                  &visitor);
             }
 
             [[nodiscard]] auto wildcard_match(std::string_view value,
@@ -112,38 +159,19 @@ namespace ui::cli::filesystem
                 return pattern_index == pattern.text.size();
             }
 
-            [[nodiscard]] auto wildcard_failure(std::string_view action,
-                                                const fs::path& path,
-                                                const std::error_code& error)
-              -> std::unexpected<CallbackError>
-            {
-                std::string message{ action };
-                message += " '";
-                message += path.generic_string();
-                message += '\'';
-                if (error) {
-                    message += ": ";
-                    message += error.message();
-                }
-                return std::unexpected(CallbackError{
-                  .message = std::move(message),
-                  .exit_code = 1,
-                });
-            }
-
             auto split_pattern(std::string_view pattern, std::span<const std::uint8_t> wildcard_mask)
               -> std::vector<PatternComponent>
             {
                 std::vector<PatternComponent> components{};
                 for (std::size_t begin{}; begin < pattern.size();) {
-                    while (begin < pattern.size() && pattern[begin] == '/') {
+                    while (begin < pattern.size() && (pattern[begin] == '/' || pattern[begin] == '\\')) {
                         ++begin;
                     }
                     if (begin == pattern.size()) {
                         break;
                     }
 
-                    const std::size_t end{ pattern.find('/', begin) };
+                    const std::size_t end{ pattern.find_first_of("/\\", begin) };
                     const std::size_t component_end{ end == std::string_view::npos ? pattern.size() : end };
                     components.push_back({
                       .text = std::string{ pattern.substr(begin, component_end - begin) },
@@ -164,67 +192,61 @@ namespace ui::cli::filesystem
             {
                 std::vector<fs::path> matches{};
                 for (const auto& candidate : candidates) {
-                    std::error_code error{};
-                    fs::directory_iterator iterator{ candidate, error };
-                    if (error == std::errc::no_such_file_or_directory ||
-                        error == std::errc::not_a_directory) {
-                        continue;
-                    }
-                    if (error) {
-                        return wildcard_failure("cannot expand wildcard in", candidate, error);
-                    }
-
-                    const fs::directory_iterator end{};
-                    while (iterator != end) {
-                        const std::string name{ iterator->path().filename().generic_string() };
-                        const bool hidden_without_explicit_dot{ name.starts_with('.') &&
-                                                                (component.text.empty() ||
-                                                                 !component.text.starts_with('.')) };
-                        if (!hidden_without_explicit_dot && wildcard_match(name, component)) {
+                    int error{ visit_entries(candidate, [&](std::string_view name, std::uint64_t, bool) {
+                        if ((!name.starts_with('.') || component.text.starts_with('.')) &&
+                            wildcard_match(name, component)) {
                             if (matches.size() == MAXIMUM_WILDCARD_MATCHES) {
-                                return std::unexpected(CallbackError{
-                                  .message = "pattern '" + std::string{ pattern } + "' matched more than " +
-                                             std::to_string(MAXIMUM_WILDCARD_MATCHES) + " paths",
-                                  .exit_code = 2,
-                                });
+                                return E2BIG;
                             }
-                            matches.push_back(iterator->path());
+                            matches.push_back(candidate / name);
                         }
-                        iterator.increment(error);
-                        if (error) {
-                            return wildcard_failure(
-                              "cannot continue wildcard expansion in", candidate, error);
+                        return 0;
+                    }) };
+                    if (error == EINVAL) {
+                        // FileX reports FX_INVALID_PATH when the candidate is missing or is a file.
+                        filex::EntryInformation info{};
+                        const int lookup{ filex::information(candidate.c_str(), info) };
+                        if (lookup != 0 || !is_directory(info)) {
+                            error = lookup != 0 ? lookup : ENOTDIR;
                         }
+                    }
+                    if (error == E2BIG) {
+                        return std::unexpected(CallbackError{
+                          .message = "pattern '" + std::string{ pattern } + "' matched more than " +
+                                     std::to_string(MAXIMUM_WILDCARD_MATCHES) + " paths",
+                          .exit_code = 2,
+                        });
+                    }
+                    if (error != 0 && error != ENOENT && error != ENOTDIR) {
+                        return filesystem_failure("cannot expand wildcard in", candidate, error);
                     }
                 }
                 return matches;
             }
-            auto display_matches(std::vector<fs::path>& candidates,
+            auto display_matches(const std::vector<fs::path>& candidates,
+                                 const fs::path& base,
                                  std::string_view pattern,
                                  bool absolute,
                                  bool require_directory) -> WildcardResult
             {
                 std::vector<std::string> result{};
-                for (auto& candidate : candidates) {
-                    candidate = candidate.lexically_normal();
-                    std::error_code error{};
-                    const fs::file_status status{ fs::status(candidate, error) };
-                    if (error == std::errc::no_such_file_or_directory ||
-                        error == std::errc::not_a_directory) {
+                for (const auto& candidate : candidates) {
+                    auto resolved{ resolve_path(candidate.native(), "wildcard match") };
+                    if (!resolved) {
+                        return std::unexpected(resolved.error());
+                    }
+                    filex::EntryInformation entry{};
+                    const int error{ filex::information(resolved->c_str(), entry) };
+                    if (error == ENOENT || error == ENOTDIR) {
                         continue;
                     }
-                    if (error) {
-                        return wildcard_failure("cannot inspect wildcard match", candidate, error);
+                    if (error != 0) {
+                        return filesystem_failure("cannot inspect wildcard match", candidate, error);
                     }
-                    if (!fs::exists(status) || (require_directory && !fs::is_directory(status))) {
-                        continue;
+                    if (!require_directory || is_directory(entry)) {
+                        result.push_back(
+                          (absolute ? *resolved : resolved->lexically_relative(base)).generic_string());
                     }
-
-                    fs::path displayed{ candidate };
-                    if (!absolute) {
-                        displayed = candidate.lexically_relative(current_dir());
-                    }
-                    result.push_back(displayed.generic_string());
                 }
 
                 std::ranges::sort(result);
@@ -259,10 +281,15 @@ namespace ui::cli::filesystem
                     }
                 }
 
-                const bool absolute{ pattern.starts_with('/') };
-                const bool require_directory{ pattern.size() > 1U && pattern.ends_with('/') };
+                const bool absolute{ pattern.starts_with('/') || pattern.starts_with('\\') };
+                const bool require_directory{ pattern.size() > 1U &&
+                                              (pattern.ends_with('/') || pattern.ends_with('\\')) };
                 const auto components{ split_pattern(pattern, wildcard_mask) };
-                std::vector<fs::path> candidates{ absolute ? fs::path{ "/" } : current_dir() };
+                auto base{ resolve_path(absolute ? "/" : ".", "wildcard directory") };
+                if (!base) {
+                    return std::unexpected(base.error());
+                }
+                std::vector<fs::path> candidates{ *base };
                 for (const auto& component : components) {
                     const bool component_has_wildcard{ std::ranges::any_of(
                       component.wildcard_mask, [](std::uint8_t value) { return value != 0U; }) };
@@ -283,123 +310,23 @@ namespace ui::cli::filesystem
                     }
                 }
 
-                return display_matches(candidates, pattern, absolute, require_directory);
+                return display_matches(candidates, *base, pattern, absolute, require_directory);
             }
 
-            [[nodiscard]] auto filesystem_failure(std::string_view action,
-                                                  const fs::path& path,
-                                                  const std::error_code& error) -> CallbackResult
+            struct DirectoryEntry
             {
-                std::string message{ action };
-                message += " '";
-                message += path_text(path);
-                message += '\'';
-                if (error) {
-                    message += ": ";
-                    message += error.message();
-                }
-                return callback_failure(std::move(message));
-            }
+                std::string name;
+                std::uint64_t size{};
+                bool directory{};
+            };
 
-            [[nodiscard]] auto is_not_found(const std::error_code& error) noexcept -> bool
+            void print_entry(const DirectoryEntry& entry, bool long_format, std::ostream& output)
             {
-                return error == std::errc::no_such_file_or_directory;
-            }
-
-            [[nodiscard]] auto entry_name(const fs::path& path) -> std::string
-            {
-                const auto filename{ path.filename().generic_string() };
-                return filename.empty() ? path_text(path) : filename;
-            }
-
-            [[nodiscard]] auto is_hidden(const fs::path& path) -> bool
-            {
-                return entry_name(path).starts_with('.');
-            }
-
-            [[nodiscard]] auto is_same_or_parent(const fs::path& possible_parent, const fs::path& child)
-              -> bool
-            {
-                const fs::path parent{ possible_parent.lexically_normal() };
-                const fs::path normalized_child{ child.lexically_normal() };
-                auto parent_part{ parent.begin() };
-                auto child_part{ normalized_child.begin() };
-                for (; parent_part != parent.end() && child_part != normalized_child.end();
-                     ++parent_part, ++child_part) {
-                    if (*parent_part != *child_part) {
-                        return false;
-                    }
+                if (long_format) {
+                    output << (entry.directory ? 'd' : '-') << ' ' << (entry.directory ? 0U : entry.size)
+                           << '\t';
                 }
-                return parent_part == parent.end();
-            }
-
-            [[nodiscard]] auto print_entry(const fs::path& path, bool long_format, std::ostream& output)
-              -> CallbackResult
-            {
-                if (!long_format) {
-                    output << entry_name(path);
-                    return 0;
-                }
-
-                std::error_code error{};
-                const fs::file_status status{ fs::symlink_status(path, error) };
-                if (error) {
-                    return filesystem_failure("cannot inspect", path, error);
-                }
-
-                char type{ '?' };
-                std::uintmax_t size{};
-                if (fs::is_directory(status)) {
-                    type = 'd';
-                }
-                else if (fs::is_regular_file(status)) {
-                    type = '-';
-                    size = fs::file_size(path, error);
-                    if (error) {
-                        return filesystem_failure("cannot determine size of", path, error);
-                    }
-                }
-                else if (fs::is_symlink(status)) {
-                    type = 'l';
-                }
-
-                output << type << ' ' << size << '\t' << entry_name(path);
-                return 0;
-            }
-
-            [[nodiscard]] auto copy_path(const fs::path& source,
-                                         const fs::path& destination,
-                                         bool recursive,
-                                         bool overwrite) -> CallbackResult
-            {
-                std::error_code error{};
-                const fs::file_status source_status{ fs::status(source, error) };
-                if (error) {
-                    return filesystem_failure("cannot inspect", source, error);
-                }
-
-                if (fs::is_directory(source_status)) {
-                    if (!recursive) {
-                        return callback_failure("'" + path_text(source) +
-                                                "' is a directory; use --recursive");
-                    }
-
-                    fs::copy_options options{ fs::copy_options::recursive };
-                    if (overwrite) {
-                        options |= fs::copy_options::overwrite_existing;
-                    }
-                    fs::copy(source, destination, options, error);
-                }
-                else if (fs::is_regular_file(source_status)) {
-                    const auto options{ overwrite ? fs::copy_options::overwrite_existing
-                                                  : fs::copy_options::none };
-                    static_cast<void>(fs::copy_file(source, destination, options, error));
-                }
-                else {
-                    return callback_failure("'" + path_text(source) + "' is not a regular file or directory");
-                }
-
-                return error ? filesystem_failure("cannot copy to", destination, error) : CallbackResult{ 0 };
+                output << entry.name;
             }
 
             [[nodiscard]] auto list_path(const fs::path& path,
@@ -409,44 +336,35 @@ namespace ui::cli::filesystem
                                          bool print_heading,
                                          std::ostream& output) -> CallbackResult
             {
-                std::error_code error{};
-                const fs::file_status status{ fs::status(path, error) };
-                if (error) {
+                filex::EntryInformation info{};
+                if (const int error{ filex::information(path.c_str(), info) }; error != 0) {
                     return filesystem_failure("cannot access", path, error);
                 }
-
-                if (!fs::is_directory(status)) {
-                    auto result{ print_entry(path, long_format, output) };
-                    if (!result) {
-                        return result;
-                    }
+                if (!is_directory(info)) {
+                    print_entry({ .name = path.filename().string(), .size = info.size, .directory = false },
+                                long_format,
+                                output);
                     output << '\n';
                     return 0;
                 }
-
                 if (print_heading) {
-                    output << path_text(path) << ":\n";
+                    output << path.generic_string() << ":\n";
                 }
-
-                std::vector<fs::path> entries{};
-                fs::directory_iterator iterator{ path, error };
-                const fs::directory_iterator end{};
-                while (!error && iterator != end) {
-                    if (include_hidden || !is_hidden(iterator->path())) {
-                        entries.push_back(iterator->path());
+                std::vector<DirectoryEntry> entries{};
+                const int error{ visit_entries(
+                  path, [&](std::string_view name, std::uint64_t size, bool directory) {
+                    if (include_hidden || !name.starts_with('.')) {
+                        entries.push_back(
+                          { .name = std::string{ name }, .size = size, .directory = directory });
                     }
-                    iterator.increment(error);
-                }
-                if (error) {
+                    return 0;
+                }) };
+                if (error != 0) {
                     return filesystem_failure("cannot list", path, error);
                 }
-
-                std::ranges::sort(entries, {}, [](const fs::path& entry) { return entry_name(entry); });
+                std::ranges::sort(entries, {}, &DirectoryEntry::name);
                 for (std::size_t index{}; index < entries.size(); ++index) {
-                    auto result{ print_entry(entries[index], long_format, output) };
-                    if (!result) {
-                        return result;
-                    }
+                    print_entry(entries[index], long_format, output);
                     output << (one_per_line || index + 1U == entries.size() ? '\n' : ' ');
                 }
                 return 0;
@@ -454,132 +372,81 @@ namespace ui::cli::filesystem
 
             [[nodiscard]] auto touch_path(const fs::path& path, bool no_create) -> CallbackResult
             {
-                std::error_code error{};
-                const fs::file_status status{ fs::status(path, error) };
-                const bool missing{ is_not_found(error) || (!error && !fs::exists(status)) };
-                if (error && !is_not_found(error)) {
-                    return filesystem_failure("cannot inspect", path, error);
-                }
-
-                if (!missing) {
-                    if (fs::is_directory(status)) {
-                        return callback_failure("'" + path_text(path) + "' is a directory");
+                filex::EntryInformation info{};
+                const int error{ filex::information(path.c_str(), info) };
+                if (error == 0) {
+                    if (is_directory(info)) {
+                        return filesystem_failure("cannot touch", path, EISDIR);
                     }
-                    fs::last_write_time(path, fs::file_time_type::clock::now(), error);
-                    return error ? filesystem_failure("cannot update", path, error) : CallbackResult{ 0 };
+                    if (_utime(path.c_str(), nullptr) < 0) {
+                        return filesystem_failure("cannot update", path, errno);
+                    }
+                    return 0;
+                }
+                if (error != ENOENT) {
+                    return filesystem_failure("cannot inspect", path, error);
                 }
                 if (no_create) {
                     return 0;
                 }
-
-                const fs::path parent{ path.parent_path() };
-                if (!parent.empty() && !fs::is_directory(parent, error)) {
-                    if (error) {
-                        return filesystem_failure("cannot access parent directory", parent, error);
-                    }
-                    return callback_failure("parent directory '" + path_text(parent) + "' does not exist");
-                }
-
-                errno = 0;
-                std::ofstream file{ path, std::ios::out | std::ios::app | std::ios::binary };
-                if (!file.is_open()) {
-                    return filesystem_failure(
-                      "cannot create", path, { errno == 0 ? EIO : errno, std::generic_category() });
+                OutputFile file{ path, true };
+                if (!file.isOpen()) {
+                    return filesystem_failure("cannot create", path, errno);
                 }
                 file.close();
                 if (!file) {
-                    return filesystem_failure(
-                      "cannot close", path, { errno == 0 ? EIO : errno, std::generic_category() });
+                    return filesystem_failure("cannot close", path, errno);
                 }
                 return 0;
             }
 
+            [[nodiscard]] auto ensure_directory(const fs::path& path, bool allow_existing) -> CallbackResult
+            {
+                if (_mkdir(path.c_str(), S_IRWXU) == 0) {
+                    return 0;
+                }
+                int error{ errno };
+                if (allow_existing && error == EEXIST) {
+                    filex::EntryInformation info{};
+                    error = filex::information(path.c_str(), info);
+                    if (error == 0) {
+                        if (is_directory(info)) {
+                            return 0;
+                        }
+                        error = ENOTDIR;
+                    }
+                }
+                return filesystem_failure("cannot create directory", path, error);
+            }
+
             [[nodiscard]] auto create_directory_path(const fs::path& path, bool parents) -> CallbackResult
             {
-                std::error_code error{};
-                const bool created{ parents ? fs::create_directories(path, error)
-                                            : fs::create_directory(path, error) };
-                if (error) {
-                    return filesystem_failure("cannot create directory", path, error);
+                if (!parents) {
+                    return ensure_directory(path, false);
                 }
-                if (!created && !(parents && fs::is_directory(path, error))) {
-                    return callback_failure("directory '" + path_text(path) + "' already exists");
-                }
-                if (error) {
-                    return filesystem_failure("cannot inspect", path, error);
+                fs::path prefix{ path.root_path() };
+                for (const auto& part : path.relative_path()) {
+                    prefix /= part;
+                    auto result{ ensure_directory(prefix, true) };
+                    if (!result) {
+                        return result;
+                    }
                 }
                 return 0;
             }
 
             [[nodiscard]] auto remove_empty_directory(const fs::path& path) -> CallbackResult
             {
-                if (path.lexically_normal() == current_dir().lexically_normal()) {
-                    return callback_failure("cannot remove the current working directory");
-                }
-
-                std::error_code error{};
-                const fs::file_status status{ fs::symlink_status(path, error) };
-                if (error) {
-                    return filesystem_failure("cannot access", path, error);
-                }
-                if (!fs::is_directory(status)) {
-                    return callback_failure("'" + path_text(path) + "' is not a directory");
-                }
-                if (!fs::remove(path, error)) {
-                    return error ? filesystem_failure("cannot remove directory", path, error)
-                                 : callback_failure("directory '" + path_text(path) + "' was not removed");
+                if (_rmdir(path.c_str()) < 0) {
+                    return filesystem_failure("cannot remove directory", path, errno);
                 }
                 return 0;
             }
 
-            [[nodiscard]] auto remove_path(const fs::path& path, bool recursive, bool force) -> CallbackResult
+            [[nodiscard]] auto copy_contents(InputFile& file, const fs::path& source, std::ostream& output)
+              -> CallbackResult
             {
-                std::error_code error{};
-                const fs::file_status status{ fs::symlink_status(path, error) };
-                const bool missing{ is_not_found(error) || (!error && !fs::exists(status)) };
-                if (missing) {
-                    return force ? CallbackResult{ 0 }
-                                 : callback_failure("'" + path_text(path) + "' does not exist");
-                }
-                if (error) {
-                    return filesystem_failure("cannot access", path, error);
-                }
-
-                if (fs::is_directory(status)) {
-                    if (!recursive) {
-                        return callback_failure("'" + path_text(path) + "' is a directory; use --recursive");
-                    }
-                    if (is_same_or_parent(path, current_dir())) {
-                        return callback_failure(
-                          "refusing to remove the current working directory or its parent");
-                    }
-                    static_cast<void>(fs::remove_all(path, error));
-                }
-                else {
-                    static_cast<void>(fs::remove(path, error));
-                }
-                return error ? filesystem_failure("cannot remove", path, error) : CallbackResult{ 0 };
-            }
-
-            [[nodiscard]] auto print_file(const fs::path& path, std::ostream& output) -> CallbackResult
-            {
-                std::error_code error{};
-                const fs::file_status status{ fs::status(path, error) };
-                if (error) {
-                    return filesystem_failure("cannot access", path, error);
-                }
-                if (!fs::is_regular_file(status)) {
-                    return callback_failure("'" + path_text(path) + "' is not a regular file");
-                }
-
-                errno = 0;
-                std::ifstream file{ path, std::ios::in | std::ios::binary };
-                if (!file.is_open()) {
-                    return filesystem_failure(
-                      "cannot open", path, { errno == 0 ? EIO : errno, std::generic_category() });
-                }
-
-                std::array<char, PATH_BUFFER_CAPACITY> buffer{};
+                std::array<char, COPY_BUFFER_SIZE> buffer{};
                 while (file.read(buffer.data(), static_cast<std::streamsize>(buffer.size())) ||
                        file.gcount() > 0) {
                     output.write(buffer.data(), file.gcount());
@@ -588,10 +455,144 @@ namespace ui::cli::filesystem
                     }
                 }
                 if (file.bad()) {
-                    return filesystem_failure(
-                      "cannot read", path, { errno == 0 ? EIO : errno, std::generic_category() });
+                    return filesystem_failure("cannot read", source, errno);
                 }
                 return 0;
+            }
+
+            [[nodiscard]] auto print_file(const fs::path& path, std::ostream& output) -> CallbackResult
+            {
+                InputFile file{ path };
+                if (!file.isOpen()) {
+                    return filesystem_failure("cannot open", path, errno);
+                }
+                return copy_contents(file, path, output);
+            }
+
+            [[nodiscard]] auto copy_file(const fs::path& source, const fs::path& destination, bool overwrite)
+              -> CallbackResult
+            {
+                InputFile input{ source };
+                if (!input.isOpen()) {
+                    return filesystem_failure("cannot open", source, errno);
+                }
+                OutputFile output{ destination, false, !overwrite };
+                if (!output.isOpen()) {
+                    return filesystem_failure("cannot open", destination, errno);
+                }
+                auto result{ copy_contents(input, source, output) };
+                output.close();
+                if (result && !output) {
+                    return filesystem_failure("cannot finish copy to", destination, errno);
+                }
+                return result;
+            }
+
+            enum class TreeEntry : std::uint8_t
+            {
+                File,
+                EnterDirectory,
+                LeaveDirectory
+            };
+
+            // FileX owns one enumeration cursor per volume. Collect the children and release it
+            // before performing any other filesystem operation or descending into a child.
+            template<class Visitor>
+            auto walk_tree(const fs::path& root, Visitor visit) -> CallbackResult
+            {
+                struct Item
+                {
+                    fs::path path;
+                    TreeEntry type{};
+                };
+                std::vector<Item> pending{ { root, TreeEntry::EnterDirectory } };
+                while (!pending.empty()) {
+                    auto item{ std::move(pending.back()) };
+                    pending.pop_back();
+                    auto result{ visit(item.path, item.type) };
+                    if (!result) {
+                        return result;
+                    }
+                    if (item.type == TreeEntry::EnterDirectory) {
+                        pending.push_back({ item.path, TreeEntry::LeaveDirectory });
+                        const int error{ visit_entries(
+                          item.path, [&](std::string_view name, std::uint64_t, bool child_directory) {
+                            pending.push_back(
+                              { item.path / name,
+                                child_directory ? TreeEntry::EnterDirectory : TreeEntry::File });
+                            return 0;
+                        }) };
+                        if (error != 0) {
+                            return filesystem_failure("cannot list", item.path, error);
+                        }
+                    }
+                }
+                return 0;
+            }
+
+            // The virtual root and each immediate child are mount points.
+            [[nodiscard]] bool is_mount(const fs::path& path)
+            {
+                return path.parent_path() == path.root_path();
+            }
+
+            [[nodiscard]] auto is_same_or_parent(const fs::path& parent, const fs::path& child) -> bool
+            {
+                return std::ranges::mismatch(parent, child).in1 == parent.end();
+            }
+
+            [[nodiscard]] auto check_removable_tree(const fs::path& path) -> CallbackResult
+            {
+                if (is_mount(path)) {
+                    return filesystem_failure("cannot remove mounted volume", path, EBUSY);
+                }
+                auto cwd{ current_directory(true) };
+                if (!cwd) {
+                    return std::unexpected(cwd.error());
+                }
+                if (is_same_or_parent(path, *cwd)) {
+                    return callback_failure("cannot remove the current working directory or its parent");
+                }
+                return 0;
+            }
+
+            [[nodiscard]] auto remove_path(const fs::path& path, bool recursive, bool force) -> CallbackResult
+            {
+                filex::EntryInformation info{};
+                const int error{ filex::information(path.c_str(), info) };
+                if (force && error == ENOENT) {
+                    return 0;
+                }
+                if (error != 0) {
+                    return filesystem_failure("cannot access", path, error);
+                }
+                if (!is_directory(info)) {
+                    if (_unlink(path.c_str()) < 0) {
+                        return filesystem_failure("cannot remove", path, errno);
+                    }
+                    return 0;
+                }
+                if (!recursive) {
+                    return callback_failure("'" + path.generic_string() +
+                                            "' is a directory; use --recursive");
+                }
+                auto actual{ canonical_path(path) };
+                if (!actual) {
+                    return std::unexpected(actual.error());
+                }
+                auto allowed{ check_removable_tree(*actual) };
+                if (!allowed) {
+                    return allowed;
+                }
+                return walk_tree(*actual, [](const fs::path& entry, TreeEntry type) -> CallbackResult {
+                    if (type == TreeEntry::LeaveDirectory) {
+                        return remove_empty_directory(entry);
+                    }
+                    if (type == TreeEntry::File && _unlink(entry.c_str()) < 0) {
+                        return filesystem_failure("cannot remove", entry, errno);
+                    }
+                    return 0;
+                });
             }
         }
 
@@ -605,16 +606,11 @@ namespace ui::cli::filesystem
                 return callback_failure("--logical and --physical are mutually exclusive", 2);
             }
 
-            fs::path path{ current_dir() };
-            if (args.hasFlag("physical")) {
-                std::error_code error{};
-                path = fs::canonical(path, error);
-                if (error) {
-                    return filesystem_failure("cannot resolve", current_dir(), error);
-                }
+            auto path{ current_directory(args.hasFlag("physical")) };
+            if (!path) {
+                return std::unexpected(path.error());
             }
-
-            output << path.generic_string() << '\n';
+            output << path->generic_string() << '\n';
             return 0;
         }
 
@@ -628,16 +624,13 @@ namespace ui::cli::filesystem
                 return std::unexpected(path.error());
             }
 
-            std::error_code error{};
-            const fs::file_status status{ fs::status(*path, error) };
-            if (error) {
-                return filesystem_failure("cannot access", *path, error);
+            auto actual{ canonical_path(*path) };
+            if (!actual) {
+                return std::unexpected(actual.error());
             }
-            if (!fs::is_directory(status)) {
-                return callback_failure("'" + path_text(*path) + "' is not a directory");
+            if (const int error{ filex::set_current_path(actual->c_str()) }; error != 0) {
+                return filesystem_failure("cannot change directory to", *path, error);
             }
-
-            current_dir() = path->lexically_normal();
             return 0;
         }
 
@@ -655,8 +648,11 @@ namespace ui::cli::filesystem
             const bool long_format{ args.hasFlag("long") };
             const bool one_per_line{ long_format || args.hasFlag("one") };
             if (args.empty()) {
-                return list_path(
-                  current_dir(), args.hasFlag("all"), long_format, one_per_line, false, output);
+                auto directory{ current_directory() };
+                if (!directory) {
+                    return std::unexpected(directory.error());
+                }
+                return list_path(*directory, args.hasFlag("all"), long_format, one_per_line, false, output);
             }
 
             for (std::size_t index{}; index < args.size(); ++index) {
@@ -725,7 +721,11 @@ namespace ui::cli::filesystem
                 if (!path) {
                     return std::unexpected(path.error());
                 }
-                auto result{ remove_empty_directory(*path) };
+                auto actual{ canonical_path(*path) };
+                if (!actual) {
+                    return std::unexpected(actual.error());
+                }
+                auto result{ remove_empty_directory(*actual) };
                 if (!result) {
                     return result;
                 }
@@ -757,50 +757,144 @@ namespace ui::cli::filesystem
 
         namespace
         {
-            auto copy_source(std::string_view source_text,
-                             const fs::path& destination_root,
-                             const Arguments& args) -> CallbackResult
+            enum class Transfer : std::uint8_t
             {
-                auto source{ resolve_path(source_text, "source") };
-                if (!source) {
-                    return std::unexpected(source.error());
-                }
+                Copy,
+                Move
+            };
 
-                std::error_code error{};
-                const fs::file_status source_status{ fs::status(*source, error) };
-                if (error) {
-                    return filesystem_failure("cannot access", *source, error);
+            auto copy_tree(const fs::path& source,
+                           const fs::path& destination,
+                           const filex::EntryInformation& info,
+                           bool overwrite) -> CallbackResult
+            {
+                if (!is_directory(info)) {
+                    return copy_file(source, destination, overwrite);
                 }
-                if (!fs::exists(source_status)) {
-                    return callback_failure("source '" + path_text(*source) + "' does not exist");
-                }
-
-                fs::path destination{ destination_root };
-                if (fs::is_directory(destination, error)) {
-                    destination /= source->filename();
-                }
-                else if (error && !is_not_found(error)) {
-                    return filesystem_failure("cannot inspect", destination, error);
-                }
-                error.clear();
-
-                if (fs::exists(destination, error)) {
-                    if (fs::equivalent(*source, destination, error) && !error) {
-                        return callback_failure("source and destination are the same path");
+                return walk_tree(source, [&](const fs::path& path, TreeEntry type) -> CallbackResult {
+                    if (type == TreeEntry::LeaveDirectory) {
+                        return 0;
                     }
-                    if (!args.hasFlag("force")) {
-                        return callback_failure("destination '" + path_text(destination) +
-                                                "' already exists");
+                    const fs::path target{ path == source ? destination
+                                                          : destination / path.lexically_relative(source) };
+                    return type == TreeEntry::EnterDirectory ? ensure_directory(target, overwrite)
+                                                             : copy_file(path, target, overwrite);
+                });
+            }
+
+            auto move_path(const fs::path& source,
+                           const fs::path& destination,
+                           const filex::EntryInformation& info,
+                           bool overwrite) -> CallbackResult
+            {
+                int error{};
+                if (overwrite) {
+                    if (_rename(source.c_str(), destination.c_str()) < 0) {
+                        error = errno;
                     }
                 }
-                if (error) {
-                    return filesystem_failure("cannot inspect", destination, error);
+                else {
+                    error = filex::rename_if_absent(source.c_str(), destination.c_str());
                 }
+                if (error == 0) {
+                    return 0;
+                }
+                if (error != EXDEV) {
+                    return filesystem_failure("cannot move to", destination, error);
+                }
+                if (is_directory(info)) {
+                    auto allowed{ check_removable_tree(source) };
+                    if (!allowed) {
+                        return allowed;
+                    }
+                }
+                auto copied{ copy_tree(source, destination, info, overwrite) };
+                if (!copied) {
+                    return copied;
+                }
+                return remove_path(source, true, false);
+            }
 
-                auto result{ copy_path(
-                  *source, destination, args.hasFlag("recursive"), args.hasFlag("force")) };
-                if (!result) {
-                    return result;
+            auto transfer_source(const fs::path& source,
+                                 const fs::path& destination,
+                                 const Arguments& args,
+                                 Transfer operation) -> CallbackResult
+            {
+                filex::EntryInformation source_info{};
+                if (const int error{ filex::information(source.c_str(), source_info) }; error != 0) {
+                    return filesystem_failure("cannot access", source, error);
+                }
+                const bool directory{ is_directory(source_info) };
+                const bool moving{ operation == Transfer::Move };
+                if (moving && is_mount(source)) {
+                    return filesystem_failure("cannot move mounted volume", source, EBUSY);
+                }
+                if (source == destination) {
+                    return moving ? CallbackResult{ 0 }
+                                  : callback_failure("source and destination are the same path");
+                }
+                if (directory && is_same_or_parent(source, destination)) {
+                    return callback_failure("destination is inside the source directory");
+                }
+                if (directory && !moving && is_same_or_parent(destination, source)) {
+                    return callback_failure("cannot copy a directory over its parent");
+                }
+                filex::EntryInformation destination_info{};
+                const int destination_error{ filex::information(destination.c_str(), destination_info) };
+                if (destination_error != 0 && destination_error != ENOENT) {
+                    return filesystem_failure("cannot inspect", destination, destination_error);
+                }
+                const bool overwrite{ args.hasFlag("force") };
+                if (destination_error == 0 && !overwrite) {
+                    return filesystem_failure("destination already exists", destination, EEXIST);
+                }
+                if (is_mount(destination)) {
+                    return filesystem_failure("cannot overwrite a mounted volume", destination, EBUSY);
+                }
+                if (moving) {
+                    return move_path(source, destination, source_info, overwrite);
+                }
+                if (directory && !args.hasFlag("recursive")) {
+                    return callback_failure("'" + source.generic_string() +
+                                            "' is a directory; use --recursive");
+                }
+                return copy_tree(source, destination, source_info, overwrite);
+            }
+
+            auto transfer_paths(const Arguments& args, Transfer operation) -> CallbackResult
+            {
+                auto destination{ resolve_path(args.require("destination"), "destination") };
+                if (!destination) {
+                    return std::unexpected(destination.error());
+                }
+                filex::EntryInformation info{};
+                const int error{ filex::information(destination->c_str(), info) };
+                if (error != 0 && error != ENOENT) {
+                    return filesystem_failure("cannot inspect", *destination, error);
+                }
+                const bool into_directory{ error == 0 && is_directory(info) };
+                const auto source_count{ args.size() - 1U };
+                if (source_count > 1U && !into_directory) {
+                    return filesystem_failure("invalid multi-source destination", *destination, ENOTDIR);
+                }
+                for (std::size_t index{}; index < source_count; ++index) {
+                    auto source{ resolve_path(args.at(index), "source") };
+                    if (!source) {
+                        return std::unexpected(source.error());
+                    }
+                    auto actual{ canonical_path(*source) };
+                    if (!actual) {
+                        return std::unexpected(actual.error());
+                    }
+                    auto target{ canonical_path(into_directory ? *destination / actual->filename()
+                                                               : *destination) };
+                    if (!target) {
+                        return std::unexpected(target.error());
+                    }
+                    auto result{ transfer_source(*actual, *target, args, operation) };
+                    if (!result) {
+                        return result;
+                    }
                 }
                 return 0;
             }
@@ -816,97 +910,7 @@ namespace ui::cli::filesystem
             = Flag{ .name = "force"_fs, .short_name = 'f', .description = "overwrite existing files"_fs }
         ]] static auto cp(const Arguments& args, std::ostream& /*unused*/) -> CallbackResult
         {
-            auto destination_root{ resolve_path(args.require("destination"), "destination") };
-            if (!destination_root) {
-                return std::unexpected(destination_root.error());
-            }
-
-            const std::size_t source_count{ args.size() - 1U };
-            if (source_count > 1U) {
-                std::error_code error{};
-                const fs::file_status destination_status{ fs::status(*destination_root, error) };
-                if (error) {
-                    return filesystem_failure(
-                      "cannot access multi-source destination", *destination_root, error);
-                }
-                if (!fs::is_directory(destination_status)) {
-                    return callback_failure("multi-source destination '" + path_text(*destination_root) +
-                                            "' is not a directory");
-                }
-            }
-
-            for (std::size_t index{}; index < source_count; ++index) {
-                auto result{ copy_source(args.at(index), *destination_root, args) };
-                if (!result) {
-                    return result;
-                }
-            }
-            return 0;
-        }
-
-        namespace
-        {
-            auto move_source(std::string_view source_text,
-                             const fs::path& destination_root,
-                             const Arguments& args) -> CallbackResult
-            {
-                auto source{ resolve_path(source_text, "source") };
-                if (!source) {
-                    return std::unexpected(source.error());
-                }
-
-                std::error_code error{};
-                const fs::file_status source_status{ fs::symlink_status(*source, error) };
-                if (error) {
-                    return filesystem_failure("cannot access", *source, error);
-                }
-
-                fs::path destination{ destination_root };
-                if (fs::is_directory(destination, error)) {
-                    destination /= source->filename();
-                }
-                else if (error && !is_not_found(error)) {
-                    return filesystem_failure("cannot inspect", destination, error);
-                }
-                error.clear();
-
-                if (fs::exists(destination, error)) {
-                    if (fs::equivalent(*source, destination, error) && !error) {
-                        return 0;
-                    }
-                    if (!args.hasFlag("force")) {
-                        return callback_failure("destination '" + path_text(destination) +
-                                                "' already exists");
-                    }
-                }
-                if (error) {
-                    return filesystem_failure("cannot inspect", destination, error);
-                }
-
-                fs::rename(*source, destination, error);
-                if (!error) {
-                    return 0;
-                }
-                if (error != std::errc::cross_device_link) {
-                    return filesystem_failure("cannot move to", destination, error);
-                }
-
-                auto copied{ copy_path(*source, destination, true, args.hasFlag("force")) };
-                if (!copied) {
-                    return copied;
-                }
-                error.clear();
-                if (fs::is_directory(source_status)) {
-                    static_cast<void>(fs::remove_all(*source, error));
-                }
-                else {
-                    static_cast<void>(fs::remove(*source, error));
-                }
-                if (error) {
-                    return filesystem_failure("copied but cannot remove source", *source, error);
-                }
-                return 0;
-            }
+            return transfer_paths(args, Transfer::Copy);
         }
 
         [[
@@ -918,32 +922,7 @@ namespace ui::cli::filesystem
                     .description = "replace an existing destination"_fs }
         ]] static auto mv(const Arguments& args, std::ostream& /*unused*/) -> CallbackResult
         {
-            auto destination_root{ resolve_path(args.require("destination"), "destination") };
-            if (!destination_root) {
-                return std::unexpected(destination_root.error());
-            }
-
-            const std::size_t source_count{ args.size() - 1U };
-            if (source_count > 1U) {
-                std::error_code error{};
-                const fs::file_status destination_status{ fs::status(*destination_root, error) };
-                if (error) {
-                    return filesystem_failure(
-                      "cannot access multi-source destination", *destination_root, error);
-                }
-                if (!fs::is_directory(destination_status)) {
-                    return callback_failure("multi-source destination '" + path_text(*destination_root) +
-                                            "' is not a directory");
-                }
-            }
-
-            for (std::size_t index{}; index < source_count; ++index) {
-                auto result{ move_source(args.at(index), *destination_root, args) };
-                if (!result) {
-                    return result;
-                }
-            }
-            return 0;
+            return transfer_paths(args, Transfer::Move);
         }
 
         [[

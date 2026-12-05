@@ -1,17 +1,22 @@
 // Numeric values describe explicit test inputs, timing bounds and expected results.
 // NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
+#include "libc/filesystem.hpp"
 #include "ui/cli/Parser.hpp"
+#include "ui/cli/filesystem.hpp"
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
-#include <fstream>
+#include <array>
+#include <fcntl.h>
 #include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <unistd.h>
+
+extern "C" int _open(const char* path, int flags, ...);
+extern "C" int _close(int file);
+extern "C" int _read(int file, char* buffer, int length);
 
 namespace annotated_cli_fixture::commands
 {
@@ -362,9 +367,11 @@ TEST(CliParser, TreatsQuotedAndEscapedOperatorsAsArguments)
 
 TEST(CliParser, ExpandsOnlyUnquotedAsteriskWildcards)
 {
-    namespace fs = std::filesystem;
+    runtime_filex_initialize();
+    ASSERT_TRUE(runtime::filex::initialized());
 
     ui::cli::Parser parser;
+    ui::cli::filesystem::setup(parser);
     ASSERT_TRUE(parser.registerCommand({
       .name = "join",
       .description = {},
@@ -398,26 +405,14 @@ TEST(CliParser, ExpandsOnlyUnquotedAsteriskWildcards)
     },
     }));
 
-    const fs::path directory{ fs::temp_directory_path() /
-                              ("simplcity-cli-wildcards-" + std::to_string(::getpid())) };
-    std::error_code error;
-    static_cast<void>(fs::remove_all(directory, error));
-    ASSERT_FALSE(error);
-    ASSERT_TRUE(fs::create_directories(directory / "nested"));
-    for (const auto& path : {
-           directory / "alpha.txt",
-           directory / "beta.txt",
-           directory / "gamma.bin",
-           directory / ".hidden.txt",
-           directory / "nested/inside.txt",
-         }) {
-        std::ofstream file{ path };
-        ASSERT_TRUE(file.is_open());
-        file << path.filename().generic_string() << '\n';
+    const std::string prefix{ "/flash/cli-wildcards" };
+    std::ostringstream output;
+    ASSERT_TRUE(parser.execute("mkdir -p " + prefix + "/nested", output));
+    for (const auto* filename :
+         { "alpha.txt", "beta.txt", "gamma.bin", ".hidden.txt", "nested/inside.txt" }) {
+        ASSERT_TRUE(parser.execute("touch " + prefix + '/' + filename, output)) << filename;
     }
 
-    const std::string prefix{ directory.generic_string() };
-    std::ostringstream output;
     auto result{ parser.execute("join " + prefix + "/*.txt", output) };
     ASSERT_TRUE(result) << result.message;
     EXPECT_EQ(output.str(), prefix + "/alpha.txt\n" + prefix + "/beta.txt");
@@ -440,18 +435,30 @@ TEST(CliParser, ExpandsOnlyUnquotedAsteriskWildcards)
     ASSERT_TRUE(result) << result.message;
     EXPECT_EQ(output.str(), prefix + "/missing-*.txt");
 
+    output.str({});
+    result = parser.execute("join " + prefix + "/missing-directory/*", output);
+    ASSERT_TRUE(result) << result.message;
+    EXPECT_EQ(output.str(), prefix + "/missing-directory/*");
+
+    output.str({});
+    result = parser.execute("join " + prefix + "/*/*.txt", output);
+    ASSERT_TRUE(result) << result.message;
+    EXPECT_EQ(output.str(), prefix + "/nested/inside.txt");
+
     result = parser.execute("write > " + prefix + "/*.txt", output);
     EXPECT_EQ(result.error, ui::cli::ExecutionError::InvalidArguments);
     EXPECT_NE(result.message.find("ambiguous output redirection"), std::string::npos);
 
-    EXPECT_EQ(fs::remove_all(directory), 7U);
+    EXPECT_TRUE(parser.execute("rm -r " + prefix, output));
 }
 
 TEST(CliParser, RedirectsAndAppendsOutput)
 {
-    namespace fs = std::filesystem;
+    runtime_filex_initialize();
+    ASSERT_TRUE(runtime::filex::initialized());
 
     ui::cli::Parser parser;
+    ui::cli::filesystem::setup(parser);
     ASSERT_TRUE(parser.registerCommand({
       .name = "write",
       .description = {},
@@ -464,25 +471,22 @@ TEST(CliParser, RedirectsAndAppendsOutput)
     },
     }));
 
-    const fs::path path{ fs::temp_directory_path() /
-                         ("simplcity-cli-redirection-" + std::to_string(::getpid())) };
-    std::error_code error;
-    static_cast<void>(fs::remove(path, error));
-
+    constexpr auto* path{ "/flash/cli redirection.txt" };
     std::ostringstream output;
-    auto result{ parser.execute("write first > \"" + path.generic_string() + '"', output) };
+    auto result{ parser.execute(R"(write first > "/flash/cli redirection.txt")", output) };
     ASSERT_TRUE(result) << result.message;
-    result = parser.execute("write second>>\"" + path.generic_string() + '"', output);
+    result = parser.execute(R"(write second>>"/flash/cli redirection.txt")", output);
     ASSERT_TRUE(result) << result.message;
     EXPECT_TRUE(output.str().empty());
 
-    std::ifstream file{ path };
-    ASSERT_TRUE(file.is_open());
-    std::ostringstream contents;
-    contents << file.rdbuf();
-    EXPECT_EQ(contents.str(), "first\nsecond\n");
-    file.close();
-    EXPECT_TRUE(fs::remove(path));
+    const int file{ _open(path, O_RDONLY) };
+    ASSERT_GE(file, 0);
+    constexpr std::string_view expected{ "first\nsecond\n" };
+    std::array<char, expected.size() + 1U> contents{};
+    EXPECT_EQ(_read(file, contents.data(), static_cast<int>(contents.size())), expected.size());
+    EXPECT_EQ(std::string_view(contents.data(), expected.size()), expected);
+    EXPECT_EQ(_close(file), 0);
+    EXPECT_TRUE(parser.execute(R"(rm "/flash/cli redirection.txt")", output));
 }
 
 TEST(CliParser, RejectsMalformedPipelinesAndBoundsIntermediateOutput)

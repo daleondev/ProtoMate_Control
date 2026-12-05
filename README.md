@@ -357,7 +357,9 @@ For example, `echo "hello world" | grep world` and `time "heap io"`.
 `heap ui` / `stack ui` inspect UI locally; `heap io` / `stack io` request IO's
 memory diagnostics through the `io/memory` ICC service. The controller argument
 is required. `time` measures execution on UI, including any remote round-trip wait.
-Filesystem commands use the host filesystem on Linux and FileX on M7.
+The Linux simulator and GIGA use the same FileX shell. It starts in `/flash`,
+so `ls` lists the controller’s flash files, including `robot.toml`. Use `ls /` to
+see the mounted volumes and `cd /sd` to browse a mounted SD card.
 On GIGA, `/flash` is persistent internal-flash storage; see
 [persistent files](#persistent-files-in-internal-flash) for capacity and behavior.
 
@@ -711,8 +713,10 @@ can also be invoked explicitly. These are linker allocations: the stack region
 is fully reserved, and RAM includes the minimum heap reservation, not measured
 runtime stack or heap usage.
 
-Linux simulates the HAL and uses the ThreadX Linux port. Standard Linux file
-I/O uses the host filesystem; explicit FileX tests use simulated media images.
+Linux simulates the HAL and uses the ThreadX Linux port. Shell commands,
+wildcards, and output redirection operate inside the simulated media images.
+A bare launch uses temporary media. Run `Application --media-dir ./sim-media`
+to keep the flash and SD images across launches.
 The application runs both ICC endpoints, the UI CLI and the GUI window. Use `SDL_VIDEODRIVER=dummy` for automated runs without a desktop. Redirecting a command
 script into `build/debug-linux/Application` executes it and exits at EOF.
 

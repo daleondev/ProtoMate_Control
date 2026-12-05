@@ -493,6 +493,17 @@ namespace
                                                 EntryVisitor visit,
                                                 void* context) noexcept -> int
     {
+        if (resolved.virtual_root) {
+            for (const auto volume : { runtime::storage::Volume::Flash, runtime::storage::Volume::Sd }) {
+                if (runtime::storage::mounted(volume)) {
+                    const std::string_view mount{ mount_name(volume) };
+                    if (const int error{ visit(context, mount.substr(1), 0U, true) }; error != 0) {
+                        return error;
+                    }
+                }
+            }
+            return 0;
+        }
         UINT status{ fx_directory_default_set(resolved.media, resolved.local) };
         int error{ filex_errno(status) };
         if (error == 0) {
@@ -962,6 +973,62 @@ namespace runtime::filex
         return guard ? normalize_path_unlocked(path, output) : guard.error();
     }
 
+    auto weakly_canonical_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept -> int
+    {
+        if (!usable()) {
+            return errno;
+        }
+        const RegistryGuard guard{};
+        if (!guard) {
+            return guard.error();
+        }
+        std::array<char, MAXIMUM_PATH> normalized{};
+        ResolvedPath resolved{};
+        if (const int error{ resolve_path_unlocked(path, normalized, resolved) }; error != 0) {
+            return error;
+        }
+        const std::string_view mount{ resolved.virtual_root ? "/" : mount_name(resolved.volume) };
+        std::memcpy(output.data(), mount.data(), mount.size() + 1U);
+        if (resolved.virtual_root || resolved.mount_root) {
+            return 0;
+        }
+
+        // Resolve each prefix through FileX. An 8.3 alias may expand in any parent directory.
+        std::size_t length{ mount.size() };
+        for (char* component{ resolved.local + 1 }; component != nullptr;) {
+            char* next{ std::strchr(component, '/') };
+            if (next != nullptr) {
+                *next = '\0';
+            }
+            if (length + 1U >= output.size()) {
+                return ENAMETOOLONG;
+            }
+            output[length++] = '/';
+            const UINT status{ fx_directory_long_name_get_extended(
+              resolved.media,
+              resolved.local,
+              output.data() + length,
+              static_cast<UINT>(output.size() - length)) };
+            if (next != nullptr) {
+                *next = '/';
+            }
+            if (status == FX_NOT_FOUND) {
+                const auto remaining{ std::strlen(component) };
+                if (remaining >= output.size() - length) {
+                    return ENAMETOOLONG;
+                }
+                std::memcpy(output.data() + length, component, remaining + 1U);
+                return 0;
+            }
+            if (status != FX_SUCCESS) {
+                return status == FX_BUFFER_ERROR ? ENAMETOOLONG : filex_errno(status);
+            }
+            length += std::strlen(output.data() + length);
+            component = next != nullptr ? next + 1 : nullptr;
+        }
+        return 0;
+    }
+
     auto information(const char* path, EntryInformation& result) noexcept -> int
     {
         if (!usable()) {
@@ -983,7 +1050,7 @@ namespace runtime::filex
         ResolvedPath resolved{};
         std::array<char, MAXIMUM_PATH> normalized{};
         const int error{ resolve_path_unlocked(path, normalized, resolved) };
-        if (error != 0 || resolved.virtual_root || visit == nullptr) {
+        if (error != 0 || visit == nullptr) {
             return error != 0 ? error : EINVAL;
         }
         return visit_directory_unlocked(resolved, visit, context);
@@ -2030,21 +2097,10 @@ extern "C" DIR* opendir(const char* path)
     }
     *slot = runtime_filex_directory_stream{};
     slot->allocated = true;
-    if (resolved.virtual_root) {
-        for (const auto& [volume, name] : { std::pair{ runtime::storage::Volume::Flash, "flash" },
-                                            std::pair{ runtime::storage::Volume::Sd, "sd" } }) {
-            error = runtime::storage::mounted(volume) ? slot->snapshot.append(name, true) : 0;
-            if (error != 0) {
-                break;
-            }
-        }
-    }
-    else {
-        error = visit_directory_unlocked(
-          resolved, [](void* context, std::string_view name, std::uint64_t, bool directory) noexcept {
-            return static_cast<runtime_filex_directory_stream*>(context)->snapshot.append(name, directory);
-        }, &*slot);
-    }
+    error = visit_directory_unlocked(
+      resolved, [](void* context, std::string_view name, std::uint64_t, bool directory) noexcept {
+        return static_cast<runtime_filex_directory_stream*>(context)->snapshot.append(name, directory);
+    }, &*slot);
     if (error != 0) {
         *slot = runtime_filex_directory_stream{};
         errno = error;

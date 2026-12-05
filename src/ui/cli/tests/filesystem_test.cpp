@@ -1,4 +1,5 @@
 #include "common/diagnostics/Memory.hpp"
+#include "libc/filesystem.hpp"
 #include "ui/cli/Parser.hpp"
 #include "ui/cli/filesystem.hpp"
 #include "ui/cli/utilities.hpp"
@@ -6,15 +7,29 @@
 #include <gtest/gtest.h>
 #include <pneumo/messaging.hpp>
 
+#include <cerrno>
+#include <chrono>
 #include <filesystem>
-#include <fstream>
 #include <sstream>
 #include <string>
-#include <unistd.h>
+#include <sys/stat.h>
+#include <utime.h>
+
+extern "C" int _stat(const char* path, struct stat* value);
+extern "C" int _utime(const char* path, const struct utimbuf* times);
 
 namespace
 {
     namespace fs = std::filesystem;
+
+    [[nodiscard]] auto file_type(const fs::path& path) -> fs::file_type
+    {
+        struct stat metadata{};
+        if (_stat(path.c_str(), &metadata) != 0) {
+            return errno == ENOENT ? fs::file_type::not_found : fs::file_type::unknown;
+        }
+        return S_ISDIR(metadata.st_mode) ? fs::file_type::directory : fs::file_type::regular;
+    }
 
     [[nodiscard]] auto execute(ui::cli::Parser& parser, std::string_view command, std::ostringstream& output)
       -> ui::cli::ExecutionResult
@@ -23,13 +38,27 @@ namespace
         output.clear();
         return parser.execute(command, output);
     }
+
+    class CliFilesystem : public ::testing::Test
+    {
+      protected:
+        static void SetUpTestSuite()
+        {
+            runtime_filex_initialize();
+            ASSERT_TRUE(runtime::filex::initialized());
+        }
+
+        void SetUp() override { ui::cli::filesystem::setup(parser); }
+        void TearDown() override { EXPECT_EQ(runtime::filex::set_current_path("/flash"), 0); }
+
+        ui::cli::Parser parser;
+        std::ostringstream output;
+    };
 }
 
-TEST(CliFilesystem, SupportsCommonFileAndDirectoryOperations)
+TEST_F(CliFilesystem, SupportsCommonFileAndDirectoryOperations)
 {
     pnm::msg::Bus bus;
-    ui::cli::Parser parser;
-    ui::cli::filesystem::setup(parser);
     ui::cli::utilities::setup(parser, bus);
     ASSERT_NO_THROW(ui::cli::filesystem::setup(parser));
     ASSERT_NO_THROW(ui::cli::utilities::setup(parser, bus));
@@ -42,50 +71,33 @@ TEST(CliFilesystem, SupportsCommonFileAndDirectoryOperations)
     EXPECT_TRUE(independent_parser.contains("pwd"));
     EXPECT_TRUE(independent_parser.contains("echo"));
 
-    std::ostringstream output;
     ASSERT_TRUE(execute(parser, "pwd", output));
-    std::string original_directory{ output.str() };
-    ASSERT_FALSE(original_directory.empty());
-    original_directory.pop_back();
-
-    const fs::path test_directory{ fs::temp_directory_path() /
-                                   ("simplcity-cli-" + std::to_string(::getpid())) };
-    std::error_code cleanup_error;
-    static_cast<void>(fs::remove_all(test_directory, cleanup_error));
-    ASSERT_FALSE(cleanup_error);
-    ASSERT_TRUE(fs::create_directory(test_directory));
-
-    const auto enter{ execute(parser, "cd \"" + test_directory.generic_string() + '"', output) };
-    ASSERT_TRUE(enter) << enter.message;
+    ASSERT_EQ(output.str(), "/flash\n");
+    const fs::path test_directory{ "/flash/cli-filesystem" };
+    ASSERT_TRUE(execute(parser, "mkdir cli-filesystem", output));
+    ASSERT_TRUE(execute(parser, "cd ./cli-filesystem", output));
 
     auto result{ execute(parser, "mkdir -p nested/child", output) };
     EXPECT_TRUE(result) << result.message;
-    EXPECT_TRUE(fs::is_directory(test_directory / "nested/child"));
+    EXPECT_EQ(file_type(test_directory / "nested/child"), fs::file_type::directory);
 
-    {
-        std::ofstream file{ test_directory / "nested/child/source.txt" };
-        ASSERT_TRUE(file.is_open());
-        file << "hello from the CLI\n"
-             << "nothing to see\n"
-             << "HELLO again\n";
-        ASSERT_TRUE(file);
-    }
+    ASSERT_TRUE(execute(parser, "echo hello from the CLI > nested/child/source.txt", output));
+    ASSERT_TRUE(execute(parser, "echo nothing to see >> nested/child/source.txt", output));
+    ASSERT_TRUE(execute(parser, "echo HELLO again >> nested/child/source.txt", output));
 
     result = execute(parser, "cat nested/child/source.txt", output);
     EXPECT_TRUE(result) << result.message;
     EXPECT_EQ(output.str(), "hello from the CLI\nnothing to see\nHELLO again\n");
 
-    {
-        std::ofstream first{ test_directory / "wild-a.txt" };
-        std::ofstream second{ test_directory / "wild-b.txt" };
-        std::ofstream hidden{ test_directory / ".wild-hidden.txt" };
-        ASSERT_TRUE(first.is_open());
-        ASSERT_TRUE(second.is_open());
-        ASSERT_TRUE(hidden.is_open());
-        first << "matching alpha\n";
-        second << "matching beta\n";
-        hidden << "hidden\n";
-    }
+    result = execute(parser, "cp -f nested/child/source.txt NESTED/child/SOURCE.TXT", output);
+    EXPECT_EQ(result.error, ui::cli::ExecutionError::CallbackFailed);
+    result = execute(parser, "cp -r nested NESTED/copy", output);
+    EXPECT_EQ(result.error, ui::cli::ExecutionError::CallbackFailed);
+    EXPECT_EQ(file_type(test_directory / "nested/copy"), fs::file_type::not_found);
+
+    ASSERT_TRUE(execute(parser, "echo matching alpha > wild-a.txt", output));
+    ASSERT_TRUE(execute(parser, "echo matching beta > wild-b.txt", output));
+    ASSERT_TRUE(execute(parser, "echo hidden > .wild-hidden.txt", output));
 
     result = execute(parser, "echo wild-*.txt", output);
     EXPECT_TRUE(result) << result.message;
@@ -119,28 +131,27 @@ TEST(CliFilesystem, SupportsCommonFileAndDirectoryOperations)
     EXPECT_TRUE(result) << result.message;
     result = execute(parser, "cp wild-*.txt wild-copies", output);
     EXPECT_TRUE(result) << result.message;
-    EXPECT_TRUE(fs::is_regular_file(test_directory / "wild-copies/wild-a.txt"));
-    EXPECT_TRUE(fs::is_regular_file(test_directory / "wild-copies/wild-b.txt"));
+    EXPECT_EQ(file_type(test_directory / "wild-copies/wild-a.txt"), fs::file_type::regular);
+    EXPECT_EQ(file_type(test_directory / "wild-copies/wild-b.txt"), fs::file_type::regular);
     result = execute(parser, "mv wild-copies/wild-*.txt wild-moved", output);
     EXPECT_TRUE(result) << result.message;
-    EXPECT_FALSE(fs::exists(test_directory / "wild-copies/wild-a.txt"));
-    EXPECT_FALSE(fs::exists(test_directory / "wild-copies/wild-b.txt"));
-    EXPECT_TRUE(fs::is_regular_file(test_directory / "wild-moved/wild-a.txt"));
-    EXPECT_TRUE(fs::is_regular_file(test_directory / "wild-moved/wild-b.txt"));
+    EXPECT_EQ(file_type(test_directory / "wild-copies/wild-a.txt"), fs::file_type::not_found);
+    EXPECT_EQ(file_type(test_directory / "wild-copies/wild-b.txt"), fs::file_type::not_found);
+    EXPECT_EQ(file_type(test_directory / "wild-moved/wild-a.txt"), fs::file_type::regular);
+    EXPECT_EQ(file_type(test_directory / "wild-moved/wild-b.txt"), fs::file_type::regular);
 
-    ASSERT_TRUE(fs::create_directory(test_directory / "wild-dir-a"));
-    ASSERT_TRUE(fs::create_directory(test_directory / "wild-dir-b"));
+    ASSERT_TRUE(execute(parser, "mkdir wild-dir-a wild-dir-b", output));
     result = execute(parser, "rmdir wild-dir-*", output);
     EXPECT_TRUE(result) << result.message;
-    EXPECT_FALSE(fs::exists(test_directory / "wild-dir-a"));
-    EXPECT_FALSE(fs::exists(test_directory / "wild-dir-b"));
+    EXPECT_EQ(file_type(test_directory / "wild-dir-a"), fs::file_type::not_found);
+    EXPECT_EQ(file_type(test_directory / "wild-dir-b"), fs::file_type::not_found);
 
     result = execute(parser, "rm wild-*.txt", output);
     EXPECT_TRUE(result) << result.message;
-    EXPECT_FALSE(fs::exists(test_directory / "wild-a.txt"));
-    EXPECT_FALSE(fs::exists(test_directory / "wild-b.txt"));
-    EXPECT_TRUE(fs::exists(test_directory / ".wild-hidden.txt"));
-    ASSERT_TRUE(fs::remove(test_directory / ".wild-hidden.txt"));
+    EXPECT_EQ(file_type(test_directory / "wild-a.txt"), fs::file_type::not_found);
+    EXPECT_EQ(file_type(test_directory / "wild-b.txt"), fs::file_type::not_found);
+    EXPECT_EQ(file_type(test_directory / ".wild-hidden.txt"), fs::file_type::regular);
+    ASSERT_TRUE(execute(parser, "rm .wild-hidden.txt", output));
     result = execute(parser, "rm wild-moved/wild-*.txt", output);
     EXPECT_TRUE(result) << result.message;
     result = execute(parser, "rmdir wild-copies wild-moved", output);
@@ -170,22 +181,26 @@ TEST(CliFilesystem, SupportsCommonFileAndDirectoryOperations)
 
     result = execute(parser, "cp nested/child/source.txt nested/child/copy.txt", output);
     EXPECT_TRUE(result) << result.message;
-    EXPECT_TRUE(fs::is_regular_file(test_directory / "nested/child/copy.txt"));
+    EXPECT_EQ(file_type(test_directory / "nested/child/copy.txt"), fs::file_type::regular);
 
     result = execute(parser, "mv nested/child/copy.txt nested/child/moved.txt", output);
     EXPECT_TRUE(result) << result.message;
-    EXPECT_FALSE(fs::exists(test_directory / "nested/child/copy.txt"));
-    EXPECT_TRUE(fs::is_regular_file(test_directory / "nested/child/moved.txt"));
+    EXPECT_EQ(file_type(test_directory / "nested/child/copy.txt"), fs::file_type::not_found);
+    EXPECT_EQ(file_type(test_directory / "nested/child/moved.txt"), fs::file_type::regular);
 
     result = execute(parser, "touch nested/child/empty.txt", output);
     EXPECT_TRUE(result) << result.message;
-    EXPECT_TRUE(fs::is_regular_file(test_directory / "nested/child/empty.txt"));
+    EXPECT_EQ(file_type(test_directory / "nested/child/empty.txt"), fs::file_type::regular);
 
-    const auto old_timestamp{ fs::file_time_type::clock::now() - std::chrono::hours{ 24 } };
-    fs::last_write_time(test_directory / "nested/child/empty.txt", old_timestamp);
+    const auto empty_file{ test_directory / "nested/child/empty.txt" };
+    constexpr auto previous_day{ std::chrono::sys_days{ std::chrono::year{ 2000 } / 1 / 1 } };
+    const utimbuf old_timestamp{ .actime = 0, .modtime = std::chrono::system_clock::to_time_t(previous_day) };
+    ASSERT_EQ(_utime(empty_file.c_str(), &old_timestamp), 0);
     result = execute(parser, "touch nested/child/empty.txt", output);
     EXPECT_TRUE(result) << result.message;
-    EXPECT_GT(fs::last_write_time(test_directory / "nested/child/empty.txt"), old_timestamp);
+    struct stat updated{};
+    ASSERT_EQ(_stat(empty_file.c_str(), &updated), 0);
+    EXPECT_GT(updated.st_mtime, old_timestamp.modtime);
 
     result = execute(parser, "ls -al nested/child", output);
     EXPECT_TRUE(result) << result.message;
@@ -215,11 +230,46 @@ TEST(CliFilesystem, SupportsCommonFileAndDirectoryOperations)
 
     result = execute(parser, "rm -r .", output);
     EXPECT_EQ(result.error, ui::cli::ExecutionError::CallbackFailed);
-    EXPECT_TRUE(fs::is_directory(test_directory));
+    EXPECT_EQ(file_type(test_directory), fs::file_type::directory);
+    result = execute(parser, "rm -r /flash/CLI-FILESYSTEM", output);
+    EXPECT_EQ(result.error, ui::cli::ExecutionError::CallbackFailed);
+    EXPECT_EQ(file_type(test_directory), fs::file_type::directory);
 
-    const auto leave{ execute(parser, "cd \"" + original_directory + '"', output) };
-    EXPECT_TRUE(leave) << leave.message;
-    EXPECT_EQ(fs::remove_all(test_directory), 1U);
+    ASSERT_TRUE(execute(parser, "cd /flash", output));
+    ASSERT_TRUE(execute(parser, "rmdir cli-filesystem", output));
+    EXPECT_EQ(file_type(test_directory), fs::file_type::not_found);
+}
+
+TEST_F(CliFilesystem, PreservesMountedVolumesDuringRecursiveRemoval)
+{
+    ASSERT_TRUE(execute(parser, "pwd", output));
+    ASSERT_EQ(output.str(), "/flash\n");
+
+    ASSERT_TRUE(execute(parser, "touch /sd/keep.txt", output));
+    ASSERT_EQ(file_type("/sd/keep.txt"), fs::file_type::regular);
+    const auto result{ execute(parser, "rm -r /sd", output) };
+    EXPECT_EQ(result.error, ui::cli::ExecutionError::CallbackFailed);
+    EXPECT_EQ(file_type("/sd/keep.txt"), fs::file_type::regular);
+    EXPECT_TRUE(execute(parser, "rm /sd/keep.txt", output));
+}
+
+TEST_F(CliFilesystem, CopiesAndMovesDirectoryTreesAcrossVolumes)
+{
+    ASSERT_TRUE(execute(parser, "mkdir -p /flash/cli-tree/first/second", output));
+    ASSERT_TRUE(execute(parser, "touch /flash/cli-tree/first/second/sample", output));
+    ASSERT_TRUE(execute(parser, "mkdir /flash/cli-tree/empty", output));
+
+    auto result{ execute(parser, "cp -r /flash/cli-tree /sd/cli-copy", output) };
+    ASSERT_TRUE(result) << result.message;
+    EXPECT_EQ(file_type("/sd/cli-copy/first/second/sample"), fs::file_type::regular);
+    EXPECT_EQ(file_type("/sd/cli-copy/empty"), fs::file_type::directory);
+    result = execute(parser, "mv /sd/cli-copy /flash/cli-moved", output);
+    ASSERT_TRUE(result) << result.message;
+    EXPECT_EQ(file_type("/sd/cli-copy"), fs::file_type::not_found);
+    EXPECT_EQ(file_type("/flash/cli-moved/first/second/sample"), fs::file_type::regular);
+    EXPECT_EQ(file_type("/flash/cli-moved/empty"), fs::file_type::directory);
+    EXPECT_EQ(file_type("/flash/cli-tree/first/second/sample"), fs::file_type::regular);
+    EXPECT_TRUE(execute(parser, "rm -r /flash/cli-tree /flash/cli-moved", output));
 }
 
 TEST(CliUtilities, PrintsHeapInformation)

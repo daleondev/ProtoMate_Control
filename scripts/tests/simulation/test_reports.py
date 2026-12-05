@@ -1,54 +1,13 @@
 """Exercise the operating console, persistent FileX media, and both controller log routes."""
 
 import json
-import os
 import re
-import select
 import subprocess
 import time
-from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-
-@contextmanager
-def console(simulator, media, wall_time_factor=1, *, demo=False):
-    with subprocess.Popen(
-        [simulator, "--headless", "--media-dir", str(media), *(["--demo-profile"] if demo else [])],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        env={**os.environ, "SDL_VIDEODRIVER": "dummy", "SIMPLCITY_CLI_PLAIN": "1"},
-    ) as app:
-        buffered = bytearray()
-
-        def read_prompt():
-            deadline = time.monotonic() + 20 * wall_time_factor
-            # Source function signatures in JSON can contain a template's closing "> ".
-            while (prompt := re.search(rb"^> ", buffered, re.MULTILINE)) is None:
-                timeout = max(0, deadline - time.monotonic())
-                assert select.select([app.stdout], [], [], timeout)[0], bytes(buffered)
-                chunk = os.read(app.stdout.fileno(), 8192)
-                assert chunk, (app.poll(), buffered)
-                buffered.extend(chunk)
-            line = buffered[: prompt.start()].decode()
-            del buffered[: prompt.end()]
-            return line
-
-        def command(line):
-            app.stdin.write((line + "\n").encode())
-            app.stdin.flush()
-            return read_prompt().strip()
-
-        try:
-            read_prompt()
-            yield command
-        finally:
-            app.stdin.close()
-            try:
-                assert app.wait(timeout=10 * wall_time_factor) == 0
-            except subprocess.TimeoutExpired:
-                app.kill()
-                raise
+from _console import console
 
 
 def archived_reports(command, wall_time_factor, inspected):

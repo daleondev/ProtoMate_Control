@@ -204,9 +204,11 @@ The viewer receives immutable snapshots at up to 100 Hz and renders at approxima
   advances with device time and retains adjustments across a paired reset.
   The standard-library wall clock remains a host service.
 - Raw storage provides 16 MiB NOR and 64 MiB SD images. Production FileX and
-  LevelX format and mount them. M7 commissioning, tuning and diagnostic reports
-  use the mounted volumes. The Linux shell’s general filesystem commands use host
-  paths. The storage qualification probe inspects the FileX images directly.
+  LevelX format and mount them. The TUI and scripted console start in `/flash`,
+  alongside the commissioning profile, tuning settings and diagnostic reports.
+  Use `ls /` to see the mounted volumes and `cd /sd` to browse the SD image.
+  Shell commands, wildcards and redirections can only access these volumes.
+  The storage qualification probe inspects the FileX images directly.
   NOR rejects zero-to-one programming.
   Media models do not claim SD command-level, wear, power-cut atomicity or
   flash erase/program latency fidelity.

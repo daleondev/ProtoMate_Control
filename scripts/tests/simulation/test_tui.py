@@ -145,6 +145,11 @@ def test_serial_and_simulator_tui(simulator, tmp_path, wall_time_factor):
                     partial(terminals.screen, pane), lambda rows: "PgUp" in rows[-2], 40 * wall_time_factor
                 )
 
+            for command, expected in (("pwd", "/flash"), ("ls -1", "robot.toml")):
+                terminals.send("-l", command, panes=("sim",))
+                terminals.send("Enter", panes=("sim",))
+                wait_for(partial(terminals.screen, "sim"), lambda rows, expected=expected: expected in rows)
+
             # Fill the screen with a common transcript so target-specific boot logs cannot affect comparison.
             for number in range(12):
                 result = f"parity-{number}"

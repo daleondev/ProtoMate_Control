@@ -1,5 +1,6 @@
 #include "utilities.hpp"
 
+#include "FileStream.hpp"
 #include "Parser.hpp"
 #include "common/diagnostics/Memory.hpp"
 #include "common/icc/catalog/services.hpp"
@@ -18,7 +19,6 @@
 #include <ctime>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <istream>
 #include <iterator>
 #include <mutex>
@@ -460,18 +460,11 @@ namespace ui::cli::utilities
                 }
                 const fs::path path{ std::move(*resolved) };
 
-                std::error_code error{};
-                const fs::file_status status{ fs::status(path, error) };
-                if (error) {
-                    return callback_failure("cannot access '" + path_text(path) + "': " + error.message());
-                }
-                if (!fs::is_regular_file(status)) {
-                    return callback_failure("'" + path_text(path) + "' is not a regular file");
-                }
-
-                errno = 0;
-                std::ifstream file{ path, std::ios::in | std::ios::binary };
-                if (!file.is_open()) {
+                filesystem::InputFile file{ path };
+                if (!file.isOpen()) {
+                    if (errno == EISDIR) {
+                        return callback_failure("'" + path_text(path) + "' is not a regular file");
+                    }
                     return stream_error("cannot open", path);
                 }
                 const auto result{ search_stream(

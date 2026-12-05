@@ -36,7 +36,8 @@ target_sources(
               Parser.hpp
               Parser.cpp
               filesystem.hpp
-              filesystem.cpp
+              FileStream.hpp
+              FileStream.cpp
               utilities.hpp
               utilities.cpp
               display.hpp
@@ -55,6 +56,13 @@ target_sources(
               motion.cpp
               robot.cpp
 )
+
+target_compile_definitions(proto_ui_cli INTERFACE PROTOMATE_CLI_FILEX=$<BOOL:${RUNTIME_FILESYSTEM}>)
+if(RUNTIME_FILESYSTEM)
+    target_sources(proto_ui_cli INTERFACE filesystem.cpp)
+else()
+    target_sources(proto_ui_cli INTERFACE filesystem_unavailable.cpp)
+endif()
 
 target_link_libraries(proto_ui_cli INTERFACE pneumo::meta runtime::runtime platform::hal proto::ui::cli::linux)
 

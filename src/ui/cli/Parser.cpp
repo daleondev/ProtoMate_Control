@@ -1,5 +1,6 @@
 #include "Parser.hpp"
 
+#include "FileStream.hpp"
 #include "filesystem.hpp"
 
 #include <algorithm>
@@ -8,7 +9,6 @@
 #include <charconv>
 #include <cstdint>
 #include <exception>
-#include <fstream>
 #include <ostream>
 #include <ranges>
 #include <sstream>
@@ -881,10 +881,8 @@ namespace ui::cli
             }
 
             errno = 0;
-            const auto mode{ std::ios::out | std::ios::binary |
-                             (redirection.append ? std::ios::app : std::ios::trunc) };
-            std::ofstream file{ *path, mode };
-            if (!file.is_open()) {
+            filesystem::OutputFile file{ *path, redirection.append };
+            if (!file.isOpen()) {
                 const std::error_code error{ errno == 0 ? EIO : errno, std::generic_category() };
                 return {
                     .error = ExecutionError::CallbackFailed,
