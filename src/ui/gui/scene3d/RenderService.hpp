@@ -1,8 +1,7 @@
 #pragma once
 #include "Renderer.hpp"
 #include "Scene.hpp"
-#include "runtime/synchronization/Notification.hpp"
-#include <chrono>
+#include <condition_variable>
 #include <mutex>
 #include <optional>
 #include <span>
@@ -55,12 +54,12 @@ namespace ui::gui::scene3d
             std::uint32_t elapsed{};
             bool ok{};
         };
-        bool selectFrameLocked(Work& /*work*/, std::chrono::steady_clock::time_point next);
+        bool selectFrameLocked(Work& /*work*/);
         bool completeFrame(const Work& /*work*/,
                            const Rendered& /*rendered*/,
                            const std::stop_token& /*stop*/);
         mutable std::mutex m_mutex;
-        runtime::Notification m_changed, m_finished;
+        std::condition_variable m_changed;
         Status m_status;
         Frame m_pending{};
         bool m_hasPending{}, m_stop{};

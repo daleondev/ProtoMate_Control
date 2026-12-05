@@ -1,8 +1,16 @@
 #include "hal/linux/DisplayHost.hpp"
-#include <ctime>
-#include <tx_api.h>
+#include <atomic>
+#include <thread>
+#include <unistd.h>
 extern "C" void hmi_native_observe(void*, const hal::display::State&, std::uint32_t);
 extern "C" void hmi_native_close();
+namespace
+{
+    // The application thread may run static destructors as soon as both SDL
+    // and its native observer have released their state.
+    // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
+    std::atomic_bool closed{};
+}
 // Native SDL cleanup precedes process-wide C++ destruction. The latter must
 // execute on the ThreadX application thread because our runtime owns std::mutex.
 extern "C" int runtime_host_main(void (*kernel)())
@@ -12,15 +20,15 @@ extern "C" int runtime_host_main(void (*kernel)())
     if (!hal::linux::display::cleanup_complete()) {
         return status;
     }
+    closed.store(true, std::memory_order_release);
     for (;;) {
-        const timespec delay{ .tv_sec = 0, .tv_nsec = 1000000 };
-        nanosleep(&delay, nullptr);
+        ::pause(); // The native SDL thread parks until the application thread exits the process.
     }
 }
 extern "C" void runtime_host_completed(int status)
 {
     hal::linux::display::completed(status);
-    while (!hal::linux::display::cleanup_complete()) {
-        tx_thread_sleep(1);
+    while (!closed.load(std::memory_order_acquire)) {
+        std::this_thread::yield();
     }
 }

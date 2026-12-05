@@ -94,10 +94,9 @@ namespace runtime
                 Waiter* last{};
             };
 
-            struct SemaphoreImplementation
-            {
-                TX_SEMAPHORE semaphore{};
-            };
+            // The standard semaphore maximum is INT_MAX. Reserve an out-of-range
+            // initial count to publish creation of the in-place native object.
+            constexpr unsigned int SEMAPHORE_CREATED{ std::numeric_limits<unsigned int>::max() };
 
             struct KeyDefinition
             {
@@ -175,7 +174,6 @@ namespace runtime
             static_assert(std::atomic_ref<unsigned int>::required_alignment <= alignof(OnceHandle));
             static_assert(std::atomic_ref<void*>::required_alignment <= alignof(MutexHandle));
             static_assert(std::atomic_ref<void*>::required_alignment <= alignof(ConditionHandle));
-            static_assert(std::atomic_ref<void*>::required_alignment <= alignof(SemaphoreHandle));
 
             TX_MUTEX initialization_mutex{};
             TX_QUEUE cleanup_queue{};
@@ -558,26 +556,15 @@ namespace runtime
                   std::min(maximum, seconds * NANOSECONDS_PER_SECOND + fraction));
             }
 
-            [[nodiscard]] ULONG deadline_wait_ticks(const TimePoint* deadline) noexcept
-            {
-                if (deadline == nullptr) {
-                    return TX_NO_WAIT;
-                }
-                const std::int64_t deadline_ns{ timespec_to_nanoseconds(*deadline) };
-                const std::int64_t now_ns{ system_time_nanoseconds() };
-                if (deadline_ns <= now_ns) {
-                    return TX_NO_WAIT;
-                }
-                const auto remaining{ static_cast<std::uint64_t>(deadline_ns) -
-                                      static_cast<std::uint64_t>(now_ns) };
-                return std::min(duration_to_ticks(remaining), MAX_FINITE_WAIT);
-            }
-
-            template<typename WaitFunction>
-            int wait_until(const TimePoint* deadline, WaitFunction&& wait_function) noexcept
+            template<typename Clock, typename WaitFunction>
+            int wait_until(std::int64_t deadline_ns, Clock&& now, WaitFunction&& wait_function) noexcept
             {
                 while (true) {
-                    const ULONG wait_ticks{ deadline_wait_ticks(deadline) };
+                    const auto now_ns{ now() };
+                    const ULONG wait_ticks{ deadline_ns <= now_ns
+                                              ? TX_NO_WAIT
+                                              : duration_to_ticks(static_cast<std::uint64_t>(deadline_ns) -
+                                                                  static_cast<std::uint64_t>(now_ns)) };
                     if (wait_ticks == TX_NO_WAIT) {
                         return wait_function(TX_NO_WAIT) == TX_SUCCESS ? 0 : ETIMEDOUT;
                     }
@@ -595,6 +582,14 @@ namespace runtime
                     // an early timeout. The TX_NO_WAIT path above performs one
                     // final acquisition attempt at or after the deadline.
                 }
+            }
+
+            template<typename WaitFunction>
+            int wait_until(const TimePoint* deadline, WaitFunction&& wait_function) noexcept
+            {
+                return wait_until(deadline ? timespec_to_nanoseconds(*deadline) : -1,
+                                  system_time_nanoseconds,
+                                  std::forward<WaitFunction>(wait_function));
             }
 
             [[nodiscard]] ConditionImplementation* ensure_condition(ConditionHandle* handle) noexcept
@@ -660,34 +655,28 @@ namespace runtime
                 waiter->linked = false;
             }
 
-            [[nodiscard]] SemaphoreImplementation* ensure_semaphore(SemaphoreHandle* handle) noexcept
+            [[nodiscard]] TX_SEMAPHORE* ensure_semaphore(SemaphoreHandle* handle) noexcept
             {
                 if (handle == nullptr) {
                     return nullptr;
                 }
-                if (auto* implementation{ load_implementation<SemaphoreImplementation>(handle) };
-                    implementation != nullptr) {
-                    return implementation;
+                std::atomic_ref count{ handle->initial_count };
+                if (count.load(std::memory_order_acquire) == SEMAPHORE_CREATED) {
+                    return &handle->native;
                 }
 
+                // Construction is allowed before scheduler startup. First use
+                // registers the control block exactly once, without an allocation.
                 raw_mutex_get(&initialization_mutex);
-                auto* result{ load_implementation<SemaphoreImplementation>(handle) };
-                if (result == nullptr) {
-                    auto* candidate{ new (std::nothrow) SemaphoreImplementation{} };
-                    if (candidate != nullptr) {
-                        if (tx_semaphore_create(&candidate->semaphore,
-                                                semaphore_name,
-                                                static_cast<ULONG>(handle->initial_count)) == TX_SUCCESS) {
-                            store_implementation(handle, candidate);
-                            result = candidate;
-                        }
-                        else {
-                            delete candidate;
-                        }
-                    }
+                const auto initial{ count.load(std::memory_order_relaxed) };
+                const bool ready{ initial == SEMAPHORE_CREATED ||
+                                  tx_semaphore_create(&handle->native, semaphore_name, initial) ==
+                                    TX_SUCCESS };
+                if (ready) {
+                    count.store(SEMAPHORE_CREATED, std::memory_order_release);
                 }
                 raw_mutex_put(&initialization_mutex);
-                return result;
+                return ready ? &handle->native : nullptr;
             }
 
             void enqueue_cleanup(ThreadControl* control)
@@ -1341,10 +1330,9 @@ namespace runtime
 
         int semaphore_init(SemaphoreHandle* semaphore, unsigned int value) noexcept
         {
-            if (semaphore == nullptr) {
+            if (semaphore == nullptr || value == SEMAPHORE_CREATED) {
                 return EINVAL;
             }
-            store_implementation(semaphore, nullptr);
             semaphore->initial_count = value;
             return 0;
         }
@@ -1354,16 +1342,11 @@ namespace runtime
             if (semaphore == nullptr) {
                 return EINVAL;
             }
-            auto* implementation{ load_implementation<SemaphoreImplementation>(semaphore) };
-            if (implementation == nullptr) {
+            if (std::atomic_ref{ semaphore->initial_count }.load(std::memory_order_acquire) !=
+                SEMAPHORE_CREATED) {
                 return 0;
             }
-            if (tx_semaphore_delete(&implementation->semaphore) != TX_SUCCESS) {
-                return EBUSY;
-            }
-            store_implementation(semaphore, nullptr);
-            delete implementation;
-            return 0;
+            return tx_semaphore_delete(&semaphore->native) == TX_SUCCESS ? 0 : EBUSY;
         }
 
         int semaphore_wait(SemaphoreHandle* semaphore) noexcept
@@ -1372,11 +1355,11 @@ namespace runtime
             if (context_status != 0) {
                 return context_status;
             }
-            auto* implementation{ ensure_semaphore(semaphore) };
-            if (implementation == nullptr) {
+            auto* native{ ensure_semaphore(semaphore) };
+            if (native == nullptr) {
                 return ENOMEM;
             }
-            return tx_semaphore_get(&implementation->semaphore, TX_WAIT_FOREVER) == TX_SUCCESS ? 0 : EINVAL;
+            return tx_semaphore_get(native, TX_WAIT_FOREVER) == TX_SUCCESS ? 0 : EINVAL;
         }
 
         int semaphore_try_wait(SemaphoreHandle* semaphore) noexcept
@@ -1385,26 +1368,41 @@ namespace runtime
             if (context_status != 0) {
                 return context_status;
             }
-            auto* implementation{ ensure_semaphore(semaphore) };
-            if (implementation == nullptr) {
+            auto* native{ ensure_semaphore(semaphore) };
+            if (native == nullptr) {
                 return ENOMEM;
             }
-            const UINT status{ tx_semaphore_get(&implementation->semaphore, TX_NO_WAIT) };
+            const UINT status{ tx_semaphore_get(native, TX_NO_WAIT) };
             return status == TX_SUCCESS ? 0 : EAGAIN;
+        }
+
+        namespace
+        {
+            template<typename Clock>
+            int semaphore_wait_until(SemaphoreHandle* semaphore, std::int64_t deadline_ns, Clock now) noexcept
+            {
+                const int context_status{ require_thread_context() };
+                if (context_status != 0) {
+                    return context_status;
+                }
+                auto* native{ ensure_semaphore(semaphore) };
+                if (native == nullptr) {
+                    return ENOMEM;
+                }
+                return wait_until(
+                  deadline_ns, now, [&](ULONG ticks) { return tx_semaphore_get(native, ticks); });
+            }
         }
 
         int semaphore_timed_wait(SemaphoreHandle* semaphore, const TimePoint* deadline) noexcept
         {
-            const int context_status{ require_thread_context() };
-            if (context_status != 0) {
-                return context_status;
-            }
-            auto* implementation{ ensure_semaphore(semaphore) };
-            if (implementation == nullptr) {
-                return ENOMEM;
-            }
-            return wait_until(
-              deadline, [&](ULONG ticks) { return tx_semaphore_get(&implementation->semaphore, ticks); });
+            return semaphore_wait_until(
+              semaphore, deadline ? timespec_to_nanoseconds(*deadline) : -1, system_time_nanoseconds);
+        }
+
+        int semaphore_wait_until_steady(SemaphoreHandle* semaphore, std::int64_t deadline_ns) noexcept
+        {
+            return semaphore_wait_until(semaphore, deadline_ns, steady_time_nanoseconds);
         }
 
         int semaphore_post(SemaphoreHandle* semaphore) noexcept
@@ -1413,11 +1411,11 @@ namespace runtime
             if (context_status != 0) {
                 return context_status;
             }
-            auto* implementation{ ensure_semaphore(semaphore) };
-            if (implementation == nullptr) {
+            auto* native{ ensure_semaphore(semaphore) };
+            if (native == nullptr) {
                 return ENOMEM;
             }
-            return tx_semaphore_put(&implementation->semaphore) == TX_SUCCESS ? 0 : EOVERFLOW;
+            return tx_semaphore_put(native) == TX_SUCCESS ? 0 : EOVERFLOW;
         }
 
         std::int64_t system_time_nanoseconds() noexcept

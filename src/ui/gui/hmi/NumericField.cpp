@@ -1,7 +1,7 @@
 #include "NumericField.hpp"
 #include "Text.hpp"
+#include <charconv>
 #include <cmath>
-#include <cstdlib>
 namespace ui::gui::hmi
 {
     namespace
@@ -153,33 +153,18 @@ namespace ui::gui::hmi
                 return { .minimum = 0 };
         }
     }
-    std::optional<double> NumericField::parse(const char* text) const
+    std::optional<double> NumericField::parse(std::string_view text) const
     {
-        // Decimal notation only: no whitespace, exponents, NaN or infinity.
-        const char* p{ text };
-        if (*p == '-' && signedValue()) {
-            ++p;
-        }
-        bool digit{};
-        bool dot{};
-        for (; *p; ++p) {
-            if (*p >= '0' && *p <= '9') {
-                digit = true;
-            }
-            else if (*p == '.' && !dot) {
-                dot = true;
-            }
-            else {
-                return {};
-            }
-        }
-        if (!digit) {
+        if (text.empty() || (text.starts_with('-') && !signedValue())) {
             return {};
         }
-        char* end{};
-        const auto value{ std::strtod(text, &end) };
-        if (*end || !std::isfinite(value) || value < minimum || value > maximum ||
-            (minimum_exclusive && value == minimum) || (maximum_exclusive && value == maximum)) {
+        double value{};
+        const auto* first{ text.data() };
+        const auto* end{ first + text.size() };
+        const auto parsed{ std::from_chars(first, end, value, std::chars_format::fixed) };
+        if (parsed.ec != std::errc{} || parsed.ptr != end || !std::isfinite(value) || value < minimum ||
+            value > maximum || (minimum_exclusive && value == minimum) ||
+            (maximum_exclusive && value == maximum)) {
             return {};
         }
         return value;

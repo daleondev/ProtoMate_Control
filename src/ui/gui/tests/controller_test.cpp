@@ -1,5 +1,4 @@
 #include "common/reports/Event.hpp"
-#include "hal/linux/DisplayHost.hpp"
 #include "runtime/thread.hpp"
 #include "ui/gui/Controller.hpp"
 #include <algorithm>
@@ -10,7 +9,6 @@
 #include <stop_token>
 #include <thread>
 #include <touchgfx/hal/HAL.hpp>
-#include <tx_api.h>
 extern "C" int gui_test_phase();
 extern "C" int gui_test_scenario();
 namespace
@@ -223,13 +221,6 @@ class ScreenFixture final : public ui::gui::hmi::Backend
     void release() override {}
 };
 extern "C" bool gui_test_pixels_correct();
-extern "C" void runtime_host_completed(int status)
-{
-    hal::linux::display::completed(status);
-    while (!hal::linux::display::cleanup_complete()) {
-        tx_thread_sleep(1);
-    }
-}
 int main()
 {
     using namespace std::chrono_literals;

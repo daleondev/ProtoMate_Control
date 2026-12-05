@@ -1,6 +1,5 @@
 #include "utilities.hpp"
 
-#include "FileStream.hpp"
 #include "Parser.hpp"
 #include "common/diagnostics/Memory.hpp"
 #include "common/icc/catalog/services.hpp"
@@ -19,6 +18,7 @@
 #include <ctime>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <istream>
 #include <iterator>
 #include <mutex>
@@ -460,8 +460,11 @@ namespace ui::cli::utilities
                 }
                 const fs::path path{ std::move(*resolved) };
 
-                filesystem::InputFile file{ path };
-                if (!file.isOpen()) {
+                std::array<char, 256> buffer{};
+                std::ifstream file{};
+                file.rdbuf()->pubsetbuf(buffer.data(), buffer.size());
+                file.open(path, std::ios::binary);
+                if (!file.is_open()) {
                     if (errno == EISDIR) {
                         return callback_failure("'" + path_text(path) + "' is not a regular file");
                     }

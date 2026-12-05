@@ -1,5 +1,6 @@
 #include "backend.hpp"
-#include "hal/hal.hpp"
+#include <atomic>
+#include <bit>
 
 #include <cstddef>
 #include <cstdint>
@@ -8,7 +9,8 @@
 // zero records completion and byte one records an initializer in progress.
 // The guard object itself is four bytes on Arm and eight bytes on Linux, so the
 // ABI entry points deliberately accept an opaque pointer.
-static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__);
+static_assert(std::endian::native == std::endian::little);
+static_assert(std::atomic_ref<std::uint8_t>::is_always_lock_free);
 
 // These names and mutable C objects are required by the C++ ABI and ThreadX.
 // NOLINTBEGIN(bugprone-reserved-identifier,cppcoreguidelines-avoid-c-arrays,cppcoreguidelines-avoid-non-const-global-variables,modernize-avoid-c-arrays)
@@ -22,15 +24,6 @@ namespace
     CHAR cxx_guard_mutex_name[]{ "C++ static init" };
     bool cxx_guard_mutex_ready{};
 
-    [[nodiscard]] bool interrupt_context() noexcept
-    {
-#if defined(HAL_PLATFORM_STM32)
-        return __get_IPSR() != 0U;
-#else
-        return false;
-#endif
-    }
-
     [[noreturn]] void guard_failure(const char* operation, UINT status) noexcept
     {
         runtime::detail::fatal_error(operation, status);
@@ -38,7 +31,7 @@ namespace
 
     [[nodiscard]] bool locking_required() noexcept
     {
-        if (interrupt_context()) {
+        if (runtime::threadx::interrupt_context()) {
             guard_failure("static initialization from interrupt", TX_CALLER_ERROR);
         }
 
@@ -58,16 +51,19 @@ namespace
         return true;
     }
 
-    [[nodiscard]] std::uint8_t load_guard_byte(const void* guard, std::size_t offset) noexcept
-    {
-        const auto* bytes{ static_cast<const std::uint8_t*>(guard) };
-        return __atomic_load_n(bytes + offset, __ATOMIC_ACQUIRE);
-    }
-
-    void store_guard_byte(void* guard, std::size_t offset, std::uint8_t value, int order) noexcept
+    [[nodiscard]] std::uint8_t load_guard_byte(void* guard, std::size_t offset) noexcept
     {
         auto* bytes{ static_cast<std::uint8_t*>(guard) };
-        __atomic_store_n(bytes + offset, value, order);
+        return std::atomic_ref{ bytes[offset] }.load(std::memory_order_acquire);
+    }
+
+    void store_guard_byte(void* guard,
+                          std::size_t offset,
+                          std::uint8_t value,
+                          std::memory_order order) noexcept
+    {
+        auto* bytes{ static_cast<std::uint8_t*>(guard) };
+        std::atomic_ref{ bytes[offset] }.store(value, order);
     }
 
     void release_guard_mutex(bool locked) noexcept
@@ -139,7 +135,7 @@ extern "C" int __cxa_guard_acquire(void* guard)
             return 0;
         }
         if (load_guard_byte(guard, IN_PROGRESS_BYTE) == 0U) {
-            store_guard_byte(guard, IN_PROGRESS_BYTE, 1U, __ATOMIC_RELAXED);
+            store_guard_byte(guard, IN_PROGRESS_BYTE, 1U, std::memory_order_relaxed);
             release_guard_mutex(locked);
             return 1;
         }
@@ -166,8 +162,8 @@ extern "C" void __cxa_guard_release(void* guard)
 
     const bool locked{ locking_required() };
     acquire_guard_mutex(locked);
-    store_guard_byte(guard, IN_PROGRESS_BYTE, 0U, __ATOMIC_RELAXED);
-    store_guard_byte(guard, INITIALIZED_BYTE, 1U, __ATOMIC_RELEASE);
+    store_guard_byte(guard, IN_PROGRESS_BYTE, 0U, std::memory_order_relaxed);
+    store_guard_byte(guard, INITIALIZED_BYTE, 1U, std::memory_order_release);
     release_guard_mutex(locked);
 }
 
@@ -179,7 +175,7 @@ extern "C" void __cxa_guard_abort(void* guard)
 
     const bool locked{ locking_required() };
     acquire_guard_mutex(locked);
-    store_guard_byte(guard, IN_PROGRESS_BYTE, 0U, __ATOMIC_RELEASE);
+    store_guard_byte(guard, IN_PROGRESS_BYTE, 0U, std::memory_order_release);
     release_guard_mutex(locked);
 }
 

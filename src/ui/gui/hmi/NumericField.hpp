@@ -2,6 +2,7 @@
 #include "Model.hpp"
 #include <limits>
 #include <optional>
+#include <string_view>
 namespace ui::gui::hmi
 {
     // Form validation only. IO still validates the complete command against
@@ -15,7 +16,7 @@ namespace ui::gui::hmi
         static const char* dynamicsName(const Model& model, unsigned field);
         static NumericField forModel(const Model& model);
         bool signedValue() const { return minimum < 0; }
-        std::optional<double> parse(const char* text) const;
+        std::optional<double> parse(std::string_view text) const;
         void describe(std::span<char> text) const;
     };
 }

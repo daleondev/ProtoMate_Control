@@ -6,6 +6,9 @@
 #if defined(THREADX_STD_ENABLED)
 
 #if defined(HAL_PLATFORM_STM32)
+/* The runtime reads the live RTC for the C and C++ wall-clock query. */
+#define _GLIBCXX_HAVE_TIMESPEC_GET 1
+
 /* The FileX Newlib retarget supplies these POSIX interfaces. */
 #define _GLIBCXX_HAVE_DIRENT_H 1
 #define _GLIBCXX_HAVE_STRUCT_DIRENT_D_TYPE 1

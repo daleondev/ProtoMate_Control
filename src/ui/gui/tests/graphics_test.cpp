@@ -1,5 +1,4 @@
 #include "hal/drivers/impl/linux/Timer.hpp"
-#include "runtime/thread.hpp"
 #include "ui/gui/integration/GraphicsDMA.hpp"
 #include "ui/gui/integration/OS.hpp"
 #include "ui/gui/util/DirtyRegions.hpp"
@@ -9,6 +8,7 @@
 #include <gtest/gtest.h>
 #include <optional>
 #include <random>
+#include <semaphore>
 #include <stdexcept>
 #include <thread>
 #include <touchgfx/Bitmap.hpp>
@@ -90,6 +90,23 @@ TEST(GuiSynchronization, FailedConstructionReleasesOwnershipAndAllowsReinitializ
     }
     EXPECT_NO_THROW(ui::gui::os::Session{ std::stop_token{} });
 }
+TEST_F(GuiGraphics, RepeatedFramebufferInterruptsLeaveOnlyOnePermit)
+{
+    using touchgfx::OSWrappers;
+    OSWrappers::takeFrameBufferSemaphore();
+    OSWrappers::giveFrameBufferSemaphoreFromISR();
+    OSWrappers::giveFrameBufferSemaphoreFromISR();
+    OSWrappers::takeFrameBufferSemaphore();
+    std::binary_semaphore entered{ 0 }, acquired{ 0 };
+    std::jthread waiter{ [&] {
+        entered.release();
+        OSWrappers::takeFrameBufferSemaphore();
+        acquired.release();
+    } };
+    entered.acquire();
+    EXPECT_FALSE(acquired.try_acquire_for(std::chrono::milliseconds{ 10 }));
+    OSWrappers::giveFrameBufferSemaphore();
+}
 TEST_F(GuiGraphics, InlineCompletionIsNotLost)
 {
     auto hardware = std::make_shared<Graphics>();
@@ -130,11 +147,10 @@ TEST_F(GuiGraphics, CancellationWakesBlockedTransferAndDrainsCallback)
     std::array<std::uint16_t, 16> pixels{};
     std::stop_source stop;
     ui::gui::GraphicsDMA graphics(hardware, stop.get_token());
-    auto cancellation =
-      runtime::thread::create({ .name = "gui.cancel", .priority = 10, .stack_size = 8192 }, [&] {
+    std::jthread cancellation{ [&] {
         std::this_thread::sleep_for(std::chrono::milliseconds{ 5 });
         stop.request_stop();
-    });
+    } };
     const auto start = std::chrono::steady_clock::now();
     graphics.addToQueue(operation(pixels));
     cancellation.join();

@@ -1,7 +1,7 @@
 #include "SystemState.hpp"
+#include "services/Text.hpp"
 
 #include <algorithm>
-#include <cstdio>
 #include <stdexcept>
 #include <utility>
 
@@ -40,12 +40,12 @@ namespace ui
         update(now);
     }
 
-    void SystemState::setFailure(const char* text)
+    void SystemState::setFailure(std::string_view text)
     {
         std::scoped_lock lock{ m_mutex };
-        // Failure reporting must remain bounded and allocation-free.
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
-        std::snprintf(m_snapshot.failure.data(), m_snapshot.failure.size(), "%s", text);
+        const auto size{ services::utf8_boundary(text,
+                                                 std::min(text.size(), m_snapshot.failure.size() - 1)) };
+        *std::ranges::copy(text.substr(0, size), m_snapshot.failure.begin()).out = '\0';
     }
 
     void SystemState::setConnection(icc::ConnectionStatus status, Clock::time_point now)

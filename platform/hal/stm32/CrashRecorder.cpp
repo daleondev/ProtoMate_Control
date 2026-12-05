@@ -41,7 +41,7 @@ namespace hal::crash::stm32
         }
 
         template<std::size_t N>
-        void copy(char (&target)[N], const char* text) noexcept
+        void copy(std::array<char, N>& target, const char* text) noexcept
         {
             if (text == nullptr) {
                 return;
@@ -178,6 +178,10 @@ namespace hal::crash::stm32
 namespace hal::crash
 {
     std::uint64_t boot_id() noexcept { return stm32::snapshot.boot; }
+    std::span<const std::uint32_t, Record::PAIR_ID_WORDS> firmware_pair_id() noexcept
+    {
+        return stm32::snapshot.pair_id;
+    }
     void set_clock(std::uint64_t uptime_ms, std::int64_t utc_ms) noexcept
     {
         stm32::clock_anchor(uptime_ms, utc_ms);

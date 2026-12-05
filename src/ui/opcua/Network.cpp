@@ -1,14 +1,12 @@
 #include "Network.hpp"
+#include "runtime/filesystem.hpp"
 #include <algorithm>
 #include <cerrno>
 #include <chrono>
-#include <cstdio>
-#include <fcntl.h>
+#include <fstream>
 #include <limits>
 #include <ranges>
-#include <sys/stat.h>
 #include <thread>
-#include <unistd.h>
 #include <utility>
 #if defined(CORE_CM7)
 #include "network/Memory.h"
@@ -34,17 +32,28 @@ namespace ui::opcua
         constexpr std::size_t CRC_OFFSET{ PASSWORD_OFFSET + services::limits::WIFI_PASSWORD_MAX_BYTES + 1 };
         using LegacyRecord = std::array<unsigned char, CRC_OFFSET + sizeof(std::uint32_t)>;
 
+        int remove_profile(const char* path)
+        {
+            if constexpr (PROTOMATE_NETWORK_STORAGE) {
+                // A credential file can be replaced from the shell. Preserve directories atomically.
+                return runtime::filesystem::remove_file(path);
+            }
+            return ENODEV;
+        }
+
         bool read_record(const char* path, std::span<unsigned char> record)
         {
-            auto* file{ std::fopen(path, "rb") };
-            if (!file) {
-                return false;
-            }
-            const bool read{ std::fread(record.data(), record.size(), 1, file) == 1 &&
-                             std::fgetc(file) == EOF && std::feof(file) && !std::ferror(file) };
-            // fopen hands its only owner to this routine. This closes it on every path.
-            // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
-            return std::fclose(file) == 0 && read;
+            std::ifstream file{};
+            // Each fixed-size credential record fits in one read. Keep it out of an extra stream buffer.
+            file.rdbuf()->pubsetbuf(nullptr, 0);
+            file.open(path, std::ios::binary);
+            // The stream's byte interface takes char; the record format uses unsigned bytes.
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+            file.read(reinterpret_cast<char*>(record.data()), static_cast<std::streamsize>(record.size()));
+            const bool exact{ file && file.peek() == std::char_traits<char>::eof() && file.eof() &&
+                              !file.bad() };
+            file.close();
+            return exact && !file.fail();
         }
 
         bool read_profile(const char* path, util::WifiProfile& result)
@@ -92,36 +101,20 @@ namespace ui::opcua
 
         int write_record(const char* slot, std::span<const unsigned char> record)
         {
-            // POSIX open requires a mode argument when O_CREAT is set.
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
-            const int descriptor{ ::open(slot, O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR) };
-            if (descriptor < 0) {
-                return -errno;
+            std::ofstream file{};
+            file.rdbuf()->pubsetbuf(nullptr, 0);
+            file.open(slot, std::ios::binary | std::ios::trunc);
+            if (!file) {
+                return errno ? -errno : -EIO;
             }
-            int error{};
-            while (!record.empty()) {
-                const auto written{ ::write(descriptor, record.data(), record.size()) };
-                if (written < 0 && errno == EINTR) {
-                    continue;
-                }
-                if (written <= 0) {
-                    error = written == 0 ? -EIO : -errno;
-                    break;
-                }
-                record = record.subspan(static_cast<std::size_t>(written));
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+            if (!file.write(reinterpret_cast<const char*>(record.data()),
+                            static_cast<std::streamsize>(record.size()))) {
+                return errno ? -errno : -EIO;
             }
-            if (!error) {
-                while (::fsync(descriptor) != 0) {
-                    if (errno != EINTR) {
-                        error = -errno;
-                        break;
-                    }
-                }
-            }
-            if (::close(descriptor) != 0 && !error) {
-                error = -errno;
-            }
-            return error;
+            // Closing a writable FileX stream flushes the medium before publishing the new generation.
+            file.close();
+            return file ? 0 : (errno ? -errno : -EIO);
         }
     }
     Network::Status Network::status() const
@@ -229,6 +222,9 @@ namespace ui::opcua
     }
     bool Network::load()
     {
+        if constexpr (!PROTOMATE_NETWORK_STORAGE) {
+            return false;
+        }
         util::WifiProfile latest{};
         for (const auto* path : PROFILE_SLOTS) {
             util::WifiProfile candidate{};
@@ -248,6 +244,9 @@ namespace ui::opcua
 
     int Network::save(const Credentials& value)
     {
+        if constexpr (!PROTOMATE_NETWORK_STORAGE) {
+            return -ENODEV;
+        }
         if (m_profileGeneration == std::numeric_limits<std::uint64_t>::max()) {
             return -EOVERFLOW;
         }
@@ -257,7 +256,7 @@ namespace ui::opcua
         const auto result{ write_record(PROFILE_SLOTS[profile.generation % PROFILE_SLOTS.size()], record) };
         if (!result) {
             m_profileGeneration = profile.generation;
-            static_cast<void>(std::remove(PROFILE));
+            static_cast<void>(remove_profile(PROFILE));
         }
         erase_credentials(&profile, sizeof(profile));
         erase_credentials(record.data(), record.size());
@@ -379,8 +378,8 @@ namespace ui::opcua
         int result{ wifi_connected() ? wifi_disconnect() : 0 };
         if (operation == Request::Forget) {
             const auto remove{ [&](const char* path) {
-                if (std::remove(path) != 0 && errno != ENOENT) {
-                    result = -errno;
+                if (const int error{ remove_profile(path) }; error && error != ENOENT) {
+                    result = -error;
                 }
             } };
             remove(PROFILE);

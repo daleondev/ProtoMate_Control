@@ -2,8 +2,8 @@
 
 #include "Client.hpp"
 #include "Planner.hpp"
-#include "runtime/synchronization/Notification.hpp"
 #include "ui/config/MotionSettingsStore.hpp"
+#include <condition_variable>
 #include <memory>
 #include <mutex>
 #include <pneumo/messaging.hpp>
@@ -175,7 +175,7 @@ namespace ui::motion
         pnm::msg::Service<::motion::trajectory::Packet, ::motion::trajectory::Packet> m_service;
         std::unique_ptr<Arena, ReleaseArena> m_arena;
         mutable std::mutex m_mutex;
-        runtime::Notification m_changed;
+        std::condition_variable_any m_changed;
         std::uint64_t m_next{ 1 };
         // Cancellation state stays in internal RAM, outside the POD SDRAM arena.
         std::uint64_t m_activeJob{};

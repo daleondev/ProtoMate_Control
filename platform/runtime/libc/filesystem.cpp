@@ -485,15 +485,13 @@ namespace
                                      : fx_file_delete(resolved.media, resolved.local));
     }
 
-    [[nodiscard]] auto visit_directory_unlocked(ResolvedPath& resolved,
-                                                EntryVisitor visit,
-                                                void* context) noexcept -> int
+    [[nodiscard]] auto visit_directory_unlocked(ResolvedPath& resolved, EntryVisitor visit) noexcept -> int
     {
         if (resolved.virtual_root) {
             for (const auto volume : { runtime::storage::Volume::Flash, runtime::storage::Volume::Sd }) {
                 if (runtime::storage::mounted(volume)) {
                     const std::string_view mount{ mount_name(volume) };
-                    if (const int error{ visit(context, mount.substr(1), 0U, true) }; error != 0) {
+                    if (const int error{ visit(mount.substr(1), 0U, true) }; error != 0) {
                         return error;
                     }
                 }
@@ -524,7 +522,7 @@ namespace
                 }
                 std::string_view entry{ name.data() };
                 if (entry != "." && entry != ".." && (attributes & FX_VOLUME) == 0U) {
-                    error = visit(context, entry, size, (attributes & FX_DIRECTORY) != 0U);
+                    error = visit(entry, size, (attributes & FX_DIRECTORY) != 0U);
                     if (error != 0) {
                         break;
                     }
@@ -544,7 +542,7 @@ namespace
             return error;
         }
         return visit_directory_unlocked(
-          resolved, [](void*, std::string_view, std::uint64_t, bool) noexcept { return ENOTEMPTY; }, nullptr);
+          resolved, [](std::string_view, std::uint64_t, bool) noexcept { return ENOTEMPTY; });
     }
 
     [[nodiscard]] auto find_rename_backup_unlocked(runtime::storage::Volume volume,
@@ -1018,15 +1016,6 @@ namespace runtime::filex
 {
     auto initialized() noexcept -> bool { return filesystem_state == InitializationState::Ready; }
 
-    auto normalize_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept -> int
-    {
-        if (!usable()) {
-            return errno;
-        }
-        const RegistryGuard guard{};
-        return guard ? normalize_path_unlocked(path, output) : guard.error();
-    }
-
     auto weakly_canonical_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept -> int
     {
         return canonical_path(path, output, true);
@@ -1041,58 +1030,7 @@ namespace runtime::filex
         return guard ? information_unlocked(path, result) : guard.error();
     }
 
-    auto visit_directory(const char* path, EntryVisitor visit, void* context) noexcept -> int
-    {
-        if (!usable()) {
-            return errno;
-        }
-        const RegistryGuard guard{};
-        if (!guard) {
-            return guard.error();
-        }
-        ResolvedPath resolved{};
-        std::array<char, MAXIMUM_PATH> normalized{};
-        const int error{ resolve_path_unlocked(path, normalized, resolved) };
-        if (error != 0 || visit == nullptr) {
-            return error != 0 ? error : EINVAL;
-        }
-        return visit_directory_unlocked(resolved, visit, context);
-    }
-
-    auto rename_if_absent(const char* from, const char* to) noexcept -> int
-    {
-        return rename_path(from, to, ExistingDestination::Keep);
-    }
-
     auto available_space(std::uint64_t& bytes) noexcept -> int { return available_space("/flash", bytes); }
-
-    auto available_space(const char* path, std::uint64_t& bytes, std::uint64_t* allocation_unit) noexcept
-      -> int
-    {
-        if (!usable()) {
-            return errno;
-        }
-        const RegistryGuard guard{};
-        ULONG64 available{};
-        if (!guard) {
-            bytes = 0U;
-            return guard.error();
-        }
-        std::array<char, MAXIMUM_PATH> normalized{};
-        ResolvedPath resolved{};
-        const int resolve_error{ resolve_path_unlocked(path, normalized, resolved) };
-        if (resolve_error != 0 || resolved.virtual_root) {
-            bytes = 0U;
-            return resolve_error != 0 ? resolve_error : EINVAL;
-        }
-        const UINT status{ fx_media_extended_space_available(resolved.media, &available) };
-        if (allocation_unit != nullptr && status == FX_SUCCESS) {
-            *allocation_unit = static_cast<std::uint64_t>(resolved.media->fx_media_bytes_per_sector) *
-                               resolved.media->fx_media_sectors_per_cluster;
-        }
-        bytes = available;
-        return filex_errno(status);
-    }
 
     auto current_path(std::span<char, MAXIMUM_PATH> output) noexcept -> int
     {
@@ -1125,6 +1063,66 @@ namespace runtime::filex
             std::memcpy(current_directory.data(), normalized.data(), std::strlen(normalized.data()) + 1U);
         }
         return error;
+    }
+}
+
+namespace runtime::filesystem
+{
+    auto normalize_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept -> int
+    {
+        if (!usable()) {
+            return errno;
+        }
+        const RegistryGuard guard{};
+        return guard ? normalize_path_unlocked(path, output) : guard.error();
+    }
+
+    auto visit_directory(const char* path, EntryVisitor visit) noexcept -> int
+    {
+        if (!usable()) {
+            return errno;
+        }
+        const RegistryGuard guard{};
+        if (!guard) {
+            return guard.error();
+        }
+        ResolvedPath resolved{};
+        std::array<char, MAXIMUM_PATH> normalized{};
+        const int error{ resolve_path_unlocked(path, normalized, resolved) };
+        return error != 0 ? error : visit_directory_unlocked(resolved, visit);
+    }
+
+    auto rename_if_absent(const char* from, const char* to) noexcept -> int
+    {
+        return rename_path(from, to, ExistingDestination::Keep);
+    }
+
+    auto available_space(const char* path, std::uint64_t& bytes, std::uint64_t* allocation_unit) noexcept
+      -> int
+    {
+        if (!usable()) {
+            return errno;
+        }
+        const RegistryGuard guard{};
+        ULONG64 available{};
+        if (!guard) {
+            bytes = 0U;
+            return guard.error();
+        }
+        std::array<char, MAXIMUM_PATH> normalized{};
+        ResolvedPath resolved{};
+        const int resolve_error{ resolve_path_unlocked(path, normalized, resolved) };
+        if (resolve_error != 0 || resolved.virtual_root) {
+            bytes = 0U;
+            return resolve_error != 0 ? resolve_error : EINVAL;
+        }
+        const UINT status{ fx_media_extended_space_available(resolved.media, &available) };
+        if (allocation_unit != nullptr && status == FX_SUCCESS) {
+            *allocation_unit = static_cast<std::uint64_t>(resolved.media->fx_media_bytes_per_sector) *
+                               resolved.media->fx_media_sectors_per_cluster;
+        }
+        bytes = available;
+        return filex_errno(status);
     }
 }
 
@@ -1532,17 +1530,14 @@ extern "C" int _stat(const char* path, struct stat* value)
     return 0;
 }
 
-// Required Newlib/BSP ABI spelling.
-// NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
-extern "C" int _unlink(const char* path)
+auto runtime::filesystem::remove_file(const char* path) noexcept -> int
 {
     if (!usable()) {
-        return -1;
+        return errno;
     }
     const RegistryGuard guard{};
     if (!guard) {
-        errno = guard.error();
-        return -1;
+        return guard.error();
     }
     std::array<char, MAXIMUM_PATH> normalized{};
     ResolvedPath resolved{};
@@ -1564,7 +1559,14 @@ extern "C" int _unlink(const char* path)
     if (error == 0) {
         error = flush_media_unlocked(resolved.media);
     }
-    if (error != 0) {
+    return error;
+}
+
+// Required Newlib/BSP ABI spelling.
+// NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
+extern "C" int _unlink(const char* path)
+{
+    if (const int error{ runtime::filesystem::remove_file(path) }; error != 0) {
         errno = error;
         return -1;
     }
@@ -2129,10 +2131,10 @@ extern "C" DIR* filex_opendir(const char* path)
     }
     *slot = runtime_filex_directory_stream{};
     slot->allocated = true;
-    error = visit_directory_unlocked(
-      resolved, [](void* context, std::string_view name, std::uint64_t, bool directory) noexcept {
-        return static_cast<runtime_filex_directory_stream*>(context)->snapshot.append(name, directory);
-    }, &*slot);
+    error = visit_directory_unlocked(resolved,
+                                     [slot](std::string_view name, std::uint64_t, bool directory) noexcept {
+        return slot->snapshot.append(name, directory);
+    });
     if (error != 0) {
         *slot = runtime_filex_directory_stream{};
         errno = error;

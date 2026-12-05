@@ -1,5 +1,5 @@
-#include "hal/drivers/factory/rtc.hpp"
 #include <chrono>
+#include <ctime>
 #include <open62541/types.h>
 
 namespace
@@ -15,17 +15,13 @@ extern "C" UA_DateTime UA_DateTime_nowMonotonic()
 
 extern "C" UA_DateTime UA_DateTime_now()
 {
-    static const auto rtc{ hal::rtc::create() };
-    if (!rtc) {
-        return UA_DATETIME_UNIX_EPOCH;
-    }
-    const auto value{ rtc->getTime() };
-    if (!value) {
+    std::timespec value{};
+    if (std::timespec_get(&value, TIME_UTC) != TIME_UTC) {
         return UA_DATETIME_UNIX_EPOCH;
     }
     const auto fraction{ std::chrono::duration_cast<DateTimeTicks>(
-      std::chrono::nanoseconds{ value->nanoseconds }) };
-    return UA_DateTime_fromUnixTime(value->seconds_since_epoch) + fraction.count();
+      std::chrono::nanoseconds{ value.tv_nsec }) };
+    return UA_DateTime_fromUnixTime(value.tv_sec) + fraction.count();
 }
 
 extern "C" UA_Int64 UA_DateTime_localTimeUtcOffset() { return 0; }

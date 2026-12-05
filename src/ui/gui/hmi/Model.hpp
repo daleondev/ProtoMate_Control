@@ -45,55 +45,54 @@ namespace ui::gui::hmi
     inline constexpr std::uint8_t NO_MESSAGE{ MESSAGE_HISTORY_CAPACITY }, CURRENT_CONDITION{ NO_MESSAGE + 1 };
     struct Model
     {
-        Backend* backend{};
+        struct Message
+        {
+            Text<text_capacity::MESSAGE> text{};
+            Severity severity{ Severity::Info };
+        };
+
         Snapshot state{};
-        Page page{ Page::Home };
-        unsigned axis{}, coordinates{}, job_offset{}, buffer{};
+        std::array<Job, JOBS_PER_PAGE> jobs{};
         std::optional<ReportStatus> reports{};
-        std::optional<pnm::log::Level> report_level_draft{};
+        std::uint64_t watched_job{}, last_operation{}, message_revision{};
+        // Position x/y/z, speed, acceleration, deceleration, jerk, timeout, duration, latch, factor,
+        // brightness.
+        std::array<double, fields::DEFAULTS.size()> values{ fields::DEFAULTS };
+        double raw_move_speed{}, raw_move_timeout{};
+        Backend* backend{};
+        // The large, infrequently edited form lives outside the fixed DTCM display arena.
+        std::unique_ptr<MotionForm> motion{ std::make_unique<MotionForm>() };
+
+        NetworkForm network;
+        std::array<std::uint32_t, GRAPHICS_METRICS> graphics{};
+        unsigned axis{}, coordinates{}, job_offset{}, buffer{};
         unsigned axis_tab{}, motor_tab{}, settings_tab{}, io_tab{}, diagnostic_tab{}, diagnostic_offset{},
           driver_detail{};
         unsigned jog_mode{ 2 }, cartesian_jog_mode{ 2 }, cartesian_tab{};
-        bool more{}, advanced{}, diagnostic_io{}, thread_names{}, job_has_next{};
-        std::uint8_t message_offset{}, message_detail{ NO_MESSAGE };
-        bool absolute{}, previews{}, keypad{}, confirmation{}, show_info{ true };
-        unsigned field{};
-        std::uint32_t editor_revision{};
-        std::array<double, fields::DEFAULTS.size()> values{ fields::DEFAULTS };
-        // position x/y/z; speed,a,d,j,timeout,duration,latch,factor,brightness.
-        bool raw_home_edited{};
-        double raw_move_speed{}, raw_move_timeout{};
         unsigned axis_step_index{ 1 }, cartesian_step_index{ 1 };
-        // The large, infrequently edited form lives outside the fixed DTCM display arena.
-        std::unique_ptr<MotionForm> motion{ std::make_unique<MotionForm>() };
+        unsigned watched_state{ ~0U }, job_count{}, message_count{}, field{};
+        std::uint32_t editor_revision{}, ticks{}, interactions{};
+        // Kept for CLI graphics diagnostic compatibility.
+        unsigned value{ INITIAL_GRAPHICS_VALUE };
+
+        Page page{ Page::Home };
+        Severity notice_severity{ Severity::Info };
+        std::optional<pnm::log::Level> report_level_draft{};
         std::optional<Page> discard_destination;
+        bool more{}, advanced{}, diagnostic_io{}, thread_names{}, job_has_next{};
+        bool absolute{}, previews{}, keypad{}, confirmation{}, show_info{ true };
+        bool raw_home_edited{}, animating{};
+        std::uint8_t message_offset{}, message_detail{ NO_MESSAGE };
+        Text<text_capacity::SHORT> number{};
+        Text<text_capacity::DETAIL> notice{};
+        std::array<Message, MESSAGE_HISTORY_CAPACITY> messages{};
+
         const std::array<double, 3>& jogSteps(bool linear) const
         {
             return linear ? motion->active.values.linear_steps_mm : motion->active.values.rotary_steps_deg;
         }
         double axisStep() const { return jogSteps(axis == 2).at(axis_step_index); }
         double cartesianStep() const { return jogSteps(true).at(cartesian_step_index); }
-        Text<text_capacity::SHORT> number{};
-        Text<text_capacity::DETAIL> notice{};
-        std::array<std::uint32_t, GRAPHICS_METRICS> graphics{};
-        std::uint64_t watched_job{};
-        unsigned watched_state{ ~0U };
-        std::array<Job, JOBS_PER_PAGE> jobs{};
-        unsigned job_count{};
-        struct Message
-        {
-            Text<text_capacity::MESSAGE> text{};
-            Severity severity{ Severity::Info };
-        };
-        std::array<Message, MESSAGE_HISTORY_CAPACITY> messages{};
-        Severity notice_severity{ Severity::Info };
-        unsigned message_count{};
-        std::uint64_t last_operation{}, message_revision{};
-        std::uint32_t ticks{}, interactions{};
-        // Kept for CLI graphics diagnostic compatibility.
-        unsigned value{ INITIAL_GRAPHICS_VALUE };
-        bool animating{};
-        NetworkForm network;
         bool liveTelemetry() const { return state.connected && state.fresh && !state.failed; }
         void report(const char* text, Severity severity = Severity::Info)
         {

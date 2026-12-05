@@ -1,8 +1,7 @@
 #include "filesystem.hpp"
 
-#include "FileStream.hpp"
 #include "Parser.hpp"
-#include "runtime/libc/filesystem.hpp"
+#include "runtime/filesystem.hpp"
 
 #include "pneumo/meta.hpp"
 
@@ -10,6 +9,7 @@
 #include <array>
 #include <cerrno>
 #include <filesystem>
+#include <fstream>
 #include <ostream>
 #include <ranges>
 #include <string>
@@ -29,8 +29,6 @@ namespace ui::cli::filesystem
             namespace fs = std::filesystem;
 
             constexpr std::size_t MAXIMUM_WILDCARD_MATCHES{ 256U };
-
-            namespace filex = runtime::filex;
 
             struct PatternComponent
             {
@@ -92,9 +90,10 @@ namespace ui::cli::filesystem
                 if (value == ".") {
                     return current_directory();
                 }
-                std::array<char, filex::MAXIMUM_PATH> normalized{};
+                std::array<char, runtime::filesystem::MAXIMUM_PATH> normalized{};
                 const fs::path path{ value };
-                if (const int error{ filex::normalize_path(path.c_str(), normalized) }; error != 0) {
+                if (const int error{ runtime::filesystem::normalize_path(path.c_str(), normalized) };
+                    error != 0) {
                     return filesystem_failure("cannot resolve", path, errno_code(error));
                 }
                 return fs::path{ normalized.data() };
@@ -380,8 +379,10 @@ namespace ui::cli::filesystem
                 if (no_create) {
                     return 0;
                 }
-                OutputFile file{ path, true };
-                if (!file.isOpen()) {
+                std::ofstream file{};
+                file.rdbuf()->pubsetbuf(nullptr, 0);
+                file.open(path, std::ios::binary | std::ios::app);
+                if (!file.is_open()) {
                     return filesystem_failure("cannot create", path, errno_code(errno));
                 }
                 file.close();
@@ -428,8 +429,10 @@ namespace ui::cli::filesystem
 
             [[nodiscard]] auto print_file(const fs::path& path, std::ostream& output) -> CallbackResult
             {
-                InputFile file{ path };
-                if (!file.isOpen()) {
+                std::ifstream file{};
+                file.rdbuf()->pubsetbuf(nullptr, 0);
+                file.open(path, std::ios::binary);
+                if (!file.is_open()) {
                     return filesystem_failure("cannot open", path, errno_code(errno));
                 }
                 std::array<char, READ_BUFFER_SIZE> buffer{};
@@ -769,7 +772,8 @@ namespace ui::cli::filesystem
                 }
                 else {
                     // std::filesystem::rename replaces an existing destination.
-                    error = errno_code(filex::rename_if_absent(source.c_str(), destination.c_str()));
+                    error =
+                      errno_code(runtime::filesystem::rename_if_absent(source.c_str(), destination.c_str()));
                 }
                 if (!error) {
                     return 0;

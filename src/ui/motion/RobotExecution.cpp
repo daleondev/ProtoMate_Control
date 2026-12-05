@@ -201,7 +201,7 @@ namespace ui::motion
         m_client->describe(id, description);
         *slot = { .request = request, .id = id };
         m_settings->pending[static_cast<std::size_t>(slot - m_arena->pending.begin())] = settings;
-        m_changed.signal();
+        m_changed.notify_one();
         return id;
     }
     RobotModel Robot::model(const std::stop_token& stop, RobotModel::Scope scope)

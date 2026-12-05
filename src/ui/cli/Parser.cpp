@@ -1,14 +1,15 @@
 #include "Parser.hpp"
 
-#include "FileStream.hpp"
 #include "filesystem.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cerrno>
 #include <charconv>
 #include <cstdint>
 #include <exception>
+#include <fstream>
 #include <ostream>
 #include <ranges>
 #include <sstream>
@@ -881,8 +882,11 @@ namespace ui::cli
             }
 
             errno = 0;
-            filesystem::OutputFile file{ *path, redirection.append };
-            if (!file.isOpen()) {
+            std::array<char, 256> buffer{};
+            std::ofstream file{};
+            file.rdbuf()->pubsetbuf(buffer.data(), buffer.size());
+            file.open(*path, std::ios::binary | (redirection.append ? std::ios::app : std::ios::trunc));
+            if (!file.is_open()) {
                 const std::error_code error{ errno == 0 ? EIO : errno, std::generic_category() };
                 return {
                     .error = ExecutionError::CallbackFailed,

@@ -8,6 +8,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string_view>
 
 namespace ui
 {
@@ -30,7 +31,7 @@ namespace ui
 
         SystemState(std::shared_ptr<hal::device::ILed> red, std::shared_ptr<hal::device::ILed> green);
         void setLocal(app::State state, Clock::time_point now = Clock::now());
-        void setFailure(const char* text);
+        void setFailure(std::string_view text);
         void setConnection(icc::ConnectionStatus status, Clock::time_point now = Clock::now());
         void receiveIo(app::State state, Clock::time_point now = Clock::now());
         void refresh(Clock::time_point now = Clock::now());

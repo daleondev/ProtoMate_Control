@@ -1,14 +1,15 @@
 #include "ControllerProcess.hpp"
-#include "simulation/SharedMemory.hpp"
 #include <algorithm>
 #include <cerrno>
 #include <csignal>
 #include <fcntl.h>
 #include <poll.h>
+#include <stdexcept>
 #include <string>
 #include <sys/prctl.h>
 #include <sys/wait.h>
 #include <system_error>
+#include <thread>
 #include <unistd.h>
 #include <vector>
 
@@ -17,8 +18,8 @@ namespace simulation
     namespace
     {
         constexpr int EXEC_FAILURE_STATUS{ 127 }, SIGNAL_EXIT_BASE{ 128 }, STARTUP_POLL_MS{ 10 };
-        constexpr std::uint64_t STARTUP_TIMEOUT_NS{ 5'000'000'000ULL }, NS_PER_MS{ 1'000'000 };
-        constexpr unsigned WAIT_SLICE_US{ 1000 };
+        constexpr auto STARTUP_TIMEOUT{ std::chrono::seconds{ 5 } };
+        constexpr auto WAIT_SLICE{ std::chrono::milliseconds{ 1 } };
         constexpr auto TERMINATE_GRACE{ std::chrono::milliseconds{ 100 } };
         int exit_status(int status) noexcept
         {
@@ -113,7 +114,7 @@ namespace simulation
             int code{};
             std::size_t received{};
             ssize_t count{};
-            const auto deadline{ host_now() + STARTUP_TIMEOUT_NS };
+            const auto deadline{ std::chrono::steady_clock::now() + STARTUP_TIMEOUT };
             for (;;) {
                 pollfd ready{ .fd = fd, .events = POLLIN | POLLHUP, .revents = 0 };
                 const int ready_count{ ::poll(&ready, 1, STARTUP_POLL_MS) };
@@ -121,7 +122,7 @@ namespace simulation
                     count = -1;
                     break;
                 }
-                if (host_now() >= deadline) {
+                if (std::chrono::steady_clock::now() >= deadline) {
                     errno = ETIMEDOUT;
                     count = -1;
                     break;
@@ -263,9 +264,10 @@ namespace simulation
             return m_result.value_or(0);
         }
         const auto wait{ [&](std::chrono::milliseconds duration) {
-            const auto end{ host_now() + (static_cast<std::uint64_t>(duration.count()) * NS_PER_MS) };
-            while (!poll() && host_now() < end) {
-                usleep(WAIT_SLICE_US);
+            const auto start{ std::chrono::steady_clock::now() };
+            while (!poll() && std::chrono::duration_cast<std::chrono::milliseconds>(
+                                std::chrono::steady_clock::now() - start) < duration) {
+                std::this_thread::sleep_for(WAIT_SLICE);
             }
         } };
         wait(grace);

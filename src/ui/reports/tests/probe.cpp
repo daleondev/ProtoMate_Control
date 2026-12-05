@@ -1,10 +1,11 @@
 #include "runtime/libc/storage_media.hpp"
 #include "runtime/thread.hpp"
 #include "ui/reports/Archive.hpp"
-#include "ui/reports/Storage.hpp"
+#include "ui/reports/storage.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <limits>
 #include <thread>
 
@@ -53,6 +54,12 @@ namespace
     bool write_reports(Archive& archive)
     {
         if (!check(archive.level() == Level::Error, "default level")) {
+            return false;
+        }
+        constexpr const char* directory{ "/flash/reports/operator-dir" };
+        if (!check(std::filesystem::create_directory(directory) && store::remove(directory) == EISDIR &&
+                     std::filesystem::remove(directory),
+                   "report cleanup preserves directories")) {
             return false;
         }
         auto warn{ event(1) };

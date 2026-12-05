@@ -4,24 +4,12 @@
 #include "runtime/thread.hpp"
 #include "ui/motion/Axis.hpp"
 
+#include "ui/file_io.hpp"
 #include <atomic>
 #include <cerrno>
-#include <fcntl.h>
 #include <future>
 #include <gtest/gtest.h>
 #include <string_view>
-#include <sys/stat.h>
-
-extern "C" int _open(const char*, int, ...);
-extern "C" int _close(int);
-extern "C" int _read(int, char*, int);
-extern "C" int _write(int, const char*, int);
-extern "C" int _stat(const char*, struct stat*);
-extern "C" int _rename(const char*, const char*);
-extern "C" int _unlink(const char*);
-extern "C" int _mkdir(const char*, mode_t);
-extern "C" int _rmdir(const char*);
-
 namespace
 {
     using namespace motion_settings_fixture;
@@ -36,31 +24,21 @@ namespace
 
     void write_file(const char* path, std::string_view text)
     {
-        const int file{ _open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600) };
-        ASSERT_GE(file, 0);
-        EXPECT_EQ(_write(file, text.data(), static_cast<int>(text.size())), text.size());
-        ASSERT_EQ(_close(file), 0);
+        ASSERT_EQ(ui::write_text_file(path, text), 0);
     }
 
     void expect_file(const char* path, std::string_view expected)
     {
-        const int file{ _open(path, O_RDONLY) };
-        ASSERT_GE(file, 0) << path;
-        std::string contents(expected.size() + 1U, '\0');
-        const int count{ _read(file, contents.data(), static_cast<int>(contents.size())) };
-        ASSERT_EQ(_close(file), 0);
-        ASSERT_EQ(count, expected.size()) << path;
-        contents.resize(expected.size());
-        EXPECT_EQ(contents, expected) << path;
+        const auto contents{ ui::read_text_file(path, expected.size()) };
+        ASSERT_TRUE(contents) << path;
+        EXPECT_EQ(*contents, expected) << path;
     }
 
     void expect_missing(const char* path)
     {
-        struct stat info{};
-        const auto result{ _stat(path, &info) };
-        const int error{ errno };
-        ASSERT_EQ(result, -1) << path;
-        EXPECT_EQ(error, ENOENT) << path;
+        std::error_code error{};
+        EXPECT_FALSE(std::filesystem::exists(path, error)) << path;
+        EXPECT_FALSE(error) << error.message();
     }
 
     std::string_view commissioning_template()
@@ -91,10 +69,10 @@ namespace
         void TearDown() override
         {
             for (const char* path : { PROFILE, PROFILE_STAGING, PRIMARY, BACKUP, STAGING }) {
-                static_cast<void>(_unlink(path));
+                std::error_code error{};
+                std::filesystem::remove(path, error);
+                EXPECT_FALSE(error) << error.message();
             }
-            static_cast<void>(_rmdir(BACKUP));
-            static_cast<void>(_rmdir(STAGING));
         }
         MotionSettingsStore store;
     };
@@ -192,7 +170,7 @@ namespace
         tuning.reference[1].timeout = 21_s;
         ASSERT_TRUE(store.save(store.current()->revision, tuning));
         // Emulate power loss while FileX is replacing the canonical directory entry.
-        ASSERT_EQ(_rename(PRIMARY, STAGING), 0);
+        ASSERT_NO_THROW(std::filesystem::rename(PRIMARY, STAGING));
         MotionSettingsStore restart;
         const auto backup{ load(restart) };
         EXPECT_NE(backup->status.find("Recovered"), std::string::npos);
@@ -202,7 +180,7 @@ namespace
         const auto recovered{ load(interrupted) };
         EXPECT_NE(recovered->status.find("Recovered"), std::string::npos);
         ASSERT_TRUE(interrupted.save(recovered->revision, tuning));
-        ASSERT_EQ(_unlink(PRIMARY), 0);
+        ASSERT_TRUE(std::filesystem::remove(PRIMARY));
         MotionSettingsStore again;
         EXPECT_EQ(load(again)->tuning.reference[1].timeout, 24_s);
     }
@@ -217,7 +195,7 @@ namespace
         EXPECT_EQ(initial, store.current());
         write_file(PRIMARY, "# External edit");
         EXPECT_FALSE(store.save(initial->revision, initial->tuning));
-        ASSERT_EQ(_unlink(PRIMARY), 0);
+        ASSERT_TRUE(std::filesystem::remove(PRIMARY));
         write_file(PROFILE, "# Calibration being installed");
         EXPECT_FALSE(store.save(initial->revision, initial->tuning));
         EXPECT_EQ(initial, store.current());
@@ -229,19 +207,19 @@ namespace
         ASSERT_TRUE(initial->profile) << initial->status;
         auto tuning{ initial->tuning };
         tuning.reference[0].timeout = 23_s;
-        ASSERT_EQ(_mkdir(STAGING, 0700), 0);
+        ASSERT_TRUE(std::filesystem::create_directory(STAGING));
         EXPECT_FALSE(store.save(initial->revision, tuning));
         EXPECT_EQ(store.current(), initial);
-        ASSERT_EQ(_rmdir(STAGING), 0);
+        ASSERT_TRUE(std::filesystem::remove(STAGING));
         ASSERT_TRUE(store.save(initial->revision, tuning));
         const auto saved{ store.current() };
         tuning.reference[0].timeout = 26_s;
-        ASSERT_EQ(_mkdir(BACKUP, 0700), 0);
+        ASSERT_TRUE(std::filesystem::create_directory(BACKUP));
         EXPECT_FALSE(store.save(saved->revision, tuning));
         EXPECT_EQ(store.current(), saved);
         MotionSettingsStore restart;
         EXPECT_EQ(load(restart)->tuning.reference[0].timeout, 23_s);
-        ASSERT_EQ(_rmdir(BACKUP), 0);
+        ASSERT_TRUE(std::filesystem::remove(BACKUP));
         EXPECT_TRUE(store.save(saved->revision, tuning));
     }
 

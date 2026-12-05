@@ -11,7 +11,7 @@ namespace ui::motion
         m_modelConfiguration = configuration;
         m_presentationModel.reset();
         m_modelRequested = boot != 0;
-        m_changed.signal();
+        m_changed.notify_one();
     }
     std::optional<RobotModel> Robot::presentationModel() const
     {

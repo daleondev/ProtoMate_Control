@@ -14,8 +14,22 @@ namespace simulation
     {
         constexpr std::size_t BLOCK_BYTES{ 512 }, ERASE_BYTES{ 4096 };
         constexpr std::byte ERASED{ 0xFF };
-        constexpr std::size_t TEMP_NAME_BYTES{ 32 };
         constexpr std::array<std::size_t, 2> SIZES{ 16UZ * 1024UZ * 1024UZ, 64UZ * 1024UZ * 1024UZ };
+        int open_temporary_image()
+        {
+            auto name{ (std::filesystem::temp_directory_path() / "protomate-media-XXXXXX").string() };
+            // Atomically create a private image with close-on-exec before launching either core.
+            const int fd{ mkostemp(name.data(), O_CLOEXEC) };
+            if (fd >= 0) {
+                std::error_code error{};
+                std::filesystem::remove(name, error);
+                if (error) {
+                    close(fd);
+                    throw std::system_error{ error, "unlink temporary simulator media" };
+                }
+            }
+            return fd;
+        }
         bool can_program(int fd, std::uint64_t offset, std::span<const std::byte> bytes)
         {
             const auto count{ bytes.size() };
@@ -54,13 +68,7 @@ namespace simulation
         int fd{ -1 };
         bool created{};
         if (m_directory.empty()) {
-            std::array<char, TEMP_NAME_BYTES> name{};
-            const std::string pattern{ "/tmp/protomate-media-XXXXXX" };
-            std::ranges::copy(pattern, name.begin());
-            fd = mkostemp(name.data(), O_CLOEXEC);
-            if (fd >= 0) {
-                unlink(name.data());
-            }
+            fd = open_temporary_image();
             created = true;
         }
         else {

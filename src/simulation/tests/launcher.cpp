@@ -1,13 +1,22 @@
 #include "../Session.hpp"
+#include <charconv>
+#include <chrono>
 #include <cstdio>
-#include <cstdlib>
 #include <fcntl.h>
 #include <string_view>
+#include <thread>
 #include <unistd.h>
 int main(int argc, char** argv)
 try {
     if (argc != 4 && argc != 5)
         return 2;
+    unsigned delay_ms{};
+    if (argc == 5) {
+        const std::string_view value{ argv[4] };
+        const auto result{ std::from_chars(value.data(), value.data() + value.size(), delay_ms) };
+        if (result.ec != std::errc{} || result.ptr != value.data() + value.size())
+            return 2;
+    }
     const int image{ open(argv[1], O_RDONLY | O_CLOEXEC) };
     if (image < 0)
         return 3;
@@ -24,8 +33,7 @@ try {
         throw;
     }
     close(image);
-    if (argc == 5)
-        usleep(static_cast<useconds_t>(std::atoi(argv[4])) * 1000U);
+    std::this_thread::sleep_for(std::chrono::milliseconds{ delay_ms });
     session.start();
     while (session.running())
         std::this_thread::sleep_for(std::chrono::milliseconds{ 10 });

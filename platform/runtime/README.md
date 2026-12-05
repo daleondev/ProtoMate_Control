@@ -55,6 +55,20 @@ can permanently starve a preempted lock owner. Prefer blocking notifications
 or priority-inheriting mutexes in application code; yield is not a precise
 timing primitive.
 
+Use `std::thread` or `std::jthread` for application workers. The
+`runtime::thread::create` and `create_jthread` factories return those same
+standard types with a specific priority, name or stack reservation. For a
+library that starts its own worker, `runtime::thread::with_attributes`
+limits the settings to the initializer call, including when it starts no worker.
+
+Use standard condition variables for queues with a shared mutex and a readiness
+predicate. For one consumer receiving readiness callbacks from independent
+queues, `runtime::ThreadNotification` coalesces signals using a
+`std::binary_semaphore`. Standard semaphores own their ThreadX control block
+inline. A steady-clock deadline stays in the scheduler’s monotonic time domain.
+`runtime::Notification` supports hardware interrupt callbacks, including
+handlers that signal while interrupts are masked.
+
 Thread exit completes TLS/TSS destructors before publishing completion to
 `join()`. The joining thread supplies the completion semaphore on its stack.
 The reaper deletes the finished native thread and releases its owned storage
@@ -91,6 +105,18 @@ then flushes the metadata. Closing an already-open writer without another
 write preserves the requested date. Access time is not stored independently
 by this adapter.
 
+## Controller clocks and diagnostics
+
+`std::timespec_get(&value, TIME_UTC)` reads the controller's real-time clock,
+including its fractional second and any clock adjustment since boot. It returns
+zero if the clock cannot be read. OPC UA uses it for wire timestamps. Reports
+also query the RTC's commissioning flag to distinguish valid UTC from uptime.
+
+The C++ standard has no thread names, stack high-water marks or allocator
+statistics. The runtime exposes these through `diagnostics.hpp`. The CLI
+copies a bounded set of thread records, while the profiler visits them one at
+a time under the same scheduler lock.
+
 ## CPU time
 
 On STM32, `std::clock()` reports accumulated execution time across all ThreadX
@@ -118,9 +144,12 @@ bench images and their hardware checks are preserved under `backups/`.
 The GIGA M7 uses FileX over the internal flash journal. The Linux simulator runs
 FileX over file-backed NOR and SD media. The shell starts in `/flash` and uses
 the same mounted volumes as application settings and reports. The M7 simulator
-and its CLI tests link the GCC 16 `std::filesystem` implementation against the
-controller’s FileX operations. The native supervisor and its display libraries
-use the host filesystem. See the
+and controller tests bind GCC 16 standard file streams and `std::filesystem` to FileX. An explicitly closed
+writable stream flushes directory metadata and reports media failures. The native
+supervisor and its display libraries use the host filesystem. The small public
+`runtime/filesystem.hpp` interface covers strict shell path normalization,
+atomic file-only removal and no-overwrite publication, and bounded archive
+scans with cluster accounting. See the
 [simulator storage model](../../src/simulation/README.md) for image locations and persistence.
 
 `RUNTIME_STORAGE_REQUIRED=ON` requires at least one mounted volume. Each runtime

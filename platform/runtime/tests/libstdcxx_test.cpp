@@ -904,6 +904,20 @@ TEST(RuntimeLibstdcxx, ThreadFactoryRestoresPreviouslyPublishedAttributes)
     EXPECT_EQ(published_observed_stack_size, static_cast<ULONG>(published_stack_size - sizeof(ULONG)));
 }
 
+TEST(RuntimeLibstdcxx, UnusedInternalThreadAttributesDoNotLeakToTheNextWorker)
+{
+    constexpr auto requested_stack_size{ 8192U };
+    runtime::thread::publish_attributes({ .stack_size = requested_stack_size });
+    runtime::thread::with_attributes({ .stack_size = 16384U }, [] {});
+    EXPECT_THROW(runtime::thread::with_attributes({ .stack_size = 16384U },
+                                                  [] { throw std::runtime_error{ "init failed" }; }),
+                 std::runtime_error);
+    ULONG observed{};
+    std::thread worker{ [&] { observed = tx_thread_identify()->tx_thread_stack_size; } };
+    worker.join();
+    EXPECT_EQ(observed, requested_stack_size - sizeof(ULONG));
+}
+
 TEST(RuntimeLibstdcxx, ThreadFactoryPreparationFailureDoesNotDisturbPendingAttributes)
 {
     class ThrowWhenCopied

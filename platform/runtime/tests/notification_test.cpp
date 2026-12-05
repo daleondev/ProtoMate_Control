@@ -1,5 +1,7 @@
 #include "runtime/synchronization/Notification.hpp"
+#include "runtime/synchronization/ThreadNotification.hpp"
 #include "runtime/threadx/Support.hpp"
+#include <barrier>
 #include <future>
 #include <gtest/gtest.h>
 #include <limits>
@@ -32,9 +34,41 @@ TEST(RuntimeNotification, RetainsEarlySignalsCoalescesAndDoesNotReturnEarlyOnTim
     EXPECT_GE(std::chrono::steady_clock::now(), deadline);
 }
 
-TEST(RuntimeNotification, WakesAnIndefinitelyBlockedConsumerAndSupportsCancellation)
+TEST(RuntimeThreadNotification, ConcurrentSignalsLeaveExactlyOnePermitAcrossWaits)
 {
-    runtime::Notification event;
+    runtime::ThreadNotification event;
+    std::barrier cycle{ 3 };
+    constexpr auto rounds{ 16 };
+    const auto producer{ [&] {
+        for (int i{}; i < rounds; ++i) {
+            cycle.arrive_and_wait();
+            event.signal();
+            cycle.arrive_and_wait();
+        }
+    } };
+    std::jthread first{ producer };
+    std::jthread second{ producer };
+    for (int i{}; i < rounds; ++i) {
+        cycle.arrive_and_wait();
+        cycle.arrive_and_wait();
+        EXPECT_TRUE(event.waitUntil(std::chrono::steady_clock::now()));
+        EXPECT_FALSE(event.waitUntil(std::chrono::steady_clock::now()));
+    }
+    const auto deadline{ std::chrono::steady_clock::now() + 5ms };
+    EXPECT_FALSE(event.waitUntil(deadline));
+    EXPECT_GE(std::chrono::steady_clock::now(), deadline);
+}
+
+template<class Event>
+class NotificationCancellation : public ::testing::Test
+{
+};
+using Notifications = ::testing::Types<runtime::Notification, runtime::ThreadNotification>;
+TYPED_TEST_SUITE(NotificationCancellation, Notifications);
+
+TYPED_TEST(NotificationCancellation, WakesAnIndefinitelyBlockedConsumerAndSupportsCancellation)
+{
+    TypeParam event;
     std::promise<bool> finished;
     auto future{ finished.get_future() };
     std::jthread worker{ [&](std::stop_token stop) {

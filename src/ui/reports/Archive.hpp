@@ -1,7 +1,7 @@
 #pragma once
 
 #include "common/reports/Event.hpp"
-#include "runtime/synchronization/Notification.hpp"
+#include "runtime/synchronization/ThreadNotification.hpp"
 
 #include <array>
 #include <atomic>
@@ -74,7 +74,7 @@ namespace ui::reports
         std::size_t m_nextRecent{}, m_recentCount{};
         Status m_status{};
         std::optional<pnm::log::Level> m_requestedLevel{};
-        runtime::Notification m_wake{};
+        runtime::ThreadNotification m_wake{};
         std::uint64_t m_highestId{};
         std::optional<std::uint64_t> m_firstAllocatedId{};
     };

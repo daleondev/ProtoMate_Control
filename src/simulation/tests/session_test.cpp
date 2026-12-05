@@ -2,11 +2,14 @@
 #include "../Session.hpp"
 #include "../SharedTransport.hpp"
 #include "common/icc/bridge/Bridge.hpp"
+#include <charconv>
+#include <chrono>
 #include <cstdlib>
 #include <fcntl.h>
 #include <gtest/gtest.h>
 #include <signal.h>
 #include <string_view>
+#include <thread>
 #include <unistd.h>
 
 namespace
@@ -91,14 +94,19 @@ int main(int argc, char** argv)
         const char* fd{ std::getenv("PROTOMATE_SIM_FD") };
         if (!fd)
             return 2;
-        simulation::Mapping mapping{ std::atoi(fd) };
+        const std::string_view value{ fd };
+        int descriptor{};
+        const auto result{ std::from_chars(value.data(), value.data() + value.size(), descriptor) };
+        if (result.ec != std::errc{} || result.ptr != value.data() + value.size() || descriptor < 0)
+            return 2;
+        simulation::Mapping mapping{ descriptor };
         if (std::string_view{ argv[2] } == "late") {
             return late_control(mapping.memory());
         }
         simulation::release(mapping.memory().closed, 1U);
         if (std::string_view{ argv[2] } == "stall")
             raise(SIGSTOP);
-        usleep(200000);
+        std::this_thread::sleep_for(std::chrono::milliseconds{ 200 });
         return std::string_view{ argv[2] } == "trace" ? 0 : 42;
     }
     testing::InitGoogleTest(&argc, argv);

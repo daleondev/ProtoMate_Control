@@ -2,6 +2,8 @@
 
 #include "Controller.hpp"
 #include "common/motion/Motor.hpp"
+#include "runtime/synchronization/ThreadNotification.hpp"
+#include <condition_variable>
 #include <pneumo/messaging.hpp>
 
 namespace io::motion
@@ -104,7 +106,9 @@ namespace io::motion
 
         ::motion::trajectory::Packet trajectory(const ::motion::trajectory::Packet& packet);
         Controller* m_controller;
-        std::shared_ptr<runtime::Notification> m_notification{ std::make_shared<runtime::Notification>() };
+        std::shared_ptr<runtime::ThreadNotification> m_notification{
+            std::make_shared<runtime::ThreadNotification>()
+        };
         std::array<std::optional<Job>, ::motion::MOTOR_JOB_CAPACITY> m_jobs;
         std::array<std::optional<ProgramJob>, 3> m_programJobs;
         std::uint64_t m_commandGeneration{ 1 }, m_sequence{};
@@ -118,7 +122,7 @@ namespace io::motion
         // Only one preparation is admitted. Its request stays here until the worker publishes done.
         ::motion::trajectory::Request m_programRequest{};
         std::shared_ptr<ProgramCommand> m_programCommand;
-        runtime::Notification m_commandNotification;
+        std::condition_variable_any m_commandReady;
         pnm::msg::Topic<::motion::MotorSnapshot> m_state;
         pnm::msg::ServiceServer<::motion::MotorRequest, ::motion::MotorResponse> m_commands, m_urgent;
         pnm::msg::ActionServer<::motion::MotorGoal, ::motion::MotorProgress, ::motion::MotorResult> m_motions;

@@ -68,7 +68,7 @@ namespace ui::gui::hmi
         virtual void release() = 0;
         virtual void diagnostics(unsigned /*unused*/, DiagnosticPage& result) { result = {}; }
         virtual std::optional<ReportStatus> reportStatus() const { return {}; }
-        virtual bool saveReportLevel(pnm::log::Level) { return false; }
+        virtual bool saveReportLevel(pnm::log::Level /*level*/) { return false; }
         virtual void recordMessage(const char* /*text*/, Severity /*severity*/) {}
         virtual std::uint64_t messageRevision() const { return 0; }
         virtual bool message(unsigned /*offset*/, services::Message& /*result*/) { return false; }

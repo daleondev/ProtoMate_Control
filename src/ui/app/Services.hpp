@@ -1,6 +1,7 @@
 #pragma once
 #include "SystemState.hpp"
 #include "common/diagnostics/Memory.hpp"
+#include "runtime/synchronization/ThreadNotification.hpp"
 #include "services/Types.hpp"
 #include "ui/motion/Client.hpp"
 #include "ui/motion/Robot.hpp"
@@ -34,7 +35,7 @@ namespace ui
         std::optional<services::Outcome> nextOutcome(std::uint64_t after, std::uint64_t source) const;
         // Subscribers own their notification. Expired subscriptions release a
         // bounded slot; no frontend callback runs inside the application worker.
-        bool subscribe(const std::shared_ptr<runtime::Notification>& notification);
+        bool subscribe(const std::shared_ptr<runtime::ThreadNotification>& notification);
         void remotePermission(bool enabled) { m_client.remotePermission(enabled); }
         bool remotePermission() const { return m_client.remotePermission(); }
         std::uint64_t openRemote() { return m_client.openRemote(); }
@@ -123,7 +124,7 @@ namespace ui
         };
         static std::unique_ptr<Storage, ReleaseStorage> reserveStorage();
         std::unique_ptr<Storage, ReleaseStorage> m_storage;
-        std::array<std::weak_ptr<runtime::Notification>, 4> m_subscribers;
+        std::array<std::weak_ptr<runtime::ThreadNotification>, 4> m_subscribers;
         std::uint64_t m_next{ 1 }, m_outcomeSequence{};
         std::uint64_t m_operationRejections{};
         unsigned m_pendingPeak{};

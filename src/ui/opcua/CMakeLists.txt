@@ -84,6 +84,7 @@ if(NOT PROTOMATE_OPCUA_SAMPLE)
         ""
         CACHE STRING "Host-only arena characterization; empty preserves qualified limits"
     )
+    target_compile_definitions(proto_ui_opcua_runtime PRIVATE PROTOMATE_NETWORK_STORAGE=$<BOOL:${RUNTIME_FILESYSTEM}>)
     if(PROTOMATE_OPCUA_HOST_MEASURE_BYTES)
         if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
             message(FATAL_ERROR "OPC UA memory characterization override is host-only")
@@ -110,10 +111,13 @@ if(NOT PROTOMATE_OPCUA_SAMPLE)
         )
     else()
         target_link_libraries(proto_ui_opcua_runtime PRIVATE proto_ui_opcua_posix)
+        if(TARGET runtime::filex_filesystem)
+            target_link_libraries(proto_ui_opcua_runtime PRIVATE runtime::filex_filesystem)
+        endif()
     endif()
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
-    add_library(proto_ui_opcua_netx STATIC transport/NetX.c transport/NetX.h transport/Clock.cpp)
+    add_library(proto_ui_opcua_netx STATIC transport/NetX.c transport/NetX.h transport/clock.cpp)
     set_target_properties(
         proto_ui_opcua_netx
         PROPERTIES C_STANDARD 11
@@ -128,7 +132,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
                 $<TARGET_PROPERTY:platform,INTERFACE_INCLUDE_DIRECTORIES>
     )
     target_link_libraries(proto_ui_opcua_netx PUBLIC open62541::open62541 platform::network)
-    target_link_libraries(proto_ui_opcua_netx PRIVATE project_compiler_settings)
+    target_link_libraries(proto_ui_opcua_netx PRIVATE project_compiler_settings runtime::cxx_abi)
     if(PROTOMATE_OPCUA_SAMPLE)
         target_compile_definitions(proto_ui_opcua_netx PRIVATE PROTOMATE_OPCUA_SAMPLE=1)
     endif()

@@ -268,7 +268,7 @@ namespace io::motion
             std::scoped_lock lock{ m_commandMutex };
             m_command = std::move(command);
         }
-        m_commandNotification.signal();
+        m_commandReady.notify_one();
     }
 
     void Server::finishCommand()
@@ -300,7 +300,7 @@ namespace io::motion
         if (command) {
             command->stop.request_stop();
         }
-        m_commandNotification.signal();
+        m_commandReady.notify_one();
     }
 
     void Server::discardQueuedCommands()
@@ -345,28 +345,29 @@ namespace io::motion
     }
     void Server::commandWorker(const std::stop_token& stop)
     {
-        const std::stop_callback wake{ stop, [this] { m_commandNotification.signal(); } };
         while (!stop.stop_requested() && !m_stop.stop_requested()) {
             std::shared_ptr<Command> command{};
             std::shared_ptr<ProgramCommand> program{};
             {
-                std::scoped_lock lock{ m_commandMutex };
+                std::unique_lock lock{ m_commandMutex };
+                m_commandReady.wait(lock, stop, [this] {
+                    return m_stop.stop_requested() || (m_programCommand && !m_programCommand->started) ||
+                           (m_command && !m_command->started);
+                });
+                if (stop.stop_requested() || m_stop.stop_requested()) {
+                    return;
+                }
                 if (m_programCommand && !m_programCommand->started) {
                     program = m_programCommand;
                     program->started = true;
                 }
-                else if (m_command && !m_command->started) {
+                else {
                     command = m_command;
                     command->started = true;
                 }
             }
             if (program) {
-
                 prepareCommand(*program);
-                continue;
-            }
-            if (!command) {
-                m_commandNotification.waitUntil(std::chrono::steady_clock::time_point::max());
                 continue;
             }
             try {
@@ -518,7 +519,6 @@ namespace io::motion
         const auto drain_command{ [&] {
             cancelCommand();
             worker.request_stop();
-            m_commandNotification.signal();
             worker.join();
             finishCommand();
             finishProgramCommand();

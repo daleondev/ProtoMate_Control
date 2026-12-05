@@ -70,7 +70,7 @@ target_compile_options(proto_ui_gui PRIVATE -O2)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_library(gui_automation_native OBJECT tests/automation_host.cpp)
     target_include_directories(gui_automation_native PRIVATE ${PROJECT_SOURCE_DIR}/platform ${PROJECT_SOURCE_DIR}/src)
-    target_link_libraries(gui_automation_native PRIVATE PkgConfig::SDL2)
+    target_link_libraries(gui_automation_native PRIVATE PkgConfig::SDL2 project_compiler_settings)
     target_sources(
         protomate_m7 PRIVATE $<TARGET_OBJECTS:gui_automation_native>
                                                ${CMAKE_CURRENT_SOURCE_DIR}/integration/Host.cpp
@@ -104,7 +104,7 @@ if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     if(PROTOMATE_TEST_INSTRUMENTED)
         target_compile_definitions(gui_test_native PRIVATE GUI_TEST_INSTRUMENTED=1)
     endif()
-    add_executable(gui_integration_tests tests/controller_test.cpp $<TARGET_OBJECTS:gui_test_native>)
+    add_executable(gui_integration_tests tests/controller_test.cpp integration/Host.cpp $<TARGET_OBJECTS:gui_test_native>)
     target_link_libraries(gui_integration_tests PRIVATE proto::ui::gui touchgfx::engine)
     target_compile_definitions(gui_integration_tests PRIVATE RUNTIME_APPLICATION_THREAD_STACK_SIZE=32768U)
     runtime_attach(gui_integration_tests)

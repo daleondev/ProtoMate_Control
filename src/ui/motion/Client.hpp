@@ -2,7 +2,7 @@
 
 #include "common/motion/Motor.hpp"
 #include "common/motion/Trajectory.hpp"
-#include "runtime/synchronization/Notification.hpp"
+#include "runtime/synchronization/ThreadNotification.hpp"
 #include "ui/app/services/Limits.hpp"
 #include <condition_variable>
 #include <mutex>
@@ -229,7 +229,9 @@ namespace ui::motion
           Action<::motion::trajectory::Run, ::motion::trajectory::Update, ::motion::trajectory::Update>
             m_programs;
         pnm::msg::Subscription<::motion::MotorSnapshot> m_stateSubscription;
-        std::shared_ptr<runtime::Notification> m_notification{ std::make_shared<runtime::Notification>() };
+        std::shared_ptr<runtime::ThreadNotification> m_notification{
+            std::make_shared<runtime::ThreadNotification>()
+        };
         mutable std::mutex m_mutex;
         std::condition_variable m_jobChanged;
         std::vector<std::shared_ptr<Job>> m_jobs;

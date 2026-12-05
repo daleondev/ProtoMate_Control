@@ -1,7 +1,7 @@
 #include "Server.hpp"
 #include "common/icc/catalog/services.hpp"
 #include "hal/util/Core.hpp"
-#include "runtime/synchronization/Notification.hpp"
+#include "runtime/synchronization/ThreadNotification.hpp"
 
 namespace io::diagnostics
 {
@@ -16,7 +16,7 @@ namespace io::diagnostics
     void Server::run(const std::stop_token& stop, const std::function<void()>& poll_reports)
     {
         constexpr auto profile_poll_interval{ std::chrono::milliseconds{ 100 } };
-        auto notification{ std::make_shared<runtime::Notification>() };
+        auto notification{ std::make_shared<runtime::ThreadNotification>() };
         const auto profile_ready{ pnm::msg::watch(m_profile, [notification] { notification->signal(); }) };
         const auto ready{ pnm::msg::watch(m_memory, [notification] { notification->signal(); }) };
         const std::stop_callback cancellation{ stop, [notification] { notification->signal(); } };

@@ -12,31 +12,18 @@
 #include <array>
 #include <cerrno>
 #include <chrono>
-#include <fcntl.h>
 #include <filesystem>
+#include <fstream>
 #include <sstream>
 #include <string>
-#include <sys/stat.h>
-#include <utime.h>
-
-extern "C" int _stat(const char* path, struct stat* value);
-extern "C" int _utime(const char* path, const struct utimbuf* times);
-extern "C" int _open(const char* path, int flags, ...);
-extern "C" int _write(int descriptor, const char* data, int length);
-extern "C" int _read(int descriptor, char* data, int length);
-extern "C" int _close(int descriptor);
-
 namespace
 {
     namespace fs = std::filesystem;
 
     [[nodiscard]] auto file_type(const fs::path& path) -> fs::file_type
     {
-        struct stat metadata{};
-        if (_stat(path.c_str(), &metadata) != 0) {
-            return errno == ENOENT ? fs::file_type::not_found : fs::file_type::unknown;
-        }
-        return S_ISDIR(metadata.st_mode) ? fs::file_type::directory : fs::file_type::regular;
+        std::error_code error{};
+        return fs::status(path, error).type();
     }
 
     [[nodiscard]] auto execute(ui::cli::Parser& parser, std::string_view command, std::ostringstream& output)
@@ -57,7 +44,7 @@ namespace
         }
 
         void SetUp() override { ui::cli::filesystem::setup(parser); }
-        void TearDown() override { EXPECT_EQ(runtime::filex::set_current_path("/flash"), 0); }
+        void TearDown() override { EXPECT_NO_THROW(fs::current_path("/flash")); }
 
         ui::cli::Parser parser;
         std::ostringstream output;
@@ -202,13 +189,11 @@ TEST_F(CliFilesystem, SupportsCommonFileAndDirectoryOperations)
 
     const auto empty_file{ test_directory / "nested/child/empty.txt" };
     constexpr auto previous_day{ std::chrono::sys_days{ std::chrono::year{ 2000 } / 1 / 1 } };
-    const utimbuf old_timestamp{ .actime = 0, .modtime = std::chrono::system_clock::to_time_t(previous_day) };
-    ASSERT_EQ(_utime(empty_file.c_str(), &old_timestamp), 0);
+    const auto old_timestamp{ fs::file_time_type::clock::from_sys(previous_day) };
+    ASSERT_NO_THROW(fs::last_write_time(empty_file, old_timestamp));
     result = execute(parser, "touch nested/child/empty.txt", output);
     EXPECT_TRUE(result) << result.message;
-    struct stat updated{};
-    ASSERT_EQ(_stat(empty_file.c_str(), &updated), 0);
-    EXPECT_GT(updated.st_mtime, old_timestamp.modtime);
+    EXPECT_GT(fs::last_write_time(empty_file), old_timestamp);
 
     result = execute(parser, "ls -al nested/child", output);
     EXPECT_TRUE(result) << result.message;
@@ -260,10 +245,12 @@ TEST_F(CliFilesystem, StandardFilesystemAndControllerUseTheSameVolumes)
 
     constexpr auto payload{ std::to_array("controller\0bytes") };
     const fs::path source{ "measurements.bin" };
-    const int writer{ _open(source.c_str(), O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR) };
-    ASSERT_GE(writer, 0);
-    EXPECT_EQ(_write(writer, payload.data(), static_cast<int>(payload.size())), payload.size());
-    ASSERT_EQ(_close(writer), 0);
+    std::ofstream writer{ source, std::ios::binary | std::ios::noreplace };
+    ASSERT_TRUE(writer);
+    EXPECT_TRUE(writer.write(payload.data(), payload.size()));
+    writer.close();
+    ASSERT_TRUE(writer);
+    EXPECT_FALSE(std::ofstream(source, std::ios::noreplace));
     ASSERT_EQ(fs::file_size(source, error), payload.size()) << error.message();
     ASSERT_EQ(fs::canonical("MEASUREMENTS.BIN", error), directory / source) << error.message();
     EXPECT_TRUE(fs::canonical("absent.bin", error).empty());
@@ -297,16 +284,19 @@ TEST_F(CliFilesystem, StandardFilesystemAndControllerUseTheSameVolumes)
 
     const fs::path copy{ "/sd/standard-filesystem-copy.bin" };
     ASSERT_TRUE(fs::copy_file(source, copy, fs::copy_options::none, error)) << error.message();
-    const int reader{ _open(copy.c_str(), O_RDONLY) };
-    ASSERT_GE(reader, 0);
+    std::ifstream reader{ copy, std::ios::binary };
+    ASSERT_TRUE(reader);
     std::array<char, payload.size()> contents{};
-    EXPECT_EQ(_read(reader, contents.data(), static_cast<int>(contents.size())), contents.size());
-    EXPECT_EQ(_close(reader), 0);
+    EXPECT_TRUE(reader.read(contents.data(), contents.size()));
     EXPECT_EQ(contents, payload);
+    reader.seekg(0);
+    EXPECT_EQ(reader.get(), payload.front());
+    reader.close();
+    ASSERT_TRUE(reader);
 
-    const int empty{ _open("empty.bin", O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR) };
-    ASSERT_GE(empty, 0);
-    ASSERT_EQ(_close(empty), 0);
+    {
+        ASSERT_TRUE(std::ofstream("empty.bin", std::ios::noreplace));
+    }
     EXPECT_FALSE(fs::copy_file("empty.bin", copy, fs::copy_options::skip_existing, error));
     ASSERT_FALSE(error) << error.message();
     EXPECT_EQ(fs::file_size(copy, error), payload.size()) << error.message();
@@ -326,6 +316,31 @@ TEST_F(CliFilesystem, StandardFilesystemAndControllerUseTheSameVolumes)
     ASSERT_FALSE(error) << error.message();
     ASSERT_TRUE(fs::remove(directory, error)) << error.message();
     ASSERT_TRUE(fs::remove(directory.parent_path(), error)) << error.message();
+}
+
+TEST_F(CliFilesystem, StandardStreamsShareFileXAcrossModesAndCharacterTypes)
+{
+    const fs::path path{ "/sd/standard-streams.txt" };
+    ASSERT_TRUE(std::wofstream(path, std::ios::noreplace) << L"abcd");
+    std::fstream update{ path, std::ios::in | std::ios::out | std::ios::ate };
+    ASSERT_TRUE(update);
+    EXPECT_EQ(update.tellg(), 4);
+    EXPECT_GE(update.native_handle(), 0);
+    update.seekp(1);
+    update << 'B';
+    update.close();
+    ASSERT_TRUE(update);
+    std::ofstream append{ path, std::ios::app };
+    append.seekp(0);
+    append << "!";
+    append.close();
+    ASSERT_TRUE(append);
+    std::wifstream input{ path };
+    std::wstring contents;
+    EXPECT_TRUE(std::getline(input, contents));
+    EXPECT_EQ(contents, L"aBcd!");
+    input.close();
+    EXPECT_TRUE(fs::remove(path));
 }
 
 TEST_F(CliFilesystem, PreservesMountedVolumesDuringRecursiveRemoval)

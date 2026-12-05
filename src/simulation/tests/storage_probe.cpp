@@ -1,17 +1,9 @@
 #include "runtime/libc/filesystem.hpp"
 #include "simulation/Client.hpp"
 #include "tests/MotionSettingsFixture.hpp"
-#include <array>
-#include <cerrno>
+#include "ui/file_io.hpp"
 #include <cstdio>
-#include <fcntl.h>
-#include <string_view>
-extern "C" int _open(const char*, int, ...);
-extern "C" int _close(int);
-extern "C" int _read(int, char*, int);
-extern "C" int _write(int, const char*, int);
-extern "C" int _fsync(int);
-extern "C" int _rename(const char*, const char*);
+#include <iostream>
 
 bool report_archive_probe(std::string_view action);
 
@@ -19,32 +11,16 @@ namespace
 {
     bool commissioning_file(std::string_view action)
     {
-        runtime::filex::EntryInformation information{};
-        if (runtime::filex::information("/flash/motion.toml", information) != ENOENT) {
+        std::error_code error{};
+        if (std::filesystem::exists("/flash/motion.toml", error) || error) {
             return false;
         }
-        constexpr char path[]{ "/flash/robot.toml" };
+        constexpr const char* path{ "/flash/robot.toml" };
         if (action == "profile-edit") {
-            constexpr std::string_view edit{ "installer-draft" };
-            const int fd{ _open(path, O_WRONLY | O_TRUNC) };
-            if (fd < 0) {
-                return false;
-            }
-            const bool written{ _write(fd, edit.data(), static_cast<int>(edit.size())) ==
-                                  static_cast<int>(edit.size()) &&
-                                _fsync(fd) == 0 };
-            return _close(fd) == 0 && written;
+            return ui::write_text_file(path, "installer-draft") == 0;
         }
-        const int fd{ _open(path, O_RDONLY) };
-        if (fd < 0) {
-            return false;
-        }
-        std::array<char, 512> bytes{};
-        int count{};
-        while ((count = _read(fd, bytes.data(), bytes.size())) > 0) {
-            std::fwrite(bytes.data(), 1, static_cast<std::size_t>(count), stdout);
-        }
-        return _close(fd) == 0 && count == 0;
+        const auto text{ ui::read_text_file(path, ui::config::MAX_PROFILE_BYTES) };
+        return text && (std::cout << *text);
     }
 
     bool motion_settings(std::string_view action)
@@ -69,7 +45,9 @@ namespace
             return true;
         }
         if (action == "interrupt") {
-            return _rename("/flash/motion.toml", "/flash/motion.tmp") == 0;
+            std::error_code error{};
+            std::filesystem::rename("/flash/motion.toml", "/flash/motion.tmp", error);
+            return !error;
         }
         if (action == "recover") {
             return initial->status.starts_with("Recovered") && initial->tuning.reference[0].timeout == 22_s;
@@ -93,21 +71,13 @@ int main(int argc, char** argv)
     constexpr std::string_view DATA{ "native raw hardware - production FileX/LevelX" };
     for (const auto* path : { "/flash/simulation.txt", "/sd/simulation.txt" }) {
         const bool write{ argc > 1 && std::string_view{ argv[1] } == "write" };
-        const int fd{ _open(path, write ? (O_WRONLY | O_CREAT | O_TRUNC) : O_RDONLY, 0600) };
-        if (fd < 0)
-            return 3;
         if (write) {
-            if (_write(fd, DATA.data(), static_cast<int>(DATA.size())) != DATA.size() || _fsync(fd))
+            if (ui::write_text_file(path, DATA) != 0)
                 return 4;
         }
-        else {
-            std::array<char, 128> data{};
-            const auto size{ _read(fd, data.data(), data.size()) };
-            if (size < 0 || std::string_view{ data.data(), static_cast<std::size_t>(size) } != DATA)
-                return 5;
+        else if (ui::read_text_file(path, DATA.size()) != DATA) {
+            return 5;
         }
-        if (_close(fd))
-            return 6;
     }
     if (argc != 2 || !motion_settings(argv[1]))
         return 7;

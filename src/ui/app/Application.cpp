@@ -7,6 +7,7 @@
 #include "common/icc/catalog/topics.hpp"
 #include "hal/console.hpp"
 #include "hal/core/core.hpp"
+#include "services/Text.hpp"
 #include "ui/cli/Console.hpp"
 #include "ui/cli/Parser.hpp"
 #include "ui/cli/display.hpp"
@@ -124,9 +125,6 @@ namespace ui
             if (status.state == icc::ConnectionState::Failed ||
                 (status.reason == icc::ConnectionReason::PeerStopped && !m_stopSource.stop_requested())) {
                 m_systemState.setLocal(app::State::Fault);
-                std::array<char, 32> reason{};
-                std::snprintf(
-                  reason.data(), reason.size(), "connection reason %u", static_cast<unsigned>(status.reason));
                 const auto failure{ m_bridge.failure() };
                 const auto* exception{ failure ? std::get_if<std::exception_ptr>(&*failure) : nullptr };
                 if (exception) {
@@ -143,6 +141,8 @@ namespace ui
                     }
                 }
                 else {
+                    std::array<char, 32> reason{};
+                    services::format(reason, "connection reason {}", std::to_underlying(status.reason));
                     reportFailure("ICC", reason.data(), std::source_location::current());
                 }
             }
@@ -152,9 +152,9 @@ namespace ui
             // loss-of-owner stop; losing ICC is not proof that hardware stopped.
         });
 
-        runtime::thread::publish_attributes(
-          { .name = "ui.logging", .priority = LOG_PRIORITY, .stack_size = LOG_STACK_BYTES });
-        pnm::log::initialize();
+        runtime::thread::with_attributes(
+          { .name = "ui.logging", .priority = LOG_PRIORITY, .stack_size = LOG_STACK_BYTES },
+          pnm::log::initialize);
         installLogSink();
         pnm::log::info("UI-Controller started");
     }

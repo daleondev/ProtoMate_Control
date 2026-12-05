@@ -64,7 +64,7 @@ namespace runtime
 
         struct SemaphoreHandle
         {
-            void* implementation{};
+            TX_SEMAPHORE native{};
             unsigned int initial_count{};
         };
 
@@ -122,6 +122,7 @@ namespace runtime
         int semaphore_wait(SemaphoreHandle* semaphore) noexcept;
         int semaphore_try_wait(SemaphoreHandle* semaphore) noexcept;
         int semaphore_timed_wait(SemaphoreHandle* semaphore, const TimePoint* deadline) noexcept;
+        int semaphore_wait_until_steady(SemaphoreHandle* semaphore, std::int64_t deadline_ns) noexcept;
         int semaphore_post(SemaphoreHandle* semaphore) noexcept;
 
         [[nodiscard]] std::uint64_t steady_ticks() noexcept;

@@ -862,7 +862,7 @@ TEST(Hmi, FieldValidationChecksNumericSyntaxLimitsAndDefaults)
     };
     m.field = 0;
     auto r = NumericField::forModel(m);
-    EXPECT_TRUE(r.parse("80"));
+    EXPECT_TRUE(r.parse("80."));
     EXPECT_FALSE(r.parse("80.01"));
     EXPECT_TRUE(r.parse("-120"));
     EXPECT_FALSE(r.parse("-120.01"));
@@ -877,7 +877,7 @@ TEST(Hmi, FieldValidationChecksNumericSyntaxLimitsAndDefaults)
     r = NumericField::forModel(m);
     EXPECT_TRUE(r.parse("100"));
     EXPECT_FALSE(r.parse("101"));
-    for (const auto* text : { "", "-", ".", "-.", "nan", "inf", "0x10", "1e2", " 1", "1.2.3" }) {
+    for (const auto* text : { "", "-", ".", "-.", "+1", "nan", "inf", "0x10", "1e2", " 1", "1.2.3" }) {
         EXPECT_FALSE(r.parse(text)) << text;
     }
     m.page = Page::Preview;
@@ -892,6 +892,7 @@ TEST(Hmi, FieldValidationChecksNumericSyntaxLimitsAndDefaults)
     EXPECT_TRUE(r.parse("30"));
     EXPECT_FALSE(r.parse("31"));
     EXPECT_FALSE(r.parse("-1"));
+    EXPECT_FALSE(r.parse("-0"));
     for (unsigned f : { 4U, 5U, 6U }) {
         m.field = f;
         r = NumericField::forModel(m);

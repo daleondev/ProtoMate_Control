@@ -31,3 +31,7 @@ if(RUNTIME_FILESYSTEM AND NOT GIGA_MOTION_API_TEST)
 else()
     target_compile_definitions(proto_ui_motion INTERFACE PROTOMATE_MOTION_FILEX=0)
 endif()
+
+if(TARGET runtime::filex_filesystem)
+    target_link_libraries(proto_ui_motion INTERFACE runtime::filex_filesystem)
+endif()

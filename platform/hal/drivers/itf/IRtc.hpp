@@ -14,8 +14,8 @@ namespace hal
         struct Timestamp
         {
             // UTC Unix time split into whole seconds and a fractional second.
-            std::int64_t seconds_since_epoch;
-            std::uint32_t nanoseconds;
+            std::int64_t seconds_since_epoch{};
+            std::uint32_t nanoseconds{};
             bool utc_valid{};
 
             constexpr bool operator==(const Timestamp&) const = default;

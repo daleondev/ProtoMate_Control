@@ -2,6 +2,8 @@
 
 #include <cerrno>
 #include <chrono>
+#include <ctime>
+#include <new>
 #include <sys/time.h>
 #include <utility>
 
@@ -9,29 +11,66 @@
 #include <reent.h>
 #endif
 
+namespace
+{
+    int read_realtime(timespec& value) noexcept
+    {
+        try {
+            const auto rtc{ hal::rtc::create() };
+            if (!rtc) {
+                return ENODEV;
+            }
+            const auto timestamp{ rtc->getTime() };
+            if (!timestamp) {
+                return EIO;
+            }
+            if (timestamp->nanoseconds >= hal::IRtc::NANOSECONDS_PER_SECOND ||
+                !std::in_range<decltype(value.tv_sec)>(timestamp->seconds_since_epoch)) {
+                return EOVERFLOW;
+            }
+            value.tv_sec = static_cast<decltype(value.tv_sec)>(timestamp->seconds_since_epoch);
+            value.tv_nsec = static_cast<long>(timestamp->nanoseconds);
+            return 0;
+        } catch (const std::bad_alloc&) {
+            return ENOMEM;
+        }
+    }
+}
+
+// GCC's Newlib declares the C11 function but omits its implementation. Linux
+// binds controller references only, so native shared libraries retain the host clock.
+#if defined(HAL_PLATFORM_STM32)
+extern "C" int timespec_get(timespec* ts, int base)
+#else
+// NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
+extern "C" int __wrap_timespec_get(timespec* ts, int base)
+#endif
+{
+    if (base != TIME_UTC) {
+        return 0;
+    }
+    const int error{ ts ? read_realtime(*ts) : EFAULT };
+    if (error) {
+        errno = error;
+        return 0;
+    }
+    return base;
+}
+
 // Required Newlib/BSP ABI spelling.
 // NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
 extern "C" int _gettimeofday(struct timeval* value, void* /*unused*/)
 {
-    if (value == nullptr) {
-        errno = EFAULT;
+    timespec timestamp{};
+    const int error{ value ? read_realtime(timestamp) : EFAULT };
+    if (error) {
+        errno = error;
         return -1;
     }
-    const auto rtc{ hal::rtc::create() };
-    if (!rtc) {
-        errno = ENODEV;
-        return -1;
-    }
-    const auto timestamp{ rtc->getTime() };
-    if (!timestamp || timestamp->nanoseconds >= hal::IRtc::NANOSECONDS_PER_SECOND ||
-        !std::in_range<decltype(value->tv_sec)>(timestamp->seconds_since_epoch)) {
-        errno = timestamp ? EOVERFLOW : EIO;
-        return -1;
-    }
-    value->tv_sec = static_cast<decltype(value->tv_sec)>(timestamp->seconds_since_epoch);
-    const auto fraction{ std::chrono::nanoseconds{ timestamp->nanoseconds } };
+    value->tv_sec = timestamp.tv_sec;
     value->tv_usec = static_cast<decltype(value->tv_usec)>(
-      std::chrono::duration_cast<std::chrono::microseconds>(fraction).count());
+      std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::nanoseconds{ timestamp.tv_nsec })
+        .count());
     return 0;
 }
 

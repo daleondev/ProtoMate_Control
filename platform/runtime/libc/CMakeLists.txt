@@ -25,6 +25,8 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Generic")
     target_sources(runtime_libc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/cpu_clock.c entropy.cpp)
     target_link_options(runtime_libc INTERFACE LINKER:--undefined=_getentropy LINKER:--undefined=_gettimeofday)
     target_include_directories(runtime_libc BEFORE PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+else()
+    target_link_options(runtime_libc INTERFACE LINKER:--wrap=timespec_get)
 endif()
 
 target_include_directories(runtime_libc PUBLIC ${PROJECT_SOURCE_DIR}/platform/runtime)

@@ -162,6 +162,20 @@ TEST(RuntimeLibc, ConcurrentAllocationAndStdio)
     EXPECT_EQ(std::fclose(stream), 0);
 }
 
+TEST(RuntimeLibc, StandardTimespecReadsControllerRtc)
+{
+    std::timespec timestamp{};
+    EXPECT_EQ(std::timespec_get(&timestamp, 0), 0);
+    timeval before{}, after{};
+    ASSERT_EQ(_gettimeofday(&before, nullptr), 0);
+    ASSERT_EQ(std::timespec_get(&timestamp, TIME_UTC), TIME_UTC);
+    ASSERT_EQ(_gettimeofday(&after, nullptr), 0);
+    EXPECT_GE(timestamp.tv_sec, before.tv_sec);
+    EXPECT_LE(timestamp.tv_sec, after.tv_sec);
+    EXPECT_GE(timestamp.tv_nsec, 0);
+    EXPECT_LT(timestamp.tv_nsec, 1'000'000'000);
+}
+
 TEST(RuntimeLibc, RetargetedGettimeofdayUsesRealtimeClock)
 {
     errno = 0;

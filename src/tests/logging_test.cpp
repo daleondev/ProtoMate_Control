@@ -1,3 +1,4 @@
+#include "common/diagnostics/LogRecord.hpp"
 #include "common/icc/bridge/Bridge.hpp"
 #include "common/icc/catalog/topics.hpp"
 #include "common/icc/transport/InProcessTransport.hpp"
@@ -96,6 +97,12 @@ namespace
             uiBridge.stop();
         }
     };
+
+    TEST(Reporting, FormatsEveryByteOfTheFirmwarePairIdInOrder)
+    {
+        constexpr std::array<unsigned char, 5> bytes{ 0, 1, 15, 128, 255 };
+        EXPECT_EQ(reports::format_build_id(std::as_bytes(std::span{ bytes })), "00010f80ff");
+    }
 
     TEST_F(LoggingTest, StartupRecordsRetainFormattingAndRunOnOutputWorker)
     {

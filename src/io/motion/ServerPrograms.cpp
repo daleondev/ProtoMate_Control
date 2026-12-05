@@ -42,7 +42,7 @@ namespace io::motion
         pnm::log::debug("Queued preparation {}", request->job);
         m_programRequest = *request;
         m_programCommand = std::move(command);
-        m_commandNotification.signal();
+        m_commandReady.notify_one();
     }
     void Server::finishProgramCommand()
     {

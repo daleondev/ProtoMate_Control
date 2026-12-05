@@ -4,6 +4,7 @@
 #include "ui/gui/util/FrameTimer.hpp"
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 namespace ui::gui::scene3d
 {
     namespace
@@ -60,7 +61,7 @@ namespace ui::gui::scene3d
             m_hasPending = true;
         }
         if (wake) {
-            m_changed.signal();
+            m_changed.notify_one();
         }
         return true;
     }
@@ -78,7 +79,7 @@ namespace ui::gui::scene3d
                 m_ready.reset();
             }
         }
-        m_changed.signal();
+        m_changed.notify_one();
     }
     std::optional<Image> RenderService::acquire()
     {
@@ -101,20 +102,16 @@ namespace ui::gui::scene3d
             }
         }
         if (result) {
-            m_changed.signal();
+            m_changed.notify_one();
         }
         return result;
     }
     void RenderService::stopAndWait()
     {
-        {
-            std::scoped_lock lock{ m_mutex };
-            m_stop = true;
-        }
-        m_changed.signal();
-        while (status().running) {
-            m_finished.waitUntil(std::chrono::steady_clock::time_point::max());
-        }
+        std::unique_lock lock{ m_mutex };
+        m_stop = true;
+        m_changed.notify_all();
+        m_changed.wait(lock, [this] { return !m_status.running; });
     }
     void RenderService::presented()
     {
@@ -130,9 +127,9 @@ namespace ui::gui::scene3d
             m_status.maximum_latency_us = std::max(m_status.maximum_latency_us, m_status.last_latency_us);
         }
     }
-    bool RenderService::selectFrameLocked(Work& work, std::chrono::steady_clock::time_point next)
+    bool RenderService::selectFrameLocked(Work& work)
     {
-        if (!m_status.visible || !m_hasPending || std::chrono::steady_clock::now() < next) {
+        if (!m_status.visible || !m_hasPending) {
             return false;
         }
         for (unsigned i{ 0 }; i < buffers.color.size(); ++i) {
@@ -183,7 +180,11 @@ namespace ui::gui::scene3d
     }
     void RenderService::run(const std::stop_token& stop)
     {
-        const std::stop_callback cancellation{ stop, [this] { m_changed.signal(); } };
+        const std::stop_callback cancellation{ stop, [this] {
+            // Synchronize with the worker's stop check before it enters the wait.
+            std::scoped_lock lock{ m_mutex };
+            m_changed.notify_all();
+        } };
         {
             std::scoped_lock lock{ m_mutex };
             if (m_stop || stop.stop_requested()) {
@@ -200,22 +201,19 @@ namespace ui::gui::scene3d
             auto next{ std::chrono::steady_clock::now() };
             for (;;) {
                 Work work{};
-                bool selected{};
                 {
-                    std::scoped_lock lock{ m_mutex };
+                    std::unique_lock lock{ m_mutex };
                     if (m_stop || stop.stop_requested()) {
                         break;
                     }
-                    selected = selectFrameLocked(work, next);
-                }
-                if (!selected) {
                     if (std::chrono::steady_clock::now() < next) {
-                        m_changed.waitUntil(next);
+                        m_changed.wait_until(lock, next);
+                        continue;
                     }
-                    else {
-                        m_changed.waitUntil(std::chrono::steady_clock::time_point::max());
+                    if (!selectFrameLocked(work)) {
+                        m_changed.wait(lock);
+                        continue;
                     }
-                    continue;
                 }
                 const auto began{ std::chrono::steady_clock::now() };
                 timer.start();
@@ -241,8 +239,8 @@ namespace ui::gui::scene3d
             std::scoped_lock lock{ m_mutex };
             m_status.running = false;
             m_hasPending = false;
+            claimed.store(false);
+            m_changed.notify_all();
         }
-        claimed.store(false);
-        m_finished.signal();
     }
 }

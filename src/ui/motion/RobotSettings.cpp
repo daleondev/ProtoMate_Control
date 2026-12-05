@@ -63,7 +63,7 @@ namespace ui::motion
             throw std::runtime_error("A settings save is already queued");
         }
         m_settings->save.emplace(revision, tuning, std::move(complete));
-        m_changed.signal();
+        m_changed.notify_one();
     }
 
     void Robot::processSettingsSave()

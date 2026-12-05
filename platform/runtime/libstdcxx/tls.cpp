@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -204,16 +205,18 @@ namespace
 
     [[nodiscard]] auto emutls_offset(EmutlsObject& object) noexcept -> std::uintptr_t
     {
-        std::uintptr_t offset{ __atomic_load_n(&object.location.offset, __ATOMIC_ACQUIRE) };
+        static_assert(std::atomic_ref<std::uintptr_t>::is_always_lock_free);
+        const std::atomic_ref published{ object.location.offset };
+        std::uintptr_t offset{ published.load(std::memory_order_acquire) };
         if (offset == 0U) {
             const hal::stm32::InterruptGuard guard{};
-            offset = object.location.offset;
+            offset = published.load(std::memory_order_relaxed);
             if (offset == 0U) {
                 if (emutls_object_count == std::numeric_limits<std::uintptr_t>::max()) {
                     tls_failure();
                 }
                 offset = ++emutls_object_count;
-                __atomic_store_n(&object.location.offset, offset, __ATOMIC_RELEASE);
+                published.store(offset, std::memory_order_release);
             }
         }
         return offset;

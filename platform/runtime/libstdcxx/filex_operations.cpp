@@ -3,7 +3,7 @@
 #endif
 
 #ifdef __linux__
-#include "linux/FilexBindings.hpp"
+#include "linux/filex_bindings.hpp"
 #else
 #include <cstdlib>
 // FileX supplies the realpath operation missing from Newlib.

@@ -5,6 +5,7 @@
 #include <array>
 #include <chrono>
 #include <cstdio>
+#include <ctime>
 #include <stdexcept>
 #include <string_view>
 #include <thread>
@@ -108,11 +109,21 @@ int main(int argc, char** argv)
         // instant before more timer interrupts wake higher-priority work.
         std::this_thread::sleep_for(std::chrono::milliseconds{ 2 });
         const auto simulated{ client::now() };
+        std::timespec rtc_before{};
+        if (std::timespec_get(&rtc_before, TIME_UTC) != TIME_UTC) {
+            return 13;
+        }
         const auto wall{ host_now() };
         while (host_now() - wall < 50'000'000ULL) {
             if (client::now() != simulated) {
                 return 10;
             }
+        }
+        // A standard UTC read follows the paused controller RTC, even as the host's clock advances.
+        std::timespec rtc_after{};
+        if (std::timespec_get(&rtc_after, TIME_UTC) != TIME_UTC || rtc_after.tv_sec != rtc_before.tv_sec ||
+            rtc_after.tv_nsec != rtc_before.tv_nsec) {
+            return 14;
         }
         // Register requests remain serviced while logical time is held.
         if (client::command(Operation::Hello).status || client::now() != simulated) {

@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <future>
 #include <gtest/gtest.h>
 #include <sstream>
 #include <string>
@@ -87,10 +88,14 @@ namespace
     TEST_F(MemoryServiceTest, RealIoProviderReturnsHeapAndOwnedThreadSnapshotsAcrossBridge)
     {
         io::diagnostics::Server server{ ioBus };
-        auto worker{ runtime::thread::create_jthread(
-          { .name = "io.diag.test", .stack_size = 16384 },
-          [&server](std::stop_token token) { server.run(token); }) };
-        const std::string worker_name{ worker.native_handle()->tx_thread_name };
+        std::promise<std::string> name{};
+        auto worker{ runtime::thread::create_jthread({ .name = "io.diag.test", .stack_size = 16384 },
+                                                     [&](std::stop_token token) {
+            name.set_value(std::string{ runtime::diagnostics::current_thread_name() });
+            server.run(token);
+        }) };
+        const auto worker_name{ name.get_future().get() };
+        ASSERT_FALSE(worker_name.empty());
         for (const auto command : { "heap io", "stack io" }) {
             std::ostringstream output;
             const auto result{ parser.execute(command, output) };

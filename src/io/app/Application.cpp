@@ -67,9 +67,9 @@ namespace io
             }
         });
 
-        runtime::thread::publish_attributes(
-          { .name = "io.logging", .priority = LOG_PRIORITY, .stack_size = LOG_STACK_BYTES });
-        pnm::log::initialize();
+        runtime::thread::with_attributes(
+          { .name = "io.logging", .priority = LOG_PRIORITY, .stack_size = LOG_STACK_BYTES },
+          pnm::log::initialize);
         if (!pnm::log::set_default_sink(pnm::log::Level::Trace, pnm::log::Level::Critical, m_logSink)) {
             throw std::runtime_error("failed to configure IO logging");
         }

@@ -99,10 +99,10 @@ namespace hal::crash
         __DMB();
 #endif
         snapshot.boot = *shared_boot;
+        // The bootstrap validated this memory-mapped manifest before starting either core.
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         const auto* manifest{ reinterpret_cast<const GigaManifest*>(GIGA_MANIFEST_ADDRESS) };
-        for (std::size_t i{}; i < std::size(snapshot.pair_id); ++i) {
-            snapshot.pair_id[i] = manifest->pair_id[i];
-        }
+        snapshot.pair_id = std::to_array(manifest->pair_id);
         __HAL_RCC_HSEM_CLK_ENABLE();
         const Guard guard{ 2'000'000U };
         if (guard) {

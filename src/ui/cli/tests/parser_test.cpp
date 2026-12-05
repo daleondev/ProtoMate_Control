@@ -7,16 +7,12 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <fcntl.h>
+#include <fstream>
 #include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-
-extern "C" int _open(const char* path, int flags, ...);
-extern "C" int _close(int file);
-extern "C" int _read(int file, char* buffer, int length);
 
 namespace annotated_cli_fixture::commands
 {
@@ -479,13 +475,11 @@ TEST(CliParser, RedirectsAndAppendsOutput)
     ASSERT_TRUE(result) << result.message;
     EXPECT_TRUE(output.str().empty());
 
-    const int file{ _open(path, O_RDONLY) };
-    ASSERT_GE(file, 0);
+    std::ifstream file{ path };
+    ASSERT_TRUE(file);
     constexpr std::string_view expected{ "first\nsecond\n" };
-    std::array<char, expected.size() + 1U> contents{};
-    EXPECT_EQ(_read(file, contents.data(), static_cast<int>(contents.size())), expected.size());
-    EXPECT_EQ(std::string_view(contents.data(), expected.size()), expected);
-    EXPECT_EQ(_close(file), 0);
+    EXPECT_EQ(std::string(std::istreambuf_iterator<char>{ file }, {}), expected);
+    file.close();
     EXPECT_TRUE(parser.execute(R"(rm "/flash/cli redirection.txt")", output));
 }
 

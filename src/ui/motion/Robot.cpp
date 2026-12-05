@@ -119,7 +119,7 @@ namespace ui::motion
         if (cancel) {
             cancel->request_stop();
         }
-        m_changed.signal();
+        m_changed.notify_one();
     }
     std::expected<std::uint64_t, RobotError> Robot::preview(PreviewRequest r)
     {
@@ -152,7 +152,7 @@ namespace ui::motion
         const auto settings{ motionSettings() };
         selected->settings_revision = settings ? settings->revision : 0;
         selected->job = { .id = id, .source = r.source, .state = JobState::Queued, .model = r.model };
-        m_changed.signal();
+        m_changed.notify_one();
         return id;
     }
     RobotError Robot::cancel(std::uint64_t id)
@@ -168,7 +168,7 @@ namespace ui::motion
                 auto cancel{ id == m_activeJob ? m_activeStop : std::stop_source{ std::nostopstate } };
                 lock.unlock(); // Stop callbacks may wake or re-enter consumers.
                 cancel.request_stop();
-                m_changed.signal();
+                m_changed.notify_one();
                 return RobotError::None;
             }
         }
@@ -314,7 +314,6 @@ namespace ui::motion
 
     void Robot::run(const std::stop_token& stop)
     {
-        const std::stop_callback cancellation{ stop, [this] { m_changed.signal(); } };
         while (!stop.stop_requested()) {
             refreshPresentationModel(stop);
             processSettingsSave();
@@ -344,7 +343,11 @@ namespace ui::motion
                 }
             }
             if (!id) {
-                m_changed.waitUntil(std::chrono::steady_clock::time_point::max());
+                std::unique_lock lock{ m_mutex };
+                m_changed.wait(lock, stop, [this] {
+                    return (m_connected && m_modelRequested) || m_settings->save || oldestQueuedPreview() ||
+                           std::ranges::any_of(m_arena->pending, [](const auto& job) { return job.id != 0; });
+                });
                 continue;
             }
             const std::stop_callback cancel_job{ stop, [&job_stop] { job_stop.request_stop(); } };

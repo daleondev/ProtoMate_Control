@@ -117,7 +117,7 @@ namespace ui
         }
         return next ? std::optional{ *next } : std::nullopt;
     }
-    bool Services::subscribe(const std::shared_ptr<runtime::Notification>& notification)
+    bool Services::subscribe(const std::shared_ptr<runtime::ThreadNotification>& notification)
     {
         if (!notification) {
             return false;
@@ -138,7 +138,7 @@ namespace ui
     }
     void Services::notifySubscribers()
     {
-        std::array<std::shared_ptr<runtime::Notification>, 4> listeners{};
+        std::array<std::shared_ptr<runtime::ThreadNotification>, 4> listeners{};
         {
             std::scoped_lock lock{ m_mutex };
             for (unsigned i{}; i < listeners.size(); ++i) {

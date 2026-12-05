@@ -110,6 +110,15 @@ namespace runtime::thread
         }
     }
 
+    // Configure the next std::thread started internally by the callable. An
+    // idempotent initializer or an exception can leave the attributes unused.
+    template<std::invocable Callable>
+    decltype(auto) with_attributes(const Attributes& attributes, Callable&& callable)
+    {
+        const detail::PendingAttributesScope pending_attributes{ attributes };
+        return std::invoke(std::forward<Callable>(callable));
+    }
+
     // The invocation is completely decay-copied before attributes are
     // published. It is then transferred through a noexcept type-erased move so
     // callable or argument move operations cannot run in the

@@ -1,9 +1,12 @@
 #pragma once
 
 #include "common/reports/Event.hpp"
+#include <span>
 
 namespace reports
 {
+    [[nodiscard]] std::string format_build_id(std::span<const std::byte> bytes);
+
     // Healthy workers maintain the clock anchor used in fault context, even when logging is off.
     bool refresh_clock(std::chrono::steady_clock::time_point& deadline) noexcept;
 

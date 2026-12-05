@@ -1,11 +1,11 @@
 #include "LogRecord.hpp"
 
-#include "hal/drivers/factory/rng.hpp"
 #include "hal/drivers/factory/rtc.hpp"
-#include <tx_api.h>
+#include "runtime/diagnostics.hpp"
+#include <memory>
+#include <random>
 
 #if defined(GIGA_APPLICATION)
-#include "boot/giga/format.h"
 #include "hal/crash/Journal.hpp"
 #endif
 
@@ -13,34 +13,31 @@ namespace reports
 {
     namespace
     {
+        constexpr std::size_t MESSAGE_BYTES{ 768 }, SOURCE_FILE_BYTES{ 256 }, FUNCTION_BYTES{ 384 },
+          CONTEXT_BYTES{ 64 };
+        constexpr unsigned UTF8_CONTINUATION_MASK{ 0xc0U }, UTF8_CONTINUATION_TAG{ 0x80U };
         std::uint64_t boot_id()
         {
 #if defined(GIGA_APPLICATION)
             return hal::crash::boot_id();
 #else
-            const auto rng{ hal::rng::create() };
-            if (rng) {
-                const auto high{ rng->generate() }, low{ rng->generate() };
-                if (high && low) {
-                    return (static_cast<std::uint64_t>(*high) << 32U) | *low;
-                }
+            try {
+                // libstdc++ reserves its fallback PRNG inside random_device. Keep those
+                // kilobytes off the boot thread's stack and release them after the two draws.
+                const auto rng{ std::make_unique<std::random_device>() };
+                return std::uniform_int_distribution<std::uint64_t>{}(*rng);
+            } catch (const std::exception&) {
+                // Reports still need a boot identifier when entropy is unavailable.
+                return static_cast<std::uint64_t>(
+                  std::chrono::system_clock::now().time_since_epoch().count());
             }
-            return static_cast<std::uint64_t>(std::chrono::system_clock::now().time_since_epoch().count());
 #endif
         }
 
         std::string build_id()
         {
 #if defined(GIGA_APPLICATION)
-            const auto* manifest{ reinterpret_cast<const GigaManifest*>(GIGA_MANIFEST_ADDRESS) };
-            std::string id{};
-            constexpr std::string_view hex{ "0123456789abcdef" };
-            for (const auto part : std::as_bytes(std::span{ manifest->pair_id })) {
-                const auto byte{ std::to_integer<unsigned>(part) };
-                id += hex[byte >> 4U];
-                id += hex[byte & 15U];
-            }
-            return id;
+            return format_build_id(std::as_bytes(hal::crash::firmware_pair_id()));
 #else
             return PROTOMATE_LOG_BUILD_ID;
 #endif
@@ -51,12 +48,26 @@ namespace reports
             if (text.size() > limit) {
                 truncated = true;
                 // Keep UTF-8 code points intact when the budget cuts a field.
-                while (limit && (static_cast<unsigned char>(text[limit]) & 0xC0U) == 0x80U) {
+                while (limit && (static_cast<unsigned char>(text[limit]) & UTF8_CONTINUATION_MASK) ==
+                                  UTF8_CONTINUATION_TAG) {
                     --limit;
                 }
             }
             return std::string{ text.substr(0, limit) };
         }
+    }
+
+    std::string format_build_id(std::span<const std::byte> bytes)
+    {
+        constexpr std::string_view hex{ "0123456789abcdef" };
+        std::string id{};
+        id.reserve(2 * bytes.size());
+        for (const auto part : bytes) {
+            const auto byte{ std::to_integer<unsigned>(part) };
+            id.push_back(hex[byte / hex.size()]);
+            id.push_back(hex[byte % hex.size()]);
+        }
+        return id;
     }
 
     Producer::Producer(Core core)
@@ -89,14 +100,12 @@ namespace reports
         event.uptime_ms = static_cast<std::uint64_t>(std::max<std::int64_t>(when.uptime_ms, 0));
         event.utc_ms = when.utc_ms;
         event.build_id = m_build;
-        event.message = bounded(record.message, 768U, event.truncated);
-        event.file = bounded(record.source.file_name(), 256U, event.truncated);
-        event.function = bounded(record.source.function_name(), 384U, event.truncated);
+        event.message = bounded(record.message, MESSAGE_BYTES, event.truncated);
+        event.file = bounded(record.source.file_name(), SOURCE_FILE_BYTES, event.truncated);
+        event.function = bounded(record.source.function_name(), FUNCTION_BYTES, event.truncated);
         event.line = record.source.line();
         event.column = record.source.column();
-        if (const auto* thread{ tx_thread_identify() }; thread && thread->tx_thread_name) {
-            event.context = bounded(thread->tx_thread_name, 64U, event.truncated);
-        }
+        event.context = bounded(runtime::diagnostics::current_thread_name(), CONTEXT_BYTES, event.truncated);
         return event;
     }
 }

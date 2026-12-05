@@ -2,11 +2,10 @@
 
 #include "thread.hpp"
 
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <latch>
 #include <meta>
-#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -75,17 +74,19 @@ namespace runtime
                                                          .stack_size = definition.stack_size,
                                                          .stack_storage = definition.stack_storage },
                                                        [this, &owner] {
-                        if (waitForLaunch()) {
+                        m_ready.wait();
+                        if (m_launch) {
                             (owner.*&[:entry:])();
                         }
                     }));
                 }
             } catch (...) {
-                release(false);
+                m_ready.count_down();
                 join();
                 throw;
             }
-            release(true);
+            m_launch = true;
+            m_ready.count_down();
         }
 
         void join()
@@ -131,28 +132,9 @@ namespace runtime
             return std::meta::extract<thread::Definition>(definitions.front());
         }
 
-        bool waitForLaunch()
-        {
-            std::unique_lock lock{ m_mutex };
-            m_ready.wait(lock, [this] { return m_released; });
-            return m_launch;
-        }
-
-        void release(bool launch)
-        {
-            {
-                std::scoped_lock lock{ m_mutex };
-                m_launch = launch;
-                m_released = true;
-            }
-            m_ready.notify_all();
-        }
-
         bool m_started{};
-        bool m_released{};
         bool m_launch{};
-        std::mutex m_mutex;
-        std::condition_variable m_ready;
+        std::latch m_ready{ 1 };
         std::vector<std::thread> m_threads;
     };
 }

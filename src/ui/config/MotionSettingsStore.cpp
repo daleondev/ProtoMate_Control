@@ -1,24 +1,10 @@
 #include "MotionSettingsStore.hpp"
 
-#include <array>
 #include <cerrno>
-#include <fcntl.h>
 #include <span>
-#include <sys/stat.h>
-#include <utility>
 #if PROTOMATE_MOTION_FILEX
-#include "runtime/libc/filesystem.hpp"
-
-// These descriptors always address FileX, including when the controller runs on Linux.
-// NOLINTBEGIN(bugprone-reserved-identifier,readability-identifier-naming)
-extern "C" int _open(const char*, int, ...);
-extern "C" int _close(int);
-extern "C" int _read(int, char*, int);
-extern "C" int _write(int, const char*, int);
-extern "C" int _fsync(int);
-extern "C" int _rename(const char*, const char*);
-extern "C" int _unlink(const char*);
-// NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
+#include "runtime/filesystem.hpp"
+#include "ui/file_io.hpp"
 #endif
 
 namespace ui::config
@@ -42,87 +28,20 @@ namespace ui::config
         using Purpose = motion::RobotConfiguration::Purpose;
 
 #if PROTOMATE_MOTION_FILEX
-        constexpr std::size_t READ_CHUNK_BYTES{ 256 };
-        class Descriptor final
-        {
-          public:
-            Descriptor(const char* path, int flags)
-              // FileX exposes the Newlib variadic open ABI.
-              // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
-              : m_fd{ _open(path, flags, S_IRUSR | S_IWUSR) }
-            {
-            }
-            Descriptor(const Descriptor&) = delete;
-            Descriptor& operator=(const Descriptor&) = delete;
-            Descriptor(Descriptor&&) = delete;
-            Descriptor& operator=(Descriptor&&) = delete;
-            ~Descriptor()
-            {
-                if (m_fd >= 0) {
-                    static_cast<void>(_close(m_fd));
-                }
-            }
-            [[nodiscard]] int get() const { return m_fd; }
-            int close() { return _close(std::exchange(m_fd, -1)); }
+        using ui::read_text_file;
+        using ui::write_text_file;
 
-          private:
-            int m_fd;
-        };
-
-        Document read_file(const char* path, std::size_t limit)
+        int replace_file(const char* from, const char* to)
         {
-            const Descriptor file{ path, O_RDONLY };
-            if (file.get() < 0) {
-                return std::unexpected{ errno };
-            }
-            std::string data{};
-            std::array<char, READ_CHUNK_BYTES> chunk{};
-            for (;;) {
-                const int size{ _read(file.get(), chunk.data(), static_cast<int>(chunk.size())) };
-                if (size < 0) {
-                    return std::unexpected{ errno };
-                }
-                if (size == 0) {
-                    return data;
-                }
-                if (static_cast<std::size_t>(size) > limit - data.size()) {
-                    return std::unexpected{ EFBIG };
-                }
-                data.append(chunk.data(), static_cast<std::size_t>(size));
-            }
+            std::error_code error{};
+            std::filesystem::rename(from, to, error);
+            return error.value();
         }
 
-        int write_file(const char* path, std::string_view text)
-        {
-            Descriptor file{ path, O_WRONLY | O_CREAT | O_TRUNC };
-            if (file.get() < 0) {
-                return errno;
-            }
-            while (!text.empty()) {
-                const int count{ _write(file.get(), text.data(), static_cast<int>(text.size())) };
-                if (count < 0) {
-                    return errno;
-                }
-                if (count == 0) {
-                    return EIO;
-                }
-                text.remove_prefix(static_cast<std::size_t>(count));
-            }
-            if (_fsync(file.get()) < 0 || file.close() < 0) {
-                return errno;
-            }
-            return 0;
-        }
-
-        int install_staging()
-        {
-            // The FileX wrapper flushes destination directory metadata before returning.
-            return _rename(STAGING, PRIMARY) < 0 ? errno : 0;
-        }
 #else
-        Document read_file(const char*, std::size_t) { return std::unexpected{ ENODEV }; }
-        int write_file(const char*, std::string_view) { return ENODEV; }
-        int install_staging() { return ENODEV; }
+        Document read_text_file(const char*, std::size_t) { return std::unexpected{ ENODEV }; }
+        int write_text_file(const char*, std::string_view) { return ENODEV; }
+        int replace_file(const char*, const char*) { return ENODEV; }
 #endif
 
         FileStamp stamp(const Document& file)
@@ -181,7 +100,7 @@ namespace ui::config
                 settings.status = "Saved tuning";
             }
             else {
-                const auto backup{ read_file(BACKUP, MAX_TUNING_BYTES) };
+                const auto backup{ read_text_file(BACKUP, MAX_TUNING_BYTES) };
                 auto recovered{ decode(backup, BACKUP) };
                 if (recovered) {
                     settings.status = "Recovered tuning from backup. " + tuning.error();
@@ -226,29 +145,31 @@ namespace ui::config
     }
 
     int ensure_commissioning_template() noexcept
-    {
+    try {
 #if PROTOMATE_MOTION_FILEX
         constexpr const char* staging{ "/flash/.robot-init.tmp" };
         static std::mutex staging_mutex{};
         const std::scoped_lock lock{ staging_mutex };
-        runtime::filex::EntryInformation info{};
-        if (const int error{ runtime::filex::information(PROFILE, info) }; error != ENOENT) {
-            return error;
+        std::error_code error{};
+        if (std::filesystem::exists(PROFILE, error) || error) {
+            return error.value();
         }
         // A power loss can leave a partial staging file. Only a complete, flushed
         // document is eligible for promotion to the installer's profile.
-        if (const int error{ write_file(staging, COMMISSIONING_TEMPLATE) }; error != 0) {
+        if (const int error{ write_text_file(staging, COMMISSIONING_TEMPLATE) }; error != 0) {
             return error;
         }
-        const int error{ runtime::filex::rename_if_absent(staging, PROFILE) };
-        if (error == EEXIST) {
+        const int published{ runtime::filesystem::rename_if_absent(staging, PROFILE) };
+        if (published == EEXIST) {
             // An installer supplied a profile after the initial directory lookup.
-            return _unlink(staging) < 0 ? errno : 0;
+            return runtime::filesystem::remove_file(staging);
         }
-        return error;
+        return published;
 #else
         return ENODEV;
 #endif
+    } catch (const std::bad_alloc&) {
+        return ENOMEM;
     }
 
 #if defined(HAL_PLATFORM_LINUX)
@@ -257,7 +178,7 @@ namespace ui::config
 #if PROTOMATE_MOTION_FILEX
         // Boot is single-threaded here. An installer-owned, even malformed, file wins.
         try {
-            const auto existing{ read_file(PROFILE, MAX_PROFILE_BYTES) };
+            const auto existing{ read_text_file(PROFILE, MAX_PROFILE_BYTES) };
             if (existing && *existing != COMMISSIONING_TEMPLATE) {
                 return 0;
             }
@@ -265,15 +186,15 @@ namespace ui::config
                 return existing.error();
             }
             constexpr const char* staging{ "/flash/.robot-demo.tmp" };
-            if (const auto error{ write_file(staging, document) }; error) {
+            if (const auto error{ write_text_file(staging, document) }; error) {
                 return error;
             }
             if (existing) {
-                return _rename(staging, PROFILE) < 0 ? errno : 0;
+                return replace_file(staging, PROFILE);
             }
-            const auto error{ runtime::filex::rename_if_absent(staging, PROFILE) };
+            const auto error{ runtime::filesystem::rename_if_absent(staging, PROFILE) };
             if (error == EEXIST) {
-                return _unlink(staging) < 0 ? errno : 0;
+                return runtime::filesystem::remove_file(staging);
             }
             return error;
         } catch (const std::bad_alloc&) {
@@ -320,13 +241,13 @@ namespace ui::config
         next->capabilities = hardware;
         next->required_purpose = purpose;
         next->revision = previous ? previous->revision + 1U : 1U;
-        const auto profile_document{ read_file(PROFILE, MAX_PROFILE_BYTES) };
+        const auto profile_document{ read_text_file(PROFILE, MAX_PROFILE_BYTES) };
         auto profile{ select_profile(profile_document, hardware, purpose, plant) };
         bool primary_valid{};
         FileStamp tuning_stamp{ std::unexpected{ ENOENT } };
         if (profile) {
             next->profile = std::make_shared<const MotionProfile>(std::move(*profile));
-            const auto primary{ read_file(PRIMARY, MAX_TUNING_BYTES) };
+            const auto primary{ read_text_file(PRIMARY, MAX_TUNING_BYTES) };
             tuning_stamp = stamp(primary);
             restore_tuning(*next, primary, primary_valid);
         }
@@ -363,18 +284,18 @@ namespace ui::config
         if (encoded->size() > MAX_TUNING_BYTES) {
             return std::unexpected{ storage_error(PRIMARY, EFBIG) };
         }
-        if (auto check{ check_file(read_file(PROFILE, MAX_PROFILE_BYTES), m_profileStamp, PROFILE) };
+        if (auto check{ check_file(read_text_file(PROFILE, MAX_PROFILE_BYTES), m_profileStamp, PROFILE) };
             !check) {
             return check;
         }
-        const auto primary{ read_file(PRIMARY, MAX_TUNING_BYTES) };
+        const auto primary{ read_text_file(PRIMARY, MAX_TUNING_BYTES) };
         if (auto check{ check_file(primary, m_tuningStamp, PRIMARY) }; !check) {
             return check;
         }
-        if (const int error{ write_file(STAGING, *encoded) }; error != 0) {
+        if (const int error{ write_text_file(STAGING, *encoded) }; error != 0) {
             return std::unexpected{ storage_error(STAGING, error) };
         }
-        const auto staged{ read_file(STAGING, MAX_TUNING_BYTES) };
+        const auto staged{ read_text_file(STAGING, MAX_TUNING_BYTES) };
         if (!staged || *staged != *encoded) {
             return std::unexpected{ "Tuning read-back failed" };
         }
@@ -390,14 +311,14 @@ namespace ui::config
         // Keep the valid primary in place while refreshing the backup. If boot recovered from
         // backup, the damaged or missing primary must never overwrite that only good copy.
         if (m_primaryValid && primary) {
-            if (const int error{ write_file(BACKUP, *primary) }; error != 0) {
+            if (const int error{ write_text_file(BACKUP, *primary) }; error != 0) {
                 return std::unexpected{ storage_error(BACKUP, error) };
             }
-            if (read_file(BACKUP, MAX_TUNING_BYTES) != primary) {
+            if (read_text_file(BACKUP, MAX_TUNING_BYTES) != primary) {
                 return std::unexpected{ "Tuning backup verification failed" };
             }
         }
-        if (const int error{ install_staging() }; error != 0) {
+        if (const int error{ replace_file(STAGING, PRIMARY) }; error != 0) {
             return std::unexpected{ storage_error(PRIMARY, error) };
         }
         m_tuningStamp = stamp(staged);

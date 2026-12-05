@@ -1,7 +1,8 @@
 #include "Archive.hpp"
-#include "Storage.hpp"
+#include "storage.hpp"
 
 #if defined(GIGA_APPLICATION) && defined(CORE_CM7)
+#include "common/diagnostics/LogRecord.hpp"
 #include "hal/crash/Journal.hpp"
 #endif
 #include <algorithm>
@@ -148,26 +149,18 @@ namespace ui::reports
         template<class F>
         int visit_entries(bool staging, F&& visit)
         {
-            struct Scan
-            {
-                bool staging;
-                F& visit;
-            };
-            Scan scan{ staging, visit };
-            return storage::visit(
-              [](void* context, std::string_view name, std::uint64_t size, bool directory) noexcept {
-                const auto& scan{ *static_cast<Scan*>(context) };
-                if (!directory && name.ends_with(".tmp") == scan.staging) {
+            return storage::visit([&](std::string_view name, std::uint64_t size, bool directory) noexcept {
+                if (!directory && name.ends_with(".tmp") == staging) {
                     if (const auto id{ parse_id(name) }) {
                         try {
-                            scan.visit(*id, name, size);
+                            visit(*id, name, size);
                         } catch (const std::bad_alloc&) {
                             return ENOMEM;
                         }
                     }
                 }
                 return 0;
-            }, &scan);
+            });
         }
 
         auto entries(bool staging) -> std::expected<std::vector<Entry>, int>
@@ -681,15 +674,20 @@ namespace ui::reports
                     hal::crash::Pending pending{};
                     if (hal::crash::next(pending)) {
                         const auto& record{ pending.record };
+                        const auto text{ [](const auto& field) {
+                            return std::string{ field.begin(), std::ranges::find(field, '\0') };
+                        } };
                         Event event{ .kind = Kind::Crash,
                                      .core = record.core == 4 ? Core::IO : Core::UI,
                                      .level = Level::Critical,
                                      .boot_id = record.boot,
                                      .event_id = pending.slot,
                                      .uptime_ms = record.uptime_ms,
-                                     .message = record.message,
-                                     .file = record.file,
-                                     .function = record.function,
+                                     .build_id =
+                                       ::reports::format_build_id(std::as_bytes(std::span{ record.pair_id })),
+                                     .message = text(record.message),
+                                     .file = text(record.file),
+                                     .function = text(record.function),
                                      .line = record.line,
                                      .column = record.column,
                                      .truncated = (record.flags & hal::crash::TRUNCATED) != 0,
@@ -702,12 +700,9 @@ namespace ui::reports
                                                                 record.mmfar,
                                                                 record.ipsr,
                                                                 record.flags,
-                                                                record.detail } };
+                                                                text(record.detail) } };
                         if ((record.flags & hal::crash::VALID_UTC) != 0) {
                             event.utc_ms = record.utc_ms;
-                        }
-                        for (const auto byte : std::as_bytes(std::span{ record.pair_id })) {
-                            event.build_id += std::format("{:02x}", std::to_integer<unsigned>(byte));
                         }
                         const auto committed{ importCrash(event) };
                         if (committed && hal::crash::acknowledge(pending)) {

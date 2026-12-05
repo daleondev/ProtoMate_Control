@@ -40,6 +40,36 @@ namespace
         }
     };
 
+    TEST(CrashJournal, ImportsOriginalV1FlashwordsAndAcknowledgesTheirChecksum)
+    {
+        // Independent legacy image: 104 little-endian 32-bit words, then the original commit marker.
+        Medium media;
+        for (auto& word : std::span{ media.words }.first<13>()) {
+            word.fill(0);
+        }
+        media.words[0] = { 0x31524d50, 1, 0x12345678, 0, 0, 0, 0, 0 };
+        media.words[1][0] = 0x04030201;
+        media.words[1][7] = 0x08070605;
+        media.words[2][0] = 7;
+        media.words[2][4] = 0x89abcdef;
+        media.words[3][4] = 0x00646c6f; // "old"
+        media.words[12][7] = 0x23222120;
+        constexpr std::uint32_t commit{ 0x31434d50 }, checksum{ 0xc7e10bf7 };
+        media.words[13] = { commit, ~commit, checksum, ~checksum, commit, ~commit, checksum, ~checksum };
+
+        hal::crash::Record record{};
+        ASSERT_EQ(slot::recover(media, 0, record), slot::State::Pending);
+        EXPECT_EQ(record.boot, 0x12345678U);
+        EXPECT_EQ(record.core, 7U);
+        EXPECT_EQ(record.pc, 0x89abcdefU);
+        EXPECT_EQ(record.pair_id.front(), 0x04030201U);
+        EXPECT_EQ(record.pair_id.back(), 0x08070605U);
+        EXPECT_STREQ(record.message.data(), "old");
+        EXPECT_EQ(record.function.back(), '#');
+        EXPECT_TRUE(slot::acknowledge(media, 0, record));
+        EXPECT_EQ(slot::recover(media, 0, record), slot::State::Consumed);
+    }
+
     TEST(CrashJournal, PowerLossAtEveryProgramWordCannotPublishPartialOrLoseOtherCore)
     {
         const hal::crash::Record m4{ .boot = 10, .core = 4, .pc = 0x1234 };

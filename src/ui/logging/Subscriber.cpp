@@ -1,7 +1,7 @@
 #include "Subscriber.hpp"
 #include "common/diagnostics/Profiling.hpp"
 #include "common/icc/catalog/topics.hpp"
-#include "runtime/synchronization/Notification.hpp"
+#include "runtime/synchronization/ThreadNotification.hpp"
 
 namespace ui::logging
 {
@@ -28,7 +28,7 @@ namespace ui::logging
     {
         // A readiness callback already in flight may finish after unregistering.
         // Its shared notification remains alive until that callback returns.
-        auto notification{ std::make_shared<runtime::Notification>() };
+        auto notification{ std::make_shared<runtime::ThreadNotification>() };
         const auto ready{ pnm::msg::watch(m_subscription, [notification] { notification->signal(); }) };
         const std::stop_callback cancellation{ stop, [notification] { notification->signal(); } };
         while (!stop.stop_requested()) {

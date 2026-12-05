@@ -75,7 +75,17 @@ namespace std _GLIBCXX_VISIBILITY(default)
         template<typename Clock, typename Duration>
         [[nodiscard]] bool _M_try_acquire_until(const chrono::time_point<Clock, Duration>& deadline)
         {
-            if constexpr (is_same_v<Clock, chrono::system_clock>) {
+            if constexpr (is_same_v<Clock, chrono::steady_clock>) {
+                const auto deadline_ns{
+                    chrono::ceil<chrono::nanoseconds>(deadline).time_since_epoch().count()
+                };
+                const int status{ runtime::detail::semaphore_wait_until_steady(&m_semaphore, deadline_ns) };
+                if (status != 0 && status != ETIMEDOUT) {
+                    std::terminate();
+                }
+                return status == 0;
+            }
+            else if constexpr (is_same_v<Clock, chrono::system_clock>) {
                 const auto seconds{ chrono::time_point_cast<chrono::seconds>(deadline) };
                 const auto nanoseconds{ chrono::duration_cast<chrono::nanoseconds>(deadline - seconds) };
                 const runtime::detail::TimePoint native_deadline{

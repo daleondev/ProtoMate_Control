@@ -36,8 +36,6 @@ target_sources(
               Parser.hpp
               Parser.cpp
               filesystem.hpp
-              FileStream.hpp
-              FileStream.cpp
               utilities.hpp
               utilities.cpp
               display.hpp
@@ -57,7 +55,6 @@ target_sources(
               robot.cpp
 )
 
-target_compile_definitions(proto_ui_cli INTERFACE PROTOMATE_CLI_FILEX=$<BOOL:${RUNTIME_FILESYSTEM}>)
 if(RUNTIME_FILESYSTEM)
     target_sources(proto_ui_cli INTERFACE filesystem.cpp)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

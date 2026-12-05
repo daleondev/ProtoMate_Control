@@ -7,7 +7,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
-#include <ctime>
+#include <span>
 extern "C" bool gui_test_presented(int scenario);
 namespace
 {
@@ -649,17 +649,7 @@ namespace
         }
         if (n == 1110) {
             const auto count = std::min<std::size_t>(latencyCount, latencies.size());
-            // Only thirteen samples: bounded insertion sort avoids the large
-            // introsort machinery for this native test-side percentile.
-            for (std::size_t i = 1; i < count; ++i) {
-                const auto value = latencies[i];
-                auto j = i;
-                while (j && latencies[j - 1] > value) {
-                    latencies[j] = latencies[j - 1];
-                    --j;
-                }
-                latencies[j] = value;
-            }
+            std::ranges::sort(std::span{ latencies }.first(count));
             const double p95 = count ? latencies[(count * 95 - 1) / 100] : 0;
             std::fprintf(stderr, "HMI visible press feedback: samples=%u p95=%.2f ms\n", latencyCount, p95);
             // Sanitizers qualify memory/lifetime correctness. Their overhead
@@ -693,17 +683,11 @@ namespace
 extern "C" bool gui_test_pixels_correct() { return correct; }
 extern "C" int gui_test_scenario() { return scenario; }
 extern "C" int gui_test_phase() { return phase; }
-extern "C" int runtime_host_main(void (*kernel)())
+extern "C" void hmi_native_observe(void* context, const hal::display::State& state, std::uint32_t window)
 {
-    const auto result = hal::linux::display::run(kernel, observe);
-    if (!hal::linux::display::cleanup_complete()) {
-        return result;
-    }
-    for (;;) {
-        const timespec delay{ 0, 1000000 };
-        nanosleep(&delay, nullptr);
-    }
+    observe(context, state, window);
 }
+extern "C" void hmi_native_close() {}
 
 extern "C" void hmi_observe_editor(bool open, const char* text, double value)
 {
