@@ -11,8 +11,17 @@ external/CubeMX/cmake/stm32cubemx/CMakeLists.txt
 
 # Python validation helpers
 __pycache__/
+*.py[co]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
 .venv/
 
 apps/
 
 .history/
+
+sim-media/
