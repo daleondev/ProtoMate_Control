@@ -49,8 +49,11 @@ namespace ui
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,modernize-use-std-print)
         std::fprintf(stderr, "UI %s failed: %s\n", worker, detail);
         try {
-            const auto message{ std::format("UI {} failed: {}", worker, detail) };
-            m_logSink->observe({ pnm::log::Level::Error, message, std::chrono::system_clock::now(), source });
+            m_logSink->observe({ .level = pnm::log::Level::Error,
+                                 .message = std::format("UI {} failed: {}", worker, detail),
+                                 .timestamp = std::chrono::system_clock::now(),
+                                 .source = source,
+                                 .color = {} });
         } catch (const std::bad_alloc&) {
             m_archive->transportLoss(1U);
         }

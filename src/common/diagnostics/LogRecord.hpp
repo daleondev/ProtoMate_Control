@@ -12,7 +12,7 @@ namespace reports
     {
       public:
         explicit Producer(Core core);
-        [[nodiscard]] Event capture(const pnm::log::RecordView& record);
+        [[nodiscard]] Event capture(const pnm::log::LogRecord& record);
         [[nodiscard]] std::uint64_t boot() const noexcept { return m_boot; }
 
       private:

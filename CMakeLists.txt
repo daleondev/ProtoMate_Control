@@ -87,7 +87,6 @@ target_compile_definitions(${PROTOMATE_CONTROLLER_TARGET} PRIVATE RUNTIME_APPLIC
 
 set(PFMT_ENABLE_TOML ON)
 add_subdirectory(external/pneumo)
-include(cmake/pneumo_log_record.cmake)
 add_subdirectory(platform/profiling)
 add_subdirectory(platform/hal)
 add_subdirectory(platform/runtime)

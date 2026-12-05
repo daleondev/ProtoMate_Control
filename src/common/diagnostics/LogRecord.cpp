@@ -78,7 +78,7 @@ namespace reports
         return true;
     }
 
-    Event Producer::capture(const pnm::log::RecordView& record)
+    Event Producer::capture(const pnm::log::LogRecord& record)
     {
         const auto when{ hal::rtc::snapshot() };
         Event event{};

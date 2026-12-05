@@ -10,7 +10,7 @@ namespace io::logging
         colors(pnm::log::ColorMode::Never);
     }
 
-    void Sink::observe(const pnm::log::RecordView& record) noexcept
+    void Sink::observe(const pnm::log::LogRecord& record) noexcept
     {
         std::shared_ptr<ReportSender> sender;
         {

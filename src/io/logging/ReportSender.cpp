@@ -15,7 +15,7 @@ namespace io::logging
     {
     }
 
-    void ReportSender::observe(const pnm::log::RecordView& record) noexcept
+    void ReportSender::observe(const pnm::log::LogRecord& record) noexcept
     {
         std::scoped_lock lock{ m_mutex };
         if (m_level == pnm::log::Level::Off || record.level < m_level) {

@@ -13,7 +13,7 @@ namespace io::logging
     {
       public:
         explicit ReportSender(pnm::msg::Bus& bus);
-        void observe(const pnm::log::RecordView& record) noexcept;
+        void observe(const pnm::log::LogRecord& record) noexcept;
         void poll() noexcept;
         void drain(std::chrono::milliseconds timeout);
 

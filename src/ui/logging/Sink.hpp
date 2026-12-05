@@ -14,7 +14,7 @@ namespace ui::logging
           : m_archive{ archive }
         {
         }
-        void observe(const pnm::log::RecordView& record) noexcept override;
+        void observe(const pnm::log::LogRecord& record) noexcept override;
         bool isOpen() const override;
         pnm::Result<> open() override;
         pnm::Result<> close() override;
