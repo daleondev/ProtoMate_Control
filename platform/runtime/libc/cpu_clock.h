@@ -5,7 +5,9 @@
 #include <stdint.h>
 
 /* Sample at least once per 32-bit hardware counter revolution. Unsigned
- * subtraction handles a wrap between samples, including while idle. */
+ * subtraction handles a wrap between samples, including while idle.
+ * The counter and its arithmetic are shared with Newlib's C translation unit. */
+// NOLINTBEGIN(modernize-use-using,protomate-brace-initialization)
 typedef struct
 {
     uint64_t execution_cycles;
@@ -23,6 +25,7 @@ static inline void runtime_cpu_clock_update(runtime_cpu_clock_counter* counter, 
     }
     counter->last_cycle = now;
 }
+// NOLINTEND(modernize-use-using,protomate-brace-initialization)
 
 static inline uint64_t runtime_cpu_clock_ticks(uint64_t cycles, uint32_t frequency, uint32_t rate)
 {

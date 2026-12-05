@@ -1,9 +1,22 @@
 #include "runtime/synchronization/Notification.hpp"
+#include "runtime/threadx/Support.hpp"
 #include <future>
 #include <gtest/gtest.h>
+#include <limits>
 #include <thread>
 
 using namespace std::chrono_literals;
+
+TEST(RuntimeNotification, FiniteWaitsRoundUpAndNeverUseTheWaitForeverSentinel)
+{
+    using runtime::threadx::duration_to_ticks;
+    constexpr std::uint64_t nanoseconds_per_tick{ 1'000'000'000ULL / TX_TIMER_TICKS_PER_SECOND };
+    EXPECT_EQ(duration_to_ticks(0), TX_NO_WAIT);
+    EXPECT_EQ(duration_to_ticks(1), 1U);
+    EXPECT_EQ(duration_to_ticks(nanoseconds_per_tick), 1U);
+    EXPECT_EQ(duration_to_ticks(nanoseconds_per_tick + 1U), 2U);
+    EXPECT_EQ(duration_to_ticks(std::numeric_limits<std::uint64_t>::max()), TX_WAIT_FOREVER - 1U);
+}
 
 TEST(RuntimeNotification, RetainsEarlySignalsCoalescesAndDoesNotReturnEarlyOnTimeout)
 {

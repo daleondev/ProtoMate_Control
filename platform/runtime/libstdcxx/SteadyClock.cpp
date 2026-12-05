@@ -16,15 +16,24 @@ namespace runtime::detail
     }
     [[nodiscard]] std::int64_t ticks_to_nanoseconds(std::uint64_t ticks) noexcept
     {
-        const std::uint64_t seconds{ ticks / TX_TIMER_TICKS_PER_SECOND };
-        const std::uint64_t remainder{ ticks % TX_TIMER_TICKS_PER_SECOND };
         constexpr auto maximum{ static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) };
-        const std::uint64_t fractional_nanoseconds{ remainder * NANOSECONDS_PER_SECOND /
-                                                    TX_TIMER_TICKS_PER_SECOND };
-        if (seconds > (maximum - fractional_nanoseconds) / NANOSECONDS_PER_SECOND) {
-            return std::numeric_limits<std::int64_t>::max();
+        if constexpr (NANOSECONDS_PER_SECOND % TX_TIMER_TICKS_PER_SECOND == 0U) {
+            constexpr auto nanoseconds_per_tick{ NANOSECONDS_PER_SECOND / TX_TIMER_TICKS_PER_SECOND };
+            if (ticks > maximum / nanoseconds_per_tick) {
+                return std::numeric_limits<std::int64_t>::max();
+            }
+            return static_cast<std::int64_t>(ticks * nanoseconds_per_tick);
         }
-        return static_cast<std::int64_t>((seconds * NANOSECONDS_PER_SECOND) + fractional_nanoseconds);
+        else {
+            const std::uint64_t seconds{ ticks / TX_TIMER_TICKS_PER_SECOND };
+            const std::uint64_t remainder{ ticks % TX_TIMER_TICKS_PER_SECOND };
+            const std::uint64_t fractional_nanoseconds{ remainder * NANOSECONDS_PER_SECOND /
+                                                        TX_TIMER_TICKS_PER_SECOND };
+            if (seconds > (maximum - fractional_nanoseconds) / NANOSECONDS_PER_SECOND) {
+                return std::numeric_limits<std::int64_t>::max();
+            }
+            return static_cast<std::int64_t>((seconds * NANOSECONDS_PER_SECOND) + fractional_nanoseconds);
+        }
     }
     std::uint64_t steady_ticks() noexcept
     {

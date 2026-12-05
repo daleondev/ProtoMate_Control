@@ -26,9 +26,9 @@
 #include <unistd.h>
 #include <utility>
 #include <utime.h>
-#include <vector>
 
 #if defined(HAL_PLATFORM_STM32)
+#include "DirectorySnapshot.hpp"
 #include <dirent.h>
 #include <reent.h>
 #include <sys/statvfs.h>
@@ -50,16 +50,8 @@ extern "C" int __io_getchar() __attribute__((weak));
 // NOLINTNEXTLINE(bugprone-reserved-identifier,readability-identifier-naming)
 struct runtime_filex_directory_stream
 {
-    struct Entry
-    {
-        std::array<char, runtime::filex::MAXIMUM_PATH> name{};
-        std::uint8_t type{};
-    };
-
     bool allocated{};
-    long position{};
-    std::array<char, runtime::filex::MAXIMUM_PATH> path{};
-    std::vector<Entry> entries;
+    runtime::filex::detail::DirectorySnapshot snapshot;
     dirent entry{};
 };
 #endif
@@ -82,11 +74,19 @@ namespace
     constexpr unsigned FAT_YEAR_SHIFT{ 9U }, FAT_MONTH_SHIFT{ 5U };
     constexpr unsigned FAT_HOUR_SHIFT{ 11U }, FAT_MINUTE_SHIFT{ 5U };
 
+    // M7 owns persistent storage. The M4 still provides the Newlib
+    // console and returns ENODEV for ordinary filesystem calls.
+#if defined(CORE_CM4)
+    constexpr bool HAS_LOCAL_STORAGE{ false };
+#else
+    constexpr bool HAS_LOCAL_STORAGE{ true };
+#endif
+
     struct ResolvedPath
     {
         FX_MEDIA* media{};
         runtime::storage::Volume volume{ runtime::storage::Volume::Flash };
-        std::array<char, MAXIMUM_PATH> local{};
+        char* local{}; // Borrows the caller's normalized path until the FileX call returns.
         bool virtual_root{};
         bool mount_root{};
     };
@@ -94,24 +94,28 @@ namespace
     struct FileDescriptor
     {
         FX_FILE file{};
-        FX_MEDIA* media{};
         std::array<char, MAXIMUM_PATH> path{};
         std::uint64_t position{};
-        bool allocated{};
+        FX_MEDIA* media{};
         bool readable{};
         bool writable{};
         bool append{};
         bool flush_on_close{};
-        int open_mode{ -1 };
+        [[nodiscard]] bool isOpen() const noexcept { return file.fx_file_id == FX_FILE_ID; }
+        [[nodiscard]] bool isOpenFor(UINT mode) const noexcept
+        {
+            return isOpen() && file.fx_file_open_mode == mode;
+        }
     };
 
     // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
     TX_MUTEX registry_mutex{};
-    std::array<FileDescriptor, MAXIMUM_OPEN_FILES> descriptors{};
+    std::array<FileDescriptor, HAS_LOCAL_STORAGE ? MAXIMUM_OPEN_FILES : 0U> descriptors{};
 #if defined(HAL_PLATFORM_STM32)
-    std::array<runtime_filex_directory_stream, MAXIMUM_OPEN_DIRECTORIES> directories{};
+    std::array<runtime_filex_directory_stream, HAS_LOCAL_STORAGE ? MAXIMUM_OPEN_DIRECTORIES : 0U>
+      directories{};
 #endif
-    std::array<char, MAXIMUM_PATH> current_directory{ '/' };
+    std::array<char, MAXIMUM_PATH> current_directory{};
     enum class InitializationState : std::uint8_t
     {
         NotAttempted,
@@ -127,7 +131,7 @@ namespace
       public:
         RegistryGuard() noexcept
         {
-            if (filesystem_state != InitializationState::Ready) {
+            if (!HAS_LOCAL_STORAGE || filesystem_state != InitializationState::Ready) {
                 m_error = ENODEV;
                 return;
             }
@@ -215,100 +219,102 @@ namespace
             return false;
         }
 #endif
-        if (filesystem_state != InitializationState::Ready) {
+        if (!HAS_LOCAL_STORAGE || filesystem_state != InitializationState::Ready) {
             errno = ENODEV;
             return false;
         }
         return true;
     }
 
-    [[nodiscard]] auto absolute_path_source(const char* path, std::span<char, MAXIMUM_PATH> source) noexcept
-      -> int
+    [[nodiscard]] char* copy_current_path(char* buffer, std::size_t size) noexcept
     {
-        if (path == nullptr || path[0] == '\0') {
-            return ENOENT;
+        if (!usable()) {
+            return nullptr;
         }
-
-        std::size_t source_length{};
-        if (path[0] != '/' && path[0] != '\\') {
-            source_length = std::strlen(current_directory.data());
-            if (source_length >= source.size()) {
-                return ENAMETOOLONG;
+        const RegistryGuard guard{};
+        if (!guard) {
+            errno = guard.error();
+            return nullptr;
+        }
+        const auto length{ std::strlen(current_directory.data()) + 1U };
+        if ((buffer != nullptr || size != 0U) && size < length) {
+            errno = ERANGE;
+            return nullptr;
+        }
+        if (buffer == nullptr) {
+            // getcwd(nullptr, size) transfers a malloc-owned buffer to the caller.
+            // NOLINTNEXTLINE(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory)
+            buffer = static_cast<char*>(std::malloc(size == 0U ? length : size));
+            if (buffer == nullptr) {
+                errno = ENOMEM;
+                return nullptr;
             }
-            std::memcpy(source.data(), current_directory.data(), source_length);
-            if (source_length > 1U && source[source_length - 1U] != '/') {
-                source[source_length++] = '/';
-            }
         }
-        const std::size_t path_length{ std::strlen(path) };
-        if (path_length >= source.size() - source_length) {
-            return ENAMETOOLONG;
-        }
-        std::memcpy(source.data() + source_length, path, path_length + 1U);
-
-        return 0;
+        std::memcpy(buffer, current_directory.data(), length);
+        return buffer;
     }
 
-    [[nodiscard]] auto append_path_component(std::span<char, MAXIMUM_PATH> output,
-                                             std::size_t& size,
-                                             std::string_view component) noexcept -> int
+    [[nodiscard]] int expand_path(const char* path, std::span<char, MAXIMUM_PATH> output) noexcept
     {
-        if (component.empty() || component == ".") {
-            return 0;
+        if (path == nullptr || *path == '\0') {
+            return ENOENT;
         }
-        if (component == "..") {
-            if (size == 1U) {
-                return EACCES;
-            }
-            --size;
-            while (size > 1U && output[size - 1U] != '/') {
-                --size;
-            }
-            if (size > 1U) {
-                --size;
-            }
-            output[size] = '\0';
-            return 0;
-        }
-        if (size != 1U) {
-            if (size + 1U >= output.size()) {
-                return ENAMETOOLONG;
-            }
-            output[size++] = '/';
-        }
-        if (component.size() >= output.size() - size) {
+        const bool relative{ *path != '/' && *path != '\\' };
+        const auto cwd_length{ relative ? std::strlen(current_directory.data()) : 0U };
+        const auto prefix_length{ cwd_length + (cwd_length > 1U ? 1U : 0U) };
+        const auto path_length{ std::strlen(path) };
+        if (prefix_length >= output.size() || path_length >= output.size() - prefix_length) {
             return ENAMETOOLONG;
         }
-        std::memcpy(output.data() + size, component.data(), component.size());
-        size += component.size();
-        output[size] = '\0';
+        // The input may alias the output. Copy the suffix before its prefix.
+        std::memmove(output.data() + prefix_length, path, path_length + 1U);
+        if (relative) {
+            std::memcpy(output.data(), current_directory.data(), cwd_length);
+            if (cwd_length > 1U) {
+                output[cwd_length] = '/';
+            }
+        }
         return 0;
     }
 
     [[nodiscard]] auto normalize_path_unlocked(const char* path,
                                                std::span<char, MAXIMUM_PATH> output) noexcept -> int
     {
-        std::array<char, MAXIMUM_PATH> source{};
-        if (const int error{ absolute_path_source(path, source) }; error != 0) {
+        if (const int error{ expand_path(path, output) }; error != 0) {
             return error;
         }
+        // Consume an absolute path in place. Normalized components never
+        // extend past the source cursor, including when removing dot segments.
         output[0] = '/';
-        output[1] = '\0';
-        std::size_t size{ 1U };
-        const char* cursor{ source.data() };
+        std::size_t length{ 1U };
+        const char* cursor{ output.data() };
         while (*cursor != '\0') {
             while (*cursor == '/' || *cursor == '\\') {
                 ++cursor;
             }
-            const char* const component{ cursor };
+            const char* const start{ cursor };
             while (*cursor != '\0' && *cursor != '/' && *cursor != '\\') {
                 ++cursor;
             }
-            const auto length{ static_cast<std::size_t>(cursor - component) };
-            if (const int error{ append_path_component(output, size, { component, length }) }; error != 0) {
-                return error;
+            const std::string_view component{ start, cursor };
+            if (component.empty() || component == ".") {
+                continue;
             }
+            if (component == "..") {
+                if (length == 1U) {
+                    return EACCES;
+                }
+                const std::string_view normalized{ output.data(), length };
+                length = std::max<std::size_t>(1, normalized.rfind('/'));
+                continue;
+            }
+            if (length > 1U) {
+                output[length++] = '/';
+            }
+            std::memmove(output.data() + length, component.data(), component.size());
+            length += component.size();
         }
+        output[length] = '\0';
         return 0;
     }
 
@@ -344,12 +350,12 @@ namespace
         return volume == runtime::storage::Volume::Flash ? "/flash" : "/sd";
     }
 
-    [[nodiscard]] auto resolve_normalized_path(const char* normalized, ResolvedPath& result) noexcept -> int
+    [[nodiscard]] auto resolve_normalized_path(char* normalized, ResolvedPath& result) noexcept -> int
     {
         result = {};
         if (std::strcmp(normalized, "/") == 0) {
             result.virtual_root = true;
-            std::memcpy(result.local.data(), "/", 2U);
+            result.local = normalized;
             return 0;
         }
 
@@ -366,8 +372,9 @@ namespace
             result.volume = volume;
             const std::size_t prefix_length{ std::strlen(prefix) };
             result.mount_root = normalized[prefix_length] == '\0';
-            const char* const local{ result.mount_root ? "/" : normalized + prefix_length };
-            std::memcpy(result.local.data(), local, std::strlen(local) + 1U);
+            // FileX accepts a writable pointer even though these path arguments are read-only.
+            static auto root{ std::to_array("/") };
+            result.local = result.mount_root ? root.data() : normalized + prefix_length;
             return 0;
         }
         return ENOENT;
@@ -401,34 +408,18 @@ namespace
         if (!path_has_prefix(path.data(), old_prefix, include_descendants)) {
             return;
         }
-        std::array<char, Size> migrated{};
         const std::size_t old_length{ std::strlen(old_prefix) };
         const std::size_t new_length{ std::strlen(new_prefix) };
         const char* const suffix{ path.data() + old_length };
         const std::size_t suffix_length{ std::strlen(suffix) };
-        std::memcpy(migrated.data(), new_prefix, new_length);
-        std::memcpy(migrated.data() + new_length, suffix, suffix_length + 1U);
-        path = migrated;
+        std::memmove(path.data() + new_length, suffix, suffix_length + 1U);
+        std::memcpy(path.data(), new_prefix, new_length);
     }
 
-    [[nodiscard]] auto information_unlocked(const char* path, EntryInformation& result) noexcept -> int
+    [[nodiscard]] auto information_unlocked(const ResolvedPath& resolved, EntryInformation& result) noexcept
+      -> int
     {
-        std::array<char, MAXIMUM_PATH> normalized{};
-        const int path_error{ normalize_path_unlocked(path, normalized) };
-        if (path_error != 0) {
-            return path_error;
-        }
-        if (std::strcmp(normalized.data(), "/") == 0) {
-            result = EntryInformation{ .attributes = FX_DIRECTORY };
-            return 0;
-        }
-
-        ResolvedPath resolved{};
-        const int resolve_error{ resolve_normalized_path(normalized.data(), resolved) };
-        if (resolve_error != 0) {
-            return resolve_error;
-        }
-        if (resolved.mount_root) {
+        if (resolved.virtual_root || resolved.mount_root) {
             result = EntryInformation{ .attributes = FX_DIRECTORY };
             return 0;
         }
@@ -441,16 +432,8 @@ namespace
         UINT hour{};
         UINT minute{};
         UINT second{};
-        const UINT status{ fx_directory_information_get(resolved.media,
-                                                        resolved.local.data(),
-                                                        &attributes,
-                                                        &size,
-                                                        &year,
-                                                        &month,
-                                                        &day,
-                                                        &hour,
-                                                        &minute,
-                                                        &second) };
+        const UINT status{ fx_directory_information_get(
+          resolved.media, resolved.local, &attributes, &size, &year, &month, &day, &hour, &minute, &second) };
         if (status != FX_SUCCESS) {
             return filex_errno(status);
         }
@@ -467,9 +450,15 @@ namespace
         return 0;
     }
 
-    [[nodiscard]] auto rename_entry_unlocked(bool directory,
-                                             const char* old_path,
-                                             const char* new_path) noexcept -> int
+    [[nodiscard]] auto information_unlocked(const char* path, EntryInformation& result) noexcept -> int
+    {
+        std::array<char, MAXIMUM_PATH> normalized{};
+        ResolvedPath resolved{};
+        const int error{ resolve_path_unlocked(path, normalized, resolved) };
+        return error != 0 ? error : information_unlocked(resolved, result);
+    }
+
+    [[nodiscard]] auto rename_entry_unlocked(bool directory, char* old_path, char* new_path) noexcept -> int
     {
         ResolvedPath old_resolved{};
         ResolvedPath new_resolved{};
@@ -483,30 +472,28 @@ namespace
         if (old_resolved.media != new_resolved.media) {
             return EXDEV;
         }
-        const UINT status{
-            directory
-              ? fx_directory_rename(old_resolved.media, old_resolved.local.data(), new_resolved.local.data())
-              : fx_file_rename(old_resolved.media, old_resolved.local.data(), new_resolved.local.data())
-        };
+        const UINT status{ directory
+                             ? fx_directory_rename(old_resolved.media, old_resolved.local, new_resolved.local)
+                             : fx_file_rename(old_resolved.media, old_resolved.local, new_resolved.local) };
         return filex_errno(status);
     }
 
-    [[nodiscard]] auto delete_entry_unlocked(bool directory, const char* path) noexcept -> int
+    [[nodiscard]] auto delete_entry_unlocked(bool directory, char* path) noexcept -> int
     {
         ResolvedPath resolved{};
         const int error{ resolve_normalized_path(path, resolved) };
         if (error != 0) {
             return error;
         }
-        return filex_errno(directory ? fx_directory_delete(resolved.media, resolved.local.data())
-                                     : fx_file_delete(resolved.media, resolved.local.data()));
+        return filex_errno(directory ? fx_directory_delete(resolved.media, resolved.local)
+                                     : fx_file_delete(resolved.media, resolved.local));
     }
 
     [[nodiscard]] auto visit_directory_unlocked(ResolvedPath& resolved,
                                                 EntryVisitor visit,
                                                 void* context) noexcept -> int
     {
-        UINT status{ fx_directory_default_set(resolved.media, resolved.local.data()) };
+        UINT status{ fx_directory_default_set(resolved.media, resolved.local) };
         int error{ filex_errno(status) };
         if (error == 0) {
             std::array<char, MAXIMUM_PATH> name{};
@@ -542,7 +529,7 @@ namespace
         return error != 0 ? error : reset_error;
     }
 
-    [[nodiscard]] auto require_empty_directory_unlocked(const char* path) noexcept -> int
+    [[nodiscard]] auto require_empty_directory_unlocked(char* path) noexcept -> int
     {
         ResolvedPath resolved{};
         const int error{ resolve_normalized_path(path, resolved) };
@@ -590,14 +577,13 @@ namespace
         return ENOSPC;
     }
 
-    [[nodiscard]] auto switch_mode(FileDescriptor& descriptor, int requested_mode) noexcept -> int
+    [[nodiscard]] auto switch_mode(FileDescriptor& descriptor, UINT requested_mode) noexcept -> int
     {
-        if (descriptor.open_mode == requested_mode) {
+        if (descriptor.isOpenFor(requested_mode)) {
             return 0;
         }
-        if (descriptor.open_mode >= 0) {
+        if (descriptor.isOpen()) {
             const UINT close_status{ fx_file_close(&descriptor.file) };
-            descriptor.open_mode = -1;
             if (close_status != FX_SUCCESS) {
                 return filex_errno(close_status);
             }
@@ -610,7 +596,7 @@ namespace
         }
         if (requested_mode == FX_OPEN_FOR_READ &&
             std::ranges::any_of(descriptors, [&](const auto& candidate) {
-            return candidate.allocated && candidate.open_mode == FX_OPEN_FOR_WRITE &&
+            return candidate.isOpenFor(FX_OPEN_FOR_WRITE) &&
                    paths_equal(candidate.path.data(), descriptor.path.data());
         })) {
             // FileX opens from the cached directory entry, which can still
@@ -622,15 +608,13 @@ namespace
                 return flush_error;
             }
         }
-        const UINT open_status{
-            // Forward through the Newlib variadic open ABI.
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
-            fx_file_open(resolved.media, &descriptor.file, resolved.local.data(), requested_mode)
+        const UINT open_status{ // Forward through the Newlib variadic open ABI.
+                                // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
+                                fx_file_open(resolved.media, &descriptor.file, resolved.local, requested_mode)
         };
         if (open_status != FX_SUCCESS) {
             return filex_errno(open_status);
         }
-        descriptor.open_mode = requested_mode;
         const UINT seek_status{ fx_file_extended_seek(&descriptor.file, descriptor.position) };
         return filex_errno(seek_status);
     }
@@ -643,7 +627,7 @@ namespace
             return 0;
         }
         int error{ filex_errno(fx_file_extended_seek(&file, file.fx_file_current_file_size)) };
-        constexpr std::array<std::byte, SECTOR_SIZE> zeroes{};
+        static constexpr std::array<std::byte, SECTOR_SIZE> zeroes{};
         while (error == 0 && file.fx_file_current_file_size < size) {
             const ULONG chunk{ static_cast<ULONG>(
               std::min<std::uint64_t>(size - file.fx_file_current_file_size, zeroes.size())) };
@@ -662,7 +646,7 @@ namespace
             return nullptr;
         }
         const int index{ file - FIRST_FILE_DESCRIPTOR };
-        if (std::cmp_greater_equal(index, descriptors.size()) || !descriptors[index].allocated) {
+        if (std::cmp_greater_equal(index, descriptors.size()) || descriptors[index].media == nullptr) {
             errno = EBADF;
             return nullptr;
         }
@@ -699,7 +683,7 @@ namespace
         }
     }
 
-    auto initialize_filex_clock() noexcept -> void
+    [[maybe_unused]] void initialize_filex_clock() noexcept
     {
         const auto rtc{ hal::rtc::create() };
         if (!rtc) {
@@ -765,7 +749,7 @@ namespace
 
     void reset_descriptor(FileDescriptor& descriptor)
     {
-        if (descriptor.open_mode >= 0) {
+        if (descriptor.isOpen()) {
             static_cast<void>(fx_file_close(&descriptor.file));
         }
         descriptor = {};
@@ -795,7 +779,7 @@ namespace
                 return error;
             }
             EntryInformation info{};
-            error = information_unlocked(old_name.data(), info);
+            error = information_unlocked(old_resolved, info);
             if (error != 0) {
                 return error;
             }
@@ -823,7 +807,7 @@ namespace
                        MAXIMUM_PATH;
             } };
             for (const auto& descriptor : descriptors) {
-                if (descriptor.allocated && too_long(descriptor.path)) {
+                if (descriptor.media != nullptr && too_long(descriptor.path)) {
                     return ENAMETOOLONG;
                 }
             }
@@ -833,13 +817,6 @@ namespace
             if (too_long(current_directory)) {
                 return ENAMETOOLONG;
             }
-#if defined(HAL_PLATFORM_STM32)
-            for (const auto& entry : directories) {
-                if (entry.allocated && too_long(entry.path)) {
-                    return ENAMETOOLONG;
-                }
-            }
-#endif
             return 0;
         }
 
@@ -849,7 +826,7 @@ namespace
                 return existing == ExistingDestination::Keep ? EEXIST : 0;
             }
             EntryInformation info{};
-            const int error{ information_unlocked(new_name.data(), info) };
+            const int error{ information_unlocked(new_resolved, info) };
             if (error == ENOENT) {
                 return 0;
             }
@@ -871,7 +848,7 @@ namespace
             const bool cwd_in_destination{ directory &&
                                            path_has_prefix(current_directory.data(), new_name.data(), true) };
             const bool open_destination{ std::ranges::any_of(descriptors, [this](const auto& descriptor) {
-                return descriptor.allocated &&
+                return descriptor.media != nullptr &&
                        path_has_prefix(descriptor.path.data(), new_name.data(), destination_directory);
             }) };
             if (cwd_in_destination || open_destination) {
@@ -886,7 +863,7 @@ namespace
                 return 0;
             }
             const bool open{ std::ranges::any_of(descriptors, [this](const auto& descriptor) {
-                return descriptor.allocated && descriptor.open_mode >= 0 &&
+                return descriptor.isOpen() &&
                        path_has_prefix(descriptor.path.data(), old_name.data(), directory);
             }) };
             // Publish modified size/cluster metadata before FileX copies it during rename.
@@ -896,7 +873,7 @@ namespace
         void migrateHandles() const
         {
             for (auto& descriptor : descriptors) {
-                if (descriptor.allocated) {
+                if (descriptor.media != nullptr) {
                     migrate_path(descriptor.path, old_name.data(), new_name.data(), directory);
                 }
             }
@@ -904,13 +881,6 @@ namespace
                 return;
             }
             migrate_path(current_directory, old_name.data(), new_name.data(), true);
-#if defined(HAL_PLATFORM_STM32)
-            for (auto& entry : directories) {
-                if (entry.allocated) {
-                    migrate_path(entry.path, old_name.data(), new_name.data(), true);
-                }
-            }
-#endif
         }
 
         int commit()
@@ -1056,15 +1026,10 @@ namespace runtime::filex
 
     auto current_path(std::span<char, MAXIMUM_PATH> output) noexcept -> int
     {
-        if (!usable()) {
-            return errno;
-        }
-        const RegistryGuard guard{};
-        if (!guard) {
-            return guard.error();
-        }
-        std::memcpy(output.data(), current_directory.data(), std::strlen(current_directory.data()) + 1U);
-        return 0;
+        // A valid nonempty fixed-extent span supplies its own buffer. Only
+        // getcwd(nullptr, size) takes the allocating path in copy_current_path.
+        // NOLINTNEXTLINE(clang-analyzer-unix.Malloc)
+        return copy_current_path(output.data(), output.size()) != nullptr ? 0 : errno;
     }
 
     auto set_current_path(const char* path) noexcept -> int
@@ -1078,9 +1043,10 @@ namespace runtime::filex
         }
         std::array<char, MAXIMUM_PATH> normalized{};
         EntryInformation info{};
-        int error{ normalize_path_unlocked(path, normalized) };
+        ResolvedPath resolved{};
+        int error{ resolve_path_unlocked(path, normalized, resolved) };
         if (error == 0) {
-            error = information_unlocked(normalized.data(), info);
+            error = information_unlocked(resolved, info);
         }
         if (error == 0 && (info.attributes & FX_DIRECTORY) == 0U) {
             error = ENOTDIR;
@@ -1098,28 +1064,30 @@ extern "C" void runtime_filex_initialize()
     if (filesystem_state != InitializationState::NotAttempted) {
         return;
     }
-    fx_system_initialize();
-    initialize_filex_clock();
-    if (tx_mutex_create(&registry_mutex, registry_name.data(), TX_INHERIT) != TX_SUCCESS) {
-        Error_Handler();
+    if constexpr (HAS_LOCAL_STORAGE) {
+        fx_system_initialize();
+        initialize_filex_clock();
+        if (tx_mutex_create(&registry_mutex, registry_name.data(), TX_INHERIT) != TX_SUCCESS) {
+            Error_Handler();
+        }
+        if (runtime::storage::initialize()) {
+            const char* const initial_directory{ runtime::storage::mounted(runtime::storage::Volume::Flash)
+                                                   ? "/flash"
+                                                   : "/sd" };
+            std::memcpy(current_directory.data(), initial_directory, std::strlen(initial_directory) + 1U);
+            filesystem_state = InitializationState::Ready;
+            return;
+        }
     }
-    if (!runtime::storage::initialize()) {
-        filesystem_state = InitializationState::Unavailable;
+    filesystem_state = InitializationState::Unavailable;
 #if RUNTIME_STORAGE_REQUIRED
-        hal::panic("Persistent storage required but no volume is available");
+    hal::panic("Persistent storage required but no volume is available");
 #else
-        constexpr std::string_view warning{ "[storage] unavailable; file access disabled\n" };
-        // Console descriptors bypass the filesystem guard. Reporting failure
-        // is best effort and must not make optional storage fatal.
-        static_cast<void>(_write(STDERR_FILENO, warning.data(), static_cast<int>(warning.size())));
-        return;
+    constexpr std::string_view warning{ "[storage] unavailable; file access disabled\n" };
+    // Console descriptors bypass the filesystem guard. Reporting failure
+    // is best effort and must not make optional storage fatal.
+    static_cast<void>(_write(STDERR_FILENO, warning.data(), static_cast<int>(warning.size())));
 #endif
-    }
-    current_directory.fill('\0');
-    const char* const initial_directory{ runtime::storage::mounted(runtime::storage::Volume::Flash) ? "/flash"
-                                                                                                    : "/sd" };
-    std::memcpy(current_directory.data(), initial_directory, std::strlen(initial_directory) + 1U);
-    filesystem_state = InitializationState::Ready;
 }
 
 #if defined(HAL_PLATFORM_STM32) || defined(HAL_PLATFORM_LINUX)
@@ -1152,14 +1120,14 @@ extern "C" int _open(const char* path, int flags, ...)
     }
 
     auto* slot{ std::ranges::find_if(descriptors,
-                                     [](const auto& descriptor) { return !descriptor.allocated; }) };
+                                     [](const auto& descriptor) { return descriptor.media == nullptr; }) };
     if (slot == descriptors.end()) {
         errno = EMFILE;
         return -1;
     }
 
     EntryInformation info{};
-    const int info_error{ information_unlocked(normalized.data(), info) };
+    const int info_error{ information_unlocked(resolved, info) };
     if (info_error != 0 && info_error != ENOENT) {
         errno = info_error;
         return -1;
@@ -1178,7 +1146,7 @@ extern "C" int _open(const char* path, int flags, ...)
         return -1;
     }
     if (!exists) {
-        const UINT create_status{ fx_file_create(resolved.media, resolved.local.data()) };
+        const UINT create_status{ fx_file_create(resolved.media, resolved.local) };
         if (create_status != FX_SUCCESS) {
             errno = filex_errno(create_status);
             return -1;
@@ -1188,15 +1156,13 @@ extern "C" int _open(const char* path, int flags, ...)
 
     *slot = FileDescriptor{};
     slot->media = resolved.media;
-    slot->allocated = true;
     slot->readable = (flags & O_ACCMODE) != O_WRONLY;
     slot->writable = (flags & O_ACCMODE) != O_RDONLY;
     slot->append = (flags & O_APPEND) != 0;
     slot->flush_on_close = !exists || slot->writable;
     std::memcpy(slot->path.data(), normalized.data(), std::strlen(normalized.data()) + 1U);
     slot->position = slot->append ? info.size : 0U;
-    const int initial_mode{ slot->writable ? FX_OPEN_FOR_WRITE : FX_OPEN_FOR_READ };
-    error = switch_mode(*slot, initial_mode);
+    error = switch_mode(*slot, slot->writable ? FX_OPEN_FOR_WRITE : FX_OPEN_FOR_READ);
     if (error == 0 && slot->writable && (flags & O_TRUNC) != 0) {
         error = filex_errno(fx_file_extended_truncate_release(&slot->file, 0U));
         slot->position = 0U;
@@ -1230,7 +1196,7 @@ extern "C" int _close(int file)
     }
     const bool flush_on_close{ descriptor->flush_on_close };
     FX_MEDIA* const media{ descriptor->media };
-    const UINT status{ descriptor->open_mode >= 0 ? fx_file_close(&descriptor->file) : FX_SUCCESS };
+    const UINT status{ descriptor->isOpen() ? fx_file_close(&descriptor->file) : FX_SUCCESS };
     int error{ filex_errno(status) };
     if (error == 0 && flush_on_close) {
         // FileX file close updates directory metadata in its RAM cache, but it
@@ -1366,7 +1332,7 @@ extern "C" off_t _lseek(int file, off_t offset, int origin)
     if (descriptor == nullptr) {
         return static_cast<off_t>(-1);
     }
-    if (descriptor->open_mode < 0) {
+    if (!descriptor->isOpen()) {
         const int reopen_error{ switch_mode(*descriptor,
                                             descriptor->readable ? FX_OPEN_FOR_READ : FX_OPEN_FOR_WRITE) };
         if (reopen_error != 0) {
@@ -1450,7 +1416,7 @@ extern "C" int _fstat(int file, struct stat* value)
         errno = error;
         return -1;
     }
-    if (descriptor->open_mode >= 0) {
+    if (descriptor->isOpen()) {
         info.size = descriptor->file.fx_file_current_file_size;
     }
     fill_stat(descriptor->path.data(), info, value);
@@ -1471,21 +1437,19 @@ extern "C" int _stat(const char* path, struct stat* value)
         return -1;
     }
     EntryInformation info{};
-    const int error{ information_unlocked(path, info) };
+    ResolvedPath resolved{};
+    std::array<char, MAXIMUM_PATH> normalized{};
+    int error{ resolve_path_unlocked(path, normalized, resolved) };
+    if (error == 0) {
+        error = information_unlocked(resolved, info);
+    }
     if (error != 0) {
         errno = error;
         return -1;
     }
-    std::array<char, MAXIMUM_PATH> normalized{};
-    const int normalize_error{ normalize_path_unlocked(path, normalized) };
-    if (normalize_error != 0) {
-        errno = normalize_error;
-        return -1;
-    }
     for (const auto& descriptor : descriptors) {
-        if (descriptor.allocated && descriptor.open_mode >= 0 &&
-            paths_equal(descriptor.path.data(), normalized.data())) {
-            if (descriptor.open_mode == FX_OPEN_FOR_WRITE) {
+        if (descriptor.isOpen() && paths_equal(descriptor.path.data(), normalized.data())) {
+            if (descriptor.isOpenFor(FX_OPEN_FOR_WRITE)) {
                 // The writer is authoritative after both growth and shrink.
                 // A reader may have opened against older directory metadata.
                 info.size = descriptor.file.fx_file_current_file_size;
@@ -1515,7 +1479,7 @@ extern "C" int _unlink(const char* path)
     EntryInformation info{};
     int error{ resolve_path_unlocked(path, normalized, resolved) };
     if (error == 0) {
-        error = information_unlocked(normalized.data(), info);
+        error = information_unlocked(resolved, info);
     }
     if (error == 0) {
         if ((info.attributes & FX_DIRECTORY) != 0U) {
@@ -1524,7 +1488,7 @@ extern "C" int _unlink(const char* path)
         else {
             error = resolved.virtual_root || resolved.mount_root
                       ? EBUSY
-                      : filex_errno(fx_file_delete(resolved.media, resolved.local.data()));
+                      : filex_errno(fx_file_delete(resolved.media, resolved.local));
         }
     }
     if (error == 0) {
@@ -1567,7 +1531,7 @@ extern "C" int _mkdir(const char* path, mode_t /*unused*/)
     if (error == 0) {
         error = resolved.virtual_root || resolved.mount_root
                   ? EEXIST
-                  : filex_errno(fx_directory_create(resolved.media, resolved.local.data()));
+                  : filex_errno(fx_directory_create(resolved.media, resolved.local));
     }
     if (error == 0) {
         error = flush_media_unlocked(resolved.media);
@@ -1596,7 +1560,7 @@ extern "C" int _rmdir(const char* path)
     EntryInformation info{};
     int error{ resolve_path_unlocked(path, normalized, resolved) };
     if (error == 0) {
-        error = information_unlocked(normalized.data(), info);
+        error = information_unlocked(resolved, info);
     }
     if (error == 0) {
         if ((info.attributes & FX_DIRECTORY) == 0U) {
@@ -1609,7 +1573,7 @@ extern "C" int _rmdir(const char* path)
             error = EBUSY;
         }
         else {
-            error = filex_errno(fx_directory_delete(resolved.media, resolved.local.data()));
+            error = filex_errno(fx_directory_delete(resolved.media, resolved.local));
         }
     }
     if (error == 0) {
@@ -1642,15 +1606,7 @@ extern "C" char* _getcwd(char* buffer, std::size_t size)
         errno = EINVAL;
         return nullptr;
     }
-    std::array<char, MAXIMUM_PATH> path{};
-    const int error{ runtime::filex::current_path(path) };
-    const std::size_t length{ std::strlen(path.data()) + 1U };
-    if (error != 0 || length > size) {
-        errno = error != 0 ? error : ERANGE;
-        return nullptr;
-    }
-    std::memcpy(buffer, path.data(), length);
-    return buffer;
+    return copy_current_path(buffer, size);
 }
 
 // Required Newlib/BSP ABI spelling.
@@ -1669,13 +1625,7 @@ extern "C" int _fsync(int file)
     if (descriptor == nullptr) {
         return -1;
     }
-    ResolvedPath resolved{};
-    const int resolve_error{ resolve_normalized_path(descriptor->path.data(), resolved) };
-    if (resolve_error != 0) {
-        errno = resolve_error;
-        return -1;
-    }
-    const UINT status{ fx_media_flush(resolved.media) };
+    const UINT status{ fx_media_flush(descriptor->media) };
     if (status != FX_SUCCESS) {
         errno = filex_errno(status);
         return -1;
@@ -1766,7 +1716,7 @@ extern "C" int _utime(const char* path, const struct utimbuf* times)
     }
     EntryInformation information{};
     if (error == 0) {
-        error = information_unlocked(normalized.data(), information);
+        error = information_unlocked(resolved, information);
     }
     if (error != 0) {
         errno = error;
@@ -1798,7 +1748,7 @@ extern "C" int _utime(const char* path, const struct utimbuf* times)
     error = flush_media_unlocked(resolved.media);
     if (error == 0) {
         error = filex_errno(fx_file_date_time_set(resolved.media,
-                                                  resolved.local.data(),
+                                                  resolved.local,
                                                   year_value,
                                                   month_value,
                                                   day_value,
@@ -1810,8 +1760,7 @@ extern "C" int _utime(const char* path, const struct utimbuf* times)
         // Keep open handles consistent with the directory entry. A later write
         // may update mtime normally, but merely closing must preserve this value.
         for (auto& descriptor : descriptors) {
-            if (descriptor.allocated && descriptor.open_mode >= 0 &&
-                paths_equal(descriptor.path.data(), normalized.data())) {
+            if (descriptor.isOpen() && paths_equal(descriptor.path.data(), normalized.data())) {
                 auto& entry{ descriptor.file.fx_file_dir_entry };
                 entry.fx_dir_entry_date = ((year_value - FAT_FIRST_YEAR) << FAT_YEAR_SHIFT) |
                                           (month_value << FAT_MONTH_SHIFT) | day_value;
@@ -1935,29 +1884,17 @@ extern "C" int fsync(int __fd) { return _fsync(__fd); }
 // NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
 extern "C" int utime(const char* path, const struct utimbuf* times) { return _utime(path, times); }
 
-// POSIX getcwd(nullptr, ...) transfers a malloc-owned buffer to its caller.
-// NOLINTBEGIN(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory)
 // Match the parameter names in Newlib declarations.
 // NOLINTBEGIN(bugprone-reserved-identifier,readability-identifier-naming)
 extern "C" char* getcwd(char* __buf, std::size_t __size)
 {
-    if (__buf != nullptr) {
-        return _getcwd(__buf, __size);
-    }
-    auto* const allocated{ static_cast<char*>(std::malloc(MAXIMUM_PATH)) };
-    if (allocated == nullptr) {
-        errno = ENOMEM;
+    if (__buf != nullptr && __size == 0U) {
+        errno = EINVAL;
         return nullptr;
     }
-    if (_getcwd(allocated, MAXIMUM_PATH) == nullptr) {
-        std::free(allocated);
-        return nullptr;
-    }
-    return allocated;
+    return copy_current_path(__buf, __size);
 }
 // NOLINTEND(bugprone-reserved-identifier,readability-identifier-naming)
-
-// NOLINTEND(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory)
 
 extern "C" long pathconf(const char* /*unused*/, int name)
 {
@@ -1982,25 +1919,32 @@ extern "C" int statvfs(const char* path, struct statvfs* value)
         errno = EFAULT;
         return -1;
     }
-    EntryInformation information{};
-    const int path_error{ runtime::filex::information(path, information) };
-    std::uint64_t available{};
-    const int space_error{ path_error == 0 ? runtime::filex::available_space(path, available) : path_error };
-    if (space_error != 0) {
-        errno = space_error;
+    if (!usable()) {
+        return -1;
+    }
+    const RegistryGuard guard{};
+    if (!guard) {
+        errno = guard.error();
+        return -1;
+    }
+    std::array<char, MAXIMUM_PATH> normalized{};
+    ResolvedPath resolved{};
+    int error{ resolve_path_unlocked(path, normalized, resolved) };
+    if (error == 0) {
+        EntryInformation information{};
+        error = resolved.virtual_root ? EINVAL : information_unlocked(resolved, information);
+    }
+    ULONG64 available{};
+    if (error == 0) {
+        error = filex_errno(fx_media_extended_space_available(resolved.media, &available));
+    }
+    if (error != 0) {
+        errno = error;
         return -1;
     }
     *value = {};
     value->f_bsize = SECTOR_SIZE;
     value->f_frsize = SECTOR_SIZE;
-    std::array<char, MAXIMUM_PATH> normalized{};
-    ResolvedPath resolved{};
-    const int resolve_error{ runtime::filex::normalize_path(path, normalized) };
-    if (resolve_error != 0 || resolve_normalized_path(normalized.data(), resolved) != 0 ||
-        resolved.virtual_root) {
-        errno = resolve_error != 0 ? resolve_error : EINVAL;
-        return -1;
-    }
     value->f_blocks = resolved.media->fx_media_total_sectors;
     value->f_bfree = static_cast<fsblkcnt_t>(available / SECTOR_SIZE);
     value->f_bavail = value->f_bfree;
@@ -2069,7 +2013,7 @@ extern "C" DIR* opendir(const char* path)
     ResolvedPath resolved{};
     int error{ resolve_path_unlocked(path, normalized, resolved) };
     if (error == 0) {
-        error = information_unlocked(normalized.data(), info);
+        error = information_unlocked(resolved, info);
     }
     if (error == 0 && (info.attributes & FX_DIRECTORY) == 0U) {
         error = ENOTDIR;
@@ -2086,37 +2030,21 @@ extern "C" DIR* opendir(const char* path)
     }
     *slot = runtime_filex_directory_stream{};
     slot->allocated = true;
-    std::memcpy(slot->path.data(), normalized.data(), std::strlen(normalized.data()) + 1U);
     if (resolved.virtual_root) {
-        try {
-            for (const auto& [volume, name] : { std::pair{ runtime::storage::Volume::Flash, "flash" },
-                                                std::pair{ runtime::storage::Volume::Sd, "sd" } }) {
-                if (runtime::storage::mounted(volume)) {
-                    runtime_filex_directory_stream::Entry entry{};
-                    std::memcpy(entry.name.data(), name, std::strlen(name) + 1U);
-                    entry.type = DT_DIR;
-                    slot->entries.push_back(entry);
-                }
+        for (const auto& [volume, name] : { std::pair{ runtime::storage::Volume::Flash, "flash" },
+                                            std::pair{ runtime::storage::Volume::Sd, "sd" } }) {
+            error = runtime::storage::mounted(volume) ? slot->snapshot.append(name, true) : 0;
+            if (error != 0) {
+                break;
             }
-        } catch (...) {
-            *slot = runtime_filex_directory_stream{};
-            errno = ENOMEM;
-            return nullptr;
         }
-        return &*slot;
     }
-    error = visit_directory_unlocked(
-      resolved, [](void* context, std::string_view name, std::uint64_t, bool directory) noexcept -> int {
-        try {
-            runtime_filex_directory_stream::Entry entry{};
-            std::ranges::copy(name, entry.name.begin());
-            entry.type = directory ? DT_DIR : DT_REG;
-            static_cast<runtime_filex_directory_stream*>(context)->entries.push_back(entry);
-            return 0;
-        } catch (...) {
-            return ENOMEM;
-        }
-    }, &*slot);
+    else {
+        error = visit_directory_unlocked(
+          resolved, [](void* context, std::string_view name, std::uint64_t, bool directory) noexcept {
+            return static_cast<runtime_filex_directory_stream*>(context)->snapshot.append(name, directory);
+        }, &*slot);
+    }
     if (error != 0) {
         *slot = runtime_filex_directory_stream{};
         errno = error;
@@ -2139,20 +2067,19 @@ extern "C" dirent* readdir(DIR* directory)
         errno = guard.error();
         return nullptr;
     }
-    if (!directory->allocated || directory->position < 0) {
+    if (!directory->allocated) {
         errno = EBADF;
         return nullptr;
     }
-    if (std::cmp_greater_equal(directory->position, directory->entries.size())) {
+    const auto item{ directory->snapshot.next() };
+    if (!item) {
         return nullptr;
     }
-    const auto& snapshot{ directory->entries[static_cast<std::size_t>(directory->position)] };
-    directory->entry = {};
-    directory->entry.d_ino = static_cast<std::uint32_t>(directory->position + 1);
+    directory->entry.d_ino = static_cast<std::uint32_t>(directory->snapshot.position());
     directory->entry.d_reclen = sizeof(dirent);
-    directory->entry.d_type = snapshot.type;
-    std::memcpy(&directory->entry.d_name[0], snapshot.name.data(), std::strlen(snapshot.name.data()) + 1U);
-    ++directory->position;
+    directory->entry.d_type = item->directory ? DT_DIR : DT_REG;
+    static_assert(sizeof(dirent::d_name) >= FX_MAX_LONG_NAME_LEN);
+    std::memcpy(std::data(directory->entry.d_name), item->name.data(), item->name.size() + 1U);
     return &directory->entry;
 }
 
@@ -2196,7 +2123,7 @@ extern "C" void rewinddir(DIR* directory)
         errno = EBADF;
         return;
     }
-    directory->position = 0;
+    directory->snapshot.seek(0);
 }
 extern "C" long telldir(DIR* directory)
 {
@@ -2216,7 +2143,7 @@ extern "C" long telldir(DIR* directory)
         errno = EBADF;
         return -1;
     }
-    return directory->position;
+    return directory->snapshot.position();
 }
 extern "C" void seekdir(DIR* directory, long position)
 {
@@ -2240,7 +2167,7 @@ extern "C" void seekdir(DIR* directory, long position)
         errno = EBADF;
         return;
     }
-    directory->position = position;
+    directory->snapshot.seek(position);
 }
 extern "C" int dirfd(DIR* /*unused*/)
 {

@@ -2231,15 +2231,17 @@ The runtime formats only a completely erased partition. Unrecognized or corrupt
 contents leave storage unavailable, with no automatic erase. FileX fault-tolerant
 metadata recovery is enabled. The sector journal writes each 32-byte ECC flashword
 once, writes the commit record last, and copies live records before reclaiming
-an erase sector. This avoids the repeated small metadata writes required by the
-LevelX NOR backend used by our Linux storage tests. Sector updates are atomic;
+an erase sector. Releasing a previously written sector takes a single 32-byte
+commit word. Later reads return a zero-filled sector. The journal avoids the
+repeated small metadata writes required by the LevelX NOR backend used by the
+Linux storage tests. Sector updates are atomic;
 an arbitrary multi-sector file overwrite is not a whole-file transaction.
 
 The bootstrap sets `FLASH_ACR.WRHIGHFREQ=2` for VOS0 / 240 MHz, as required by
 RM0399 table 16; setting read latency alone is insufficient for programming.
 Storage is non-cacheable and guarded reads detect uncorrectable flash ECC.
 MPU attributes also apply at fault priority, keeping these reads non-cacheable.
-The journal, FileX media state and buffers occupy about 27 KiB of M7 DTCM,
+The journal, FileX media state and buffers occupy about 22 KiB of M7 DTCM,
 preserving AXI heap space for the CLI and ICC workers.
 Use this volume for settings and occasional saved files. Flash reclamation is
 synchronous on UI and has finite write endurance; high-rate logs belong elsewhere.

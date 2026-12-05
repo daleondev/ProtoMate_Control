@@ -25,6 +25,7 @@
 #if !defined(__ASSEMBLER__)
 
 #if defined(__ARM_EABI__)
+#include <stdint.h>
 #include <sys/reent.h>
 #endif
 
@@ -71,7 +72,10 @@ extern void runtime_tls_thread_delete(struct TX_THREAD_STRUCT* thread_ptr) RUNTI
 #define RUNTIME_THREADX_LIBC_INITIALIZE() runtime_libc_initialize()
 
 #define RUNTIME_THREADX_TLS_USER_EXTENSION                                                                   \
-    void* tx_thread_runtime_tls_allocation;                                                                  \
+    union {                                                                                                  \
+        uint64_t empty_tcb;                                                                                  \
+        void* allocation;                                                                                    \
+    } tx_thread_runtime_tls_storage;                                                                         \
     void* tx_thread_runtime_tls_block;                                                                       \
     void* tx_thread_runtime_tls_destructors;                                                                 \
     void* tx_thread_runtime_emutls;

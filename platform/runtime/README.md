@@ -17,9 +17,12 @@ FileX, reserving room for commit records and garbage collection. The STM32
 `InternalFlash` implementation enforces partition bounds and 32-byte, single-write
 ECC programming. FileX fault-tolerant metadata recovery is enabled. Blank media
 is formatted once; corrupt/unknown media is never automatically reformatted.
-M4 does not mount this volume. M7 releases M4 through `hal::start_secondary_cores()`
-only after filesystem initialization, before entering application main.
-Linux storage tests retain simulated LevelX NOR/SD media.
+M7 supports 16 open files and eight independent directory streams. Each stream
+stores the type and actual name of each entry so it can iterate or seek while
+FileX uses the same medium for other streams. M4 keeps the console syscalls and
+returns `ENODEV` for file access. Its image omits the FileX descriptor tables
+and filesystem timer. M7 releases M4 through `hal::start_secondary_cores()`
+after filesystem initialization and before entering application main.
 
 ## Ownership
 
@@ -53,7 +56,20 @@ or priority-inheriting mutexes in application code; yield is not a precise
 timing primitive.
 
 Thread exit completes TLS/TSS destructors before publishing completion to
-`join()`. Native `tx_thread_reset()` recreates TLS and Newlib state and clears
+`join()`. The joining thread supplies the completion semaphore on its stack.
+The reaper deletes the finished native thread and releases its owned storage
+before waking the joiner. In the GIGA images, native TLS contains no objects.
+Each worker keeps the Arm ABI's reserved thread-pointer words inside its ThreadX
+control block. The application thread adopts the startup TLS image so objects
+created by global constructors retain their addresses. Emulated TLS grows its
+pointer table as a thread first uses additional objects.
+
+Newlib retains one spare dynamic lock during normal thread operation. Closing
+additional locks releases their mutexes and memory. During kernel initialization
+or in the ThreadX timer thread, where mutex deletion is unavailable, closed locks
+remain available for reuse. Static Newlib locks live for the lifetime of the core.
+
+Native `tx_thread_reset()` recreates TLS and Newlib state and clears
 thread-specific keys before the thread runs again. Externally terminating a
 native ThreadX thread cannot execute its C++ destructors in the target's
 context; delete/reset discards those registrations. Standard C++ threads must
@@ -84,10 +100,11 @@ while idle are not charged to a thread. It is not a per-thread clock or a full
 interrupt-load monitor. Linux continues to use its native process CPU clock.
 
 The runtime samples each Cortex core's DWT cycle counter at context switches, reads,
-and each SysTick. This preserves short execution intervals and extends the
+and once per SysTick. This preserves short execution intervals and extends the
 32-bit hardware counter across wraparound. It assumes the configured constant
 core frequency and interrupts enabled often enough to sample at least once per
-counter revolution (about 67 seconds at the current 64 MHz). Newlib's Arm ABI exposes
+counter revolution (about 8.95 seconds on the 480 MHz GIGA M7 and 17.90 seconds
+on its 240 MHz M4). Newlib's Arm ABI exposes
 `CLOCKS_PER_SEC == 100`, so the public result has 10 ms resolution. Unavailable
 or unrepresentable values return `clock_t(-1)` rather than silently wrapping.
 
@@ -98,13 +115,11 @@ Linux CTest suite exercises runtime lifecycle, synchronization, TLS, allocation,
 filesystem adapters and storage failure/startup policies. Retired board-specific
 bench images and their hardware checks are preserved under `backups/`.
 
-FileX/LevelX storage currently runs only in Linux tests with file-backed media.
-H755 configuration rejects `RUNTIME_FILESYSTEM=ON` until storage peripherals and
-their core ownership are implemented. Its normal firmware uses the unavailable
-filesystem adapter instead; console hardware is also not assigned yet.
+The GIGA M7 uses FileX over the internal flash journal. The Linux simulator runs
+FileX over file-backed NOR and SD media for application settings and reports.
+General Linux shell filesystem commands use host paths. See the
+[simulator storage model](../../src/simulation/README.md) for image locations and persistence.
 
-For explicit host FileX tests, `RUNTIME_STORAGE_REQUIRED=ON` requires at least
-one mounted volume. Startup outcomes are cached, including failure; no concurrent
-retry/remount API is provided. Normal Linux filesystem calls still use the host
-filesystem. The vendor storage libraries and portable file adapters are retained
-for later hardware integration.
+`RUNTIME_STORAGE_REQUIRED=ON` requires at least one mounted volume. Each runtime
+instance caches its startup outcome. H755 firmware uses the unavailable filesystem
+adapter until storage peripherals and their core ownership are assigned.

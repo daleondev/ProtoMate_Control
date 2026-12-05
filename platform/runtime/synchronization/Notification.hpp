@@ -23,6 +23,6 @@ namespace runtime
         void clear(); // Consumer only, before installing the next operation.
 
       private:
-        TX_EVENT_FLAGS_GROUP m_event{};
+        TX_SEMAPHORE m_event{};
     };
 }

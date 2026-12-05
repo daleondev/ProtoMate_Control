@@ -176,6 +176,81 @@ TEST(FlashJournal, EveryTornWriteKeepsThePreviousCommittedSector)
     }
 }
 
+TEST(FlashJournal, DeleteCommitsOneFlashwordAndSurvivesReclamation)
+{
+    FlashModel flash;
+    FlashJournal journal{ flash };
+    ASSERT_EQ(journal.mount(), FlashJournal::Mount::Blank);
+    const auto original{ pattern(42) };
+    ASSERT_TRUE(journal.write(0, original));
+
+    flash.failAfter = flash.operations;
+    EXPECT_FALSE(journal.release(0));
+    flash.failAfter = -1;
+    ASSERT_EQ(journal.mount(), FlashJournal::Mount::Ready);
+    Data value{};
+    ASSERT_TRUE(journal.read(0, value));
+    EXPECT_EQ(value, original);
+
+    const auto programmed_before{ flash.programmed };
+    const auto before{ flash.operations };
+    ASSERT_TRUE(journal.release(0));
+    EXPECT_EQ(flash.operations, before + 1);
+    const auto tombstone{ std::ranges::find_if(
+      flash.programmed, [&](std::size_t offset) { return !programmed_before.contains(offset); }) };
+    ASSERT_NE(tombstone, flash.programmed.end());
+    const auto tombstone_block{ *tombstone / FlashJournal::BLOCK_BYTES };
+    ASSERT_TRUE(journal.release(0));
+    EXPECT_EQ(flash.operations, before + 1);
+    // Rewrite the neighboring sectors so GC must relocate the cold tombstone.
+    for (unsigned i{ 1 }; i < FlashJournal::SECTORS; ++i) {
+        ASSERT_TRUE(journal.write(i, pattern(i)));
+    }
+    for (unsigned i{ 1 }; flash.erases[tombstone_block] == 0 && i < FlashJournal::SECTORS; ++i) {
+        ASSERT_TRUE(journal.write(i, pattern(i + 1000)));
+    }
+    ASSERT_NE(flash.erases[tombstone_block], 0U);
+    ASSERT_EQ(journal.mount(), FlashJournal::Mount::Ready);
+    ASSERT_TRUE(journal.read(0, value));
+    EXPECT_EQ(value, Data{});
+    EXPECT_FALSE(flash.doubleProgram);
+}
+
+TEST(FlashJournal, NewestCommittedRecordDeterminesRecoveryAcrossPhysicalOrder)
+{
+    FlashModel history;
+    FlashJournal original{ history };
+    ASSERT_EQ(original.mount(), FlashJournal::Mount::Blank);
+    const auto before{ pattern(1) }, after{ pattern(2) };
+    ASSERT_TRUE(original.write(9, before));
+    ASSERT_TRUE(original.write(9, after));
+
+    for (const bool reverse : { false, true }) {
+        for (const bool damage_newest : { false, true }) {
+            auto flash{ history };
+            const auto damaged_slot{ damage_newest ? 1U : 0U };
+            const auto first{ *flash.programmed.begin() };
+            if (reverse) {
+                const auto record{ flash.bytes.begin() + first };
+                std::swap_ranges(
+                  record, record + FlashJournal::RECORD_BYTES, record + FlashJournal::RECORD_BYTES);
+            }
+            flash.eccErrors.insert(first +
+                                   (reverse ? 1U - damaged_slot : damaged_slot) * FlashJournal::RECORD_BYTES);
+            FlashJournal recovered{ flash };
+            if (damage_newest) {
+                EXPECT_EQ(recovered.mount(), FlashJournal::Mount::Corrupt);
+            }
+            else {
+                ASSERT_EQ(recovered.mount(), FlashJournal::Mount::Ready);
+                Data value{};
+                ASSERT_TRUE(recovered.read(9, value));
+                EXPECT_EQ(value, after);
+            }
+        }
+    }
+}
+
 TEST(FlashJournal, InterruptedReclamationAndEraseCanResume)
 {
     FlashModel original;

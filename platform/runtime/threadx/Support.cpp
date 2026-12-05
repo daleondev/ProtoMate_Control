@@ -30,6 +30,11 @@ namespace runtime::threadx
         constexpr ULONG maximum{ TX_WAIT_FOREVER - 1UL };
         constexpr std::uint64_t second{ 1'000'000'000ULL };
         constexpr std::uint64_t rate{ TX_TIMER_TICKS_PER_SECOND };
+        if constexpr (second % rate == 0) {
+            constexpr auto tick_ns{ second / rate };
+            const auto ticks{ (nanoseconds / tick_ns) + (nanoseconds % tick_ns != 0) };
+            return static_cast<ULONG>(std::min<std::uint64_t>(ticks, maximum));
+        }
         const auto whole{ nanoseconds / second };
         if (whole > maximum / rate) {
             return maximum;

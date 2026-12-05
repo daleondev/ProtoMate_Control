@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -31,7 +32,7 @@ extern std::byte __arm32_tls_tcb_offset;
 
 namespace
 {
-    constexpr std::size_t EMUTLS_GROWTH_SLOTS{ 32U };
+    constexpr std::size_t MIN_EMUTLS_SLOTS{ 4U };
     constexpr std::size_t EXCEPTION_GLOBAL_WORDS{ 3U };
     struct ThreadLocalDestructor
     {
@@ -74,7 +75,11 @@ namespace
 
     [[nodiscard]] auto linker_value(const std::byte& symbol) noexcept -> std::size_t
     {
-        return reinterpret_cast<std::uintptr_t>(&symbol);
+        // Absolute linker symbols encode integers and may resolve to zero.
+        // GCC otherwise folds a zero test away as a check on an object's address.
+        auto value{ reinterpret_cast<std::uintptr_t>(&symbol) };
+        asm("" : "+r"(value));
+        return value;
     }
 
     [[noreturn]] auto tls_failure() noexcept -> void
@@ -86,6 +91,16 @@ namespace
     [[nodiscard]] auto tls_data(std::byte* thread_pointer_value) noexcept -> std::byte*
     {
         return thread_pointer_value + linker_value(__arm32_tls_tcb_offset);
+    }
+
+    void release_tls_block(TX_THREAD& thread) noexcept
+    {
+        auto& storage{ thread.tx_thread_runtime_tls_storage };
+        if (thread.tx_thread_runtime_tls_block != &storage.empty_tcb) {
+            std::free(storage.allocation);
+        }
+        storage.allocation = nullptr;
+        thread.tx_thread_runtime_tls_block = nullptr;
     }
 
     auto initialize_tls_data(std::byte* destination, const std::byte* source) noexcept -> void
@@ -121,35 +136,20 @@ namespace
         return entries;
     }
 
-    [[nodiscard]] auto allocate_emutls_array(std::size_t capacity) noexcept -> EmutlsArray*
+    auto reserve_emutls_entries(EmutlsArray& array, std::size_t offset) noexcept -> void
     {
-        // The ThreadX extension owns this header until destroy_emutls().
-        auto array{ std::unique_ptr<EmutlsArray>{ new (std::nothrow) EmutlsArray{} } };
-        if (!array) {
+        if (offset > std::numeric_limits<std::size_t>::max() / sizeof(void*)) {
             tls_failure();
         }
-        array->entries = allocate_emutls_entries(capacity);
-        array->capacity = capacity;
-        return array.release();
-    }
-
-    [[nodiscard]] auto grow_emutls_array(EmutlsArray* array, std::size_t offset) noexcept -> EmutlsArray*
-    {
-        const std::size_t old_capacity{ array->capacity };
-        std::size_t new_capacity{ old_capacity <= std::numeric_limits<std::size_t>::max() / 2U
-                                    ? old_capacity * 2U
-                                    : offset };
-        if (new_capacity < offset) {
-            if (offset > std::numeric_limits<std::size_t>::max() - EMUTLS_GROWTH_SLOTS) {
-                tls_failure();
-            }
-            new_capacity = offset + EMUTLS_GROWTH_SLOTS;
+        // Keep constant-time lookup and geometric growth. Most firmware
+        // threads use only a handful of compiler TLS objects.
+        const auto capacity{ std::bit_ceil(std::max(offset, MIN_EMUTLS_SLOTS)) };
+        auto entries{ allocate_emutls_entries(capacity) };
+        if (array.entries) {
+            std::copy_n(array.entries.get(), array.capacity, entries.get());
         }
-        auto entries{ allocate_emutls_entries(new_capacity) };
-        std::copy_n(array->entries.get(), old_capacity, entries.get());
-        array->entries = std::move(entries);
-        array->capacity = new_capacity;
-        return array;
+        array.entries = std::move(entries);
+        array.capacity = capacity;
     }
 
     [[nodiscard]] auto allocate_emutls_object(const EmutlsObject& object) noexcept -> void*
@@ -265,6 +265,18 @@ extern "C" auto runtime_tls_thread_create(TX_THREAD* thread) noexcept -> void
         tls_failure();
     }
 
+    thread->tx_thread_runtime_tls_destructors = nullptr;
+    thread->tx_thread_runtime_emutls = nullptr;
+    auto& storage{ thread->tx_thread_runtime_tls_storage };
+    if (tls_size == 0U && tcb_offset <= sizeof(storage.empty_tcb) &&
+        alignment <= alignof(decltype(storage.empty_tcb))) {
+        // Even without native TLS objects the ABI exposes a distinct thread
+        // pointer. Store its reserved words inline, aligned within TX_THREAD.
+        storage.empty_tcb = 0;
+        thread->tx_thread_runtime_tls_block = &storage.empty_tcb;
+        return;
+    }
+
     const std::size_t allocation_size{ tcb_offset + tls_size + alignment - 1U };
     void* const allocation{ std::malloc(allocation_size) };
     if (allocation == nullptr) {
@@ -275,10 +287,8 @@ extern "C" auto runtime_tls_thread_create(TX_THREAD* thread) noexcept -> void
     const auto aligned_address{ (allocation_address + alignment - 1U) & ~(alignment - 1U) };
     auto* const pointer{ reinterpret_cast<std::byte*>(aligned_address) };
 
-    thread->tx_thread_runtime_tls_allocation = allocation;
+    storage.allocation = allocation;
     thread->tx_thread_runtime_tls_block = pointer;
-    thread->tx_thread_runtime_tls_destructors = nullptr;
-    thread->tx_thread_runtime_emutls = nullptr;
     initialize_tls_data(tls_data(pointer), &__tdata_source[0]);
 }
 
@@ -294,9 +304,8 @@ extern "C" auto runtime_tls_adopt_startup(TX_THREAD* thread) noexcept -> void
     // TLS image. Relocating those live objects with memcpy would violate their
     // identity and leave the destructor registrations pointing at stale data.
     // Make the application ThreadX thread continue using the original image.
-    std::free(thread->tx_thread_runtime_tls_allocation);
+    release_tls_block(*thread);
     const auto startup_data{ reinterpret_cast<std::uintptr_t>(__tls_base) };
-    thread->tx_thread_runtime_tls_allocation = nullptr;
     thread->tx_thread_runtime_tls_block =
       reinterpret_cast<void*>(startup_data - linker_value(__arm32_tls_tcb_offset));
     thread->tx_thread_runtime_tls_destructors = startup_destructors;
@@ -331,9 +340,7 @@ extern "C" auto runtime_tls_thread_delete(TX_THREAD* thread) noexcept -> void
     auto* destructors{ static_cast<ThreadLocalDestructor*>(thread->tx_thread_runtime_tls_destructors) };
     discard_destructors(destructors);
     thread->tx_thread_runtime_tls_destructors = nullptr;
-    std::free(thread->tx_thread_runtime_tls_allocation);
-    thread->tx_thread_runtime_tls_allocation = nullptr;
-    thread->tx_thread_runtime_tls_block = nullptr;
+    release_tls_block(*thread);
     destroy_emutls(thread->tx_thread_runtime_emutls);
 }
 
@@ -349,15 +356,14 @@ extern "C" auto __emutls_get_address(void* object_pointer) noexcept -> void*
     void** const storage{ current_emutls_storage() };
     auto* array{ static_cast<EmutlsArray*>(*storage) };
     if (array == nullptr) {
-        if (offset > std::numeric_limits<std::size_t>::max() - EMUTLS_GROWTH_SLOTS) {
+        array = new (std::nothrow) EmutlsArray{};
+        if (array == nullptr) {
             tls_failure();
         }
-        array = allocate_emutls_array(static_cast<std::size_t>(offset) + EMUTLS_GROWTH_SLOTS);
         *storage = array;
     }
-    else if (offset > array->capacity) {
-        array = grow_emutls_array(array, static_cast<std::size_t>(offset));
-        *storage = array;
+    if (offset > array->capacity) {
+        reserve_emutls_entries(*array, static_cast<std::size_t>(offset));
     }
 
     void*& result{ array->entries[offset - 1U] };

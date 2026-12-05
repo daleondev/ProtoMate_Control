@@ -585,6 +585,25 @@ TEST(RuntimeLibstdcxx, ThreadExitAndCallOnce)
     EXPECT_EQ(nested_count, 2);
 }
 
+TEST(RuntimeLibstdcxx, NativeJoinReturnsEntryResultForBothCompletionOrders)
+{
+    std::array<int, 2> values{};
+    // Application priority is 15. The first worker finishes before join,
+    // the second runs once the joining thread suspends.
+    for (const int priority : { 8, 24 }) {
+        runtime::detail::ThreadHandle thread{};
+        ASSERT_EQ(
+          runtime::detail::thread_create(&thread,
+                                         [](void* input) -> void* { return static_cast<int*>(input) + 1; },
+                                         values.data(),
+                                         { .priority = priority }),
+          0);
+        void* result{};
+        ASSERT_EQ(runtime::detail::thread_join(thread, &result), 0);
+        EXPECT_EQ(result, &values[1]);
+    }
+}
+
 TEST(RuntimeLibstdcxx, ThreadExitDestructorCanJoinAnotherThread)
 {
     struct ExitState
@@ -1058,6 +1077,30 @@ TEST(RuntimeLibstdcxx, ThreadLocalStorageAndConcurrentExceptions)
         EXPECT_TRUE(passed[index]);
     }
     EXPECT_NE(states[0], states[1]);
+}
+
+TEST(RuntimeLibstdcxx, SteadyClockTickRolloverAndSaturation)
+{
+    using runtime::detail::extend_tick_counter;
+    using runtime::detail::ticks_to_nanoseconds;
+    constexpr auto last_low{ std::numeric_limits<std::uint32_t>::max() };
+    runtime::detail::TickExtension state{ .previous = last_low - 1U };
+    EXPECT_EQ(extend_tick_counter(state, last_low), last_low);
+    EXPECT_EQ(extend_tick_counter(state, 0), std::uint64_t{ last_low } + 1U);
+    EXPECT_EQ(extend_tick_counter(state, 1), std::uint64_t{ last_low } + 2U);
+
+    constexpr std::uint64_t nanoseconds_per_second{ 1'000'000'000 };
+    constexpr auto maximum{ std::numeric_limits<std::int64_t>::max() };
+    EXPECT_EQ(ticks_to_nanoseconds(0), 0);
+    EXPECT_EQ(ticks_to_nanoseconds(1), nanoseconds_per_second / TX_TIMER_TICKS_PER_SECOND);
+    EXPECT_EQ(ticks_to_nanoseconds(TX_TIMER_TICKS_PER_SECOND), nanoseconds_per_second);
+    EXPECT_EQ(ticks_to_nanoseconds(std::numeric_limits<std::uint64_t>::max()), maximum);
+    if constexpr (nanoseconds_per_second % TX_TIMER_TICKS_PER_SECOND == 0U) {
+        constexpr auto period{ nanoseconds_per_second / TX_TIMER_TICKS_PER_SECOND };
+        constexpr auto last_tick{ static_cast<std::uint64_t>(maximum) / period };
+        EXPECT_EQ(ticks_to_nanoseconds(last_tick), last_tick * period);
+        EXPECT_EQ(ticks_to_nanoseconds(last_tick + 1), maximum);
+    }
 }
 
 TEST(RuntimeLibstdcxx, ClocksAndSleep)

@@ -53,6 +53,9 @@ namespace runtime
             constexpr auto count{ entries.size() };
             m_threads.reserve(count);
             try {
+                std::string thread_name{ name };
+                thread_name.push_back('.');
+                const auto prefix_length{ thread_name.size() };
                 // Clang generates reserved names for expansion statements.
                 // NOLINTBEGIN(bugprone-reserved-identifier,readability-identifier-naming)
                 template for (constexpr auto entry : entries)
@@ -65,8 +68,8 @@ namespace runtime
                                   "Thread priority is out of range");
                     static_assert(definition.stack_size >= TX_MINIMUM_STACK,
                                   "Thread stack is smaller than the platform minimum");
-                    const auto thread_name{ std::string(name) + "." +
-                                            std::string(std::meta::identifier_of(entry)) };
+                    thread_name.resize(prefix_length);
+                    thread_name.append(std::meta::identifier_of(entry));
                     m_threads.push_back(thread::create({ .name = thread_name,
                                                          .priority = definition.priority,
                                                          .stack_size = definition.stack_size,

@@ -1,3 +1,4 @@
+#include "libc/DirectorySnapshot.hpp"
 #include "libc/filesystem.hpp"
 #include "libc/storage_media.hpp"
 
@@ -5,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cerrno>
@@ -117,12 +119,64 @@ extern "C" int __io_putchar(int character)
     return failure_after >= 0 && call >= failure_after ? -1 : character;
 }
 
+TEST(FileXDirectory, RetainsNamesAndTypesAcrossForwardAndBackwardSeeks)
+{
+    runtime::filex::detail::DirectorySnapshot snapshot;
+    ASSERT_FALSE(snapshot.next());
+    ASSERT_EQ(snapshot.append("jobs", true), 0);
+    const std::string long_name(runtime::filex::MAXIMUM_PATH - 1U, 'x');
+    ASSERT_EQ(snapshot.append(long_name, false), 0);
+    ASSERT_EQ(snapshot.append("log", false), 0);
+
+    const auto directory{ snapshot.next() };
+    ASSERT_TRUE(directory);
+    EXPECT_EQ(directory->name, "jobs");
+    EXPECT_TRUE(directory->directory);
+    const long saved{ snapshot.position() };
+    snapshot.seek(2);
+    const auto tail{ snapshot.next() };
+    ASSERT_TRUE(tail);
+    EXPECT_EQ(tail->name, "log");
+    snapshot.seek(std::numeric_limits<long>::max());
+    EXPECT_FALSE(snapshot.next());
+    EXPECT_EQ(snapshot.position(), std::numeric_limits<long>::max());
+
+    snapshot.seek(saved);
+    const auto file{ snapshot.next() };
+    ASSERT_TRUE(file);
+    EXPECT_EQ(file->name, long_name);
+    EXPECT_FALSE(file->directory);
+    EXPECT_EQ(file->name.data()[file->name.size()], '\0');
+    snapshot.seek(0);
+    EXPECT_EQ(snapshot.position(), 0);
+    ASSERT_TRUE(snapshot.next());
+    EXPECT_EQ(snapshot.position(), saved);
+}
+
 TEST_F(FileXTest, NormalizesAbsoluteAndRelativePaths)
 {
     char path[runtime::filex::MAXIMUM_PATH]{};
     EXPECT_EQ(runtime::filex::normalize_path("/flash/alpha//beta/./gamma", path), 0);
     EXPECT_STREQ(path, "/flash/alpha/beta/gamma");
     EXPECT_EQ(runtime::filex::normalize_path("../../escape", path), EACCES);
+}
+
+TEST_F(FileXTest, NormalizesInPlaceAndAcceptsAFullLengthPath)
+{
+    ASSERT_EQ(runtime::filex::set_current_path("/flash"), 0);
+    std::array<char, runtime::filex::MAXIMUM_PATH> path{};
+    constexpr std::string_view relative{ R"(a\b/.././longer//file)" };
+    std::ranges::copy(relative, path.begin());
+    ASSERT_EQ(runtime::filex::normalize_path(path.data(), path), 0);
+    EXPECT_STREQ(path.data(), "/flash/a/longer/file");
+    ASSERT_EQ(runtime::filex::normalize_path(path.data() + std::string_view{ "/flash" }.size(), path), 0);
+    EXPECT_STREQ(path.data(), "/a/longer/file");
+
+    path.fill('a');
+    path.front() = '/';
+    path.back() = '\0';
+    ASSERT_EQ(runtime::filex::normalize_path(path.data(), path), 0);
+    EXPECT_EQ(std::strlen(path.data()), path.size() - 1U);
 }
 
 TEST_F(FileXTest, ExposesPersistentFlashAndSdMounts)

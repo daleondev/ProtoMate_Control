@@ -7,7 +7,9 @@
 #include "hal/hal.hpp"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <bit>
 #include <cctype>
 #include <cerrno>
 #include <cstddef>
@@ -104,21 +106,22 @@ namespace runtime
                 bool allocated{};
             };
 
+            struct JoinCompletion
+            {
+                TX_SEMAPHORE ready{};
+                void* result{};
+            };
+
             struct ThreadControl
             {
                 TX_THREAD thread{};
-                ThreadControl* registry_next{};
-                ULONG registry_id{};
                 void* stack{};
-                bool owns_stack{};
                 void* (*entry)(void*){};
-                void* argument{};
-                TX_MUTEX lifecycle_mutex{};
-                TX_SEMAPHORE completion{};
-                TX_SEMAPHORE* cleanup_ack{};
+                void* argument_or_result{};
+                JoinCompletion* joiner{};
+                bool owns_stack{};
                 bool detached{};
                 bool finished{};
-                bool cleanup_queued{};
                 char name[32]{};
             };
 
@@ -129,12 +132,10 @@ namespace runtime
             // NOLINTNEXTLINE(performance-enum-size)
             enum class ThreadCreationStage : std::uint32_t
             {
-                None,
-                ControlAllocation,
-                StackAllocation,
-                LifecycleMutex,
-                CompletionSemaphore,
-                ThreadX
+                None = 0,
+                ControlAllocation = 1,
+                StackAllocation = 2,
+                ThreadX = 5
             };
             struct ThreadCreationFailure
             {
@@ -170,6 +171,8 @@ namespace runtime
             static_assert(RUNTIME_STD_THREAD_STACK_SIZE % STACK_ALIGNMENT == 0U);
             static_assert(RUNTIME_STD_THREAD_STACK_SIZE <= std::numeric_limits<ULONG>::max());
             static_assert(RUNTIME_STD_THREAD_PRIORITY < TX_MAX_PRIORITIES);
+            static_assert(std::atomic_ref<unsigned int>::is_always_lock_free);
+            static_assert(std::atomic_ref<unsigned int>::required_alignment <= alignof(OnceHandle));
             static_assert(std::atomic_ref<void*>::required_alignment <= alignof(MutexHandle));
             static_assert(std::atomic_ref<void*>::required_alignment <= alignof(ConditionHandle));
             static_assert(std::atomic_ref<void*>::required_alignment <= alignof(SemaphoreHandle));
@@ -179,7 +182,11 @@ namespace runtime
             TX_THREAD reaper_thread{};
             TX_TIMER rollover_timer{};
             alignas(STACK_ALIGNMENT) UCHAR reaper_stack[REAPER_STACK_SIZE];
-            ULONG cleanup_queue_storage[CLEANUP_QUEUE_DEPTH];
+            // The Linux ThreadX port has 32-bit queue words and 64-bit pointers.
+            // Copy complete pointer representations through the word-based queue.
+            using CleanupMessage = std::array<ULONG, sizeof(ThreadControl*) / sizeof(ULONG)>;
+            static_assert(sizeof(CleanupMessage) == sizeof(ThreadControl*));
+            ULONG cleanup_queue_storage[CLEANUP_QUEUE_DEPTH * CleanupMessage{}.size()];
             CHAR initialization_mutex_name[]{ "std init" };
             CHAR cleanup_queue_name[]{ "std cleanup" };
             CHAR reaper_thread_name[]{ "std reaper" };
@@ -188,12 +195,9 @@ namespace runtime
             CHAR condition_mutex_name[]{ "std condition" };
             CHAR waiter_semaphore_name[]{ "std cv waiter" };
             CHAR semaphore_name[]{ "std semaphore" };
-            CHAR completion_name[]{ "std completion" };
-            CHAR lifecycle_mutex_name[]{ "std lifecycle" };
+            CHAR join_name[]{ "std join" };
             bool initialized{};
             std::uint32_t next_thread_number{};
-            ULONG next_registry_id{ 1U };
-            ThreadControl* registry_head{};
             KeyDefinition keys[RUNTIME_THREAD_KEY_COUNT]{};
 
             std::int64_t system_clock_epoch_nanoseconds{};
@@ -446,7 +450,7 @@ namespace runtime
             template<typename Handle>
             [[nodiscard]] MutexImplementation* ensure_mutex(Handle* handle) noexcept
             {
-                if (handle == nullptr || require_thread_context() != 0) {
+                if (handle == nullptr) {
                     return nullptr;
                 }
                 if (auto* implementation{ load_implementation<MutexImplementation>(handle) };
@@ -539,17 +543,19 @@ namespace runtime
 
             [[nodiscard]] std::int64_t timespec_to_nanoseconds(const TimePoint& time) noexcept
             {
-                constexpr auto maximum_seconds{ std::numeric_limits<std::int64_t>::max() /
-                                                static_cast<std::int64_t>(NANOSECONDS_PER_SECOND) };
-                if (time.tv_sec >= maximum_seconds) {
-                    return std::numeric_limits<std::int64_t>::max();
-                }
                 if (time.tv_sec < 0) {
                     return -1;
                 }
-                return static_cast<std::int64_t>(time.tv_sec) *
-                         static_cast<std::int64_t>(NANOSECONDS_PER_SECOND) +
-                       std::clamp<std::int64_t>(time.tv_nsec, 0, NANOSECONDS_PER_SECOND - 1U);
+                constexpr auto maximum{ static_cast<std::uint64_t>(
+                  std::numeric_limits<std::int64_t>::max()) };
+                const auto seconds{ static_cast<std::uint64_t>(time.tv_sec) };
+                if (seconds > maximum / NANOSECONDS_PER_SECOND) {
+                    return std::numeric_limits<std::int64_t>::max();
+                }
+                const auto fraction{ static_cast<std::uint64_t>(
+                  std::clamp<std::int64_t>(time.tv_nsec, 0, NANOSECONDS_PER_SECOND - 1U)) };
+                return static_cast<std::int64_t>(
+                  std::min(maximum, seconds * NANOSECONDS_PER_SECOND + fraction));
             }
 
             [[nodiscard]] ULONG deadline_wait_ticks(const TimePoint* deadline) noexcept
@@ -562,7 +568,8 @@ namespace runtime
                 if (deadline_ns <= now_ns) {
                     return TX_NO_WAIT;
                 }
-                const auto remaining{ static_cast<std::uint64_t>(deadline_ns - now_ns) };
+                const auto remaining{ static_cast<std::uint64_t>(deadline_ns) -
+                                      static_cast<std::uint64_t>(now_ns) };
                 return std::min(duration_to_ticks(remaining), MAX_FINITE_WAIT);
             }
 
@@ -592,7 +599,7 @@ namespace runtime
 
             [[nodiscard]] ConditionImplementation* ensure_condition(ConditionHandle* handle) noexcept
             {
-                if (handle == nullptr || require_thread_context() != 0) {
+                if (handle == nullptr) {
                     return nullptr;
                 }
                 if (auto* implementation{ load_implementation<ConditionImplementation>(handle) };
@@ -655,7 +662,7 @@ namespace runtime
 
             [[nodiscard]] SemaphoreImplementation* ensure_semaphore(SemaphoreHandle* handle) noexcept
             {
-                if (handle == nullptr || require_thread_context() != 0) {
+                if (handle == nullptr) {
                     return nullptr;
                 }
                 if (auto* implementation{ load_implementation<SemaphoreImplementation>(handle) };
@@ -683,76 +690,31 @@ namespace runtime
                 return result;
             }
 
-            void register_thread(ThreadControl* control)
-            {
-                raw_mutex_get(&initialization_mutex);
-                control->registry_id = next_registry_id++;
-                if (next_registry_id == 0U) {
-                    next_registry_id = 1U;
-                }
-                control->registry_next = registry_head;
-                registry_head = control;
-                raw_mutex_put(&initialization_mutex);
-            }
-
-            void unregister_thread(ThreadControl* control)
-            {
-                raw_mutex_get(&initialization_mutex);
-                ThreadControl** current{ &registry_head };
-                while (*current != nullptr && *current != control) {
-                    current = &(*current)->registry_next;
-                }
-                if (*current == control) {
-                    *current = control->registry_next;
-                }
-                raw_mutex_put(&initialization_mutex);
-            }
-
-            [[nodiscard]] ThreadControl* find_thread(ULONG registry_id)
-            {
-                raw_mutex_get(&initialization_mutex);
-                ThreadControl* current{ registry_head };
-                while (current != nullptr && current->registry_id != registry_id) {
-                    current = current->registry_next;
-                }
-                raw_mutex_put(&initialization_mutex);
-                return current;
-            }
-
             void enqueue_cleanup(ThreadControl* control)
             {
-                const ULONG message{ control->registry_id };
-                const UINT status{ tx_queue_send(
-                  &cleanup_queue, const_cast<ULONG*>(&message), TX_WAIT_FOREVER) };
+                auto message{ std::bit_cast<CleanupMessage>(control) };
+                const UINT status{ tx_queue_send(&cleanup_queue, message.data(), TX_WAIT_FOREVER) };
                 if (status != TX_SUCCESS) {
                     fatal_error("tx_queue_send", status);
                 }
             }
 
-            void thread_entry(ULONG parameter)
+            void thread_entry(ULONG)
             {
-                auto* control{ find_thread(parameter) };
-                if (control == nullptr) {
-                    fatal_error("thread registry", TX_PTR_ERROR);
-                }
-                static_cast<void>(control->entry(control->argument));
+                // ThreadControl starts with its native ThreadX control block.
+                auto* control{ reinterpret_cast<ThreadControl*>(tx_thread_identify()) };
+                control->argument_or_result = control->entry(control->argument_or_result);
 
                 // Exit callbacks may themselves join other threads. Do not
                 // enqueue this thread until they finish: the single reaper
                 // must remain available to service those nested joins.
                 cleanup_thread_runtime(&control->thread);
 
-                raw_mutex_get(&control->lifecycle_mutex);
+                // Whichever happens last (exit, or join/detach) queues reclamation.
+                raw_mutex_get(&initialization_mutex);
                 control->finished = true;
-                const bool enqueue{ control->detached && !control->cleanup_queued };
-                if (enqueue) {
-                    control->cleanup_queued = true;
-                }
-                raw_mutex_put(&control->lifecycle_mutex);
-
-                if (tx_semaphore_put(&control->completion) != TX_SUCCESS) {
-                    fatal_error("tx_semaphore_put", TX_SEMAPHORE_ERROR);
-                }
+                const bool enqueue{ control->detached || control->joiner != nullptr };
+                raw_mutex_put(&initialization_mutex);
                 if (enqueue) {
                     enqueue_cleanup(control);
                 }
@@ -761,15 +723,13 @@ namespace runtime
             void reaper_entry(ULONG)
             {
                 while (true) {
-                    ULONG message{};
-                    const UINT receive_status{ tx_queue_receive(&cleanup_queue, &message, TX_WAIT_FOREVER) };
+                    CleanupMessage message{};
+                    const UINT receive_status{ tx_queue_receive(
+                      &cleanup_queue, message.data(), TX_WAIT_FOREVER) };
                     if (receive_status != TX_SUCCESS) {
                         fatal_error("tx_queue_receive", receive_status);
                     }
-                    auto* control{ find_thread(message) };
-                    if (control == nullptr) {
-                        fatal_error("cleanup registry", TX_PTR_ERROR);
-                    }
+                    auto* control{ std::bit_cast<ThreadControl*>(message) };
 
                     UINT state{};
                     while (true) {
@@ -791,20 +751,20 @@ namespace runtime
                         tx_thread_sleep(1U);
                     }
 
-                    TX_SEMAPHORE* const cleanup_ack{ control->cleanup_ack };
+                    auto* const joiner{ control->joiner };
+                    if (joiner != nullptr) {
+                        joiner->result = control->argument_or_result;
+                    }
                     void* const stack{ control->stack };
                     const bool owns_stack{ control->owns_stack };
-                    if (tx_thread_delete(&control->thread) != TX_SUCCESS ||
-                        tx_mutex_delete(&control->lifecycle_mutex) != TX_SUCCESS ||
-                        tx_semaphore_delete(&control->completion) != TX_SUCCESS) {
+                    if (tx_thread_delete(&control->thread) != TX_SUCCESS) {
                         fatal_error("thread cleanup", TX_DELETE_ERROR);
                     }
-                    unregister_thread(control);
                     delete control;
                     if (owns_stack) {
                         ::operator delete[](stack);
                     }
-                    if (cleanup_ack != nullptr && tx_semaphore_put(cleanup_ack) != TX_SUCCESS) {
+                    if (joiner != nullptr && tx_semaphore_put(&joiner->ready) != TX_SUCCESS) {
                         fatal_error("cleanup acknowledgement", TX_SEMAPHORE_ERROR);
                     }
                 }
@@ -864,7 +824,7 @@ namespace runtime
                 return EAGAIN;
             }
             control->entry = entry;
-            control->argument = argument;
+            control->argument_or_result = argument;
 
             if (attributes.name.empty()) {
                 const ULONG old_posture{ tx_interrupt_control(TX_INT_DISABLE) };
@@ -885,37 +845,10 @@ namespace runtime
                                                 converted_name.data()));
             }
 
-            const UINT mutex_status{ tx_mutex_create(
-              &control->lifecycle_mutex, lifecycle_mutex_name, TX_INHERIT) };
-            if (mutex_status != TX_SUCCESS) {
-                record_thread_creation_failure(
-                  ThreadCreationStage::LifecycleMutex, mutex_status, sizeof(TX_MUTEX), attributes.name);
-                if (control->owns_stack) {
-                    ::operator delete[](control->stack);
-                }
-                delete control;
-                return EAGAIN;
-            }
-            const UINT semaphore_status{ tx_semaphore_create(&control->completion, completion_name, 0U) };
-            if (semaphore_status != TX_SUCCESS) {
-                record_thread_creation_failure(ThreadCreationStage::CompletionSemaphore,
-                                               semaphore_status,
-                                               sizeof(TX_SEMAPHORE),
-                                               attributes.name);
-                static_cast<void>(tx_mutex_delete(&control->lifecycle_mutex));
-                if (control->owns_stack) {
-                    ::operator delete[](control->stack);
-                }
-                delete control;
-                return EAGAIN;
-            }
-
-            register_thread(control);
-
             const UINT status{ tx_thread_create(&control->thread,
                                                 control->name,
                                                 thread_entry,
-                                                control->registry_id,
+                                                0U,
                                                 control->stack,
                                                 normalized_stack_size,
                                                 validated_priority,
@@ -925,9 +858,6 @@ namespace runtime
             if (status != TX_SUCCESS) {
                 record_thread_creation_failure(
                   ThreadCreationStage::ThreadX, status, normalized_stack_size, attributes.name);
-                unregister_thread(control);
-                static_cast<void>(tx_semaphore_delete(&control->completion));
-                static_cast<void>(tx_mutex_delete(&control->lifecycle_mutex));
                 if (control->owns_stack) {
                     ::operator delete[](control->stack);
                 }
@@ -951,35 +881,35 @@ namespace runtime
                 return EDEADLK;
             }
             auto* control{ reinterpret_cast<ThreadControl*>(thread) };
-            if (tx_semaphore_get(&control->completion, TX_WAIT_FOREVER) != TX_SUCCESS) {
-                return EINVAL;
-            }
-
-            TX_SEMAPHORE acknowledgement{};
-            CHAR acknowledgement_name[]{ "std join ack" };
-            if (tx_semaphore_create(&acknowledgement, acknowledgement_name, 0U) != TX_SUCCESS) {
+            JoinCompletion completion{};
+            if (tx_semaphore_create(&completion.ready, join_name, 0U) != TX_SUCCESS) {
                 return EAGAIN;
             }
 
-            raw_mutex_get(&control->lifecycle_mutex);
-            if (control->detached || control->cleanup_queued) {
-                raw_mutex_put(&control->lifecycle_mutex);
-                static_cast<void>(tx_semaphore_delete(&acknowledgement));
+            raw_mutex_get(&initialization_mutex);
+            if (control->detached || control->joiner != nullptr) {
+                raw_mutex_put(&initialization_mutex);
+                static_cast<void>(tx_semaphore_delete(&completion.ready));
                 return EINVAL;
             }
-            control->cleanup_ack = &acknowledgement;
-            control->cleanup_queued = true;
-            raw_mutex_put(&control->lifecycle_mutex);
-            enqueue_cleanup(control);
+            control->joiner = &completion;
+            const bool enqueue{ control->finished };
+            raw_mutex_put(&initialization_mutex);
+            if (enqueue) {
+                enqueue_cleanup(control);
+            }
 
-            if (tx_semaphore_get(&acknowledgement, TX_WAIT_FOREVER) != TX_SUCCESS) {
+            // The reaper releases the stack before acknowledging. A ThreadX
+            // wait abort cannot end join while it owns this on-stack record.
+            UINT status{ tx_semaphore_get(&completion.ready, TX_WAIT_FOREVER) };
+            while (status == TX_WAIT_ABORTED) {
+                status = tx_semaphore_get(&completion.ready, TX_WAIT_FOREVER);
+            }
+            if (status != TX_SUCCESS || tx_semaphore_delete(&completion.ready) != TX_SUCCESS) {
                 fatal_error("join acknowledgement", TX_SEMAPHORE_ERROR);
             }
-            if (tx_semaphore_delete(&acknowledgement) != TX_SUCCESS) {
-                fatal_error("join acknowledgement delete", TX_DELETE_ERROR);
-            }
             if (result != nullptr) {
-                *result = nullptr;
+                *result = completion.result;
             }
             return 0;
         }
@@ -994,17 +924,14 @@ namespace runtime
                 return EINVAL;
             }
             auto* control{ reinterpret_cast<ThreadControl*>(thread) };
-            raw_mutex_get(&control->lifecycle_mutex);
-            if (control->detached || control->cleanup_queued) {
-                raw_mutex_put(&control->lifecycle_mutex);
+            raw_mutex_get(&initialization_mutex);
+            if (control->detached || control->joiner != nullptr) {
+                raw_mutex_put(&initialization_mutex);
                 return EINVAL;
             }
             control->detached = true;
             const bool enqueue{ control->finished };
-            if (enqueue) {
-                control->cleanup_queued = true;
-            }
-            raw_mutex_put(&control->lifecycle_mutex);
+            raw_mutex_put(&initialization_mutex);
             if (enqueue) {
                 enqueue_cleanup(control);
             }
@@ -1125,13 +1052,16 @@ namespace runtime
             for (unsigned int pass{}; pass < destructor_iterations; ++pass) {
                 bool invoked{};
                 for (std::size_t index{}; index < RUNTIME_THREAD_KEY_COUNT; ++index) {
+                    void* const value{ thread->tx_thread_runtime_tls_values[index] };
+                    if (value == nullptr) {
+                        continue;
+                    }
                     raw_mutex_get(&initialization_mutex);
                     auto* const destructor{ keys[index].allocated ? keys[index].destructor : nullptr };
                     const unsigned int generation{ keys[index].generation };
                     raw_mutex_put(&initialization_mutex);
 
-                    void* const value{ thread->tx_thread_runtime_tls_values[index] };
-                    if (destructor != nullptr && value != nullptr &&
+                    if (destructor != nullptr &&
                         thread->tx_thread_runtime_tls_generations[index] == generation) {
                         thread->tx_thread_runtime_tls_values[index] = nullptr;
                         invoked = true;
@@ -1385,29 +1315,26 @@ namespace runtime
                 return context_status != 0 ? context_status : EINVAL;
             }
 
+            constexpr unsigned int unstarted{};
+            constexpr unsigned int running{ 1U };
+            constexpr unsigned int completed{ 2U };
+            std::atomic_ref state{ once_control->state };
             while (true) {
-                raw_mutex_get(&initialization_mutex);
-                if (once_control->state == 2U) {
-                    raw_mutex_put(&initialization_mutex);
+                unsigned int observed{ state.load(std::memory_order_acquire) };
+                if (observed == completed) {
                     return 0;
                 }
-                if (once_control->state == 0U) {
-                    once_control->state = 1U;
-                    raw_mutex_put(&initialization_mutex);
+                if (observed == unstarted &&
+                    state.compare_exchange_strong(observed, running, std::memory_order_acquire)) {
                     try {
                         function();
-                        raw_mutex_get(&initialization_mutex);
-                        once_control->state = 2U;
-                        raw_mutex_put(&initialization_mutex);
+                        state.store(completed, std::memory_order_release);
                         return 0;
                     } catch (...) {
-                        raw_mutex_get(&initialization_mutex);
-                        once_control->state = 0U;
-                        raw_mutex_put(&initialization_mutex);
+                        state.store(unstarted, std::memory_order_release);
                         throw;
                     }
                 }
-                raw_mutex_put(&initialization_mutex);
                 tx_thread_sleep(1U);
             }
         }
@@ -1586,7 +1513,7 @@ namespace runtime
         }
         status = tx_queue_create(&detail::cleanup_queue,
                                  detail::cleanup_queue_name,
-                                 TX_1_ULONG,
+                                 static_cast<UINT>(detail::CleanupMessage{}.size()),
                                  detail::cleanup_queue_storage,
                                  sizeof(detail::cleanup_queue_storage));
         if (status != TX_SUCCESS) {
@@ -1682,12 +1609,6 @@ extern "C" void runtime_libstdcxx_thread_create(TX_THREAD* thread)
     if (thread == nullptr) {
         return;
     }
-    for (void*& value : thread->tx_thread_runtime_tls_values) {
-        value = nullptr;
-    }
-    for (unsigned int& generation : thread->tx_thread_runtime_tls_generations) {
-        generation = 0U;
-    }
     thread->tx_thread_runtime_entry = thread->tx_thread_entry;
     thread->tx_thread_runtime_entry_parameter = thread->tx_thread_entry_parameter;
     thread->tx_thread_runtime_cleanup_started = 0U;
@@ -1699,11 +1620,9 @@ extern "C" void runtime_libstdcxx_thread_started(TX_THREAD* thread)
 {
     // This hook also runs after tx_thread_reset(). Do not retain TSS values
     // from the previous execution, including keys without destructors.
+    // Key generations are meaningful only for non-null values.
     for (void*& value : thread->tx_thread_runtime_tls_values) {
         value = nullptr;
-    }
-    for (unsigned int& generation : thread->tx_thread_runtime_tls_generations) {
-        generation = 0U;
     }
     thread->tx_thread_runtime_cleanup_started = 0U;
     if (tx_thread_entry_exit_notify(thread, runtime_libstdcxx_thread_notify) != TX_SUCCESS) {

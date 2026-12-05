@@ -1,6 +1,7 @@
 // CMSIS/HAL register macros use fixed MMIO addresses and C pointer casts.
 // NOLINTBEGIN(clang-analyzer-core.FixedAddressDereference,cppcoreguidelines-pro-type-cstyle-cast,cppcoreguidelines-pro-type-reinterpret-cast,performance-no-int-to-ptr)
 #include "hal/hal.hpp"
+#include "libc/cpu_clock.h"
 #include <tx_api.h>
 
 #include <cstdint>
@@ -47,6 +48,8 @@ extern "C" void SysTick_Handler()
         return;
     }
     _tx_execution_isr_enter();
+    // Sample even if one thread runs continuously or the scheduler stays idle.
+    runtime_cpu_clock_sample();
     HAL_IncTick();
     _tx_timer_interrupt();
     _tx_execution_isr_exit();
