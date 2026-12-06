@@ -12,6 +12,30 @@ EngineeringUnits use reflected pneumo UCUM identities, suffixes and descriptions
 
 
 
+## `ProtoMate/System/ActiveMotionFamily`
+
+Current motion ownership family
+
+Read: `Types/Enums/MotionFamily` · Unspecified.
+
+## `ProtoMate/System/TelemetryFresh`
+
+Latest IO telemetry is fresh
+
+Read: `Boolean` · Unspecified.
+
+## `ProtoMate/System/TelemetryFailed`
+
+IO connection failed
+
+Read: `Boolean` · Unspecified.
+
+## `ProtoMate/System/MechanicsConfigured`
+
+A mechanical axis configuration is available
+
+Read: `Boolean` · Unspecified.
+
 ## `ProtoMate/System/Simulation`
 
 True for the native simulated plant
@@ -577,6 +601,42 @@ Access: **command**.
 ## `ProtoMate/Robot`
 
 
+
+## `ProtoMate/Robot/CommandedJoints`
+
+Referenced commanded joints
+
+Read: `Types/JointPosition` · Unspecified.
+
+## `ProtoMate/Robot/CommandedTCP`
+
+Commanded work-frame TCP from forward kinematics
+
+Read: `Double[3]` · mm.
+
+## `ProtoMate/Robot/CommandedYaw`
+
+Commanded work-frame yaw from forward kinematics
+
+Read: `Double` · °.
+
+## `ProtoMate/Robot/PoseValid`
+
+A referenced commanded joint pose is available
+
+Read: `Boolean` · Unspecified.
+
+## `ProtoMate/Robot/CartesianPoseValid`
+
+A referenced commanded Cartesian solution is available
+
+Read: `Boolean` · Unspecified.
+
+## `ProtoMate/Robot/CartesianFeedbackValid`
+
+A valid estimated Cartesian feedback solution is available
+
+Read: `Boolean` · Unspecified.
 
 ## `ProtoMate/Robot/Joints`
 
@@ -1384,6 +1444,30 @@ Access: **read**.
 |---|---|---|---|
 | `result` | `Types/MechanicalConfiguration` | Unspecified | Operation result |
 
+## `ProtoMate/Settings/ReadMotionSettings`
+
+Read active commissioning identity, operator tuning and effective editing limits
+
+Access: **read**.
+
+| Argument | Type | Units / bounds | Description |
+|---|---|---|---|
+| `result` | `Types/MotionSettings` | Unspecified | Operation result |
+
+## `ProtoMate/Settings/SaveMotionSettings`
+
+Queue validated changes to motion.toml for this revision; GetOperation reports the durable result
+
+Access: **command**.
+
+| Argument | Type | Units / bounds | Description |
+|---|---|---|---|
+| `generation` | `UInt64` | Identifier | Supervised control generation |
+| `request` | `UInt64` | Identifier | Monotonically increasing request identity |
+| `revision` | `UInt64` | Identifier | Revision returned by ReadMotionSettings |
+| `tuning` | `Types/MotionTuning` | Unspecified | Complete operator tuning draft |
+| `result` | `Types/Receipt` | Unspecified | Operation result |
+
 ## `ProtoMate/Settings/SetBrightness`
 
 Enqueue display brightness 0–100 percent; readback reports applied value
@@ -1400,6 +1484,30 @@ Access: **command**.
 ## `ProtoMate/Diagnostics`
 
 
+
+## `ProtoMate/Diagnostics/OpcUaClients`
+
+Active application OPC UA sessions
+
+Read: `UInt32` · Count.
+
+## `ProtoMate/Diagnostics/SceneLastRender`
+
+Duration of the last rendered 3D scene
+
+Read: `UInt64` · µs.
+
+## `ProtoMate/Diagnostics/SceneMaximumRender`
+
+Peak duration of one 3D scene render
+
+Read: `UInt64` · µs.
+
+## `ProtoMate/Diagnostics/SceneReplaced`
+
+3D render requests superseded before completion
+
+Read: `UInt64` · Count.
 
 ## `ProtoMate/Diagnostics/OpcUaCapacity`
 
@@ -1424,6 +1532,29 @@ Read: `UInt64` · bytes.
 Failed arena allocation requests
 
 Read: `UInt64` · Count.
+
+## `ProtoMate/Diagnostics/ReadReportStatus`
+
+Read report archive and crash recorder status
+
+Access: **read**.
+
+| Argument | Type | Units / bounds | Description |
+|---|---|---|---|
+| `result` | `Types/ReportStatus` | Unspecified | Operation result |
+
+## `ProtoMate/Diagnostics/SetReportLevel`
+
+Persist the ordinary report cutoff; follow GetOperation for the storage result
+
+Access: **command**.
+
+| Argument | Type | Units / bounds | Description |
+|---|---|---|---|
+| `generation` | `UInt64` | Identifier | Supervised control generation |
+| `request` | `UInt64` | Identifier | Monotonically increasing request identity |
+| `level` | `Types/Enums/ReportLevel` | Unspecified | Minimum ordinary report severity |
+| `result` | `Types/Receipt` | Unspecified | Operation result |
 
 ## `ProtoMate/Diagnostics/ReadQueues`
 
@@ -1527,6 +1658,15 @@ Read: `UInt32` · Count.
 Named resource capacities and supervision intervals
 
 Read: `Types/ResourceLimits` · Unspecified.
+
+## `Types/Enums/MotionFamily`
+
+| Enumerator | Value |
+|---|---:|
+| None | 0 |
+| Motor | 1 |
+| Axis | 2 |
+| Robot | 3 |
 
 ## `Types/Enums/ApplicationState`
 
@@ -1873,6 +2013,63 @@ Read: `Types/ResourceLimits` · Unspecified.
 | `work_yaw_deg` | `Double` | ° | Degrees |
 | `approximation_mm` | `Double` | mm | Numerical approximation budget; excludes quantization and mechanics |
 
+## `Types/MotionTuning`
+
+| Field | Type | Units / bounds | Description |
+|---|---|---|---|
+| `seek` | `Double[3]` | rpm [0, 1000000] | Positive reference approach shaft speeds by shoulder, elbow, Z |
+| `latch` | `Double[3]` | rpm [0, 1000000] | Positive re-latch shaft speeds below each seek speed |
+| `timeout` | `Double[3]` | s [0, 90] | Reference timeouts by shoulder, elbow, Z |
+| `rotary_return` | `Double[2]` | deg/s [0, 1000000] | Return-to-neutral speeds for shoulder and elbow |
+| `linear_return` | `Double` | mm/s [0, 1000000] | Return-to-neutral speed for Z |
+| `feed` | `Double` | mm/s [0, 1000000] | Default Cartesian feed |
+| `rotary_steps` | `Double[3]` | ° [0, 1000000] | Increasing positive rotary jog increments |
+| `linear_steps` | `Double[3]` | mm [0, 1000000] | Increasing positive linear jog increments |
+
+## `Types/MotionSettings`
+
+| Field | Type | Units / bounds | Description |
+|---|---|---|---|
+| `available` | `Boolean` | Unspecified | An active profile provides editable tuning |
+| `revision` | `UInt64` | Identifier | Active settings revision for optimistic concurrency |
+| `hardware` | `UInt64` | Identifier | Hardware fingerprint |
+| `profile` | `String (≤95 UTF-8 bytes)` | Unspecified | Commissioned profile identifier |
+| `profile_revision` | `UInt32` | Identifier | Commissioned profile revision |
+| `status` | `String (≤191 UTF-8 bytes)` | Unspecified | Current tuning source or commissioning issue |
+| `tuning` | `Types/MotionTuning` | Unspecified | Active operator settings |
+| `maximum_seek` | `Double[3]` | rpm | Maximum reference approach shaft speeds by shoulder, elbow, Z |
+| `maximum_return` | `Types/JointVelocity` | Unspecified | Maximum return-to-neutral joint speeds |
+| `maximum_feed` | `Double` | mm/s | Maximum Cartesian feed |
+| `maximum_rotary_step` | `Double` | ° | Maximum rotary jog increment |
+| `maximum_linear_step` | `Double` | mm | Maximum linear jog increment |
+
+## `Types/Enums/ReportLevel`
+
+| Enumerator | Value |
+|---|---:|
+| Off | 0 |
+| Trace | 1 |
+| Debug | 2 |
+| Info | 3 |
+| Warn | 4 |
+| Error | 5 |
+| Critical | 6 |
+
+## `Types/ReportStatus`
+
+| Field | Type | Units / bounds | Description |
+|---|---|---|---|
+| `available` | `Boolean` | Unspecified | Report archive is present |
+| `level` | `Types/Enums/ReportLevel` | Unspecified | Applied ordinary log cutoff; crash capture is independent |
+| `utc_valid` | `Boolean` | Unspecified | Report timestamps have trustworthy UTC |
+| `saving` | `Boolean` | Unspecified | A cutoff save is in progress |
+| `pending` | `UInt32` | Count | Events waiting to be written |
+| `dropped` | `UInt64` | Count | Dropped report events |
+| `last_id` | `UInt64` | Identifier | Most recent persisted report identity |
+| `error` | `Int32` | Index | Last archive error code; zero on success |
+| `crash_io_unavailable` | `Boolean` | Unspecified | IO crash recorder reported an arming failure |
+| `crash_ui_unavailable` | `Boolean` | Unspecified | UI crash recorder reported an arming failure |
+
 ## `Types/FrontendQueues`
 
 | Field | Type | Units / bounds | Description |
@@ -2011,5 +2208,5 @@ Only units used by exported values, arguments or nested fields are included in t
 | `Hz_s2` | `Hz/s2` | Hz/s² | FrequencyAcceleration in Hz_s2 |
 | `percent` | `%` | % | Ratio in percent |
 | `mm_rev` | `mm/circ` | mm/rev | TransmissionLead in mm_rev |
-| `bytes` | `By` | bytes | ByteSize in bytes |
 | `us` | `us` | µs | Time in us |
+| `bytes` | `By` | bytes | ByteSize in bytes |

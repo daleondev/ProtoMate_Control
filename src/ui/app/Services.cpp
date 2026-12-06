@@ -1,8 +1,11 @@
 #include "Services.hpp"
 #include "common/icc/catalog/services.hpp"
+#include "hal/drivers/factory/rtc.hpp"
 #include "services/Text.hpp"
+#include "ui/reports/Archive.hpp"
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <cmath>
 #include <numbers>
 #include <stdexcept>
@@ -53,7 +56,8 @@ namespace ui
         {
             const bool local{ c.kind == hmi::Kind::MemoryUI || c.kind == hmi::Kind::MemoryUIStack ||
                               c.kind == hmi::Kind::CancelPreview || c.kind == hmi::Kind::Brightness ||
-                              c.kind == hmi::Kind::AcknowledgeMessages };
+                              c.kind == hmi::Kind::AcknowledgeMessages ||
+                              c.kind == hmi::Kind::SetReportLevel };
             const bool stop{ c.kind == hmi::Kind::Stop || c.kind == hmi::Kind::Abort ||
                              c.kind == hmi::Kind::Disable || c.kind == hmi::Kind::Cancel ||
                              c.kind == hmi::Kind::AxisStop || c.kind == hmi::Kind::MotorAbort };
@@ -328,6 +332,7 @@ namespace ui
             }
             if (model.hasKinematics()) {
                 if (const auto fk{ model.kinematics().forward(q) }) {
+                    next.cartesian_pose_valid = next.pose_valid;
                     next.tcp = { fk->position.x.get() * MILLIMETRES_PER_METRE,
                                  fk->position.y.get() * MILLIMETRES_PER_METRE,
                                  fk->position.z.get() * MILLIMETRES_PER_METRE };
@@ -388,6 +393,7 @@ namespace ui
             next.configured = bool(model);
             next.robot_configured = model && model->hasKinematics();
             next.pose_valid = false;
+            next.cartesian_pose_valid = false;
             next.feedback_valid = false;
             next.cartesian_feedback_valid = false;
             const auto summary{ present_motors(next, state, model) };
@@ -701,6 +707,22 @@ namespace ui
                           (c.kind == MemoryUIStack || c.kind == MemoryIOStack ? MEMORY_STACK : 0U);
         m_client.notify();
     }
+    auto Services::reportStatus() const -> std::optional<services::ReportStatus>
+    {
+        if (!m_reportArchive) {
+            return {};
+        }
+        const auto state{ m_reportArchive->status() };
+        return services::ReportStatus{ .level = state.level,
+                                       .utc_valid = hal::rtc::snapshot().utc_ms.has_value(),
+                                       .saving = state.saving_level,
+                                       .pending = static_cast<std::uint32_t>(state.pending),
+                                       .dropped = state.dropped,
+                                       .last_id = state.last_id,
+                                       .error = state.last_error,
+                                       .crash_io_unavailable = state.m4_crash_armed == false,
+                                       .crash_ui_unavailable = state.m7_crash_armed == false };
+    }
     hmi::Outcome Services::submit(const hmi::Command& c, std::uint64_t source)
     {
         hmi::Outcome reply{};
@@ -722,6 +744,21 @@ namespace ui
             validate_command(c, state);
             using enum hmi::Kind;
             switch (c.kind) {
+                case SetReportLevel: {
+                    const auto complete{ [this, id = reply.operation](int error) {
+                        const char* reason{ !error            ? "Report cutoff saved"
+                                            : error == EACCES ? "Report cutoff save denied"
+                                                              : "Report cutoff save failed" };
+                        outcome(id, !error, reason);
+                    } };
+                    const auto authorized{ [this, source] { return !source || remoteAuthorized(source); } };
+                    if (!m_reportArchive ||
+                        !m_reportArchive->requestLevel(c.report_level, complete, authorized)) {
+                        throw std::runtime_error(
+                          "Report archive unavailable, invalid cutoff or save pending");
+                    }
+                    break;
+                }
                 case Brightness:
                     if (c.position[0] < 0 || c.position[0] > PERCENT ||
                         std::floor(c.position[0]) != c.position[0]) {
@@ -836,9 +873,9 @@ namespace ui
         const bool pending{ reply.accepted &&
                             (c.kind == hmi::Kind::Initialize || c.kind == hmi::Kind::Enable ||
                              c.kind == hmi::Kind::Disable || c.kind == hmi::Kind::MotorDefaults ||
-                             c.kind == hmi::Kind::MotorSpeed || c.kind == hmi::Kind::MemoryUI ||
-                             c.kind == hmi::Kind::MemoryIO || c.kind == hmi::Kind::MemoryUIStack ||
-                             c.kind == hmi::Kind::MemoryIOStack) };
+                             c.kind == hmi::Kind::MotorSpeed || c.kind == hmi::Kind::SetReportLevel ||
+                             c.kind == hmi::Kind::MemoryUI || c.kind == hmi::Kind::MemoryIO ||
+                             c.kind == hmi::Kind::MemoryUIStack || c.kind == hmi::Kind::MemoryIOStack) };
         publishOutcome(reply, pending);
         return reply;
     }
@@ -982,17 +1019,22 @@ namespace ui
         }
         return count;
     }
-    services::Outcome Services::saveMotionSettings(std::uint64_t revision, const config::MotionTuning& tuning)
+    services::Outcome Services::saveMotionSettings(std::uint64_t revision,
+                                                   const config::MotionTuning& tuning,
+                                                   std::uint64_t source)
     {
         services::Outcome reply{};
-        reply.operation = reserveOperation(0, false);
+        reply.operation = reserveOperation(source, false);
         try {
             if (!reply.operation) {
                 throw std::runtime_error("Settings operation queue full");
             }
+            if (source && !m_client.remoteAuthorized(source)) {
+                throw std::runtime_error("Remote command permission revoked or control generation expired");
+            }
             m_robot.saveMotionSettings(revision, tuning, [this, id = reply.operation](const auto& saved) {
                 outcome(id, saved.has_value(), saved ? "Motion settings saved" : saved.error().c_str());
-            });
+            }, source);
             reply.accepted = true;
             text(reply.message, "Saving motion settings");
         } catch (const std::exception& e) {

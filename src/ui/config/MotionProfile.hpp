@@ -35,6 +35,9 @@ namespace ui::config
         MotionTuning defaults{};
         std::array<pnm::units::AngularVelocity, 3> maximum_seek{};
         pnm::units::Velocity maximum_feed{};
+        motion::ScaraKinematics::JointVelocity maximum_return{};
+        pnm::units::Angle maximum_rotary_step{};
+        pnm::units::Distance maximum_linear_step{};
     };
 
     [[nodiscard]] std::expected<MotionProfile, std::string> read_profile(

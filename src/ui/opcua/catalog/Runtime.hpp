@@ -2,6 +2,7 @@
 #include "../Limits.hpp"
 #include "Model.hpp"
 #include "Schema.hpp"
+#include "TelemetryQuality.hpp"
 #include "Wire.hpp"
 #include <open62541/server.h>
 
@@ -61,6 +62,7 @@ namespace ui::opcua::catalog
             const void* value{};
             UA_StatusCode (*encode)(Types&, const void*, UA_Variant*){};
             Quality quality{};
+            std::uint8_t channel{};
         };
         static UA_StatusCode read(UA_Server* /*unused*/,
                                   const UA_NodeId* /*unused*/,
@@ -70,7 +72,6 @@ namespace ui::opcua::catalog
                                   UA_Boolean /*unused*/,
                                   const UA_NumericRange* /*range*/,
                                   UA_DataValue* /*out*/);
-        UA_StatusCode quality(Quality policy) const;
         void installVariable(Binding binding,
                              const UA_DataType* type,
                              bool array,
@@ -129,10 +130,6 @@ namespace ui::opcua::catalog
         std::array<Binding, CAPACITY.variables> m_bindings{};
         unsigned m_count{};
         UA_StatusCode m_error{};
-        bool m_connected{}, m_fresh{};
-        std::uint64_t m_sequence{};
-        std::array<bool, 3> m_feedback{};
-        bool m_robotFeedback{}, m_cartesianFeedback{}, m_configured{}, m_robotConfigured{};
-        std::array<bool, 3> m_motorFeedback{};
+        TelemetryQuality m_quality{};
     };
 }

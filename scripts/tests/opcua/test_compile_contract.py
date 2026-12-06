@@ -49,17 +49,17 @@ def compiler():
         ),
         (
             (
-                'struct Feedback { [[= c::Variable{"Feedback", c::Quality::ObjectFeedback}]] bool valid; };'
+                'struct Feedback { [[= c::Variable{"Feedback", c::Quality::AxisFeedback}]] bool valid; };'
                 'struct X : Feedback {};'
             ),
-            'Object feedback requires FEEDBACK_QUALITY on the owning object',
+            'Channel-specific quality requires CHANNEL on the owning object',
         ),
         (
             (
-                'struct X { static constexpr auto FEEDBACK_QUALITY = c::Quality::ObjectFeedback;'
-                '[[= c::Variable{"Feedback", c::Quality::ObjectFeedback}]] bool valid; };'
+                'struct X { static constexpr unsigned CHANNEL = 3;'
+                '[[= c::Variable{"Feedback", c::Quality::AxisFeedback}]] bool valid; };'
             ),
-            'FEEDBACK_QUALITY must resolve to a concrete quality',
+            'Process quality requires a valid axis or motor channel',
         ),
         (
             (

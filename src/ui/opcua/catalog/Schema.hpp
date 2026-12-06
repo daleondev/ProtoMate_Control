@@ -133,16 +133,17 @@ namespace ui::opcua::catalog
         using Value = typename[:std::meta::type_of(Member):];
         static_assert(!quantity_value<Value>() || a.role != Role::Unspecified,
                       "Quantity variables require an explicit engineering unit");
-        if constexpr (a.quality == Quality::ObjectFeedback) {
-            if constexpr (requires { Owner::FEEDBACK_QUALITY; }) {
-                static_assert(Owner::FEEDBACK_QUALITY != Quality::ObjectFeedback,
-                              "FEEDBACK_QUALITY must resolve to a concrete quality");
+        if constexpr (a.quality == Quality::AxisFeedback || a.quality == Quality::AxisVelocity ||
+                      a.quality == Quality::MotorFeedback || a.quality == Quality::MotorVelocity) {
+            if constexpr (requires { Owner::CHANNEL; }) {
+                static_assert(std::in_range<std::uint8_t>(Owner::CHANNEL) && Owner::CHANNEL < 3,
+                              "Process quality requires a valid axis or motor channel");
                 auto bound{ a };
-                bound.quality = Owner::FEEDBACK_QUALITY;
+                bound.channel = Owner::CHANNEL;
                 return bound;
             }
             else {
-                static_assert(false, "Object feedback requires FEEDBACK_QUALITY on the owning object");
+                static_assert(false, "Channel-specific quality requires CHANNEL on the owning object");
             }
         }
         return a;

@@ -11,6 +11,20 @@ namespace ui::opcua::catalog
         {
             return call.configuration();
         }
+        [[= Method{ "Read active commissioning identity, operator tuning and effective editing limits",
+                    Access::ReadOnly }]] static MotionSettings readMotionSettings(Call& call)
+        {
+            return call.motionSettings();
+        }
+        [[= Method{ "Queue validated changes to motion.toml for this revision; GetOperation reports the "
+                    "durable result" }]] static Receipt
+          saveMotionSettings(CommandCall& call,
+                             [[= Field{ "Revision returned by ReadMotionSettings",
+                                        Role::Identifier }]] std::uint64_t revision,
+                             [[= Field{ "Complete operator tuning draft" }]] MotionTuning tuning)
+        {
+            return call.saveMotionSettings(revision, tuning);
+        }
         [[= Method{
           "Enqueue display brightness 0–100 percent; readback reports applied "
           "value" }]] static Receipt setBrightness(CommandCall& call,

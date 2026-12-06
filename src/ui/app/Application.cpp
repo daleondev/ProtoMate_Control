@@ -112,7 +112,10 @@ namespace ui
                                        .queue_overflow = gui.queue_overflow,
                                        .maximum_render_us = gui.maximum_render_us,
                                        .scene_presented = scene.presented,
-                                       .scene_latency_us = scene.last_latency_us };
+                                       .scene_latency_us = scene.last_latency_us,
+                                       .scene_render_us = scene.last_render_us,
+                                       .scene_maximum_render_us = scene.maximum_render_us,
+                                       .scene_replaced = scene.replaced };
         }, [this](unsigned percent) { return m_gui.backlight(percent); });
         hal::console::initialize();
         m_bridge.registerTopics<icc::Topics>(icc::TopicPublisher::UI);

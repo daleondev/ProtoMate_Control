@@ -25,10 +25,10 @@ namespace ui::opcua::catalog
         [[= Variable{ "FeedbackPosition",
                       "Estimated feedback; see provenance and validity",
                       Units::deg,
-                      Quality::ObjectFeedback }]] pnm::units::Angle feedback{};
+                      Quality::AxisFeedback }]] pnm::units::Angle feedback{};
         [[= Variable{ "Reported velocity",
                       Units::deg_s,
-                      Quality::Configured }]] pnm::units::AngularVelocity velocity{};
+                      Quality::AxisVelocity }]] pnm::units::AngularVelocity velocity{};
         [[= Variable{ "Configured lower soft limit",
                       Units::deg,
                       Quality::Configured }]] pnm::units::Angle minimum{};
@@ -51,10 +51,10 @@ namespace ui::opcua::catalog
         [[= Variable{ "FeedbackPosition",
                       "Estimated feedback; see provenance and validity",
                       Units::mm,
-                      Quality::ObjectFeedback }]] pnm::units::Distance feedback{};
+                      Quality::AxisFeedback }]] pnm::units::Distance feedback{};
         [[= Variable{ "Reported velocity",
                       Units::mm_s,
-                      Quality::Configured }]] pnm::units::Velocity velocity{};
+                      Quality::AxisVelocity }]] pnm::units::Velocity velocity{};
         [[= Variable{ "Configured lower soft limit",
                       Units::mm,
                       Quality::Configured }]] pnm::units::Distance minimum{};
@@ -70,9 +70,7 @@ namespace ui::opcua::catalog
     template<AxisKind Kind, unsigned Joint>
     struct Axis : AxisTelemetry<Kind>
     {
-        static constexpr auto FEEDBACK_QUALITY{
-            std::array{ Quality::Axis1Feedback, Quality::Axis2Feedback, Quality::Axis3Feedback }.at(Joint)
-        };
+        static constexpr auto CHANNEL{ Joint };
         [[= Method{ "Relative axis move; native axis units and configured defaults" }]] static Receipt
           moveRelative(CommandCall& c,
                        [[= Field{

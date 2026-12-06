@@ -292,6 +292,19 @@ namespace ui::config
             return {};
         }
 
+        void set_editing_limits(MotionProfile& profile, const RobotModel& model)
+        {
+            const auto limits{ model.jointLimits() };
+            profile.maximum_return = { .shoulder = AngularVelocity::create(limits[0].velocity),
+                                       .elbow = AngularVelocity::create(limits[1].velocity),
+                                       .z = Velocity::create(limits[2].velocity) };
+            const auto travel{ [&](unsigned joint) {
+                return limits[joint].maximum - limits[joint].minimum;
+            } };
+            profile.maximum_rotary_step = Angle::create(std::min(travel(0), travel(1)));
+            profile.maximum_linear_step = Distance::create(travel(2));
+        }
+
         template<typename Quantity>
         bool valid_steps(const std::array<Quantity, 3>& values, double travel)
         {
@@ -445,6 +458,7 @@ namespace ui::config
                     return std::unexpected("Neutral position exceeds effective motor limits");
                 }
             }
+            set_editing_limits(profile, model);
             if (auto ok{ check(tuning, profile, model) }; !ok) {
                 return std::unexpected(ok.error());
             }
@@ -483,6 +497,7 @@ namespace ui::config
             tuning.rotary_steps = DEFAULT_ROTARY_STEPS;
             tuning.linear_steps = DEFAULT_LINEAR_STEPS;
             apply_tuning(profile.mechanics, tuning);
+            set_editing_limits(profile, model);
             if (auto ok{ check(tuning, profile, model) }; !ok) {
                 return std::unexpected(ok.error());
             }

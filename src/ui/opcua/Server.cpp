@@ -36,13 +36,19 @@ namespace ui::opcua
             services.read(snapshot);
             model.update(snapshot);
             model.model().system.remote_permission = services.remotePermission();
-            model.model().settings.level = services.graphics().brightness;
+            const auto graphics{ services.graphics() };
+            model.model().settings.level = graphics.brightness;
             model.model().messages.revision = services.messageRevision();
             const auto memory{ opcua_memory_stats() };
-            model.model().diagnostics = { .capacity = memory.capacity,
-                                          .used = memory.used,
-                                          .peak = memory.peak,
-                                          .failures = memory.failures };
+            auto& diagnostics{ model.model().diagnostics };
+            diagnostics.clients = model.sessions();
+            diagnostics.capacity = memory.capacity;
+            diagnostics.used = memory.used;
+            diagnostics.peak = memory.peak;
+            diagnostics.failures = memory.failures;
+            diagnostics.scene_last_render = graphics.scene_render_us;
+            diagnostics.scene_maximum_render = graphics.scene_maximum_render_us;
+            diagnostics.scene_replaced = graphics.scene_replaced;
         }
         template<typename Item>
         UA_Boolean deny_address_space_change(UA_Server* /*server*/,

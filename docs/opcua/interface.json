@@ -8,6 +8,54 @@
       "description": ""
     },
     {
+      "id": "ProtoMate/System/ActiveMotionFamily",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "Types/Enums/MotionFamily"
+      },
+      "metadata_node": false,
+      "description": "Current motion ownership family",
+      "role": "Unspecified",
+      "unit": ""
+    },
+    {
+      "id": "ProtoMate/System/TelemetryFresh",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "Boolean"
+      },
+      "metadata_node": false,
+      "description": "Latest IO telemetry is fresh",
+      "role": "Unspecified",
+      "unit": ""
+    },
+    {
+      "id": "ProtoMate/System/TelemetryFailed",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "Boolean"
+      },
+      "metadata_node": false,
+      "description": "IO connection failed",
+      "role": "Unspecified",
+      "unit": ""
+    },
+    {
+      "id": "ProtoMate/System/MechanicsConfigured",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "Boolean"
+      },
+      "metadata_node": false,
+      "description": "A mechanical axis configuration is available",
+      "role": "Unspecified",
+      "unit": ""
+    },
+    {
       "id": "ProtoMate/System/Simulation",
       "kind": "variable",
       "access": "read",
@@ -1516,6 +1564,84 @@
       "id": "ProtoMate/Robot",
       "kind": "object",
       "description": ""
+    },
+    {
+      "id": "ProtoMate/Robot/CommandedJoints",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "Types/JointPosition"
+      },
+      "metadata_node": true,
+      "description": "Referenced commanded joints",
+      "role": "Unspecified",
+      "unit": ""
+    },
+    {
+      "id": "ProtoMate/Robot/CommandedTCP",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "array": 3,
+        "maximum": 3,
+        "element": {
+          "type": "Double"
+        }
+      },
+      "metadata_node": true,
+      "description": "Commanded work-frame TCP from forward kinematics",
+      "role": "Quantity",
+      "unit": "mm",
+      "engineering_unit": "mm"
+    },
+    {
+      "id": "ProtoMate/Robot/CommandedYaw",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "Double"
+      },
+      "metadata_node": true,
+      "description": "Commanded work-frame yaw from forward kinematics",
+      "role": "Quantity",
+      "unit": "°",
+      "engineering_unit": "deg"
+    },
+    {
+      "id": "ProtoMate/Robot/PoseValid",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "Boolean"
+      },
+      "metadata_node": false,
+      "description": "A referenced commanded joint pose is available",
+      "role": "Unspecified",
+      "unit": ""
+    },
+    {
+      "id": "ProtoMate/Robot/CartesianPoseValid",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "Boolean"
+      },
+      "metadata_node": false,
+      "description": "A referenced commanded Cartesian solution is available",
+      "role": "Unspecified",
+      "unit": ""
+    },
+    {
+      "id": "ProtoMate/Robot/CartesianFeedbackValid",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "Boolean"
+      },
+      "metadata_node": false,
+      "description": "A valid estimated Cartesian feedback solution is available",
+      "role": "Unspecified",
+      "unit": ""
     },
     {
       "id": "ProtoMate/Robot/Joints",
@@ -3798,6 +3924,81 @@
       }
     },
     {
+      "id": "ProtoMate/Settings/ReadMotionSettings",
+      "kind": "method",
+      "access": "read",
+      "description": "Read active commissioning identity, operator tuning and effective editing limits",
+      "inputs": [],
+      "output": {
+        "type": "Types/MotionSettings"
+      },
+      "output_metadata": {
+        "name": "result",
+        "metadata_node": true,
+        "description": "Operation result",
+        "role": "Unspecified",
+        "unit": ""
+      }
+    },
+    {
+      "id": "ProtoMate/Settings/SaveMotionSettings",
+      "kind": "method",
+      "access": "command",
+      "description": "Queue validated changes to motion.toml for this revision; GetOperation reports the durable result",
+      "inputs": [
+        {
+          "name": "generation",
+          "value": {
+            "type": "UInt64"
+          },
+          "metadata_node": false,
+          "description": "Supervised control generation",
+          "role": "Identifier",
+          "unit": ""
+        },
+        {
+          "name": "request",
+          "value": {
+            "type": "UInt64"
+          },
+          "metadata_node": false,
+          "description": "Monotonically increasing request identity",
+          "role": "Identifier",
+          "unit": ""
+        },
+        {
+          "name": "revision",
+          "value": {
+            "type": "UInt64"
+          },
+          "metadata_node": false,
+          "description": "Revision returned by ReadMotionSettings",
+          "role": "Identifier",
+          "unit": ""
+        },
+        {
+          "name": "tuning",
+          "value": {
+            "type": "Types/MotionTuning"
+          },
+          "metadata_node": true,
+          "description": "Complete operator tuning draft",
+          "role": "Unspecified",
+          "unit": ""
+        }
+      ],
+      "output": {
+        "type": "Types/Receipt"
+      },
+      "output_metadata": {
+        "name": "result",
+        "metadata_node": false,
+        "description": "Operation result",
+        "role": "Unspecified",
+        "unit": ""
+      }
+    },
+    {
       "id": "ProtoMate/Settings/SetBrightness",
       "kind": "method",
       "access": "command",
@@ -3854,6 +4055,56 @@
       "description": ""
     },
     {
+      "id": "ProtoMate/Diagnostics/OpcUaClients",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "UInt32"
+      },
+      "metadata_node": false,
+      "description": "Active application OPC UA sessions",
+      "role": "Count",
+      "unit": ""
+    },
+    {
+      "id": "ProtoMate/Diagnostics/SceneLastRender",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "UInt64"
+      },
+      "metadata_node": true,
+      "description": "Duration of the last rendered 3D scene",
+      "role": "Quantity",
+      "unit": "µs",
+      "engineering_unit": "us"
+    },
+    {
+      "id": "ProtoMate/Diagnostics/SceneMaximumRender",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "UInt64"
+      },
+      "metadata_node": true,
+      "description": "Peak duration of one 3D scene render",
+      "role": "Quantity",
+      "unit": "µs",
+      "engineering_unit": "us"
+    },
+    {
+      "id": "ProtoMate/Diagnostics/SceneReplaced",
+      "kind": "variable",
+      "access": "read",
+      "value": {
+        "type": "UInt64"
+      },
+      "metadata_node": false,
+      "description": "3D render requests superseded before completion",
+      "role": "Count",
+      "unit": ""
+    },
+    {
       "id": "ProtoMate/Diagnostics/OpcUaCapacity",
       "kind": "variable",
       "access": "read",
@@ -3903,6 +4154,71 @@
       "description": "Failed arena allocation requests",
       "role": "Count",
       "unit": ""
+    },
+    {
+      "id": "ProtoMate/Diagnostics/ReadReportStatus",
+      "kind": "method",
+      "access": "read",
+      "description": "Read report archive and crash recorder status",
+      "inputs": [],
+      "output": {
+        "type": "Types/ReportStatus"
+      },
+      "output_metadata": {
+        "name": "result",
+        "metadata_node": false,
+        "description": "Operation result",
+        "role": "Unspecified",
+        "unit": ""
+      }
+    },
+    {
+      "id": "ProtoMate/Diagnostics/SetReportLevel",
+      "kind": "method",
+      "access": "command",
+      "description": "Persist the ordinary report cutoff; follow GetOperation for the storage result",
+      "inputs": [
+        {
+          "name": "generation",
+          "value": {
+            "type": "UInt64"
+          },
+          "metadata_node": false,
+          "description": "Supervised control generation",
+          "role": "Identifier",
+          "unit": ""
+        },
+        {
+          "name": "request",
+          "value": {
+            "type": "UInt64"
+          },
+          "metadata_node": false,
+          "description": "Monotonically increasing request identity",
+          "role": "Identifier",
+          "unit": ""
+        },
+        {
+          "name": "level",
+          "value": {
+            "type": "Types/Enums/ReportLevel"
+          },
+          "metadata_node": false,
+          "description": "Minimum ordinary report severity",
+          "role": "Unspecified",
+          "unit": ""
+        }
+      ],
+      "output": {
+        "type": "Types/Receipt"
+      },
+      "output_metadata": {
+        "name": "result",
+        "metadata_node": false,
+        "description": "Operation result",
+        "role": "Unspecified",
+        "unit": ""
+      }
     },
     {
       "id": "ProtoMate/Diagnostics/ReadQueues",
@@ -4121,6 +4437,28 @@
     }
   ],
   "types": [
+    {
+      "id": "Types/Enums/MotionFamily",
+      "kind": "enum",
+      "values": [
+        {
+          "name": "None",
+          "value": 0
+        },
+        {
+          "name": "Motor",
+          "value": 1
+        },
+        {
+          "name": "Axis",
+          "value": 2
+        },
+        {
+          "name": "Robot",
+          "value": 3
+        }
+      ]
+    },
     {
       "id": "Types/Enums/ApplicationState",
       "kind": "enum",
@@ -6463,6 +6801,419 @@
       ]
     },
     {
+      "id": "Types/MotionTuning",
+      "kind": "record",
+      "refinement": true,
+      "fields": [
+        {
+          "name": "seek",
+          "value": {
+            "array": 3,
+            "maximum": 3,
+            "element": {
+              "type": "Double"
+            }
+          },
+          "metadata_node": true,
+          "description": "Positive reference approach shaft speeds by shoulder, elbow, Z",
+          "role": "Quantity",
+          "unit": "rpm",
+          "engineering_unit": "rpm",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        {
+          "name": "latch",
+          "value": {
+            "array": 3,
+            "maximum": 3,
+            "element": {
+              "type": "Double"
+            }
+          },
+          "metadata_node": true,
+          "description": "Positive re-latch shaft speeds below each seek speed",
+          "role": "Quantity",
+          "unit": "rpm",
+          "engineering_unit": "rpm",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        {
+          "name": "timeout",
+          "value": {
+            "array": 3,
+            "maximum": 3,
+            "element": {
+              "type": "Double"
+            }
+          },
+          "metadata_node": true,
+          "description": "Reference timeouts by shoulder, elbow, Z",
+          "role": "Quantity",
+          "unit": "s",
+          "engineering_unit": "s",
+          "minimum": 0,
+          "maximum": 90
+        },
+        {
+          "name": "rotary_return",
+          "value": {
+            "array": 2,
+            "maximum": 2,
+            "element": {
+              "type": "Double"
+            }
+          },
+          "metadata_node": true,
+          "description": "Return-to-neutral speeds for shoulder and elbow",
+          "role": "Quantity",
+          "unit": "deg/s",
+          "engineering_unit": "deg_s",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        {
+          "name": "linear_return",
+          "value": {
+            "type": "Double"
+          },
+          "metadata_node": true,
+          "description": "Return-to-neutral speed for Z",
+          "role": "Quantity",
+          "unit": "mm/s",
+          "engineering_unit": "mm_s",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        {
+          "name": "feed",
+          "value": {
+            "type": "Double"
+          },
+          "metadata_node": true,
+          "description": "Default Cartesian feed",
+          "role": "Quantity",
+          "unit": "mm/s",
+          "engineering_unit": "mm_s",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        {
+          "name": "rotary_steps",
+          "value": {
+            "array": 3,
+            "maximum": 3,
+            "element": {
+              "type": "Double"
+            }
+          },
+          "metadata_node": true,
+          "description": "Increasing positive rotary jog increments",
+          "role": "Quantity",
+          "unit": "°",
+          "engineering_unit": "deg",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        {
+          "name": "linear_steps",
+          "value": {
+            "array": 3,
+            "maximum": 3,
+            "element": {
+              "type": "Double"
+            }
+          },
+          "metadata_node": true,
+          "description": "Increasing positive linear jog increments",
+          "role": "Quantity",
+          "unit": "mm",
+          "engineering_unit": "mm",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      ]
+    },
+    {
+      "id": "Types/MotionSettings",
+      "kind": "record",
+      "refinement": true,
+      "fields": [
+        {
+          "name": "available",
+          "value": {
+            "type": "Boolean"
+          },
+          "metadata_node": false,
+          "description": "An active profile provides editable tuning",
+          "role": "Unspecified",
+          "unit": ""
+        },
+        {
+          "name": "revision",
+          "value": {
+            "type": "UInt64"
+          },
+          "metadata_node": false,
+          "description": "Active settings revision for optimistic concurrency",
+          "role": "Identifier",
+          "unit": ""
+        },
+        {
+          "name": "hardware",
+          "value": {
+            "type": "UInt64"
+          },
+          "metadata_node": false,
+          "description": "Hardware fingerprint",
+          "role": "Identifier",
+          "unit": ""
+        },
+        {
+          "name": "profile",
+          "value": {
+            "type": "String",
+            "capacity": 95
+          },
+          "metadata_node": false,
+          "description": "Commissioned profile identifier",
+          "role": "Unspecified",
+          "unit": ""
+        },
+        {
+          "name": "profile_revision",
+          "value": {
+            "type": "UInt32"
+          },
+          "metadata_node": false,
+          "description": "Commissioned profile revision",
+          "role": "Identifier",
+          "unit": ""
+        },
+        {
+          "name": "status",
+          "value": {
+            "type": "String",
+            "capacity": 191
+          },
+          "metadata_node": false,
+          "description": "Current tuning source or commissioning issue",
+          "role": "Unspecified",
+          "unit": ""
+        },
+        {
+          "name": "tuning",
+          "value": {
+            "type": "Types/MotionTuning"
+          },
+          "metadata_node": true,
+          "description": "Active operator settings",
+          "role": "Unspecified",
+          "unit": ""
+        },
+        {
+          "name": "maximum_seek",
+          "value": {
+            "array": 3,
+            "maximum": 3,
+            "element": {
+              "type": "Double"
+            }
+          },
+          "metadata_node": true,
+          "description": "Maximum reference approach shaft speeds by shoulder, elbow, Z",
+          "role": "Quantity",
+          "unit": "rpm",
+          "engineering_unit": "rpm"
+        },
+        {
+          "name": "maximum_return",
+          "value": {
+            "type": "Types/JointVelocity"
+          },
+          "metadata_node": true,
+          "description": "Maximum return-to-neutral joint speeds",
+          "role": "Unspecified",
+          "unit": ""
+        },
+        {
+          "name": "maximum_feed",
+          "value": {
+            "type": "Double"
+          },
+          "metadata_node": true,
+          "description": "Maximum Cartesian feed",
+          "role": "Quantity",
+          "unit": "mm/s",
+          "engineering_unit": "mm_s"
+        },
+        {
+          "name": "maximum_rotary_step",
+          "value": {
+            "type": "Double"
+          },
+          "metadata_node": true,
+          "description": "Maximum rotary jog increment",
+          "role": "Quantity",
+          "unit": "°",
+          "engineering_unit": "deg"
+        },
+        {
+          "name": "maximum_linear_step",
+          "value": {
+            "type": "Double"
+          },
+          "metadata_node": true,
+          "description": "Maximum linear jog increment",
+          "role": "Quantity",
+          "unit": "mm",
+          "engineering_unit": "mm"
+        }
+      ]
+    },
+    {
+      "id": "Types/Enums/ReportLevel",
+      "kind": "enum",
+      "values": [
+        {
+          "name": "Off",
+          "value": 0
+        },
+        {
+          "name": "Trace",
+          "value": 1
+        },
+        {
+          "name": "Debug",
+          "value": 2
+        },
+        {
+          "name": "Info",
+          "value": 3
+        },
+        {
+          "name": "Warn",
+          "value": 4
+        },
+        {
+          "name": "Error",
+          "value": 5
+        },
+        {
+          "name": "Critical",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "Types/ReportStatus",
+      "kind": "record",
+      "refinement": false,
+      "fields": [
+        {
+          "name": "available",
+          "value": {
+            "type": "Boolean"
+          },
+          "metadata_node": false,
+          "description": "Report archive is present",
+          "role": "Unspecified",
+          "unit": ""
+        },
+        {
+          "name": "level",
+          "value": {
+            "type": "Types/Enums/ReportLevel"
+          },
+          "metadata_node": false,
+          "description": "Applied ordinary log cutoff; crash capture is independent",
+          "role": "Unspecified",
+          "unit": ""
+        },
+        {
+          "name": "utc_valid",
+          "value": {
+            "type": "Boolean"
+          },
+          "metadata_node": false,
+          "description": "Report timestamps have trustworthy UTC",
+          "role": "Unspecified",
+          "unit": ""
+        },
+        {
+          "name": "saving",
+          "value": {
+            "type": "Boolean"
+          },
+          "metadata_node": false,
+          "description": "A cutoff save is in progress",
+          "role": "Unspecified",
+          "unit": ""
+        },
+        {
+          "name": "pending",
+          "value": {
+            "type": "UInt32"
+          },
+          "metadata_node": false,
+          "description": "Events waiting to be written",
+          "role": "Count",
+          "unit": ""
+        },
+        {
+          "name": "dropped",
+          "value": {
+            "type": "UInt64"
+          },
+          "metadata_node": false,
+          "description": "Dropped report events",
+          "role": "Count",
+          "unit": ""
+        },
+        {
+          "name": "last_id",
+          "value": {
+            "type": "UInt64"
+          },
+          "metadata_node": false,
+          "description": "Most recent persisted report identity",
+          "role": "Identifier",
+          "unit": ""
+        },
+        {
+          "name": "error",
+          "value": {
+            "type": "Int32"
+          },
+          "metadata_node": false,
+          "description": "Last archive error code; zero on success",
+          "role": "Index",
+          "unit": ""
+        },
+        {
+          "name": "crash_io_unavailable",
+          "value": {
+            "type": "Boolean"
+          },
+          "metadata_node": false,
+          "description": "IO crash recorder reported an arming failure",
+          "role": "Unspecified",
+          "unit": ""
+        },
+        {
+          "name": "crash_ui_unavailable",
+          "value": {
+            "type": "Boolean"
+          },
+          "metadata_node": false,
+          "description": "UI crash recorder reported an arming failure",
+          "role": "Unspecified",
+          "unit": ""
+        }
+      ]
+    },
+    {
       "id": "Types/FrontendQueues",
       "kind": "record",
       "refinement": false,
@@ -7456,18 +8207,18 @@
       "description": "TransmissionLead in mm_rev"
     },
     {
-      "unit": "bytes",
-      "namespace": "https://ucum.org",
-      "id": "By",
-      "symbol": "bytes",
-      "description": "ByteSize in bytes"
-    },
-    {
       "unit": "us",
       "namespace": "https://ucum.org",
       "id": "us",
       "symbol": "µs",
       "description": "Time in us"
+    },
+    {
+      "unit": "bytes",
+      "namespace": "https://ucum.org",
+      "id": "By",
+      "symbol": "bytes",
+      "description": "ByteSize in bytes"
     }
   ]
 }

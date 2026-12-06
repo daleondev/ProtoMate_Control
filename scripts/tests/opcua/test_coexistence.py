@@ -100,6 +100,8 @@ def test_shared_diagnostics_are_read_only_and_async(application):
             graphics = await node("Diagnostics").call_method(node("Diagnostics/ReadGraphics"))
             assert graphics.available and graphics.frames > 0
             assert graphics.dma_errors == 0 and graphics.underruns == 0
+            reports = await node("Diagnostics").call_method(node("Diagnostics/ReadReportStatus"))
+            assert reports.available and not reports.saving and reports.level.name == "Error"
             configuration = await node("Settings").call_method(node("Settings/ReadConfiguration"))
             assert configuration.available and configuration.simulation and configuration.kinematics
             assert configuration.neutral_available and [
@@ -214,6 +216,40 @@ def test_typed_methods_permission_and_duplicate_requests(application):
                     node("Messages/ReadPage"), ua.Variant(0, ua.VariantType.UInt32)
                 )
                 assert all(row.acknowledged for row in messages.records if row.sequence <= latest)
+
+                async def set_cutoff(request, level):
+                    return await node("Diagnostics").call_method(
+                        node("Diagnostics/SetReportLevel"),
+                        u64(generation),
+                        u64(request),
+                        ua.Variant(level, ua.VariantType.Int32),
+                    )
+
+                levels = ua.get_type(ua.NodeId("Types/Enums/ReportLevel", ns))
+                receipt = await set_cutoff(5, levels.Warn)
+                assert receipt.submitted
+                assert (await set_cutoff(5, levels.Warn)).operation == receipt.operation
+                with pytest.raises(ua.UaStatusCodeError) as conflict:
+                    await set_cutoff(5, levels.Critical)
+                assert conflict.value.code == ua.StatusCodes.BadInvalidArgument
+                deadline = time.monotonic() + 5
+                while True:
+                    result = await system.call_method(node("System/GetOperation"), u64(receipt.operation))
+                    if result.phase != 0:
+                        assert result.phase == 1, result
+                        break
+                    assert time.monotonic() < deadline
+                    await asyncio.sleep(0.05)
+                status = await node("Diagnostics").call_method(node("Diagnostics/ReadReportStatus"))
+                assert (
+                    status.available
+                    and status.level == levels.Warn
+                    and not status.saving
+                    and not status.error
+                )
+                with pytest.raises(ua.UaStatusCodeError) as unknown_level:
+                    await set_cutoff(6, 256)
+                assert unknown_level.value.code == ua.StatusCodes.BadOutOfRange
             finally:
                 stopped.set()
                 await renew
@@ -223,6 +259,9 @@ def test_typed_methods_permission_and_duplicate_requests(application):
             with pytest.raises(ua.UaStatusCodeError) as denied:
                 await system.call_method(node("System/Enable"), u64(generation), u64(2))
             assert denied.value.code == ua.StatusCodes.BadUserAccessDenied
+            with pytest.raises(ua.UaStatusCodeError) as denied_cutoff:
+                await set_cutoff(7, levels.Info)
+            assert denied_cutoff.value.code == ua.StatusCodes.BadUserAccessDenied
 
     asyncio.run(scenario())
 

@@ -7,6 +7,7 @@
 #include <atomic>
 #include <chrono>
 #include <expected>
+#include <functional>
 #include <list>
 #include <mutex>
 #include <stop_token>
@@ -45,7 +46,9 @@ namespace ui::reports
         void initialize();
         [[nodiscard]] auto level() const noexcept -> pnm::log::Level;
         [[nodiscard]] auto setLevel(pnm::log::Level value) -> std::expected<void, int>;
-        [[nodiscard]] bool requestLevel(pnm::log::Level value);
+        [[nodiscard]] bool requestLevel(pnm::log::Level value,
+                                        std::function<void(int)> completed = {},
+                                        std::function<bool()> authorized = {});
         [[nodiscard]] auto submit(::reports::Event event) -> Admission;
         void transportLoss(std::uint64_t delta);
         void run(const std::stop_token& stop);
@@ -79,7 +82,13 @@ namespace ui::reports
         std::array<Key, RECENT_CAPACITY> m_recent{};
         std::size_t m_nextRecent{}, m_recentCount{};
         Status m_status{};
-        std::optional<pnm::log::Level> m_requestedLevel{};
+        struct LevelRequest
+        {
+            pnm::log::Level level{};
+            std::function<void(int)> completed{};
+            std::function<bool()> authorized{};
+        };
+        std::optional<LevelRequest> m_requestedLevel{};
         runtime::ThreadNotification m_wake{};
         std::uint64_t m_highestId{};
         std::optional<std::uint64_t> m_firstAllocatedId{};

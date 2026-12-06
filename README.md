@@ -40,8 +40,8 @@ endurance tests observed network delays exceeding the 500 ms control deadline.
 Long-duration remote-motion qualification remains open. [Earlier motion measurements](docs/opcua/verification.md)
 
 The server uses the existing motion client, planner, source-aware execution jobs
-and M4 admission. Its explicit reflection catalog publishes 188 catalog entries
-(17 objects, 102 process variables and 69 methods), with stable string NodeIds and bounded typed records. The namespace
+and M4 admission. Its explicit reflection catalog publishes 206 catalog entries
+(17 objects, 116 process variables and 73 methods), with stable string NodeIds and bounded typed records. The namespace
 is `urn:protomate:control:v1` and the model version is `1.0`. Default subscriptions publish at 100 ms (50 ms minimum).
 No network read requests fresh IO work.
 
@@ -61,7 +61,7 @@ No network read requests fresh IO work.
 - Packed SDRAM framebuffers leave one contiguous cacheable UI area: **1 MiB for
   OPC UA**, 256 KiB for networking, 128 KiB for snapshots/USB rings and 128 KiB
   unassigned. M4, profiling and ICC SRAM4 reservations remain unchanged.
-- The v1 NodeSet contains **864 stable nodes**, including 21 shared UCUM dictionary
+- The development NodeSet contains **938 stable nodes**, including 21 shared UCUM dictionary
   entries. Each quantity variable in a catalog module declares its native pneumo
   type and its public engineering unit. Records and method arguments describe their
   wire types and bounds through the same reflection code that registers the live server.

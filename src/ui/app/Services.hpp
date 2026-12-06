@@ -64,13 +64,16 @@ namespace ui
         // the only physical display owner; these hooks enqueue/read bounded data.
         void setReportArchive(reports::Archive* archive) noexcept { m_reportArchive = archive; }
         reports::Archive* reportArchive() const noexcept { return m_reportArchive; }
+        std::optional<services::ReportStatus> reportStatus() const;
         void graphicsHooks(std::function<services::Graphics()> read,
                            std::function<bool(unsigned)> brightness);
         services::Graphics graphics() const;
         services::QueueDiagnostics queues() const;
         services::Configuration configuration() const;
         config::SettingsView motionSettings() const { return m_robot.motionSettings(); }
-        services::Outcome saveMotionSettings(std::uint64_t revision, const config::MotionTuning& tuning);
+        services::Outcome saveMotionSettings(std::uint64_t revision,
+                                             const config::MotionTuning& tuning,
+                                             std::uint64_t source = 0);
         void networkHook(std::function<services::NetworkDiagnostics()> read) { m_network = std::move(read); }
         services::NetworkDiagnostics network() const
         {

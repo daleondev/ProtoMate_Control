@@ -96,7 +96,8 @@ namespace ui::motion
         using SettingsCompletion = std::function<void(const std::expected<void, std::string>&)>;
         void saveMotionSettings(std::uint64_t revision,
                                 const config::MotionTuning& tuning,
-                                SettingsCompletion complete);
+                                SettingsCompletion complete,
+                                std::uint64_t source = 0);
         Axis<pnm::units::Angle> shoulder();
         Axis<pnm::units::Angle> elbow();
         Axis<pnm::units::Distance> z();
@@ -189,6 +190,7 @@ namespace ui::motion
         {
             std::uint64_t revision{};
             config::MotionTuning tuning;
+            std::uint64_t source{};
             SettingsCompletion complete;
         };
         struct Settings

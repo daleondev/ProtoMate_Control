@@ -3,6 +3,8 @@
 #include "ui/reports/Archive.hpp"
 #include "ui/reports/storage.hpp"
 #include <algorithm>
+#include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -100,6 +102,7 @@ namespace
                    "bounded queue and truncation")) {
             return false;
         }
+        std::atomic_int denied{};
         auto worker{ runtime::thread::create_jthread(
           { .name = "reportProbe", .priority = 20, .stack_size = 65536 },
           [&archive](std::stop_token stop) { archive.run(stop); }) };
@@ -116,6 +119,17 @@ namespace
                          static_cast<unsigned long>(stats.written),
                          static_cast<unsigned long>(stats.pending),
                          stats.last_error);
+            return false;
+        }
+        if (!check(archive.requestLevel(
+                     Level::Off, [&denied](int error) { denied.store(error); }, [] { return false; }),
+                   "queue cutoff with expired authorization")) {
+            return false;
+        }
+        while (!denied.load() && std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::sleep_for(10ms);
+        }
+        if (!check(denied.load() == EACCES && archive.level() == Level::Warn, "revoked cutoff left intact")) {
             return false;
         }
         if (!check(archive.requestLevel(Level::Critical), "queue GUI level save")) {

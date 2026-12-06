@@ -53,6 +53,19 @@ namespace ui::opcua::catalog
           "Second derivative of STEP event frequency" }]] std::array<pnm::units::FrequencyAcceleration, 3>
           peak_jerk{};
     };
+    struct[[= Record{ .id = "ReportStatus" }]] ReportStatus
+    {
+        [[= Field{ "Report archive is present" }]] bool available{};
+        [[= Field{ "Applied ordinary log cutoff; crash capture is independent" }]] pnm::log::Level level{};
+        [[= Field{ "Report timestamps have trustworthy UTC" }]] bool utc_valid{};
+        [[= Field{ "A cutoff save is in progress" }]] bool saving{};
+        [[= Field{ "Events waiting to be written", Role::Count }]] std::uint32_t pending{};
+        [[= Field{ "Dropped report events", Role::Count }]] std::uint64_t dropped{};
+        [[= Field{ "Most recent persisted report identity", Role::Identifier }]] std::uint64_t last_id{};
+        [[= Field{ "Last archive error code; zero on success", Role::Index }]] std::int32_t error{};
+        [[= Field{ "IO crash recorder reported an arming failure" }]] bool crash_io_unavailable{};
+        [[= Field{ "UI crash recorder reported an arming failure" }]] bool crash_ui_unavailable{};
+    };
     struct[[= Record{ .id = "FrontendQueues" }]] FrontendQueues
     {
         [[= Field{ "Pending", Role::Count }]] std::uint32_t pending{};

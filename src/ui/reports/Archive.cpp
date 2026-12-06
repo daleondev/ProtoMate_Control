@@ -509,13 +509,15 @@ namespace ui::reports
         return std::unexpected{ ENOMEM };
     }
 
-    bool Archive::requestLevel(Level value)
+    bool Archive::requestLevel(Level value,
+                               std::function<void(int)> completed,
+                               std::function<bool()> authorized)
     {
         std::scoped_lock lock{ m_mutex };
         if (m_status.saving_level || ::reports::level_name(value).empty()) {
             return false;
         }
-        m_requestedLevel = value;
+        m_requestedLevel.emplace(value, std::move(completed), std::move(authorized));
         m_status.saving_level = true;
         m_wake.signal();
         return true;
@@ -685,21 +687,24 @@ namespace ui::reports
 
     void Archive::saveRequestedLevel()
     {
-        std::optional<Level> requested{};
+        std::optional<LevelRequest> requested{};
         {
             std::scoped_lock lock{ m_mutex };
             requested = std::exchange(m_requestedLevel, {});
         }
         if (requested) {
-            try {
-                const auto saved{ setLevel(*requested) };
+            const auto saved{ requested->authorized && !requested->authorized()
+                                ? std::unexpected{ EACCES }
+                                : setLevel(requested->level) };
+            const auto error{ saved ? 0 : saved.error() };
+            {
                 std::scoped_lock lock{ m_mutex };
-                m_status.last_error = saved ? 0 : saved.error();
-            } catch (const std::bad_alloc&) {
-                recordError(ENOMEM);
+                m_status.last_error = error;
+                m_status.saving_level = false;
             }
-            std::scoped_lock lock{ m_mutex };
-            m_status.saving_level = false;
+            if (requested->completed) {
+                requested->completed(error);
+            }
         }
     }
 

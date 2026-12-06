@@ -14,6 +14,7 @@ def test_frozen_reflection_manifest():
     )
     actual = json.loads(subprocess.check_output([binary], text=True))
     expected = json.loads((ROOT / 'docs/opcua/interface.json').read_text())
+    assert actual['version'] == '1.0', 'The development model version stays at 1.0 until explicitly changed'
     assert actual == expected, 'Regenerate and review the interface manifest before changing the public model'
     ids = [node['id'] for node in actual['nodes']]
     assert len(set(ids)) == len(ids)
@@ -125,7 +126,7 @@ def test_sparse_metadata_preserves_semantics_without_repeating_definitions():
         for arg in node['inputs'] + [{**node['output_metadata'], 'value': node['output']}]:
             assert arg['metadata_node'] == meaningful(arg['value'], arg)
     # No field unit or bound was removed to obtain a smaller model.
-    assert sum(f['role'] == 'Quantity' for t in types.values() for f in t.get('fields', [])) == 125
+    assert sum(f['role'] == 'Quantity' for t in types.values() for f in t.get('fields', [])) == 137
     from lxml import etree
 
     tree = etree.parse(str(ROOT / 'docs/opcua/ProtoMate.NodeSet2.xml'))
@@ -136,7 +137,7 @@ def test_sparse_metadata_preserves_semantics_without_repeating_definitions():
     names = [r.get('BrowseName') for r in refinements]
     assert len(names) == len(set(names))
     ucum_ids = {u['id'] for u in schema['engineering_units']}
-    assert len(tree.xpath('/*/*/@NodeId')) == 843 + len(ucum_ids), 'Unexpected address-space expansion'
+    assert len(tree.xpath('/*/*/@NodeId')) == 917 + len(ucum_ids), 'Unexpected address-space expansion'
 
 
 def test_ucum_dictionary_references_preserve_codes_without_numeric_substitutes():
@@ -161,7 +162,7 @@ def test_ucum_dictionary_references_preserve_codes_without_numeric_substitutes()
         ]
         assert entry.find('n:DisplayName', ns).text == entry.get('NodeId').removeprefix('ns=2;s=')
     properties = tree.xpath('//n:UAVariable[@BrowseName="0:EngineeringUnits"]', namespaces=ns)
-    assert len(properties) == 161
+    assert len(properties) == 177
     for prop in properties:
         assert prop.xpath('.//u:UnitId/text()', namespaces=ns) == ['-1']
         assert prop.xpath('.//u:NamespaceUri/text()', namespaces=ns) == ['https://ucum.org']

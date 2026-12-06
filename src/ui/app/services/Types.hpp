@@ -6,6 +6,11 @@
 #include <cstdint>
 #include <limits>
 
+namespace pnm::log
+{
+    enum class Level : std::uint8_t;
+}
+
 namespace ui::services
 {
     inline constexpr unsigned DIAGNOSTIC_ROWS{ 6 }, GRAPHICS_METRICS{ 8 }, INITIAL_GRAPHICS_VALUE{ 42 };
@@ -56,13 +61,15 @@ namespace ui::services
         MemoryUIStack,
         MemoryIOStack,
         Brightness,
-        AcknowledgeMessages
+        AcknowledgeMessages,
+        SetReportLevel
     };
     // Presentation boundary. Degrees/mm, rpm for raw motors; the adapter owns
     // conversion to unit-safe application values. No wire or HAL objects here.
     struct Command
     {
         Kind kind{};
+        pnm::log::Level report_level{};
         unsigned axis{};
         std::array<double, 3> position{};
         double speed{}, acceleration{}, deceleration{}, jerk{}, timeout{}, duration{ 1 },
@@ -70,6 +77,17 @@ namespace ui::services
         unsigned buffer{};
         bool continuous{}, confirmed{};
         std::uint64_t job{};
+        bool operator==(const Command&) const = default;
+    };
+    struct ReportStatus
+    {
+        pnm::log::Level level{};
+        bool utc_valid{}, saving{};
+        std::uint32_t pending{};
+        std::uint64_t dropped{}, last_id{};
+        int error{};
+        bool crash_io_unavailable{}, crash_ui_unavailable{};
+        bool operator==(const ReportStatus&) const = default;
     };
     struct Outcome
     {
@@ -106,7 +124,7 @@ namespace ui::services
         std::array<double, 3> commanded{}, feedback{}, tcp{}, feedback_tcp{}; // SI poses, TCP mm
         double yaw{}, feedback_yaw{};
         bool simulation{}, connected{}, failed{}, fresh{}, configured{}, robot_configured{}, initialized{},
-          enabled{}, pose_valid{}, feedback_valid{}, cartesian_feedback_valid{};
+          enabled{}, pose_valid{}, cartesian_pose_valid{}, feedback_valid{}, cartesian_feedback_valid{};
         unsigned family{};
         std::uint64_t sequence{}, boot{}, configuration{}, age_ms{}, received_us{};
         Text<text_capacity::MESSAGE> condition{};
@@ -189,7 +207,8 @@ namespace ui::services
         bool available{};
         unsigned brightness{};
         std::uint64_t frames{}, presented{}, underruns{}, dma_errors{}, render_failures{}, queue_overflow{},
-          maximum_render_us{}, scene_presented{}, scene_latency_us{};
+          maximum_render_us{}, scene_presented{}, scene_latency_us{}, scene_render_us{},
+          scene_maximum_render_us{}, scene_replaced{};
     };
     struct Configuration
     {

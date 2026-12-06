@@ -46,6 +46,12 @@ namespace ui::opcua::catalog
         [[ = Field{ "Axis 2 rotary coordinate" }, = bounds::POSITION ]] pnm::units::Angle axis2{};
         [[ = Field{ "Axis 3 linear coordinate" }, = bounds::POSITION ]] pnm::units::Distance axis3{};
 
+        static constexpr JointPosition fromSI(const std::array<double, 3>& values)
+        {
+            return { .axis1 = from_wire<Units::rad>(values[0]),
+                     .axis2 = from_wire<Units::rad>(values[1]),
+                     .axis3 = from_wire<Units::m>(values[2]) };
+        }
         static constexpr JointPosition fromWire(const std::array<double, 3>& values)
         {
             return { .axis1 = from_wire<Units::deg>(values[0]),

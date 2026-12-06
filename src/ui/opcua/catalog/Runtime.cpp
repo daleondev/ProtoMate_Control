@@ -21,7 +21,8 @@ namespace ui::opcua::catalog
                           [](Types& types, const void* source, UA_Variant* out) {
             return types.variant<T, Unit>(*static_cast<const T*>(source), *out);
         },
-                          annotation.quality },
+                          annotation.quality,
+                          annotation.channel },
                         m_types.type<T>(),
                         shape.array,
                         shape.dimension(),
@@ -164,7 +165,7 @@ namespace ui::opcua::catalog
         if (range) {
             return UA_STATUSCODE_BADINDEXRANGEINVALID;
         }
-        out->status = binding.owner->quality(binding.quality);
+        out->status = binding.owner->m_quality.status(binding.quality, binding.channel);
         out->hasStatus = true;
         UA_StatusCode result{};
         try {
@@ -184,63 +185,9 @@ namespace ui::opcua::catalog
         out->hasSourceTimestamp = true;
         return result;
     }
-    UA_StatusCode Runtime::quality(Quality policy) const
-    {
-        if (policy == Quality::Local) {
-            return UA_STATUSCODE_GOOD;
-        }
-        if (!m_sequence) {
-            return UA_STATUSCODE_BADWAITINGFORINITIALDATA;
-        }
-        if (!m_connected) {
-            return UA_STATUSCODE_BADNOCOMMUNICATION;
-        }
-        if (!m_fresh) {
-            return UA_STATUSCODE_UNCERTAINLASTUSABLEVALUE;
-        }
-        if ((policy == Quality::Configured && !m_configured) ||
-            (policy == Quality::RobotConfigured && !m_robotConfigured)) {
-            return UA_STATUSCODE_BADCONFIGURATIONERROR;
-        }
-        const auto feedback_status{ [](bool valid) {
-            return valid ? UA_STATUSCODE_GOOD : UA_STATUSCODE_BADNODATA;
-        } };
-        switch (policy) {
-            case Quality::Axis1Feedback:
-                return feedback_status(m_feedback[0]);
-            case Quality::Axis2Feedback:
-                return feedback_status(m_feedback[1]);
-            case Quality::Axis3Feedback:
-                return feedback_status(m_feedback[2]);
-            case Quality::RobotFeedback:
-                return feedback_status(m_robotFeedback);
-            case Quality::CartesianFeedback:
-                return feedback_status(m_cartesianFeedback);
-            case Quality::Motor1Feedback:
-                return feedback_status(m_motorFeedback[0]);
-            case Quality::Motor2Feedback:
-                return feedback_status(m_motorFeedback[1]);
-            case Quality::Motor3Feedback:
-                return feedback_status(m_motorFeedback[2]);
-            default:
-                return UA_STATUSCODE_GOOD;
-        }
-    }
     void Runtime::update(const services::Snapshot& state)
     {
         m_model.update(state);
-        m_connected = state.connected && !state.failed;
-        m_fresh = state.fresh;
-        m_sequence = state.sequence;
-        for (unsigned i{}; i < 3; ++i) {
-            m_feedback[i] = state.axes[i].valid && state.configured && state.axes[i].referenced;
-        }
-        m_robotFeedback = state.feedback_valid;
-        m_cartesianFeedback = state.cartesian_feedback_valid;
-        m_configured = state.configured;
-        m_robotConfigured = state.robot_configured;
-        for (unsigned i{}; i < 3; ++i) {
-            m_motorFeedback[i] = state.motor(i).valid;
-        }
+        m_quality.update(state);
     }
 }

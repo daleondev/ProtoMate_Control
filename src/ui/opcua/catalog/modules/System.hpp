@@ -2,6 +2,7 @@
 #include "../Annotations.hpp"
 #include "../Call.hpp"
 #include "common/app/State.hpp"
+#include "common/motion/Motor.hpp"
 
 namespace ui::opcua::catalog
 {
@@ -57,6 +58,10 @@ namespace ui::opcua::catalog
         {
             return call.submit({ .kind = services::Kind::Abort });
         }
+        [[= Variable{ "Current motion ownership family" }]] ::motion::Family active_motion_family{};
+        [[= Variable{ "Latest IO telemetry is fresh", Quality::Local }]] bool telemetry_fresh{};
+        [[= Variable{ "IO connection failed", Quality::Local }]] bool telemetry_failed{};
+        [[= Variable{ "A mechanical axis configuration is available" }]] bool mechanics_configured{};
         [[= Variable{ "True for the native simulated plant", Quality::Local }]] bool simulation{};
         [[= Variable{ "UIState", "UI controller state", Quality::Local }]] app::State ui_state{};
         [[= Variable{ "IOState", "Last reported IO controller state" }]] app::State io_state{};

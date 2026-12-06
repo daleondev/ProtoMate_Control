@@ -7,6 +7,18 @@ namespace ui::opcua::catalog
     struct Diagnostics
     {
         static constexpr Bounds STACK_OFFSET{ .minimum = 0, .maximum = MAX_STACK_OFFSET };
+        [[= Method{ "Read report archive and crash recorder status",
+                    Access::ReadOnly }]] static ReportStatus readReportStatus(Call& call)
+        {
+            return call.reports();
+        }
+        [[= Method{
+          "Persist the ordinary report cutoff; follow GetOperation for the storage result" }]] static Receipt
+          setReportLevel(CommandCall& call,
+                         [[= Field{ "Minimum ordinary report severity" }]] pnm::log::Level level)
+        {
+            return call.submit({ .kind = services::Kind::SetReportLevel, .report_level = level });
+        }
         [[= Method{ "Bounded ordinary/urgent application admission; full queues return explicit rejection",
                     Access::ReadOnly }]] static FrontendQueues readQueues(Call& call)
         {
@@ -47,6 +59,19 @@ namespace ui::opcua::catalog
         {
             return call.stacks(offset);
         }
+        [[= Variable{ "OpcUaClients",
+                      "Active application OPC UA sessions",
+                      Role::Count,
+                      Quality::Local }]] std::uint32_t clients{};
+        [[= Variable{ "Duration of the last rendered 3D scene",
+                      Units::us,
+                      Quality::Local }]] std::uint64_t scene_last_render{};
+        [[= Variable{ "Peak duration of one 3D scene render",
+                      Units::us,
+                      Quality::Local }]] std::uint64_t scene_maximum_render{};
+        [[= Variable{ "3D render requests superseded before completion",
+                      Role::Count,
+                      Quality::Local }]] std::uint64_t scene_replaced{};
         [[= Variable{ "OpcUaCapacity",
                       "Reserved OPC UA arena capacity",
                       Units::bytes,

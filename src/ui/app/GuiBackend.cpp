@@ -1,5 +1,4 @@
 #include "GuiBackend.hpp"
-#include "hal/drivers/factory/rtc.hpp"
 #include "ui/config/MotionSettingsStore.hpp"
 #include "ui/opcua/Network.hpp"
 #include "ui/opcua/Server.hpp"
@@ -12,23 +11,7 @@ namespace ui
         constexpr auto JOG_INPUT_DEADLINE{ std::chrono::milliseconds{ 200 } };
         constexpr auto INPUT_MAX_AGE{ std::chrono::milliseconds{ 100 } };
     }
-    std::optional<hmi::ReportStatus> GuiBackend::reportStatus() const
-    {
-        const auto* archive{ m_services.reportArchive() };
-        if (!archive) {
-            return {};
-        }
-        const auto state{ archive->status() };
-        return hmi::ReportStatus{ .level = state.level,
-                                  .utc_valid = hal::rtc::snapshot().utc_ms.has_value(),
-                                  .saving = state.saving_level,
-                                  .pending = state.pending,
-                                  .dropped = state.dropped,
-                                  .last_id = state.last_id,
-                                  .error = state.last_error,
-                                  .crash_io_unavailable = state.m4_crash_armed == false,
-                                  .crash_ui_unavailable = state.m7_crash_armed == false };
-    }
+    std::optional<hmi::ReportStatus> GuiBackend::reportStatus() const { return m_services.reportStatus(); }
     bool GuiBackend::saveReportLevel(pnm::log::Level level)
     {
         auto* archive{ m_services.reportArchive() };
@@ -219,20 +202,15 @@ namespace ui
         result.available = true;
         result.values = display_values(snapshot->tuning);
         result.max_feed_mm_s = profile.maximum_feed.get<VelocityUnits::mm_s>();
-        const motion::RobotModel model{ *snapshot->mechanics,
-                                        snapshot->capabilities,
-                                        motion::RobotModel::Scope::Axes };
-        const auto limits{ model.jointLimits() };
-        for (unsigned i{}; i < limits.size(); ++i) {
+        for (std::size_t i{}; i < profile.maximum_seek.size(); ++i) {
             result.joint_for_motor[profile.mechanics.motor_for_joint[i]] = i;
             result.max_seek_rpm[i] = profile.maximum_seek[i].get<AngularVelocityUnits::rpm>();
-            result.max_return_speed[i] =
-              i == 2 ? Velocity::create(limits[i].velocity).get<VelocityUnits::mm_s>()
-                     : AngularVelocity::create(limits[i].velocity).get<AngularVelocityUnits::deg_s>();
         }
-        const auto travel{ [&](unsigned joint) { return limits[joint].maximum - limits[joint].minimum; } };
-        result.max_rotary_step_deg = Angle::create(std::min(travel(0), travel(1))).get<AngleUnits::deg>();
-        result.max_linear_step_mm = Distance::create(travel(2)).get<DistanceUnits::mm>();
+        result.max_return_speed = { profile.maximum_return.shoulder.get<AngularVelocityUnits::deg_s>(),
+                                    profile.maximum_return.elbow.get<AngularVelocityUnits::deg_s>(),
+                                    profile.maximum_return.z.get<VelocityUnits::mm_s>() };
+        result.max_rotary_step_deg = profile.maximum_rotary_step.get<AngleUnits::deg>();
+        result.max_linear_step_mm = profile.maximum_linear_step.get<DistanceUnits::mm>();
     }
 
     hmi::Outcome GuiBackend::saveMotionSettings(std::uint64_t revision, const hmi::MotionValues& draft)

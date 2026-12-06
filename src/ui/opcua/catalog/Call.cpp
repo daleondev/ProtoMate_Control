@@ -8,13 +8,46 @@ namespace ui::opcua::catalog
 {
     namespace
     {
-        bool same(const services::Command& a, const services::Command& b)
+        MotionTuning tuning_values(const config::MotionTuning& values)
         {
-            return a.kind == b.kind && a.axis == b.axis && a.position == b.position && a.speed == b.speed &&
-                   a.acceleration == b.acceleration && a.deceleration == b.deceleration && a.jerk == b.jerk &&
-                   a.timeout == b.timeout && a.duration == b.duration && a.latch == b.latch &&
-                   a.buffer == b.buffer && a.continuous == b.continuous && a.confirmed == b.confirmed &&
-                   a.job == b.job;
+            MotionTuning tuning{};
+            for (std::size_t joint{}; joint < tuning.seek.size(); ++joint) {
+                tuning.seek[joint] = values.reference[joint].seek;
+                tuning.latch[joint] = values.reference[joint].latch;
+                tuning.timeout[joint] = values.reference[joint].timeout;
+            }
+            tuning.rotary_return = { values.return_speed.shoulder, values.return_speed.elbow };
+            tuning.linear_return = values.return_speed.z;
+            tuning.feed = values.feed;
+            tuning.rotary_steps = values.rotary_steps;
+            tuning.linear_steps = values.linear_steps;
+            return tuning;
+        }
+
+        // Retain original SI values when an edit sends an untouched field back in its display unit.
+        // This matters for commissioned values lying exactly on a hardware limit.
+        template<Units Unit, class Q>
+        void edit(Q& prior, Q input)
+        {
+            if (input != from_wire<Unit>(to_wire<Unit>(prior))) {
+                prior = input;
+            }
+        }
+
+        config::MotionTuning apply_tuning_edit(const MotionTuning& draft, config::MotionTuning prior)
+        {
+            for (std::size_t joint{}; joint < draft.seek.size(); ++joint) {
+                edit<Units::rpm>(prior.reference[joint].seek, draft.seek[joint]);
+                edit<Units::rpm>(prior.reference[joint].latch, draft.latch[joint]);
+                edit<Units::s>(prior.reference[joint].timeout, draft.timeout[joint]);
+                edit<Units::deg>(prior.rotary_steps[joint], draft.rotary_steps[joint]);
+                edit<Units::mm>(prior.linear_steps[joint], draft.linear_steps[joint]);
+            }
+            edit<Units::deg_s>(prior.return_speed.shoulder, draft.rotary_return[0]);
+            edit<Units::deg_s>(prior.return_speed.elbow, draft.rotary_return[1]);
+            edit<Units::mm_s>(prior.return_speed.z, draft.linear_return);
+            edit<Units::mm_s>(prior.feed, draft.feed);
+            return prior;
         }
 
     }
@@ -42,7 +75,7 @@ namespace ui::opcua::catalog
         const auto copied{ std::ranges::copy_if(held, active.begin(), [](auto id) { return id != 0; }) };
         return m_services.renewRemote(generation, { active.begin(), copied.out });
     }
-    Receipt Call::submit(RequestIdentity ids, const services::Command& command)
+    Receipt Call::submit(RequestIdentity ids, const RequestPayload& payload)
     {
         const auto [generation, request]{ ids };
         if (!generation || generation != m_session.source || !m_services.remoteAuthorized(m_session.source)) {
@@ -54,7 +87,7 @@ namespace ui::opcua::catalog
         if (request <= m_session.last_request) {
             for (const auto& entry : m_session.previous) {
                 if (entry.request == request) {
-                    if (!same(command, entry.command)) {
+                    if (payload != entry.payload) {
                         check(UA_STATUSCODE_BADINVALIDARGUMENT);
                     }
                     return entry.receipt;
@@ -68,8 +101,18 @@ namespace ui::opcua::catalog
         auto& entry{ m_session.previous[m_session.next++ % m_session.previous.size()] };
         entry = {};
         entry.request = request;
-        entry.command = command;
-        entry.receipt = Receipt::from(m_services.submit(command, m_session.source));
+        entry.payload = payload;
+        if (const auto* command{ std::get_if<services::Command>(&payload) }) {
+            entry.receipt = Receipt::from(m_services.submit(*command, m_session.source));
+        }
+        else {
+            const auto& change{ std::get<TuningChange>(payload) };
+            const auto active{ m_services.motionSettings() };
+            const auto tuning{ apply_tuning_edit(change.tuning,
+                                                 active ? active->tuning : config::MotionTuning{}) };
+            entry.receipt =
+              Receipt::from(m_services.saveMotionSettings(change.revision, tuning, m_session.source));
+        }
         return entry.receipt;
     }
     Receipt Call::result(std::uint64_t operation)
@@ -274,6 +317,23 @@ namespace ui::opcua::catalog
                  .maximum_render_us = value.maximum_render_us,
                  .scene_latency_us = value.scene_latency_us };
     }
+    ReportStatus Call::reports()
+    {
+        const auto status{ m_services.reportStatus() };
+        if (!status) {
+            return {};
+        }
+        return { .available = true,
+                 .level = status->level,
+                 .utc_valid = status->utc_valid,
+                 .saving = status->saving,
+                 .pending = status->pending,
+                 .dropped = status->dropped,
+                 .last_id = status->last_id,
+                 .error = status->error,
+                 .crash_io_unavailable = status->crash_io_unavailable,
+                 .crash_ui_unavailable = status->crash_ui_unavailable };
+    }
     FrontendQueues Call::queues()
     {
         const auto value{ m_services.queues() };
@@ -283,6 +343,33 @@ namespace ui::opcua::catalog
                  .urgent_capacity = value.urgent_capacity,
                  .peak = value.peak,
                  .rejected = value.rejected };
+    }
+    MotionSettings Call::motionSettings()
+    {
+        MotionSettings result{};
+        const auto active{ m_services.motionSettings() };
+        if (!active) {
+            return result;
+        }
+        result.revision = active->revision;
+        result.hardware = active->hardware;
+        services::format(result.status, "{}", active->status);
+        if (!active->profile || !active->mechanics) {
+            return result;
+        }
+        const auto& profile{ *active->profile };
+        result.available = true;
+        services::format(result.profile, "{}", profile.id);
+        result.profile_revision = profile.revision;
+        result.tuning = tuning_values(active->tuning);
+        result.maximum_seek = profile.maximum_seek;
+        result.maximum_return = { .axis1 = profile.maximum_return.shoulder,
+                                  .axis2 = profile.maximum_return.elbow,
+                                  .axis3 = profile.maximum_return.z };
+        result.maximum_feed = profile.maximum_feed;
+        result.maximum_rotary_step = profile.maximum_rotary_step;
+        result.maximum_linear_step = profile.maximum_linear_step;
+        return result;
     }
     Configuration Call::configuration() { return Configuration::from(m_services.configuration()); }
     Configuration Configuration::from(const services::Configuration& value)

@@ -76,11 +76,14 @@ def test_two_sessions_four_subscriptions_sixty_four_items():
                     )
                 for parent, method in (
                     ("Settings", "ReadConfiguration"),
+                    ("Settings", "ReadMotionSettings"),
                     ("Diagnostics", "ReadNetwork"),
                     ("Diagnostics", "ReadGraphics"),
+                    ("Diagnostics", "ReadReportStatus"),
                     ("Motors/M1", "ReadDefaults"),
                 ):
                     await node(clients[0], parent).call_method(node(clients[0], parent + "/" + method))
+                assert await node(clients[0], "Diagnostics/OpcUaClients").read_value() == 2
                 # The four-channel budget includes two transient discovery
                 # connections alongside two live sessions, not four sessions.
                 discovery = []

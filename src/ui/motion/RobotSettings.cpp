@@ -53,7 +53,8 @@ namespace ui::motion
 
     void Robot::saveMotionSettings(std::uint64_t revision,
                                    const config::MotionTuning& tuning,
-                                   SettingsCompletion complete)
+                                   SettingsCompletion complete,
+                                   std::uint64_t source)
     {
         std::scoped_lock lock{ m_mutex };
         if (m_stopped) {
@@ -62,7 +63,7 @@ namespace ui::motion
         if (m_settings->save) {
             throw std::runtime_error("A settings save is already queued");
         }
-        m_settings->save.emplace(revision, tuning, std::move(complete));
+        m_settings->save.emplace(revision, tuning, source, std::move(complete));
         m_changed.notify_one();
     }
 
@@ -78,6 +79,9 @@ namespace ui::motion
         }
         std::expected<void, std::string> result{};
         try {
+            if (request->source && (!m_client || !m_client->remoteAuthorized(request->source))) {
+                throw std::runtime_error("Remote control generation expired before saving settings");
+            }
             result = m_settings->store.save(request->revision, request->tuning);
             if (result) {
                 const auto active{ motionSettings() };

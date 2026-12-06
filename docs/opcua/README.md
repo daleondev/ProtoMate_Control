@@ -1,8 +1,8 @@
 # Integrated OPC UA frontend
 
-The stable catalog uses `urn:protomate:control:v1` and model version `1.0`. Clients resolve that namespace URI when they connect. It serves anonymous clients using SecurityPolicy None on the trusted LAN. Remote command permission starts OFF.
+The development catalog uses `urn:protomate:control:v1` and model version `1.0`. The project owner decides when to change that version. Clients resolve that namespace URI when they connect. It serves anonymous clients using SecurityPolicy None on the trusted LAN. Remote command permission starts OFF.
 
-The application has 102 read-only process variables and 69 methods. The Linux and STM32 servers use the same reflected catalog. The capacity test exercises two sessions, four subscriptions and 64 monitored items. [v1 measurements and qualification results](v1-verification.md)
+The application has 116 read-only process variables and 73 methods. The Linux and STM32 servers use the same reflected catalog. The capacity test exercises two sessions, four subscriptions and 64 monitored items. [v1 measurements and qualification results](v1-verification.md)
 
 The GUI, CLI and OPC UA use one motion client, planner and execution-job history. The server neither implements a second motion engine nor executes CLI text. The standalone [sample](../../examples/opcua_sample/README.md) remains separate and buildable.
 
@@ -28,13 +28,13 @@ Unit identities are case-sensitive UCUM expressions under `https://ucum.org`, in
 
 `EUInformation.unitId` is constrained by OPC UA to Int32, so it is **-1** (no numeric ID). It never contains a hash or truncated UCUM expression. Each `EngineeringUnits` property has a standard **HasDictionaryEntry** reference to `nsu=https://ucum.org;s=<UCUM code>`, an instance of **SyntaxReferenceEntryType**. Clients resolve that namespace dynamically and read the string NodeId. The existing human-readable symbol and generated description remain in `EUInformation`.
 
-The 21 used UCUM expressions share 21 dictionary objects, bringing the exported model from 843 to **864 nodes**, with the same 188 public catalog entries and 161 engineering-unit properties. Unused units and redundant per-field code properties are not instantiated. Identical UCUM expressions share an identity even if different quantities use them (for example Unitless and Ratio both use `1`).
+The 21 used UCUM expressions share 21 dictionary objects. The current catalog exports **938 nodes**, including 206 public catalog entries and 177 engineering-unit properties. Unused units and redundant per-field code properties are not instantiated. Identical UCUM expressions share an identity even if different quantities use them (for example Unitless and Ratio both use `1`).
 
 This follows [EUInformation's integer-ID contract](https://reference.opcfoundation.org/specs/OPC-10000-8/5.6.4.3), [UCUM string syntax-reference identities](https://reference.opcfoundation.org/specs/OPC-10000-8/6.3.2) and [HasDictionaryEntry on arbitrary source nodes](https://reference.opcfoundation.org/specs/OPC-10000-19/6.1). Ordinary clients can still display the EngineeringUnits value; clients doing unit conversion should follow the dictionary reference.
 
 Nested record types have one shared `DataTypeRefinement` with `HasFieldDescription` variables. Method input/output descriptions and record-valued variables use `UsesDataTypeRefinement`; arrays link to their element refinement. Numeric quantities expose readonly `EngineeringUnits`; hard input limits use `AllowedRange`, not the percent-deadband semantics of `EURange`. String/array capacities and exact fixed dimensions are published. Descriptions carry metadata, not live field values.
 
-Clients using the development namespace must switch to `urn:protomate:control:v1`. Its five public enum NodeIds under `Types/Enums/` use `ApplicationState`, `ReceiptPhase`, `CoordinateKind`, `MotorBuffer` and `Severity`. The process models use the following conventions.
+Clients using the development namespace must switch to `urn:protomate:control:v1`. The public enums under `Types/Enums/` include `ApplicationState`, `ReceiptPhase`, `CoordinateKind`, `MotorBuffer`, `Severity`, `MotionFamily` and `ReportLevel`. The process models use the following conventions.
 
 
 - Joint coordinates are named `axis1`/`axis2` in degrees and `axis3` in millimetres; Cartesian records name `x/y/z`, all millimetres.
@@ -120,6 +120,14 @@ Axis 1/2 coordinates are degrees, Axis 3 is millimetres, raw motors use shaft de
 
 Programs, presets, remote filesystem/shell, firmware updates and credential access are not exposed. GUI navigation, camera and numeric-entry widgets remain local. Message acknowledgement does not clear hardware faults.
 
+## Remote GUI operations
+
+`Settings/ReadMotionSettings` returns the active profile and revision, the current tuning values, and the effective limits for the editor. Keep the revision with the draft. Pass it and the complete typed draft to `Settings/SaveMotionSettings`. A successful submission returns an operation ID. Poll `System/GetOperation` for the durable result. If another editor changed the revision, reload the settings before applying edits. The commissioned mechanical profile is read-only over OPC UA.
+
+`Diagnostics/ReadReportStatus` returns the applied cutoff, storage status, and crash-recorder availability warnings. `Diagnostics/SetReportLevel` saves the cutoff for ordinary log events. Follow its operation ID to distinguish a queued save from a completed write. Both settings writes require local remote permission and a live control generation.
+
+`System` exposes the active motion family, telemetry freshness and failure, and mechanical configuration state. `Robot` exposes commanded joints, TCP and yaw alongside the existing estimates, with separate validity flags. Speed nodes report driver-specific quality. Diagnostics also exposes the number of active OPC UA sessions and the last and maximum 3D render durations and superseded requests.
+
 ## Extending the reflected interface
 
 Add or edit an annotated member in the corresponding catalog module, such as `modules/Motors.hpp`. The top-level `Model` groups these modules into the public object tree. Input records live in `Requests.hpp` and output records in `Records.hpp`. A controlled method receives a `CommandCall&` and its domain arguments. Reflection adds the generation and request prefix to the wire signature. Methods delegate to the existing services through the call context.
@@ -138,7 +146,7 @@ Breaking identity/type changes require a model-version decision. Compile-time ch
 
 ## Reproducing verification
 
-The current model uses the default 1 MiB GIGA and 2 MiB Linux arenas. The board tests below use a running integrated server with remote permission OFF. The v1 report identifies the tested firmware, memory peaks and supervision checks. [Verification report](v1-verification.md)
+The current model uses the default 1 MiB GIGA and 2 MiB Linux arenas. In the Linux capacity test with the GUI operations, two sessions and four subscriptions received all 64 initial monitored values. The test read the new tuning and report records under load. Arena usage peaked at 1,583,472 of 2,097,152 bytes. The paired M4/M7 Release firmware also cross-built. The published on-board memory measurements predate these GUI additions. [GIGA verification report](v1-verification.md)
 
 ```sh
 ctest --test-dir build/debug-linux --output-on-failure

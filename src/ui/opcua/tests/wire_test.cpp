@@ -462,6 +462,7 @@ TEST(OpcUaContract, RegisteredDescriptorsBelongToTheirServerNamespace)
     UA_Server_delete(b);
 }
 
+#include "ui/opcua/catalog/TelemetryQuality.hpp"
 #include "ui/opcua/catalog/modules/Robot.hpp"
 
 TEST(OpcUaContract, JointFeedbackCanAdvanceWithoutACartesianSolution)
@@ -471,12 +472,12 @@ TEST(OpcUaContract, JointFeedbackCanAdvanceWithoutACartesianSolution)
     sample.feedback_valid = sample.cartesian_feedback_valid = true;
     sample.feedback_tcp = { 12, 23, 34 };
     sample.feedback_yaw = 45;
-    robot.updateFeedback(sample);
+    robot.updatePose(sample);
     sample.feedback[2] = .25;
     sample.feedback_tcp = {};
     sample.feedback_yaw = 0;
     sample.cartesian_feedback_valid = false;
-    robot.updateFeedback(sample);
+    robot.updatePose(sample);
     EXPECT_TRUE(robot.valid);
     EXPECT_DOUBLE_EQ(c::to_wire<c::Units::mm>(robot.joints.axis3), 250.);
     EXPECT_DOUBLE_EQ(c::to_wire<c::Units::mm>(robot.tcp[0]), 12.);
@@ -498,9 +499,14 @@ TEST(OpcUaContract, NativeTelemetryQuantitiesUseTheCatalogUnitForEachVariable)
     static_assert(^^Axis1::velocity == ^^Axis2::velocity);
     static_assert(std::same_as<decltype(Axis1::velocity), AngularVelocity>);
     static_assert(std::same_as<decltype(Axis3::velocity), Velocity>);
-    static_assert(c::variable_metadata<Axis1, ^^Axis1::feedback>().quality == c::Quality::Axis1Feedback);
-    static_assert(c::variable_metadata<Axis2, ^^Axis2::feedback>().quality == c::Quality::Axis2Feedback);
-    static_assert(c::variable_metadata<Axis3, ^^Axis3::feedback>().quality == c::Quality::Axis3Feedback);
+    static_assert(c::variable_metadata<Axis1, ^^Axis1::feedback>().quality == c::Quality::AxisFeedback);
+    static_assert(c::variable_metadata<Axis2, ^^Axis2::feedback>().channel == 1);
+    static_assert(c::variable_metadata<Axis3, ^^Axis3::feedback>().channel == 2);
+    static_assert(c::variable_metadata<Axis1, ^^Axis1::velocity>().quality == c::Quality::AxisVelocity);
+    static_assert(c::variable_metadata<Axis3, ^^Axis3::velocity>().channel == 2);
+    static_assert(c::variable_metadata<c::Motor<1>, ^^c::Motor<1>::velocity>().quality ==
+                  c::Quality::MotorVelocity);
+    static_assert(c::variable_metadata<c::Motor<1>, ^^c::Motor<1>::velocity>().channel == 1);
     static_assert(std::same_as<decltype(c::Motor<0>::velocity), AngularVelocity>);
     static_assert(std::same_as<decltype(c::Robot::tcp), std::array<Distance, 3>>);
 
@@ -523,4 +529,63 @@ TEST(OpcUaContract, NativeTelemetryQuantitiesUseTheCatalogUnitForEachVariable)
     check.template operator()<^^Axis3::velocity>(c::from_wire<Units::m_s>(.25), 250.);
     check.template operator()<^^c::Motor<1>::feedback>(c::from_wire<Units::rad>(std::numbers::pi / 2), 90.);
     UA_Server_delete(server);
+}
+
+TEST(OpcUaContract, VelocityQualityFollowsEachDriverAndTransmission)
+{
+    c::TelemetryQuality quality{};
+    ui::services::Snapshot sample{};
+    EXPECT_EQ(quality.status(c::Quality::MotorVelocity, 0), UA_STATUSCODE_BADWAITINGFORINITIALDATA);
+    sample.sequence = 1;
+    sample.connected = sample.fresh = true;
+    sample.joint_for_motor = { 2, 0, 1 };
+    sample.axes[2].velocity_valid = true;
+    quality.update(sample);
+    EXPECT_EQ(quality.status(c::Quality::MotorVelocity, 0), UA_STATUSCODE_GOOD);
+    EXPECT_EQ(quality.status(c::Quality::MotorVelocity, 1), UA_STATUSCODE_BADNODATA);
+    EXPECT_EQ(quality.status(c::Quality::AxisVelocity, 2), UA_STATUSCODE_BADCONFIGURATIONERROR);
+    sample.configured = true;
+    quality.update(sample);
+    EXPECT_EQ(quality.status(c::Quality::AxisVelocity, 2), UA_STATUSCODE_GOOD);
+    EXPECT_EQ(quality.status(c::Quality::AxisVelocity, 0), UA_STATUSCODE_BADNODATA);
+    sample.axes[2].velocity_valid = false;
+    quality.update(sample);
+    EXPECT_EQ(quality.status(c::Quality::AxisVelocity, 2), UA_STATUSCODE_BADNODATA);
+    EXPECT_EQ(quality.status(c::Quality::MotorVelocity, 0), UA_STATUSCODE_BADNODATA);
+    sample.fresh = false;
+    quality.update(sample);
+    EXPECT_EQ(quality.status(c::Quality::MotorVelocity, 0), UA_STATUSCODE_UNCERTAINLASTUSABLEVALUE);
+    sample.failed = true;
+    quality.update(sample);
+    EXPECT_EQ(quality.status(c::Quality::MotorVelocity, 0), UA_STATUSCODE_BADNOCOMMUNICATION);
+}
+
+TEST(OpcUaContract, CommandedPoseIsIndependentOfCartesianAndMeasuredValidity)
+{
+    c::Robot robot{};
+    c::TelemetryQuality quality{};
+    ui::services::Snapshot sample{};
+    sample.connected = sample.fresh = sample.pose_valid = sample.cartesian_pose_valid = true;
+    sample.sequence = 1;
+    sample.commanded = { std::numbers::pi, 0., .25 };
+    sample.tcp = { 12., 23., 34. };
+    sample.yaw = 45.;
+    robot.updatePose(sample);
+    quality.update(sample);
+    EXPECT_EQ(quality.status(c::Quality::RobotPose, 0), UA_STATUSCODE_GOOD);
+    EXPECT_EQ(quality.status(c::Quality::CartesianPose, 0), UA_STATUSCODE_GOOD);
+    EXPECT_EQ(quality.status(c::Quality::RobotFeedback, 0), UA_STATUSCODE_BADNODATA);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::deg>(robot.commanded_joints.axis1), 180.);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::mm>(robot.commanded_joints.axis3), 250.);
+    sample.cartesian_pose_valid = false;
+    sample.tcp = {};
+    sample.yaw = 0.;
+    robot.updatePose(sample);
+    quality.update(sample);
+    EXPECT_TRUE(robot.pose_valid);
+    EXPECT_FALSE(robot.cartesian_pose_valid);
+    EXPECT_FALSE(robot.cartesian_feedback_valid);
+    EXPECT_EQ(quality.status(c::Quality::CartesianPose, 0), UA_STATUSCODE_BADNODATA);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::mm>(robot.commanded_tcp[0]), 12.);
+    EXPECT_DOUBLE_EQ(c::to_wire<c::Units::deg>(robot.commanded_yaw), 45.);
 }

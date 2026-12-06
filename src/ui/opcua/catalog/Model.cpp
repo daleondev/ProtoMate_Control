@@ -13,7 +13,9 @@ namespace ui::opcua::catalog
             constexpr auto velocity_unit{ Kind == AxisKind::Rotary ? Units::deg_s : Units::mm_s };
             out.commanded = from_wire<position_unit>(in.commanded);
             out.feedback = from_wire<position_unit>(in.feedback);
-            out.velocity = from_wire<velocity_unit>(in.velocity);
+            if (state.configured && in.velocity_valid) {
+                out.velocity = from_wire<velocity_unit>(in.velocity);
+            }
             out.minimum = from_wire<position_unit>(in.minimum);
             out.maximum = from_wire<position_unit>(in.maximum);
             out.max_speed = from_wire<velocity_unit>(in.max_speed);
@@ -27,7 +29,9 @@ namespace ui::opcua::catalog
         {
             out.commanded = from_wire<Units::deg>(in.shaft);
             out.feedback = from_wire<Units::deg>(in.shaft_feedback);
-            out.velocity = from_wire<Units::rpm>(in.rpm);
+            if (in.velocity_valid) {
+                out.velocity = from_wire<Units::rpm>(in.rpm);
+            }
             out.driver = in.driver;
             out.ready = in.ready;
             out.fault = in.fault;
@@ -41,6 +45,10 @@ namespace ui::opcua::catalog
     }
     void Model::update(const services::Snapshot& state)
     {
+        system.active_motion_family = static_cast<::motion::Family>(state.family);
+        system.telemetry_fresh = state.fresh;
+        system.telemetry_failed = state.failed;
+        system.mechanics_configured = state.configured;
         system.simulation = state.simulation;
         system.ui_state = static_cast<app::State>(state.ui_state);
         system.io_state = static_cast<app::State>(state.io_state);
@@ -66,6 +74,6 @@ namespace ui::opcua::catalog
             io.ready[i] = state.motor(i).ready;
         }
         io.enabled = state.enabled;
-        robot.updateFeedback(state);
+        robot.updatePose(state);
     }
 }

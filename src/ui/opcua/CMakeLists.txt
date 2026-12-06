@@ -50,11 +50,13 @@ if(NOT PROTOMATE_OPCUA_SAMPLE)
         catalog/Model.hpp
         catalog/Runtime.cpp
         catalog/Runtime.hpp
+        catalog/TelemetryQuality.hpp
         catalog/Annotations.hpp
         catalog/EngineeringUnits.hpp
         catalog/Schema.hpp
         catalog/Call.cpp
         catalog/Call.hpp
+        catalog/MotionTuning.hpp
         catalog/Methods.cpp
         catalog/Methods.hpp
         catalog/Records.hpp

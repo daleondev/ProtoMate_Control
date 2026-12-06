@@ -10,11 +10,6 @@
 #include <optional>
 #include <span>
 
-namespace pnm::log
-{
-    enum class Level : std::uint8_t;
-}
-
 namespace ui::gui::hmi
 {
     using services::Axis;
@@ -28,6 +23,7 @@ namespace ui::gui::hmi
     using services::Job;
     using services::Kind;
     using services::Outcome;
+    using services::ReportStatus;
     using services::Severity;
     using services::Snapshot;
     struct Input
@@ -35,16 +31,6 @@ namespace ui::gui::hmi
         bool down{}, valid{};
         int x{}, y{};
         std::chrono::steady_clock::time_point sampled{};
-    };
-    struct ReportStatus
-    {
-        pnm::log::Level level{};
-        bool utc_valid{}, saving{};
-        std::size_t pending{};
-        std::uint64_t dropped{}, last_id{};
-        int error{};
-        bool crash_io_unavailable{}, crash_ui_unavailable{};
-        bool operator==(const ReportStatus&) const = default;
     };
     class Backend
     {

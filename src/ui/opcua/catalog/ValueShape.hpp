@@ -6,6 +6,7 @@
 #include "common/motion/Motor.hpp"
 #include "ui/app/services/Types.hpp"
 #include <cstdint>
+#include <pneumo/logging.hpp>
 
 namespace ui::opcua::catalog
 {
@@ -21,9 +22,13 @@ namespace ui::opcua::catalog
     template<>
     inline constexpr std::string_view ENUM_NAME<CoordinateKind>{ "CoordinateKind" };
     template<>
+    inline constexpr std::string_view ENUM_NAME<::motion::Family>{ "MotionFamily" };
+    template<>
     inline constexpr std::string_view ENUM_NAME<::motion::MotorBuffer>{ "MotorBuffer" };
     template<>
     inline constexpr std::string_view ENUM_NAME<services::Severity>{ "Severity" };
+    template<>
+    inline constexpr std::string_view ENUM_NAME<pnm::log::Level>{ "ReportLevel" };
 
     enum class Scalar : std::uint8_t
     {

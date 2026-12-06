@@ -42,15 +42,14 @@ namespace ui::opcua::catalog
         Telemetry,
         Configured,
         RobotConfigured,
-        Axis1Feedback,
-        Axis2Feedback,
-        Axis3Feedback,
+        AxisFeedback,
+        AxisVelocity,
+        MotorFeedback,
+        MotorVelocity,
+        RobotPose,
+        CartesianPose,
         RobotFeedback,
-        CartesianFeedback,
-        Motor1Feedback,
-        Motor2Feedback,
-        Motor3Feedback,
-        ObjectFeedback // Resolved from the owning object's FEEDBACK_QUALITY during reflection.
+        CartesianFeedback
     };
     enum class Access : std::uint8_t
     {
@@ -78,6 +77,7 @@ namespace ui::opcua::catalog
         Description description{};
         Units unit{ Units::unitless };
         Quality quality{ Quality::Telemetry };
+        std::uint8_t channel{}; // Resolved from the owning axis or motor during reflection.
         Access access{ Access::ReadOnly };
         Role role{ Role::Unspecified };
         constexpr Variable(Description text, Quality q = Quality::Telemetry)

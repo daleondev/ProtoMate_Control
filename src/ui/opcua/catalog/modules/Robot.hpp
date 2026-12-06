@@ -48,6 +48,20 @@ namespace ui::opcua::catalog
             return c.submit(motion.command(services::Kind::PointAbsolute));
         }
 
+        [[= Variable{ "Referenced commanded joints", Quality::RobotPose }]] JointPosition commanded_joints{};
+        [[= Variable{ "CommandedTCP",
+                      "Commanded work-frame TCP from forward kinematics",
+                      Units::mm,
+                      Quality::CartesianPose }]] std::array<pnm::units::Distance, 3>
+          commanded_tcp{};
+        [[= Variable{ "Commanded work-frame yaw from forward kinematics",
+                      Units::deg,
+                      Quality::CartesianPose }]] pnm::units::Angle commanded_yaw{};
+        [[= Variable{ "A referenced commanded joint pose is available" }]] bool pose_valid{};
+        [[= Variable{
+          "A referenced commanded Cartesian solution is available" }]] bool cartesian_pose_valid{};
+        [[= Variable{
+          "A valid estimated Cartesian feedback solution is available" }]] bool cartesian_feedback_valid{};
         [[= Variable{ "Estimated feedback joints: degrees, degrees, millimetres",
                       Quality::RobotFeedback }]] JointPosition joints{};
         [[= Variable{ "EstimatedTCP",
@@ -62,14 +76,22 @@ namespace ui::opcua::catalog
         [[= Variable{ "FeedbackValid", "Configuration, reference and feedback are valid" }]] bool valid{};
         [[= Variable{ "Geometry/workspace configuration is present" }]] bool configured{};
 
-        void updateFeedback(const services::Snapshot& state)
+        void updatePose(const services::Snapshot& state)
         {
+            pose_valid = state.pose_valid;
+            cartesian_pose_valid = state.cartesian_pose_valid;
+            cartesian_feedback_valid = state.cartesian_feedback_valid;
+            if (pose_valid) {
+                commanded_joints = JointPosition::fromSI(state.commanded);
+            }
+            if (cartesian_pose_valid) {
+                commanded_tcp = from_wire<Units::mm>(state.tcp);
+                commanded_yaw = from_wire<Units::deg>(state.yaw);
+            }
             valid = state.feedback_valid;
             configured = state.robot_configured;
             if (state.feedback_valid) {
-                joints = JointPosition{ .axis1 = from_wire<Units::rad>(state.feedback[0]),
-                                        .axis2 = from_wire<Units::rad>(state.feedback[1]),
-                                        .axis3 = from_wire<Units::m>(state.feedback[2]) };
+                joints = JointPosition::fromSI(state.feedback);
             }
             if (state.cartesian_feedback_valid) {
                 tcp = from_wire<Units::mm>(state.feedback_tcp);
