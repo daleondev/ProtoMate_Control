@@ -408,9 +408,9 @@ namespace ui::opcua::catalog
         m_services.read(value);
         const auto& axis{ value.motor(motor) };
         return { .available = value.connected && value.fresh && !value.failed,
-                 .acceleration = from_wire<Units::rpm_s>(axis.acceleration),
-                 .deceleration = from_wire<Units::rpm_s>(axis.deceleration),
-                 .jerk = from_wire<Units::rpm_s2>(axis.jerk) };
+                 .acceleration = from_wire<Units::deg_s2>(axis.acceleration),
+                 .deceleration = from_wire<Units::deg_s2>(axis.deceleration),
+                 .jerk = from_wire<Units::deg_s3>(axis.jerk) };
     }
     NetworkDiagnostics Call::network()
     {

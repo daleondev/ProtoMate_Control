@@ -1234,3 +1234,50 @@ TEST(HmiConfiguration, UncommissionedBoardShowsStateAndCannotSave)
     presenter.act(MotionSave, true);
     EXPECT_EQ(backend.saved_revision, 0U);
 }
+
+TEST(HmiConfiguration, MotorDefaultsSyncOnSwitchAndExternalTelemetryUpdate)
+{
+    struct TelemetryBackend : BackendFixture
+    {
+        Snapshot state{};
+        void read(Snapshot& out) override { out = state; }
+    };
+    Model model;
+    TelemetryBackend backend;
+    backend.state.connected = backend.state.fresh = true;
+    backend.state.axes[0].acceleration = 3600;
+    backend.state.axes[0].deceleration = 3600;
+    backend.state.axes[0].jerk = 36000;
+    backend.state.axes[1].acceleration = 1200;
+    backend.state.axes[1].deceleration = 1500;
+    backend.state.axes[1].jerk = 18000;
+    model.backend = &backend;
+    Presenter presenter{ model };
+    presenter.tick();
+    presenter.act(OpenMotorDefaults, true);
+    EXPECT_EQ(model.page, Page::Motors);
+    EXPECT_EQ(model.motor_tab, 2U);
+    EXPECT_DOUBLE_EQ(model.values[fields::ACCELERATION], 3600);
+    EXPECT_DOUBLE_EQ(model.values[fields::DECELERATION], 3600);
+    EXPECT_DOUBLE_EQ(model.values[fields::JERK], 36000);
+
+    // Switching motors reloads the selected motor's defaults.
+    presenter.act(Axis2, true);
+    EXPECT_DOUBLE_EQ(model.values[fields::ACCELERATION], 1200);
+    EXPECT_DOUBLE_EQ(model.values[fields::DECELERATION], 1500);
+    EXPECT_DOUBLE_EQ(model.values[fields::JERK], 18000);
+
+    // External update (e.g. OPC UA SetDefaults) refreshes the displayed defaults on tick.
+    backend.state.axes[1].acceleration = 900;
+    backend.state.axes[1].deceleration = 1100;
+    backend.state.axes[1].jerk = 9000;
+    presenter.tick();
+    EXPECT_DOUBLE_EQ(model.values[fields::ACCELERATION], 900);
+    EXPECT_DOUBLE_EQ(model.values[fields::DECELERATION], 1100);
+    EXPECT_DOUBLE_EQ(model.values[fields::JERK], 9000);
+
+    // Local unsubmitted edit is preserved while telemetry defaults are unchanged.
+    set_field(presenter, Field4, "750");
+    presenter.tick();
+    EXPECT_DOUBLE_EQ(model.values[fields::ACCELERATION], 750);
+}

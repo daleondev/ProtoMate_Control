@@ -281,6 +281,9 @@ namespace io::motion
             }
             command = std::exchange(m_command, {});
         }
+        if (command->result.ok && command->request.operation == MotorOperation::Defaults) {
+            m_state.publish(snapshot());
+        }
         command->result.command_generation = m_commandGeneration;
         command->reply.respond(command->result);
     }

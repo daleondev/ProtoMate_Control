@@ -74,6 +74,7 @@ namespace ui::gui::hmi
         }
         m_model.backend->read(m_model.state);
         refreshMotionSettings();
+        refreshMotorDefaults();
         if (m_model.page == Page::Settings && m_model.settings_tab == 2 && m_model.diagnostic_tab == 3) {
             const auto reports{ m_model.backend->reportStatus() };
             if (m_model.reports != reports) {
@@ -169,10 +170,7 @@ namespace ui::gui::hmi
             m_model.values[fields::BRIGHTNESS] = brightness;
             if (page == Page::Motors) {
                 m_model.values[fields::SPEED] = RAW_DEFAULT_SPEED;
-                const auto& motor{ m_model.state.motor(m_model.axis) };
-                m_model.values[fields::ACCELERATION] = motor.acceleration;
-                m_model.values[fields::DECELERATION] = motor.deceleration;
-                m_model.values[fields::JERK] = motor.jerk;
+                seedMotorDefaults();
             }
         }
         m_model.page = page;
@@ -323,6 +321,11 @@ namespace ui::gui::hmi
         if (m_model.page == Page::Motors && m_model.motor_tab == 1) {
             m_model.raw_home_edited = true;
         }
+        if (m_model.page == Page::Motors && m_model.motor_tab == 2 &&
+            (m_model.field == fields::ACCELERATION || m_model.field == fields::DECELERATION ||
+             m_model.field == fields::JERK)) {
+            m_model.raw_defaults_edited = true;
+        }
         if (m_model.field == fields::BRIGHTNESS) {
             m_pending.brightness_changed = true;
         }
@@ -418,8 +421,11 @@ namespace ui::gui::hmi
                     m_model.backend->release();
                 }
                 m_model.axis = a - Axis1;
-                if (m_model.page == Page::Motors && m_model.motor_tab == 1) {
-                    seedMotorReference();
+                if (m_model.page == Page::Motors) {
+                    seedMotorDefaults();
+                    if (m_model.motor_tab == 1) {
+                        seedMotorReference();
+                    }
                 }
                 if (m_model.page == Page::Home) {
                     navigate(Page::Axes);
@@ -505,6 +511,9 @@ namespace ui::gui::hmi
                 else if (m_model.motor_tab == 1 && a != MotorHomeTab) {
                     m_model.values[fields::SPEED] = m_model.raw_move_speed;
                     m_model.values[fields::TIMEOUT] = m_model.raw_move_timeout;
+                }
+                if (m_model.motor_tab != 2 && a == MotorDefaultsTab) {
+                    seedMotorDefaults();
                 }
                 m_model.motor_tab = a - MotorMoveTab;
                 m_pending.changed = true;
@@ -700,6 +709,7 @@ namespace ui::gui::hmi
                 break;
             }
             case ApplyDefaults:
+                m_model.raw_defaults_edited = false;
                 send(command(Kind::MotorDefaults));
                 break;
             case ActiveSpeed:
@@ -877,6 +887,34 @@ namespace ui::gui::hmi
         }
         else {
             send(c);
+        }
+    }
+    void Presenter::seedMotorDefaults()
+    {
+        const auto& motor{ m_model.state.motor(m_model.axis) };
+        m_model.values[fields::ACCELERATION] = motor.acceleration;
+        m_model.values[fields::DECELERATION] = motor.deceleration;
+        m_model.values[fields::JERK] = motor.jerk;
+        m_model.raw_defaults_seen = { motor.acceleration, motor.deceleration, motor.jerk };
+        m_model.raw_defaults_synced = m_model.liveTelemetry();
+        m_model.raw_defaults_edited = false;
+    }
+    void Presenter::refreshMotorDefaults()
+    {
+        if (m_model.page != Page::Motors || m_model.motor_tab != 2 || m_model.keypad ||
+            !m_model.liveTelemetry()) {
+            return;
+        }
+        const auto& motor{ m_model.state.motor(m_model.axis) };
+        const std::array<double, 3> current{ motor.acceleration, motor.deceleration, motor.jerk };
+        if (!m_model.raw_defaults_synced || current != m_model.raw_defaults_seen) {
+            m_model.raw_defaults_seen = current;
+            m_model.raw_defaults_synced = true;
+            m_model.values[fields::ACCELERATION] = motor.acceleration;
+            m_model.values[fields::DECELERATION] = motor.deceleration;
+            m_model.values[fields::JERK] = motor.jerk;
+            m_model.raw_defaults_edited = false;
+            m_pending.changed = true;
         }
     }
 

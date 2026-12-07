@@ -47,6 +47,8 @@ namespace ui::gui::hmi
         void refreshMotionSettings();
         bool motionSettingsActions(Action action);
         void seedMotorReference();
+        void seedMotorDefaults();
+        void refreshMotorDefaults();
         void editText(char key);
         void openNetworkEditor(Action action);
         bool networkKeyboardAction(Action action);

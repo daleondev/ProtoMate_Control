@@ -157,9 +157,9 @@ namespace ui::opcua::catalog
                      .axis = motor,
                      .position = { to_wire<Units::deg>(position), 0, 0 },
                      .speed = to_wire<Units::rpm>(speed),
-                     .acceleration = to_wire<Units::rpm_s>(acceleration),
-                     .deceleration = to_wire<Units::rpm_s>(deceleration),
-                     .jerk = to_wire<Units::rpm_s2>(jerk),
+                     .acceleration = to_wire<Units::deg_s2>(acceleration),
+                     .deceleration = to_wire<Units::deg_s2>(deceleration),
+                     .jerk = to_wire<Units::deg_s3>(jerk),
                      .timeout = to_wire<Units::s>(timeout),
                      .buffer = unsigned(buffer),
                      .confirmed = confirm_replacement };
@@ -183,9 +183,9 @@ namespace ui::opcua::catalog
             return { .kind = services::Kind::MotorHome,
                      .axis = motor,
                      .speed = to_wire<Units::rpm>(speed),
-                     .acceleration = to_wire<Units::rpm_s>(acceleration),
-                     .deceleration = to_wire<Units::rpm_s>(deceleration),
-                     .jerk = to_wire<Units::rpm_s2>(jerk),
+                     .acceleration = to_wire<Units::deg_s2>(acceleration),
+                     .deceleration = to_wire<Units::deg_s2>(deceleration),
+                     .jerk = to_wire<Units::deg_s3>(jerk),
                      .timeout = to_wire<Units::s>(timeout),
                      .latch = to_wire<Units::rpm>(latch),
                      .confirmed = confirm_replacement };
@@ -210,9 +210,9 @@ namespace ui::opcua::catalog
         {
             return { .kind = services::Kind::MotorDefaults,
                      .axis = motor,
-                     .acceleration = to_wire<Units::rpm_s>(acceleration),
-                     .deceleration = to_wire<Units::rpm_s>(deceleration),
-                     .jerk = to_wire<Units::rpm_s2>(jerk) };
+                     .acceleration = to_wire<Units::deg_s2>(acceleration),
+                     .deceleration = to_wire<Units::deg_s2>(deceleration),
+                     .jerk = to_wire<Units::deg_s3>(jerk) };
         }
     };
 

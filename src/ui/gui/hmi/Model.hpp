@@ -59,6 +59,7 @@ namespace ui::gui::hmi
         // brightness.
         std::array<double, fields::DEFAULTS.size()> values{ fields::DEFAULTS };
         double raw_move_speed{}, raw_move_timeout{};
+        std::array<double, 3> raw_defaults_seen{};
         Backend* backend{};
         // The large, infrequently edited form lives outside the fixed DTCM display arena.
         std::unique_ptr<MotionForm> motion{ std::make_unique<MotionForm>() };
@@ -81,7 +82,7 @@ namespace ui::gui::hmi
         std::optional<Page> discard_destination;
         bool more{}, advanced{}, diagnostic_io{}, thread_names{}, job_has_next{};
         bool absolute{}, previews{}, keypad{}, confirmation{}, show_info{ true };
-        bool raw_home_edited{}, animating{};
+        bool raw_home_edited{}, raw_defaults_synced{}, raw_defaults_edited{}, animating{};
         std::uint8_t message_offset{}, message_detail{ NO_MESSAGE };
         Text<text_capacity::SHORT> number{};
         Text<text_capacity::DETAIL> notice{};
