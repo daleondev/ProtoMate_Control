@@ -9,7 +9,7 @@ namespace ui::opcua::util
     namespace
     {
         constexpr unsigned BITS_PER_BYTE{ std::numeric_limits<unsigned char>::digits };
-        constexpr unsigned char FORMAT_VERSION{ 2 }, FIRST_PRINTABLE{ ' ' }, DELETE_CONTROL{ 0x7f };
+        constexpr unsigned char PROFILE_TAG{ 'A' }, FIRST_PRINTABLE{ ' ' }, DELETE_CONTROL{ 0x7f };
         constexpr std::uint32_t CRC_POLYNOMIAL{ 0xEDB88320U };
 
         constexpr bool printable(unsigned char value) noexcept
@@ -43,7 +43,9 @@ namespace ui::opcua::util
         return !ssid.empty() && ssid.size() <= services::limits::WIFI_SSID_BYTES &&
                password.size() >= services::limits::WIFI_PASSWORD_MIN_BYTES &&
                password.size() <= services::limits::WIFI_PASSWORD_MAX_BYTES &&
-               std::ranges::all_of(ssid, printable) && std::ranges::all_of(password, printable);
+               std::ranges::all_of(ssid, printable) && std::ranges::all_of(password, [](unsigned char ch) {
+            return printable(ch) && ch < DELETE_CONTROL;
+        });
     }
 
     void erase_credentials(void* memory, std::size_t size) noexcept
@@ -57,7 +59,10 @@ namespace ui::opcua::util
     WifiProfile::Record WifiProfile::encode() const noexcept
     {
         Record record{};
-        record[0] = FORMAT_VERSION;
+        record[0] = PROFILE_TAG;
+        record[1] = 'P';
+        record[2] = 1;
+        record[3] = enabled;
         for (std::size_t i{}; i < sizeof(generation); ++i) {
             record[sizeof(std::uint32_t) + i] = static_cast<unsigned char>(generation >> (i * BITS_PER_BYTE));
         }
@@ -72,8 +77,8 @@ namespace ui::opcua::util
 
     bool WifiProfile::decode(std::span<const unsigned char> record, WifiProfile& output) noexcept
     {
-        if (record.size() != Record{}.size() || record[0] != FORMAT_VERSION || record[1] || record[2] ||
-            record[3]) {
+        if (record.size() != Record{}.size() || record[0] != PROFILE_TAG || record[1] != 'P' ||
+            record[2] != 1 || record[3] > 1) {
             return false;
         }
         std::uint32_t crc{};
@@ -83,7 +88,8 @@ namespace ui::opcua::util
         const auto ssid{ record.subspan(SSID_OFFSET, output.credentials.ssid.size()) };
         const auto password{ record.subspan(PASSWORD_OFFSET, output.credentials.password.size()) };
         if (crc != checksum(record.first(CRC_OFFSET)) || !valid_string(ssid, 1) ||
-            !valid_string(password, services::limits::WIFI_PASSWORD_MIN_BYTES)) {
+            !valid_string(password, services::limits::WIFI_PASSWORD_MIN_BYTES) ||
+            std::ranges::any_of(password, [](unsigned char ch) { return ch >= DELETE_CONTROL; })) {
             return false;
         }
         std::uint64_t generation{};
@@ -95,6 +101,7 @@ namespace ui::opcua::util
             return false;
         }
         output.generation = generation;
+        output.enabled = record[3] != 0;
         std::ranges::copy(ssid, output.credentials.ssid.begin());
         std::ranges::copy(password, output.credentials.password.begin());
         return true;

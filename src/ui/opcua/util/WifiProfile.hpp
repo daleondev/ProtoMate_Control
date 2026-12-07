@@ -22,6 +22,7 @@ namespace ui::opcua::util
         using Record = std::array<unsigned char, CRC_OFFSET + sizeof(std::uint32_t)>;
         WifiCredentials credentials{};
         std::uint64_t generation{};
+        bool enabled{ true };
         [[nodiscard]] Record encode() const noexcept;
         [[nodiscard]] static bool decode(std::span<const unsigned char> record, WifiProfile& output) noexcept;
     };

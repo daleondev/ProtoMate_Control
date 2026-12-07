@@ -66,7 +66,7 @@ namespace ui::gui::hmi
         }
         virtual std::optional<Outcome> motionSaveOutcome(std::uint64_t /*operation*/) const { return {}; }
         virtual NetworkStatus networkStatus() const { return {}; }
-        virtual bool networkEntry(unsigned /*offset*/, NetworkEntry& /*entry*/) const { return false; }
+        virtual bool revealPassphrase(Passphrase& /*output*/) const { return false; }
         virtual bool networkAction(NetworkAction /*action*/) { return false; }
         virtual bool configureNetwork(std::string_view /*ssid*/, std::string_view /*password*/)
         {

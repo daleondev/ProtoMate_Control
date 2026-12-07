@@ -46,7 +46,6 @@ namespace ui::gui::hmi
         void maintenancePage();
         void settingsPage();
         void networkPage();
-        void networkScanResults(const NetworkStatus& status, std::string_view ssid);
         void networkDialog();
         void ioPage();
         void jobsPage();

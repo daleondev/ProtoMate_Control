@@ -59,6 +59,9 @@ set_property(
     APPEND
     PROPERTY CMAKE_CONFIGURE_DEPENDS ${netx_source} ${PROJECT_SOURCE_DIR}/scripts/network/prepare_netx.py
 )
+# WCM hands the initialized BSS to this board hook immediately before beaconing.
+set_property(SOURCE ${sdk}/wifi-connection-manager/source/cy_wcm.c APPEND PROPERTY COMPILE_DEFINITIONS
+             whd_wifi_start_ap=wifi_start_wpa2_bss)
 file(GLOB whd_sources CONFIGURE_DEPENDS ${whd}/src/*.c)
 add_library(
     platform_wifi_vendor STATIC
@@ -132,7 +135,6 @@ target_compile_definitions(
            CY_USING_HAL
            HAL_SD_MODULE_ENABLED
            WHD_DYNAMIC_NVRAM
-           CY_NETWORK_DISABLE_DHCP_SERVER
            CY_WIFI_HOST_WAKE_SW_FORCE=0
            CY_WIFI_COUNTRY=WHD_COUNTRY_GERMANY
            TX_PACKET_POOL_SIZE=12

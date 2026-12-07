@@ -337,7 +337,7 @@ namespace ui
             std::scoped_lock lock{ m_mutex };
         }
         try {
-            m_network.run(m_stopSource.get_token());
+            m_network.run(m_stopSource.get_token(), [this] { m_services.remotePermission(false); });
         } catch (...) {
             m_network.failed();
             m_services.remotePermission(false);

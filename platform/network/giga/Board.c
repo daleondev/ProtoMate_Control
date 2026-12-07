@@ -11,6 +11,8 @@ extern const void* dynamic_nvram_image;
 void _tx_execution_isr_enter(void);
 void _tx_execution_isr_exit(void);
 
+uint32_t wifi_board_id(void) { return HAL_GetUIDw0() ^ HAL_GetUIDw1() ^ HAL_GetUIDw2(); }
+
 int wifi_board_initialize(void)
 {
     if (dynamic_nvram_size > sizeof(nvram))

@@ -23,7 +23,7 @@ def main():
         if len(candidates) != 1:
             parser.error("Specify --port; exactly one GIGA USB console was not found")
         port = candidates[0]
-    ssid = input("Wi-Fi SSID: ")
+    ssid = input("New hotspot name: ")
     password = getpass.getpass("WPA2 password (not saved): ")
     if not 1 <= len(ssid.encode()) <= 32 or not 8 <= len(password.encode()) <= 63:
         parser.error("SSID must be 1–32 bytes; password 8–63 bytes")
@@ -54,7 +54,7 @@ def main():
         wait_for(b"Password (hidden): ")
         console.write(password.encode() + b"\r")
         password = ""
-        wait_for(b"Association requested.")
+        wait_for(b"Hotspot requested.")
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             time.sleep(1)
@@ -66,12 +66,14 @@ def main():
                 report = {"address": address, "endpoint": f"opc.tcp://{address}:4840"}
                 args.report.parent.mkdir(parents=True, exist_ok=True)
                 args.report.write_text(json.dumps(report, indent=2) + "\n")
-                print(f"Wi-Fi/DHCP connected: {address}; credentials not saved.")
+                print(
+                    f"Join the hotspot with a static client address such as 192.168.4.20/24, then open {report['endpoint']}."
+                )
                 return
             if re.search(rb"network=(?:1|-1)\b", response):
                 error = re.search(rb"result=(0x[0-9a-f]+)", response)
-                raise RuntimeError(f"Association failed: {error[1].decode() if error else 'unknown'}")
-        raise TimeoutError("Wi-Fi/DHCP did not complete within 60 seconds")
+                raise RuntimeError(f"Hotspot start failed: {error[1].decode() if error else 'unknown'}")
+        raise TimeoutError("Hotspot startup did not complete within 60 seconds")
 
 
 if __name__ == "__main__":

@@ -65,6 +65,10 @@ namespace ui::gui::hmi
     void Presenter::tick()
     {
         ++m_model.ticks;
+        if (m_model.network.revealed[0] && std::chrono::steady_clock::now() >= m_model.network.hide_at) {
+            m_model.network.hide();
+            m_pending.changed = true;
+        }
         if (!m_model.backend) {
             return;
         }

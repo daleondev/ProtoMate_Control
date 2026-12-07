@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Configure the full application's Wi-Fi locally; save one profile on the GIGA."""
+"""Change the controller hotspot name and passphrase over USB."""
 
 import argparse
 import getpass
@@ -20,11 +20,11 @@ def main():
     candidates = [p.device for p in list_ports.comports() if (p.vid, p.pid) == (0x0483, 0x5740)]
     if not args.port and len(candidates) != 1:
         parser.error("Specify --port; exactly one GIGA USB console was not found")
-    ssid = input("Wi-Fi SSID: ")
+    ssid = input("Controller hotspot name: ")
     password = getpass.getpass("WPA2 password (saved on GIGA only): ")
     if not 1 <= len(ssid.encode()) <= 32 or not 8 <= len(password.encode()) <= 63:
         parser.error("SSID must be 1–32 bytes; password 8–63 bytes")
-    if any(ord(c) < 32 or ord(c) == 127 for c in ssid + password):
+    if not password.isascii() or any(ord(c) < 32 or ord(c) == 127 for c in ssid + password):
         parser.error("Control characters are not supported")
     with serial.Serial(args.port or candidates[0], 115200, timeout=0.2) as console:
         time.sleep(0.4)
@@ -46,12 +46,23 @@ def main():
         wait_for(b"WPA2 password (hidden): ")
         console.write(password.encode() + b"\r")
         password = ""
-        wait_for(b"Connection requested;")
+        wait_for(b"Hotspot settings queued.")
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
-            time.sleep(1)
+            time.sleep(0.5)
             console.write(b"network status\r")
-            response = wait_for(b"network state=") + console.read(4096)
+            response = (wait_for(b"network memory=") + console.read(4096)).replace(b"\r", b"")
+            if b"busy=1" in response:
+                continue
+            if b"result=0 " not in response:
+                error = re.search(rb"result=(-?\d+)", response)
+                raise RuntimeError(f"Hotspot update failed: {error[1].decode() if error else 'unknown'}")
+            if b"saved=1 ssid=" + ssid.encode() + b"\n" not in response:
+                raise RuntimeError("The controller did not save the requested hotspot name")
+            if b"enabled=0 " in response:
+                console.write(b"network enable\r")
+                wait_for(b"Network request queued.")
+                continue
             match = re.search(rb"address=(\d+\.\d+\.\d+\.\d+)", response)
             if match:
                 address = match[1].decode()
@@ -59,18 +70,11 @@ def main():
                 args.report.write_text(
                     json.dumps({"address": address, "endpoint": f"opc.tcp://{address}:4840"}, indent=2) + "\n"
                 )
-                if b"saved=1" not in response:
-                    raise RuntimeError(
-                        "Connected, but profile persistence failed; inspect network diagnostics"
-                    )
                 print(
-                    f"Connected: opc.tcp://{address}:4840. Profile saved on GIGA; remote motion remains unavailable."
+                    f"Join {ssid} with a static client address such as 192.168.4.20/24, then open opc.tcp://{address}:4840."
                 )
                 return
-            if re.search(rb"network state=5\b", response):
-                error = re.search(rb"result=(-?\d+)", response)
-                raise RuntimeError(f"Association failed: {error[1].decode() if error else 'unknown'}")
-        raise TimeoutError("Wi-Fi/DHCP did not complete within 90 seconds")
+        raise TimeoutError("Hotspot update did not complete within 90 seconds")
 
 
 if __name__ == "__main__":

@@ -23,41 +23,12 @@ namespace ui::gui::hmi
         constexpr int LEFT{ BODY.x + CARD_INSET }, INNER_WIDTH{ BODY.width - (2 * CARD_INSET) };
         constexpr int HALF_WIDTH{ (INNER_WIDTH - GAP) / 2 }, RIGHT_COLUMN{ LEFT + HALF_WIDTH + GAP };
         constexpr int CELL_WIDTH{ (INNER_WIDTH - 3 * GAP) / 4 }, CELL_STEP{ CELL_WIDTH + GAP };
-        constexpr int PAGING_WIDTH{ (CELL_WIDTH - GAP) / 2 };
         constexpr int SERVER_ACTION_Y{ SERVER_CARD.y + SERVER_CARD.height - CARD_INSET -
                                        theme::TOUCH_TARGET };
         constexpr int CREDENTIAL_Y{ WIFI_CARD.y + CARD_INSET },
           CONNECTION_Y{ CREDENTIAL_Y + theme::TOUCH_TARGET + GAP },
           RESULTS_Y{ CONNECTION_Y + theme::TOUCH_TARGET + GAP };
 
-        // Keep the signal strength on the second line even for a 32-byte SSID.
-        // The edit field always retains the original name.
-        void scan_caption(std::span<char> output, const NetworkEntry& entry)
-        {
-            constexpr auto ssid_capacity{ services::limits::WIFI_SSID_BYTES + 1 };
-            const auto utf8{ std::bit_cast<std::array<std::uint8_t, ssid_capacity>>(entry.ssid) };
-            std::array<touchgfx::Unicode::UnicodeChar, ssid_capacity + 1> name{};
-            touchgfx::Unicode::fromUTF8(utf8.data(), name.data(), name.size() - 1);
-            auto length{ touchgfx::Unicode::strlen(name.data()) };
-            for (int i{}; std::cmp_less(i, length); ++i) {
-                if (name[i] < ' ') {
-                    name[i] = '?';
-                }
-            }
-            touchgfx::TextAreaWithOneWildcard caption{};
-            caption.setTypedText(touchgfx::TypedText{ T_CAPTIONCENTER });
-            caption.setWildcard(name.data());
-            constexpr int text_width{ CELL_WIDTH - (2 * GAP) - 2 };
-            while (length && caption.getTextWidth() > text_width) {
-                name[length] = 0;
-                name[--length] = u'…';
-            }
-            constexpr auto display_capacity{ ssid_capacity + std::string_view{ "…" }.size() };
-            std::array<std::uint8_t, display_capacity> display{};
-            touchgfx::Unicode::toUTF8(name.data(), display.data(), display.size());
-            const auto text{ std::bit_cast<std::array<char, display_capacity>>(display) };
-            format(output, "{}\n{} dBm", text.data(), entry.signal);
-        }
     }
 
     void View::networkDialog()
@@ -120,19 +91,14 @@ namespace ui::gui::hmi
 
         if (status.wifi && status.connected && status.address) {
             const auto octets{ services::ipv4_octets(status.address) };
-            format(text,
-                   "Wi-Fi connected  ·  opc.tcp://{}.{}.{}.{}:4840",
-                   octets[0],
-                   octets[1],
-                   octets[2],
-                   octets[3]);
+            format(text, "opc.tcp://{}.{}.{}.{}:4840", octets[0], octets[1], octets[2], octets[3]);
         }
         else if (!status.wifi) {
-            format(text, "Host network  ·  OPC UA port 4840");
+            format(text, "Network unavailable");
         }
         else {
             format(text,
-                   "Wi-Fi {}  ·  {}",
+                   "Hotspot {}  ·  {}",
                    status.connected ? "connected" : "offline",
                    status.saved ? "Profile saved" : "No saved profile");
         }
@@ -158,125 +124,77 @@ namespace ui::gui::hmi
 
         card(1, WIFI_CARD, theme::FIELD);
         const auto ssid{ form.selectedSsid(status) };
-        if (ssid.empty()) {
-            format(text, "Enter Wi-Fi network name");
-        }
-        else {
-            format(text, "Wi-Fi network: {}", ssid);
-        }
-        button(NetworkSSID, text.data(), LEFT, CREDENTIAL_Y, HALF_WIDTH, theme::TOUCH_TARGET, !status.busy);
+        format(text, "Name: {}", ssid.empty() ? "Unavailable" : ssid);
+        button(NetworkSSID,
+               text.data(),
+               LEFT,
+               CREDENTIAL_Y,
+               HALF_WIDTH,
+               theme::TOUCH_TARGET,
+               status.saved && !status.busy);
         button(NetworkPassword,
-               form.password[0] ? "Password: ********" : "Enter password",
+               form.password[0] ? "New passphrase entered" : "Change passphrase",
                RIGHT_COLUMN,
                CREDENTIAL_Y,
                HALF_WIDTH,
                theme::TOUCH_TARGET,
-               !status.busy);
-        button(NetworkConnect,
-               form.usesSavedProfile(status) ? "Connect saved" : "Connect and save",
+               status.saved && !status.busy);
+        button(HotspotSave,
+               "Save changes",
                LEFT,
                CONNECTION_Y,
                CELL_WIDTH,
                theme::TOUCH_TARGET,
-               form.canConnect(status));
-        button(NetworkDisconnect,
-               "Disconnect",
+               form.canSave(status));
+        button(status.connected || status.enabled ? HotspotDisable : HotspotEnable,
+               status.connected || status.enabled ? "Disable hotspot" : "Enable hotspot",
                LEFT + CELL_STEP,
                CONNECTION_Y,
                CELL_WIDTH,
                theme::TOUCH_TARGET,
-               status.connected && !status.busy);
-        button(NetworkForget,
-               "Forget profile",
-               LEFT + (2 * CELL_STEP),
-               CONNECTION_Y,
-               CELL_WIDTH,
-               theme::TOUCH_TARGET,
-               !status.busy && (status.saved || status.ssid[0]));
-        button(NetworkScan,
-               status.scanning ? "Scanning…" : "Scan Wi-Fi",
-               LEFT + (3 * CELL_STEP),
+               status.saved && !status.busy);
+        button(HotspotRotate,
+               "Generate new key",
+               LEFT + 2 * CELL_STEP,
                CONNECTION_Y,
                CELL_WIDTH,
                theme::TOUCH_TARGET,
                !status.busy);
-
-        networkScanResults(status, ssid);
-    }
-
-    void View::networkScanResults(const NetworkStatus& status, std::string_view ssid)
-    {
-        Text<text_capacity::MESSAGE> text{};
-        const unsigned page{ m_model.network.scanPage(status.scan_count) };
-        const unsigned offset{ page * NETWORKS_PER_PAGE };
-        const unsigned end{ std::min(offset + NETWORKS_PER_PAGE, status.scan_count) };
-        for (unsigned index{ offset }; index < end; ++index) {
-            NetworkEntry entry{};
-            if (m_model.backend->networkEntry(index, entry)) {
-                scan_caption(text, entry);
-                const auto column{ index - offset };
-                button(NetworkEntry0 + column,
-                       text.data(),
-                       LEFT + (int(column) * CELL_STEP),
-                       RESULTS_Y,
-                       CELL_WIDTH,
-                       theme::TOUCH_TARGET,
-                       !status.busy,
-                       ssid == entry.ssid.data());
-            }
-        }
-        if (status.scan_count > NETWORKS_PER_PAGE) {
-            button(NetworkScanPrevious,
-                   "Prev",
-                   LEFT + (3 * CELL_STEP),
-                   RESULTS_Y,
-                   PAGING_WIDTH,
-                   theme::TOUCH_TARGET,
-                   page > 0 && !status.busy);
-            button(NetworkScanNext,
-                   "Next",
-                   LEFT + (3 * CELL_STEP) + PAGING_WIDTH + GAP,
-                   RESULTS_Y,
-                   PAGING_WIDTH,
-                   theme::TOUCH_TARGET,
-                   end < status.scan_count && !status.busy);
-        }
-
-        if (status.scanning) {
-            format(text, "Scanning for Wi-Fi networks…");
-        }
-        else if (status.busy) {
-            format(text, "Updating Wi-Fi connection…");
-        }
-        else if (status.error) {
-            format(text, "Wi-Fi connection error ({})", status.error);
-        }
-        else if (status.scan_error) {
-            format(text, "Wi-Fi scan failed ({})", status.scan_error);
-        }
-        else if (status.scan_count && status.scan_omitted) {
+        button(HotspotReveal,
+               form.revealed[0] ? "Hide key" : "Show key",
+               LEFT + 3 * CELL_STEP,
+               CONNECTION_Y,
+               CELL_WIDTH,
+               theme::TOUCH_TARGET,
+               status.saved && !status.busy);
+        if (form.revealed[0]) {
+            // Long custom passphrases span two lines.
+            const std::string_view key{ form.revealed.data() };
             format(text,
-                   "Networks {}–{} of {} · {} more omitted by the radio",
-                   offset + 1,
-                   end,
-                   status.scan_count,
-                   status.scan_omitted);
+                   "{}{}{}",
+                   key.substr(0, 32),
+                   key.size() > 32 ? "\n" : "",
+                   key.substr(std::min(key.size(), 32UZ)));
         }
-        else if (status.scan_count) {
-            format(text, "Networks {}–{} of {}", offset + 1, end, status.scan_count);
-        }
-        else {
-            format(text, "No Wi-Fi scan results");
-        }
-        const auto color{ status.error || status.scan_error ? theme::AMBER : theme::MUTED };
+        else if (status.busy)
+            format(text, "Updating hotspot…");
+        else if (status.error)
+            format(text, "Hotspot error ({})", status.error);
+        else if (status.connected && status.stations >= 0)
+            format(text,
+                   "Hotspot ready  ·  {} Wi-Fi {}",
+                   status.stations,
+                   status.stations == 1 ? "device" : "devices");
+        else
+            format(text, "{}", status.connected ? "Hotspot ready" : "Hotspot disabled");
         label(text.data(),
               LEFT,
-              status.scan_count ? RESULTS_Y + theme::TOUCH_TARGET + 2 : RESULTS_Y,
+              RESULTS_Y,
               INNER_WIDTH,
-              layout::network::STATUS_HEIGHT,
+              theme::TOUCH_TARGET,
               false,
               touchgfx::LEFT,
               Typography::Small,
-              color);
+              status.error ? theme::AMBER : theme::MUTED);
     }
 }

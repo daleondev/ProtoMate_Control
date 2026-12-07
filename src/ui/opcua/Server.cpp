@@ -134,6 +134,17 @@ namespace ui::opcua
             if (status != UA_STATUSCODE_GOOD) {
                 return status;
             }
+            // The default open62541 URL listens on every interface.
+            if (config.serverUrlsSize != 1)
+                return UA_STATUSCODE_BADCONFIGURATIONERROR;
+            UA_String_clear(&config.serverUrls[0]);
+#if defined(CORE_CM7)
+            config.serverUrls[0] = UA_STRING_ALLOC("opc.tcp://192.168.4.1:4840");
+#else
+            config.serverUrls[0] = UA_STRING_ALLOC("opc.tcp://127.0.0.1:4840");
+#endif
+            if (!config.serverUrls[0].data)
+                return UA_STATUSCODE_BADOUTOFMEMORY;
             status = describe_endpoints(config);
             if (status != UA_STATUSCODE_GOOD) {
                 return status;
@@ -253,6 +264,7 @@ namespace ui::opcua
     void Server::restart() { enabled(true); }
     void Server::failed()
     {
+        m_network.releaseInterface();
         m_services.remotePermission(false);
         std::scoped_lock lock{ m_mutex };
         m_enabled = false;
@@ -306,11 +318,13 @@ namespace ui::opcua
                 generation = next_generation;
                 next_attempt = std::chrono::steady_clock::now();
             }
-            const bool connected{ requested && m_network.status().state == Network::State::Connected };
+            const bool connected{ requested && m_network.acquireInterface() };
             if (instance.server && !connected) {
                 m_services.remotePermission(false);
                 instance.reset();
             }
+            if (!connected)
+                m_network.releaseInterface();
             if (!instance.server && connected && std::chrono::steady_clock::now() >= next_attempt) {
                 const auto start{ std::chrono::steady_clock::now() };
                 const auto error{ instance.start(logger, m_services) };
@@ -348,6 +362,7 @@ namespace ui::opcua
         }
         m_services.remotePermission(false);
         instance.reset();
+        m_network.releaseInterface();
         std::scoped_lock lock{ m_mutex };
         m_status.clients = 0;
         m_status.running = false;

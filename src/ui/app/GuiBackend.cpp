@@ -230,38 +230,26 @@ namespace ui
         }
         const auto network{ m_network->status() };
         const auto server{ m_server->status() };
-        const auto scan{ m_network->scanStatus() };
-        return { .wifi = opcua::Network::wifiSupported(),
+        return { .wifi = true,
                  .connected = network.state == opcua::Network::State::Connected,
                  .busy = network.busy,
                  .saved = network.saved,
                  .server = server.running,
                  .remote = m_services.remotePermission(),
-                 .scanning = scan.running,
+                 .enabled = network.enabled,
                  .clients = server.clients,
-                 .scan_count = scan.count,
-                 .scan_omitted = scan.omitted,
+                 .stations = network.stations,
                  .error = network.result,
-                 .scan_error = scan.result,
                  .address = network.address,
                  .ssid = network.ssid };
     }
-    bool GuiBackend::networkEntry(unsigned offset, gui::hmi::NetworkEntry& out) const
+    bool GuiBackend::revealPassphrase(gui::hmi::Passphrase& output) const
     {
-        if (!m_network) {
-            return false;
-        }
-        const auto scan{ m_network->scanStatus() };
-        if (offset >= scan.count) {
-            return false;
-        }
-        const auto& row{ scan.entries[offset] };
-        out = { .ssid = row.ssid, .signal = row.signal, .channel = row.channel };
-        return true;
+        return m_network && m_network->reveal(output);
     }
     bool GuiBackend::configureNetwork(std::string_view ssid, std::string_view password)
     {
-        return m_network && m_network->configure(ssid, password, true);
+        return m_network && m_network->configure(ssid, password);
     }
     bool GuiBackend::networkAction(gui::hmi::NetworkAction action)
     {
@@ -270,14 +258,12 @@ namespace ui
             return false;
         }
         switch (action) {
-            case Scan:
-                return m_network->scan();
-            case Connect:
-                return m_network->connect();
-            case Disconnect:
-                return m_network->disconnect();
-            case Forget:
-                return m_network->forget();
+            case Enable:
+                return m_network->enable();
+            case Disable:
+                return m_network->disable();
+            case Rotate:
+                return m_network->rotate();
             case StartServer:
                 m_server->enabled(true);
                 return true;

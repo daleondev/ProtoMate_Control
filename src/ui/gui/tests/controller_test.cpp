@@ -38,19 +38,14 @@ class ScreenFixture final : public ui::gui::hmi::Backend
                                             .saved = true,
                                             .server = true,
                                             .clients = 1,
-                                            .scan_count = 4,
-                                            .address = 0xC0000201 };
-        std::snprintf(status.ssid.data(), status.ssid.size(), "Workshop");
+                                            .stations = 2,
+                                            .address = 0xc0a80401 };
+        std::snprintf(status.ssid.data(), status.ssid.size(), "ProtoMate-1234");
         return status;
     }
-    bool networkEntry(unsigned index, ui::gui::hmi::NetworkEntry& out) const override
+    bool revealPassphrase(ui::gui::hmi::Passphrase& out) const override
     {
-        constexpr std::array names{ "Workshop", "Assembly", "Guest", "Service" };
-        if (index >= names.size())
-            return false;
-        std::snprintf(out.ssid.data(), out.ssid.size(), "%s", names[index]);
-        out.signal = -42 - 8 * int(index);
-        out.channel = index + 1;
+        std::ranges::copy(std::string_view{ "EXAMPLE-TEST-KEY" }, out.begin());
         return true;
     }
     void readMotionSettings(ui::gui::hmi::MotionSettings& result) const override

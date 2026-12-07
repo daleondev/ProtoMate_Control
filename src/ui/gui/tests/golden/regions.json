@@ -685,7 +685,7 @@
     "ignore": [],
     "include": []
   },
-  "page-settings-network-last": {
+  "page-settings-network-revealed": {
     "ignore": [],
     "include": []
   },
@@ -693,7 +693,7 @@
     "ignore": [],
     "include": []
   },
-  "page-settings-network-selected": {
+  "page-settings-network-hidden": {
     "ignore": [],
     "include": []
   },

@@ -45,7 +45,7 @@ flowchart LR
 - **Jobs** shows the newest executions or previews first. Previous and Next move through four entries at a time. A running execution can be cancelled from its row. The displayed endpoint is in motor pulses. Cancellation requests a controlled stop.
 - **I/O** shows reference inputs, the commanded motor-enable output, driver readiness, faults and feedback validity. Missing or stale telemetry appears as unknown in the table and selected driver's detail.
 - **Settings** includes General, Robot, Diagnostics and Network. Heap and stack snapshots can be refreshed and paged separately for UI and IO. Stack metrics include usage bars. Full names opens the complete thread-name list at the same offset. Graphics counters update live.
-- **Network** shows OPC UA server state, connected client count and local remote-control permission. On the GIGA, the Wi-Fi section also shows the profile, scanned networks, credentials and connection actions. Select a scan result or edit the SSID. Shift, symbols and Space provide printable ASCII on the QWERTZ touch keyboard. Password entry is masked. Linux accepts desktop text in these editors.
+- **Network** shows the hotspot name, a timed passphrase reveal, joined Wi-Fi device count, OPC UA session count and local remote-control permission. You can rename, rekey, enable or disable the hotspot here. The simulator uses loopback.
 - **Alarms** shows the active condition and up to eight unacknowledged messages. Hide info retains warnings and errors. Select Read for the complete message text. Acknowledge all clears the history, including entries hidden by the filter. Hardware faults retain their own lifecycle.
 - **Programs** and **Position presets** show the availability of those features in this firmware.
 

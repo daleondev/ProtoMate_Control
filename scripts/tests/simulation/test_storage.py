@@ -1,6 +1,7 @@
 """Verify actual FileX/LevelX persistence across controller restarts."""
 
 import subprocess
+import time
 from pathlib import Path
 
 from _console import console
@@ -73,3 +74,43 @@ def test_console_uses_controller_volumes(simulator, tmp_path, wall_time_factor):
         assert command("reports level") == "off"
         assert command("cat samples/sample-b.txt") == "alpha\nbeta"
         assert command("cat /sd/copy.txt") == "alpha\nbeta"
+
+
+def test_hotspot_profile_recovery_and_listener_lifetime(simulator, tmp_path, wall_time_factor):
+    def wait(command, operation, marker):
+        deadline = time.monotonic() + 20 * wall_time_factor
+        while time.monotonic() < deadline:
+            reply = command(operation)
+            if marker in reply and "busy=1" not in reply:
+                return reply
+            time.sleep(0.1)
+        raise AssertionError(reply)
+
+    with console(simulator, tmp_path, wall_time_factor) as command:
+        assert "ssid=ProtoMate-Simulator" in wait(command, "network status", "address=127.0.0.1")
+        wait(command, "opcua status", "running=1")
+        command("opcua remote on")
+        assert "queued" in command("network disable")
+        wait(command, "network status", "enabled=0")
+        assert "remote_permission=0" in wait(command, "opcua status", "running=0")
+
+    with console(simulator, tmp_path, wall_time_factor) as command:
+        assert "enabled=0" in wait(command, "network status", "saved=1")
+        assert "queued" in command("network enable")
+        wait(command, "opcua status", "running=1")
+        assert "queued" in command("network rotate")
+        wait(command, "network status", "address=127.0.0.1")
+        wait(command, "opcua status", "running=1")
+        # A partial latest slot leaves the previous committed profile available.
+        command("echo truncated > hotspot0.cfg")
+
+    with console(simulator, tmp_path, wall_time_factor) as command:
+        wait(command, "network status", "address=127.0.0.1")
+        command("echo truncated > hotspot1.cfg")
+
+    with console(simulator, tmp_path, wall_time_factor) as command:
+        assert "saved=0" in wait(command, "network status", "state=5")
+        assert "running=0" in command("opcua status")
+        assert "queued" in command("network rotate")
+        wait(command, "network status", "address=127.0.0.1")
+        wait(command, "opcua status", "running=1")

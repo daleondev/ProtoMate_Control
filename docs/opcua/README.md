@@ -1,6 +1,6 @@
 # Integrated OPC UA frontend
 
-The development catalog uses `urn:protomate:control:v1` and model version `1.0`. The project owner decides when to change that version. Clients resolve that namespace URI when they connect. It serves anonymous clients using SecurityPolicy None on the trusted LAN. Remote command permission starts OFF.
+The development catalog uses `urn:protomate:control:v1` and model version `1.0`. The project owner decides when to change that version. Clients resolve that namespace URI when they connect. It serves anonymous clients using SecurityPolicy None over the controller hotspot or simulator loopback. Remote command permission starts OFF.
 
 The application has 116 read-only process variables and 73 methods. The Linux and STM32 servers use the same reflected catalog. The capacity test exercises two sessions, four subscriptions and 64 monitored items. [v1 measurements and qualification results](v1-verification.md)
 
@@ -63,33 +63,17 @@ The corresponding `release-linux` and `giga-debug` presets are supported. M4 doe
 
 ## Local network setup
 
-GIGA: open **Settings → Network**, or run:
+The GIGA creates its own WPA2-Personal network on first boot.
 
-```sh
-python3 scripts/opcua_provision.py
-```
+1. Open **Settings → Network → Show key** on the controller. Join the displayed Wi-Fi network using that key.
+2. Select **Manual** or **Static** in the client’s IPv4 settings. Use `192.168.4.20` with prefix `24` (subnet mask `255.255.255.0`). Give each additional device a different unused address, for example `192.168.4.21`. Leave gateway and DNS blank when the client allows it. If a phone requires a router address, use `192.168.4.1` and choose to stay connected when it reports no internet.
+3. Open `opc.tcp://192.168.4.1:4840`. Monitoring is available immediately. Commands require local permission and a control lease.
 
-Enter credentials at the private local prompt. One versioned profile is stored on internal flash using replacement/backup recovery. It survives application flashing; it is not encrypted storage. Passwords are masked in the GUI and excluded from CLI history, logs and OPC UA. Linux uses the OS network and never provisions host Wi-Fi.
+Use manual IPv4 for this firmware. In hardware testing the GIGA offered a lease, then rejected the client’s request. The static setup passed with two simultaneous OPC UA sessions. Addresses `192.168.4.2` through `192.168.4.11` are reserved for the DHCP pool.
 
-USB CLI:
+The hotspot name, passphrase and enabled state survive cold starts in two checked flash records. The flash stores the passphrase in cleartext and requires physical protection. The GUI hides the key again after 15 seconds or on leaving the page. Rotate the key to remove access for devices that know the previous one. The controller disconnects all sessions on a key or name change. Turning the hotspot back on restores monitoring availability.
 
-```text
-network status
-network scan
-network scan-results
-network setup
-network connect
-network disconnect
-network forget
-opcua status
-opcua stop
-opcua start
-opcua restart
-opcua remote on
-opcua remote off
-```
-
-Setup/connect/scan are asynchronous. `network status` shows the address, state, vendor allocator and separate TX/RX packet pools. Server stop/restart revokes permission and cleans up its remote jobs. Network recovery restores monitoring, not motion ownership. Provisioning never waits for USB during startup.
+USB commands are `network status|enable|disable|rotate|setup`. Setup prompts for the new hotspot name and passphrase. The USB provisioning helper is `python3 scripts/opcua_provision.py`. Use `opcua status|start|stop|restart` for the listener and `opcua remote on|off` for local command permission. Linux simulates hotspot settings in its own flash and listens at `opc.tcp://127.0.0.1:4840`.
 
 ## Client contract
 
@@ -98,7 +82,7 @@ Install the test/client dependencies into an isolated environment:
 ```sh
 python3 -m venv build/opcua-venv
 build/opcua-venv/bin/pip install -r examples/opcua_sample/requirements.txt
-build/opcua-venv/bin/python scripts/opcua/client.py opc.tcp://192.168.2.106:4840
+build/opcua-venv/bin/python scripts/opcua/client.py opc.tcp://192.168.4.1:4840
 ```
 
 Use the address reported by your board. The example only reads by default. With calibrated/referenced hardware, locally granted permission and the usual commissioning precautions, `--axis 1 --distance 1` explicitly requests a one-degree relative move. It does not initialize, enable or reference implicitly.
@@ -152,7 +136,7 @@ The current model uses the default 1 MiB GIGA and 2 MiB Linux arenas. In the Lin
 ctest --test-dir build/debug-linux --output-on-failure
 build/opcua-venv/bin/python -m pytest -q scripts/tests/opcua/test_schema.py \
   scripts/tests/opcua/test_metadata.py scripts/tests/opcua/test_coexistence.py scripts/tests/opcua/test_motion.py
-OPCUA_ENDPOINT=opc.tcp://192.168.2.106:4840 build/opcua-venv/bin/python -m pytest -q -s \
+OPCUA_ENDPOINT=opc.tcp://192.168.4.1:4840 build/opcua-venv/bin/python -m pytest -q -s \
   scripts/tests/opcua/test_transport.py scripts/tests/opcua/test_capacity.py \
   scripts/tests/opcua/test_monitoring.py
 ```
@@ -163,7 +147,7 @@ Electrical tests require the explicit fixture, motor power disconnected, analyze
 
 ```sh
 build/opcua-venv/bin/python scripts/opcua/hardware_motion.py \
-  --endpoint opc.tcp://192.168.2.106:4840 --case coordinated --output build/my-opcua-capture
+  --endpoint opc.tcp://192.168.4.1:4840 --case coordinated --output build/my-opcua-capture
 ```
 
 Cases are `raw`, `coordinated`, `stop`, `loss` and `session --seconds 600`. They retain unfiltered raw captures, hashes, pulse analysis, heartbeat timestamps and CLI diagnostics. They refuse firmware without the electrical-fixture driver marker and restore disabled motors/remote permission OFF in cleanup. Restore normal `giga-release` firmware after fixture testing.

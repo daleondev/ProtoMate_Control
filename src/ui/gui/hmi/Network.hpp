@@ -2,6 +2,7 @@
 #include "ui/app/services/Limits.hpp"
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <string_view>
 
@@ -13,13 +14,12 @@ namespace ui::gui::hmi
         Upper,
         Symbols
     };
-    inline constexpr unsigned NETWORKS_PER_PAGE{ 3 };
+    using Passphrase = std::array<char, services::limits::WIFI_PASSWORD_MAX_BYTES + 1>;
     enum class NetworkAction : std::uint8_t
     {
-        Scan,
-        Connect,
-        Disconnect,
-        Forget,
+        Enable,
+        Disable,
+        Rotate,
         StartServer,
         StopServer,
         AllowRemote,
@@ -27,31 +27,22 @@ namespace ui::gui::hmi
     };
     struct NetworkStatus
     {
-        bool wifi{}, connected{}, busy{}, saved{}, server{}, remote{}, scanning{};
-        unsigned clients{}, scan_count{}, scan_omitted{};
-        int error{}, scan_error{};
+        bool wifi{}, connected{}, busy{}, saved{}, server{}, remote{}, enabled{};
+        unsigned clients{};
+        int stations{}, error{};
         std::uint32_t address{};
         std::array<char, services::limits::WIFI_SSID_BYTES + 1> ssid{};
-    };
-    struct NetworkEntry
-    {
-        std::array<char, services::limits::WIFI_SSID_BYTES + 1> ssid{};
-        int signal{};
-        unsigned channel{};
     };
     // Only the active GUI editor holds a private copy. Nothing is sent to
     // message history, telemetry, snapshots, or the OPC UA address space.
     struct NetworkForm
     {
         std::array<char, services::limits::WIFI_SSID_BYTES + 1> ssid{};
-        std::array<char, services::limits::WIFI_PASSWORD_MAX_BYTES + 1> password{}, editor{};
+        Passphrase password{}, editor{}, revealed{};
+        std::chrono::steady_clock::time_point hide_at{};
         KeyboardLayer layer{ KeyboardLayer::Lower };
         std::uint8_t editing{};
-        unsigned scan_page{};
-        unsigned scanPage(unsigned count) const noexcept
-        {
-            return count ? std::min(scan_page, (count - 1) / NETWORKS_PER_PAGE) : 0;
-        }
+        void hide() noexcept { wipe(revealed); }
         bool validEntry() const noexcept
         {
             const auto length{ std::string_view{ editor.data() }.size() };
@@ -69,22 +60,15 @@ namespace ui::gui::hmi
         {
             return ssid[0] ? ssid.data() : status.ssid.data();
         }
-        bool usesSavedProfile(const NetworkStatus& status) const noexcept
+        bool canSave(const NetworkStatus& status) const noexcept
         {
-            return status.saved && !password[0] && selectedSsid(status) == status.ssid.data();
-        }
-        bool canConnect(const NetworkStatus& status) const noexcept
-        {
-            return !status.busy &&
-                   (usesSavedProfile(status) || (!selectedSsid(status).empty() && password[0]));
+            return status.saved && !status.busy &&
+                   (password[0] || selectedSsid(status) != status.ssid.data());
         }
         void selectSsid(std::string_view name) noexcept
         {
             if (name == ssid.data()) {
                 return;
-            }
-            if (ssid[0]) {
-                wipe(password);
             }
             ssid.fill(0);
             std::copy_n(name.begin(), std::min(name.size(), ssid.size() - 1), ssid.begin());
@@ -94,7 +78,7 @@ namespace ui::gui::hmi
             clearEditor();
             wipe(password);
             ssid.fill(0);
-            scan_page = 0;
+            hide();
         }
         void clearEditor() noexcept
         {

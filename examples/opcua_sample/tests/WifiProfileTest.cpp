@@ -10,9 +10,11 @@ TEST(WifiProfile, VersionedRecordAndAllTruncationOrCorruptionBoundaries)
     std::strcpy(source.credentials.ssid.data(), "test-network");
     std::strcpy(source.credentials.password.data(), "test-only-password");
     source.generation = 0x102030405060708ULL;
+    source.enabled = false;
     const auto record{ source.encode() };
     WifiProfile decoded{};
     ASSERT_TRUE(WifiProfile::decode(record, decoded));
+    EXPECT_FALSE(decoded.enabled);
     EXPECT_EQ(decoded.generation, source.generation);
     EXPECT_EQ(decoded.credentials.ssid, source.credentials.ssid);
     EXPECT_EQ(decoded.credentials.password, source.credentials.password);
@@ -46,6 +48,7 @@ TEST(WifiProfile, ProvisioningAndStoredCredentialsUseTheSameByteBoundaries)
     const std::string password(ui::services::limits::WIFI_PASSWORD_MAX_BYTES, 'p');
     EXPECT_TRUE(WifiCredentials::valid(ssid, password));
     EXPECT_TRUE(WifiCredentials::valid("café", "password"));
+    EXPECT_FALSE(WifiCredentials::valid("hotspot", "passwörd"));
     EXPECT_FALSE(WifiCredentials::valid(ssid + 's', password));
     EXPECT_FALSE(WifiCredentials::valid(ssid, password + 'p'));
     EXPECT_FALSE(WifiCredentials::valid("", password));

@@ -242,69 +242,44 @@ TEST(HmiReports, CutoffIsSavedOnlyOnApplyAndTracksExternalChanges)
     EXPECT_EQ(model.reports->level, pnm::log::Level::Critical);
 }
 
-TEST(HmiNetwork, ScanNavigationStopsAtTheLastRecordAndPreservesEditableNames)
+TEST(HmiNetwork, RenameKeepsExistingKeyAndRevealClearsOnNavigation)
 {
-    struct Networks : BackendFixture
+    struct Hotspot : BackendFixture
     {
-        NetworkStatus status{ .wifi = true, .saved = true, .ssid = { 'L', 'a', 'b' } };
-        mutable unsigned reads{};
-        bool reused{}, configured{};
-        NetworkStatus networkStatus() const override { return status; }
-        bool networkEntry(unsigned index, NetworkEntry& entry) const override
+        NetworkStatus networkStatus() const override
         {
-            ++reads;
-            format(entry.ssid, "Test {}", index);
-            return true;
+            return { .wifi = true, .saved = true, .ssid = { 'A', 'P' } };
         }
-        bool networkAction(NetworkAction action) override
-        {
-            reused = action == NetworkAction::Connect;
-            return reused;
-        }
+        bool configured{};
         bool configureNetwork(std::string_view ssid, std::string_view password) override
         {
-            configured = ssid == "Test 3!" && password == "testing1";
+            configured = ssid == "AP2" && password.empty();
             return configured;
+        }
+        bool revealPassphrase(Passphrase& out) const override
+        {
+            std::ranges::copy(std::string_view{ "example-key" }, out.begin());
+            return true;
         }
     } backend;
     Model model;
     model.backend = &backend;
     Presenter presenter{ model };
-    for (const unsigned count : { 0U, 1U, 3U, 4U, 6U, 16U }) {
-        backend.status.scan_count = count;
-        for (unsigned attempt{}; attempt < 8; ++attempt)
-            presenter.act(NetworkScanNext, true);
-        const auto page{ count ? (count - 1) / NETWORKS_PER_PAGE : 0U };
-        EXPECT_EQ(model.network.scan_page, page);
-        backend.reads = 0;
-        for (auto action : { NetworkEntry0, NetworkEntry1, NetworkEntry2 })
-            presenter.act(action, true);
-        EXPECT_EQ(backend.reads, count - page * NETWORKS_PER_PAGE);
-        for (unsigned attempt{}; attempt < 8; ++attempt)
-            presenter.act(NetworkScanPrevious, true);
-        EXPECT_EQ(model.network.scan_page, 0U);
-    }
-    model.network.clear();
-    presenter.act(NetworkConnect, true);
-    EXPECT_TRUE(backend.reused);
-    presenter.act(NetworkPassword, true);
-    for (const char c : std::string_view{ "previous" })
-        presenter.key(c);
-    presenter.act(TextApply, true);
-    presenter.act(NetworkScanNext, true);
-    presenter.act(NetworkEntry0, true);
-    EXPECT_EQ(model.network.password, (std::array<char, 64>{}));
+    presenter.act(Settings, true);
+    presenter.act(SettingsNetwork, true);
     presenter.act(NetworkSSID, true);
-    EXPECT_STREQ(model.network.editorLabel(), "Test 3");
-    presenter.key('!');
+    presenter.key('2');
     presenter.act(TextApply, true);
-    presenter.act(NetworkPassword, true);
-    for (const char c : std::string_view{ "testing1" })
-        presenter.key(c);
-    presenter.act(TextApply, true);
-    presenter.act(NetworkConnect, true);
+    presenter.act(HotspotSave, true);
     EXPECT_TRUE(backend.configured);
-    EXPECT_EQ(model.network.password, (std::array<char, 64>{}));
+    presenter.act(HotspotReveal, true);
+    EXPECT_STREQ(model.network.revealed.data(), "example-key");
+    model.network.hide_at = {};
+    presenter.tick();
+    EXPECT_EQ(model.network.revealed, Passphrase{});
+    presenter.act(HotspotReveal, true);
+    presenter.act(SettingsGeneral, true);
+    EXPECT_EQ(model.network.revealed, Passphrase{});
 }
 TEST(Hmi, KeypadEditingAndCancellationNeverSubmit)
 {

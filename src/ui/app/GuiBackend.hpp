@@ -53,7 +53,7 @@ namespace ui
             m_server = &server;
         }
         gui::hmi::NetworkStatus networkStatus() const override;
-        bool networkEntry(unsigned offset, gui::hmi::NetworkEntry& out) const override;
+        bool revealPassphrase(gui::hmi::Passphrase& output) const override;
         bool networkAction(gui::hmi::NetworkAction action) override;
         bool configureNetwork(std::string_view ssid, std::string_view password) override;
 

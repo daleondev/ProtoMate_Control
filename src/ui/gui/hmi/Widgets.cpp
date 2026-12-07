@@ -34,7 +34,7 @@ namespace ui::gui::hmi
                 case Enable:
                 case RunPreview:
                 case ApplyDefaults:
-                case NetworkConnect:
+                case HotspotSave:
                 case TextApply:
                 case KeyApply:
                     return true;

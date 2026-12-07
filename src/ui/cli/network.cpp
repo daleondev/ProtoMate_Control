@@ -72,27 +72,16 @@ namespace ui::cli::network
             return false;
         }
         [[
-            = "Network status, setup, connect, disconnect or forget. Setup reads the password privately; never pass it as an argument."_fs,
-            = Arg{ .name = "operation"_fs,
-                   .description = "status|setup|connect|disconnect|forget|scan|scan-results"_fs }
+            = "Manage the controller hotspot. Setup prompts privately for its new passphrase."_fs,
+            = Arg{ .name = "operation"_fs, .description = "status|setup|enable|disable|rotate"_fs }
         ]] CallbackResult network(Context& context, const Arguments& args, CommandIO& io)
         {
             const auto operation{ args.at(0) };
-            if (operation == "scan-results") {
-                const auto scan{ context.network.get().scanStatus() };
-                io.output << "scan running=" << scan.running << " result=" << scan.result
-                          << " count=" << scan.count << " omitted=" << scan.omitted << '\n';
-                for (unsigned i{}; i < scan.count; ++i) {
-                    const auto& row{ scan.entries[i] };
-                    io.output << i + 1 << ": " << row.ssid.data() << " channel=" << row.channel
-                              << " signal=" << row.signal << " dBm\n";
-                }
-                return 0;
-            }
             if (operation == "status") {
                 const auto s{ context.network.get().status() };
                 io.output << "network state=" << static_cast<unsigned>(s.state) << " result=" << s.result
-                          << " busy=" << s.busy << " saved=" << s.saved << " ssid=" << s.ssid.data() << '\n';
+                          << " enabled=" << s.enabled << " stations=" << s.stations << " busy=" << s.busy
+                          << " saved=" << s.saved << " ssid=" << s.ssid.data() << '\n';
                 if (s.address) {
                     const auto octets{ services::ipv4_octets(s.address) };
                     io.output << std::format(
@@ -107,10 +96,6 @@ namespace ui::cli::network
                 return 0;
             }
             if (operation == "setup") {
-#if !defined(CORE_CM7)
-                return callback_failure(
-                  "Linux uses the host network; configure Wi-Fi in the operating system");
-#else
                 opcua::util::WifiCredentials credentials{};
                 io.output << "SSID: " << std::flush;
                 bool valid{ read_line(context.stop, credentials.ssid) };
@@ -118,22 +103,20 @@ namespace ui::cli::network
                     io.output << "\nWPA2 password (hidden): " << std::flush;
                     valid = read_line(context.stop, credentials.password);
                 }
-                const bool accepted{ valid && context.network.get().configure(
-                                                credentials.ssid.data(), credentials.password.data(), true) };
+                const bool accepted{ valid && context.network.get().configure(credentials.ssid.data(),
+                                                                              credentials.password.data()) };
                 opcua::util::erase_credentials(&credentials, sizeof(credentials));
                 io.output << '\n';
                 if (!accepted) {
                     return callback_failure("Invalid credentials or network manager busy");
                 }
-                io.output << "Connection requested; successful credentials will be saved locally.\n";
+                io.output << "Hotspot settings queued.\n";
                 return 0;
-#endif
             }
             const auto operations{ std::to_array<std::pair<std::string_view, bool (opcua::Network::*)()>>(
-              { { "connect", &opcua::Network::connect },
-                { "scan", &opcua::Network::scan },
-                { "disconnect", &opcua::Network::disconnect },
-                { "forget", &opcua::Network::forget } }) };
+              { { "enable", &opcua::Network::enable },
+                { "disable", &opcua::Network::disable },
+                { "rotate", &opcua::Network::rotate } }) };
             const auto selected{ std::ranges::find(
               operations, operation, &decltype(operations)::value_type::first) };
             const bool accepted{ selected != operations.end() &&

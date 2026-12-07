@@ -20,7 +20,7 @@ namespace sample
     {
         if (server)
             return UA_STATUSCODE_BADINVALIDSTATE;
-        if (!wifi_connected() || !wifi_ip())
+        if (!wifi_ip())
             return UA_STATUSCODE_BADNOTCONNECTED;
         if (!opcua_memory_install(axiArena.data(), axiArena.size()) ||
             !opcua_memory_add_region(tcmArena.data(), tcmArena.size()))

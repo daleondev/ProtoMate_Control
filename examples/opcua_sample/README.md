@@ -46,32 +46,13 @@ USB is not required for startup. Open the GIGA USB CDC console at 115200 or run:
 python3 examples/opcua_sample/provision.py
 ```
 
-Enter a 2.4 GHz WPA2-Personal SSID and password locally. The password is hidden,
-has no command history, and is never written to flash or a host file. The radio
-manager and the sample retain credentials in RAM for reconnection; reset or
-reflashing clears them. The script's `build/opcua-network-status.json` contains
-only the IP address and endpoint. DTR/disconnect discards unfinished input.
+Enter the name and passphrase for the sample hotspot over USB, then join it from the client. Set the client to a static address such as `192.168.4.20/24`. Use a different unused address for each device. The standalone sample keeps these credentials in RAM. The full application generates and saves its own per-device passphrase on first boot.
 
-| USB command | Function |
-|---|---|
-| `wifi` | Interactive SSID/password entry, then association and DHCP |
-| `scan`, `networks` | Start an asynchronous scan; read at most 16 results and omitted count |
-| `status` | Connection, address, server, bounded allocator, packet-pool and worker-stack diagnostics |
-| `stop`, `start` | Stop/free or start the OPC UA server; keep Wi-Fi connected |
-| `echo` | Replace OPC UA with a temporary TCP echo listener on port 5000 |
-| `disconnect` | Stop networking services, then disconnect Wi-Fi |
-| `reconnect` | Stop services, rejoin using RAM credentials, reacquire DHCP and restart the selected service |
-
-Only one worker calls the OPC UA server and performs network lifecycle changes.
-USB submits bounded requests; radio and NetX callbacks do not call OPC UA.
-With no AP or an incorrect password, inspect `status`; initialization and join
-failures are reported as SDK result codes. USB remains available while joining.
-Radio link loss stops the server; WCM reassociation/DHCP can restore listening.
-Existing client sessions are never replayed.
+`status` shows the radio state, server and memory counters. `disconnect` stops the hotspot, and `reconnect` restarts it using the last successful credentials. `stop`, `start` and `echo` change the sample service while the hotspot remains available.
 
 ## Information model
 
-Endpoint: `opc.tcp://<GIGA-address>:4840` (Linux: `localhost`). Namespace URI:
+Endpoint: `opc.tcp://192.168.4.1:4840` (Linux: `localhost`). Namespace URI:
 `urn:protomate:opcua:sample`. Resolve its index at connection time. String node
 identifiers are stable:
 
@@ -193,7 +174,7 @@ build/opcua-venv/bin/python examples/opcua_sample/qualify.py \
   --serial /dev/serial/by-id/YOUR_GIGA_USB_DEVICE
 
 build/opcua-venv/bin/python examples/opcua_sample/hardware_checks.py \
-  --serial /dev/serial/by-id/YOUR_GIGA_USB_DEVICE --ssid YOUR_AP_NAME
+  --serial /dev/serial/by-id/YOUR_GIGA_USB_DEVICE
 
 build/opcua-venv/bin/python examples/opcua_sample/pending_cleanup.py \
   --serial /dev/serial/by-id/YOUR_GIGA_USB_DEVICE \
@@ -216,17 +197,7 @@ that error and relies on the transport's subsequent closure callback.
 The endurance script records subscriptions and repeated USB reconnect/status
 reads. See `validation.json` for the actual completed checks and pending cases.
 
-`hardware_checks.py` deliberately attempts an absent AP and, when `--ssid` is
-provided, one wrong password. It reconnects with the last successful credentials
-already held on the GIGA. It never extracts or accepts the real password.
-Use the SSID actually shown by `scan`/`networks`: an absent SSID cannot establish
-that authentication failure was exercised. The test rejects that false pass.
-
-Physical AP power loss remains a separate manual check: while a client is
-subscribed, switch off the test AP, inspect USB diagnostics, then restore the
-AP. Verify reassociation/DHCP and reconnect the client explicitly. The automated
-disconnect/reconnect cases exercise service cleanup and rejoining but do not
-substitute for an unsolicited radio-link interruption.
+`hardware_checks.py` exercises the sample server, its echo switch and a hotspot restart. Run it from a client configured with a static IPv4 address on the hotspot. For a cold-start check, power-cycle the GIGA, provision the sample's RAM-only credentials again, rejoin from the client and reconnect the subscription.
 
 `verification/` retains the initial endurance data, the reproduced send-overflow
 failure and the final checks, with image identity in `validation.json`. Host

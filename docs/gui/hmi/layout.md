@@ -63,8 +63,7 @@ cannot enqueue damage while TouchGFX walks its invalidation list.
 - **Settings.** General holds local brightness. Robot shows the configuration
   identity and axis limits from available telemetry. Diagnostics switches between
   UI and IO heap/stack snapshots, or live UI graphics counters. Network groups
-  connectivity, OPC UA server state and remote permission. Wi-Fi scan results
-  show three networks per page. The SSID/password editor uses an ASCII QWERTZ keyboard
+  connectivity, OPC UA server state and remote permission. The hotspot panel shows the network name, key controls and Wi-Fi device count. The SSID/password editor uses an ASCII QWERTZ keyboard
   with shift and symbols. The password stays masked and the edit buffer is wiped
   on dismissal or navigation.
 - **Programs and position presets.** These pages identify their unavailable

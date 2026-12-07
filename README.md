@@ -51,13 +51,14 @@ No network read requests fresh IO work.
   motion client and job history. Existing ownership, units, planning and stop
   semantics apply to all frontends.
 - Remote commands require local permission, **OFF on every boot**. Anonymous
-  SecurityPolicy None is intended for the trusted LAN. The client worker checks
+  SecurityPolicy None is used over the local hotspot or simulator loopback. The client worker checks
   500 ms remote expiry independently of networking/rendering, using 100 ms
   heartbeats and explicit held-jog supervision. Disconnect never replays motion.
-- Settings → Network and USB `network setup` provide local setup. One Wi-Fi
-  profile is saved on internal flash; passwords are not exposed remotely or logged.
-  Linux uses OS networking. `opcua status|start|stop|restart` and
-  `opcua remote on|off` expose local management.
+- The GIGA creates a per-device WPA2 hotspot. Join using the name and passphrase
+  shown under Settings → Network. Set the client Wi-Fi IPv4 address to an unused
+  address such as `192.168.4.20/24`, then open `opc.tcp://192.168.4.1:4840`.
+  USB `network setup` changes the hotspot credentials. The simulator listens
+  on loopback. [Operations and provisioning](docs/opcua/README.md#local-network-setup)
 - Packed SDRAM framebuffers leave one contiguous cacheable UI area: **1 MiB for
   OPC UA**, 256 KiB for networking, 128 KiB for snapshots/USB rings and 128 KiB
   unassigned. M4, profiling and ICC SRAM4 reservations remain unchanged.

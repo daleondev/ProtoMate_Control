@@ -3,17 +3,33 @@
 #include "cy_network_mw_core.h"
 #include "cy_wcm.h"
 #include "whd_wifi_api.h"
+#include "whd_wlioctl.h"
+
+#include <stdatomic.h>
 #include <string.h>
 
 int wifi_board_initialize(void);
-/* Package 1.8.0 exports this accessor in cy_wcm.c but omits its declaration
- * from cy_wcm.h. Keep this version-specific seam local to the platform port. */
-cy_rslt_t cy_wcm_get_whd_interface(cy_wcm_interface_t type, whd_interface_t* interface);
-static cy_wcm_connect_params_t retained_credentials;
-static int have_credentials;
-static WifiScan scan;
 static int initialization_attempted;
 static int initialization_result;
+static atomic_bool stations_changed;
+static int station_count;
+
+static void radio_event(cy_wcm_event_t event, cy_wcm_event_data_t* data)
+{
+    (void)data;
+    if (event == CY_WCM_EVENT_STA_JOINED_SOFTAP || event == CY_WCM_EVENT_STA_LEFT_SOFTAP)
+        atomic_store(&stations_changed, true);
+}
+
+/* The pinned WIFI5 driver initializes WPA2-AES SoftAP with a mixed WPA1/WPA2
+ * authentication mask. Restrict the BSS before its first beacon. */
+whd_result_t wifi_start_wpa2_bss(whd_interface_t interface)
+{
+    whd_result_t result = whd_wifi_set_ioctl_value(interface, WLC_SET_WPA_AUTH, WPA2_AUTH_PSK);
+    if (result != WHD_SUCCESS)
+        return result;
+    return whd_wifi_start_ap(interface);
+}
 
 int wifi_initialize(void)
 {
@@ -33,99 +49,54 @@ int wifi_initialize(void)
     int status = wifi_board_initialize();
     if (status)
         return initialization_result = status;
-    cy_wcm_config_t config = { .interface = CY_WCM_INTERFACE_TYPE_STA };
+    cy_wcm_config_t config = { .interface = CY_WCM_INTERFACE_TYPE_AP };
     status = (int)cy_wcm_init(&config);
-    if (status)
-        return initialization_result = status;
-    whd_interface_t interface;
-    status = (int)cy_wcm_get_whd_interface(CY_WCM_INTERFACE_TYPE_STA, &interface);
-    if (status)
-        return initialization_result = status;
-    return initialization_result = (int)whd_wifi_disable_powersave(interface);
+    if (!status)
+        status = (int)cy_wcm_register_event_callback(radio_event);
+    return initialization_result = status;
 }
 
-int wifi_join(const char* ssid, const char* password)
+int wifi_start_ap(const char* ssid, const char* password)
 {
     if (!ssid || !password || !*ssid || strlen(ssid) > 32 || strlen(password) < 8 || strlen(password) > 63)
         return -1;
-    cy_wcm_connect_params_t params = { 0 };
-    memcpy(params.ap_credentials.SSID, ssid, strlen(ssid));
-    memcpy(params.ap_credentials.password, password, strlen(password));
-    params.ap_credentials.security = CY_WCM_SECURITY_WPA2_AES_PSK;
-    cy_wcm_ip_address_t address;
-    int status = (int)cy_wcm_connect_ap(&params, &address);
-    if (status == 0) {
-        retained_credentials = params;
-        have_credentials = 1;
-    }
-    volatile unsigned char* clear = (volatile unsigned char*)&params;
-    for (size_t i = 0; i < sizeof(params); ++i)
-        clear[i] = 0;
-    return status;
-}
-
-int wifi_connected(void) { return cy_wcm_is_connected_to_ap(); }
-int wifi_disconnect(void) { return (int)cy_wcm_disconnect_ap(); }
-void wifi_forget_credentials(void)
-{
-    have_credentials = 0;
-    volatile unsigned char* clear = (volatile unsigned char*)&retained_credentials;
-    for (size_t i = 0; i < sizeof(retained_credentials); ++i)
-        clear[i] = 0;
-}
-int wifi_reconnect(void)
-{
-    if (!have_credentials)
-        return -1;
-    cy_wcm_ip_address_t address;
-    return (int)cy_wcm_connect_ap(&retained_credentials, &address);
-}
-static void scan_result(cy_wcm_scan_result_t* entry, void* context, cy_wcm_scan_status_t state)
-{
-    (void)context;
-    UINT previous = tx_interrupt_control(TX_INT_DISABLE);
-    if (state == CY_WCM_SCAN_COMPLETE)
-        scan.running = 0;
-    else if (entry && scan.count < 16) {
-        WifiScanEntry* target = &scan.entries[scan.count++];
-        memcpy(target->ssid, entry->SSID, 32);
-        target->ssid[32] = 0;
-        /* SSIDs are network-provided bytes, never terminal control sequences. */
-        for (unsigned i = 0; i < 32 && target->ssid[i]; ++i)
-            if ((unsigned char)target->ssid[i] < 32 || (unsigned char)target->ssid[i] == 127)
-                target->ssid[i] = '?';
-        target->rssi = entry->signal_strength;
-        target->channel = entry->channel;
-    }
-    else if (entry)
-        ++scan.omitted;
-    tx_interrupt_control(previous);
-}
-int wifi_scan_start(void)
-{
-    UINT previous = tx_interrupt_control(TX_INT_DISABLE);
-    if (scan.running) {
-        tx_interrupt_control(previous);
-        return -1;
-    }
-    scan = (WifiScan){ .running = 1 };
-    tx_interrupt_control(previous);
-    int result = (int)cy_wcm_start_scan(scan_result, NULL, NULL);
-    if (result) {
-        previous = tx_interrupt_control(TX_INT_DISABLE);
-        scan.running = 0;
-        tx_interrupt_control(previous);
-    }
+    cy_wcm_ap_config_t config = { .band = CY_WCM_WIFI_BAND_2_4GHZ, .channel = 6 };
+    int result = (int)cy_wcm_set_ap_ip_setting(
+      &config.ip_settings, "192.168.4.1", "255.255.255.0", "192.168.4.1", CY_WCM_IP_VER_V4);
+    if (result)
+        return result;
+    memcpy(config.ap_credentials.SSID, ssid, strlen(ssid));
+    memcpy(config.ap_credentials.password, password, strlen(password));
+    config.ap_credentials.security = CY_WCM_SECURITY_WPA2_AES_PSK;
+    result = (int)cy_wcm_start_ap(&config);
+    station_count = 0;
+    atomic_store(&stations_changed, true);
+    volatile unsigned char* secret = config.ap_credentials.password;
+    for (size_t i = 0; i < sizeof(config.ap_credentials.password); ++i)
+        secret[i] = 0;
     return result;
 }
-void wifi_scan_snapshot(WifiScan* result)
+
+int wifi_stop_ap(void) { return (int)cy_wcm_stop_ap(); }
+
+int wifi_ap_clients(void)
 {
-    UINT previous = tx_interrupt_control(TX_INT_DISABLE);
-    *result = scan;
-    tx_interrupt_control(previous);
+    if (!atomic_exchange(&stations_changed, false))
+        return station_count;
+    cy_wcm_mac_t clients[10] = { 0 };
+    if (cy_wcm_get_associated_client_list(clients, 10) != CY_RSLT_SUCCESS) {
+        atomic_store(&stations_changed, true);
+        return -1;
+    }
+    const cy_wcm_mac_t empty = { 0 };
+    int count = 0;
+    while (count < 10 && memcmp(clients[count], empty, sizeof(empty)) != 0)
+        ++count;
+    station_count = count;
+    return station_count;
 }
-int wifi_scan_stop(void) { return (int)cy_wcm_stop_scan(); }
-NX_IP* wifi_ip(void) { return cy_network_get_nw_interface(CY_NETWORK_WIFI_STA_INTERFACE, 0); }
+
+NX_IP* wifi_ip(void) { return cy_network_get_nw_interface(CY_NETWORK_WIFI_AP_INTERFACE, 0); }
 NX_PACKET_POOL* wifi_packet_pool(void)
 {
     NX_IP* ip = wifi_ip();

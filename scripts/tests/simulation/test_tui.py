@@ -121,8 +121,8 @@ def verify_private_network_setup(terminals, fd):
     assert terminals.cursor("serial") == "2 11"
     send("Enter")
     receive(fd, "test-passphrase")
-    os.write(fd, b"\r\nConnection requested; successful credentials will be saved locally.\r\n> ")
-    rows = wait_for(screen, lambda rows: any("Connection requested" in row for row in rows))
+    os.write(fd, b"\r\nHotspot settings queued.\r\n> ")
+    rows = wait_for(screen, lambda rows: any("Hotspot settings queued" in row for row in rows))
     assert all("test-passphrase" not in row and "test-network" not in row for row in rows)
     send("Up")
     wait_for(screen, lambda rows: rows[-1] == "> network setup")

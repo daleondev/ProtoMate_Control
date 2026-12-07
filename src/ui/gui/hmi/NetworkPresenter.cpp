@@ -50,6 +50,7 @@ namespace ui::gui::hmi
     {
         auto& form{ m_model.network };
         releaseHeld();
+        form.hide();
         form.clearEditor();
         form.editing = a == NetworkSSID ? 1 : 2;
         const auto status{ m_model.backend ? m_model.backend->networkStatus() : NetworkStatus{} };
@@ -116,25 +117,11 @@ namespace ui::gui::hmi
         if (!m_model.backend) {
             return false;
         }
-        if (a == NetworkScanNext || a == NetworkScanPrevious) {
-            const auto status{ m_model.backend->networkStatus() };
-            const unsigned page{ form.scanPage(status.scan_count) };
-            if (a == NetworkScanNext) {
-                form.scan_page = (page + 1) * NETWORKS_PER_PAGE < status.scan_count ? page + 1 : page;
-            }
-            else {
-                form.scan_page = page ? page - 1 : 0;
-            }
-            m_pending.changed = true;
-            return true;
-        }
-        if (a >= NetworkEntry0 && a <= NetworkEntry2) {
-            const auto status{ m_model.backend->networkStatus() };
-            const auto index{ (form.scanPage(status.scan_count) * NETWORKS_PER_PAGE) + (a - NetworkEntry0) };
-            NetworkEntry entry{};
-            if (!status.busy && index < status.scan_count && m_model.backend->networkEntry(index, entry)) {
-                form.selectSsid(entry.ssid.data());
-            }
+        if (a == HotspotReveal) {
+            if (form.revealed[0])
+                form.hide();
+            else if (m_model.backend->revealPassphrase(form.revealed))
+                form.hide_at = std::chrono::steady_clock::now() + std::chrono::seconds{ 15 };
             m_pending.changed = true;
             return true;
         }
@@ -145,31 +132,24 @@ namespace ui::gui::hmi
         auto& form{ m_model.network };
         bool accepted{};
         switch (a) {
-            case NetworkConnect: {
+            case HotspotSave: {
                 const auto status{ m_model.backend->networkStatus() };
-                if (form.canConnect(status)) {
-                    accepted =
-                      form.usesSavedProfile(status)
-                        ? m_model.backend->networkAction(NetworkAction::Connect)
-                        : m_model.backend->configureNetwork(form.selectedSsid(status), form.password.data());
-                }
-                if (accepted) {
+                accepted = form.canSave(status) &&
+                           m_model.backend->configureNetwork(form.selectedSsid(status), form.password.data());
+                if (accepted)
                     form.clear();
-                }
                 break;
             }
-            case NetworkDisconnect:
-                accepted = m_model.backend->networkAction(NetworkAction::Disconnect);
+            case HotspotEnable:
+                accepted = m_model.backend->networkAction(NetworkAction::Enable);
                 break;
-            case NetworkForget:
-                accepted = m_model.backend->networkAction(NetworkAction::Forget);
-                if (accepted) {
+            case HotspotDisable:
+                accepted = m_model.backend->networkAction(NetworkAction::Disable);
+                break;
+            case HotspotRotate:
+                accepted = m_model.backend->networkAction(NetworkAction::Rotate);
+                if (accepted)
                     form.clear();
-                }
-                break;
-            case NetworkScan:
-                accepted = m_model.backend->networkAction(NetworkAction::Scan);
-                form.scan_page = 0;
                 break;
             case RemoteAllow:
                 accepted = m_model.backend->networkAction(NetworkAction::AllowRemote);

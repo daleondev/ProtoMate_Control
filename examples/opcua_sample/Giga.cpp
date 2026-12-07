@@ -25,13 +25,12 @@ namespace
         Join,
         Disconnect,
         Reconnect,
-        Scan,
         Start,
         Stop,
         Echo
     };
     std::atomic<Request> request{ Request::None };
-    std::atomic<int> state{ 0 }; // 0 starting, 1 ready, 2 joining, 3 connected, -1 failed
+    std::atomic<int> state{ 0 }; // 0 starting, 1 ready, 2 starting AP, 3 AP ready, -1 failed
     std::atomic<int> lastError{};
     std::array<char, 33> ssid{};
     std::array<char, 64> password{};
@@ -60,20 +59,29 @@ namespace
         state.store(result == 0 ? 1 : -1);
         auto mode{ Request::Start };
         bool wasConnected{};
+        bool active{};
+        std::array<char, 33> savedName{};
+        std::array<char, 64> savedKey{};
         auto publishAt{ std::chrono::steady_clock::now() };
         while (!token.stop_requested()) {
             const auto pending{ request.load() };
             if (pending == Request::Join) {
                 state.store(2);
-                lastError.store(wifi_join(ssid.data(), password.data()));
+                lastError.store(wifi_start_ap(ssid.data(), password.data()));
+                active = lastError.load() == 0;
+                if (active) {
+                    savedName = ssid;
+                    savedKey = password;
+                }
                 clearPassword();
-                state.store(wifi_connected() ? 3 : 1);
+                state.store(active ? 3 : 1);
                 request.store(Request::None);
             }
             else if (pending == Request::Disconnect) {
                 static_cast<void>(sample::stopServer());
                 sample_echo_stop();
-                lastError.store(wifi_disconnect());
+                lastError.store(wifi_stop_ap());
+                active = lastError.load() != 0;
                 state.store(1);
                 request.store(Request::None);
             }
@@ -82,14 +90,12 @@ namespace
                 sample_echo_stop();
                 wasConnected = false;
                 state.store(2);
-                if (wifi_connected())
-                    static_cast<void>(wifi_disconnect());
-                lastError.store(wifi_reconnect());
-                state.store(wifi_connected() ? 3 : 1);
-                request.store(Request::None);
-            }
-            else if (pending == Request::Scan) {
-                lastError.store(wifi_scan_start());
+                if (active)
+                    lastError.store(wifi_stop_ap());
+                if (!active || !lastError.load())
+                    lastError.store(wifi_start_ap(savedName.data(), savedKey.data()));
+                active = !lastError.load();
+                state.store(active ? 3 : 1);
                 request.store(Request::None);
             }
             else if (pending == Request::Start || pending == Request::Stop || pending == Request::Echo) {
@@ -99,7 +105,7 @@ namespace
                 wasConnected = false;
                 request.store(Request::None);
             }
-            const bool connected{ wifi_connected() != 0 };
+            const bool connected{ active };
             if (connected && !wasConnected) {
                 if (mode == Request::Start)
                     lastError.store(static_cast<int>(sample::startServer()));
@@ -252,7 +258,7 @@ int main()
                     else {
                         std::snprintf(password.data(), password.size(), "%s", line.data());
                         request.store(Request::Join);
-                        std::printf("Association requested. Use status for the result.\r\n");
+                        std::printf("Hotspot requested. Use status for the result.\r\n");
                     }
                     input = Input::Command;
                 }
@@ -266,25 +272,6 @@ int main()
                 }
                 else if (std::strcmp(line.data(), "status") == 0)
                     status();
-                else if (std::strcmp(line.data(), "scan") == 0) {
-                    if (state.load() > 0 && state.load() != 2 && request.load() == Request::None)
-                        request.store(Request::Scan);
-                    else
-                        std::printf("Not ready or request busy.\r\n");
-                }
-                else if (std::strcmp(line.data(), "networks") == 0) {
-                    WifiScan scan;
-                    wifi_scan_snapshot(&scan);
-                    std::printf("Scan: %s, %u results, %u omitted\r\n",
-                                scan.running ? "running" : "complete",
-                                scan.count,
-                                scan.omitted);
-                    for (unsigned i{}; i < scan.count; ++i)
-                        std::printf("%-32s %4d dBm ch %u\r\n",
-                                    scan.entries[i].ssid,
-                                    scan.entries[i].rssi,
-                                    scan.entries[i].channel);
-                }
                 else if (std::strcmp(line.data(), "reconnect") == 0) {
                     if ((state.load() == 1 || state.load() == 3) && request.load() == Request::None)
                         request.store(Request::Reconnect);
@@ -304,7 +291,7 @@ int main()
                         request.store(Request::Disconnect);
                 }
                 else
-                    std::printf("wifi | scan | networks | status | start | stop | echo | disconnect | "
+                    std::printf("wifi | status | start | stop | echo | disconnect | "
                                 "reconnect | help\r\n");
                 line.fill(0);
                 length = 0;
