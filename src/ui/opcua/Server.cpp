@@ -135,16 +135,18 @@ namespace ui::opcua
                 return status;
             }
             // The default open62541 URL listens on every interface.
-            if (config.serverUrlsSize != 1)
+            if (config.serverUrlsSize != 1) {
                 return UA_STATUSCODE_BADCONFIGURATIONERROR;
+            }
             UA_String_clear(&config.serverUrls[0]);
 #if defined(CORE_CM7)
             config.serverUrls[0] = UA_STRING_ALLOC("opc.tcp://192.168.4.1:4840");
 #else
             config.serverUrls[0] = UA_STRING_ALLOC("opc.tcp://127.0.0.1:4840");
 #endif
-            if (!config.serverUrls[0].data)
+            if (!config.serverUrls[0].data) {
                 return UA_STATUSCODE_BADOUTOFMEMORY;
+            }
             status = describe_endpoints(config);
             if (status != UA_STATUSCODE_GOOD) {
                 return status;
@@ -254,20 +256,33 @@ namespace ui::opcua
         std::scoped_lock lock{ m_mutex };
         return m_status;
     }
+    bool Server::remotePermission(bool enabled)
+    {
+        std::scoped_lock lock{ m_mutex };
+        if (enabled) {
+            const auto network{ m_network.status() };
+            if (!m_enabled || !m_status.running || m_generation != m_servingGeneration || network.busy ||
+                network.state != Network::State::Connected) {
+                return false;
+            }
+        }
+        m_services.remotePermission(enabled);
+        return !enabled || m_services.remotePermission();
+    }
     void Server::enabled(bool value)
     {
-        m_services.remotePermission(false);
         std::scoped_lock lock{ m_mutex };
         m_enabled = value;
         ++m_generation;
+        m_services.remotePermission(false);
     }
     void Server::restart() { enabled(true); }
     void Server::failed()
     {
         m_network.releaseInterface();
-        m_services.remotePermission(false);
         std::scoped_lock lock{ m_mutex };
         m_enabled = false;
+        m_services.remotePermission(false);
         m_status.running = false;
         m_status.clients = 0;
         m_status.error = UA_STATUSCODE_BADINTERNALERROR;
@@ -323,8 +338,9 @@ namespace ui::opcua
                 m_services.remotePermission(false);
                 instance.reset();
             }
-            if (!connected)
+            if (!connected) {
                 m_network.releaseInterface();
+            }
             if (!instance.server && connected && std::chrono::steady_clock::now() >= next_attempt) {
                 const auto start{ std::chrono::steady_clock::now() };
                 const auto error{ instance.start(logger, m_services) };
@@ -349,6 +365,7 @@ namespace ui::opcua
             const auto memory{ opcua_memory_stats() };
             {
                 std::scoped_lock lock{ m_mutex };
+                m_servingGeneration = generation;
                 m_status.running = instance.server != nullptr;
                 m_status.clients = instance.model ? instance.model->sessions() : 0;
                 m_status.used = memory.used;
@@ -360,7 +377,7 @@ namespace ui::opcua
             }
             std::this_thread::sleep_for(ITERATION_PERIOD);
         }
-        m_services.remotePermission(false);
+        enabled(false);
         instance.reset();
         m_network.releaseInterface();
         std::scoped_lock lock{ m_mutex };

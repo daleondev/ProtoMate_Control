@@ -243,8 +243,8 @@ if(BUILD_TESTING)
     add_test(NAME simulation.machine COMMAND protomate_simulation_tests)
     set_tests_properties(simulation.machine PROPERTIES TIMEOUT 15)
     if(PROTOMATE_TEST_INSTRUMENTED)
-        set_tests_properties(simulation.report_archive PROPERTIES TIMEOUT 735)
-        set_tests_properties(simulation.reports PROPERTIES TIMEOUT 270)
+        # Flash workflows boot successive controller processes against persistent media under ASan/LSan.
+        set_tests_properties(simulation.report_archive simulation.reports simulation.storage PROPERTIES TIMEOUT 735)
         # ASan/LSan adds process-start/exit and geometric-query cost. These are
         # host watchdogs; simulated motion, leases and stop deadlines stay intact.
         # Each process-failure case cold-boots FileX and waits for the surviving core.
@@ -256,7 +256,7 @@ if(BUILD_TESTING)
     find_program(SIM_TMUX tmux)
     if(SIM_TMUX)
         add_simulation_pytest(tui test_tui.py --wall-time-factor=${workflow_wall_time_factor})
-        set_tests_properties(simulation.tui PROPERTIES TIMEOUT 180)
+        set_tests_properties(simulation.tui PROPERTIES TIMEOUT 180 RESOURCE_LOCK simulator_opcua_port)
     endif()
     # Workflows enforce per-job simulated-time deadlines. This wall watchdog also
     # bounds the whole process when host load slows down the virtual plant.
@@ -267,4 +267,11 @@ if(BUILD_TESTING)
     set_tests_properties(simulation.motion_api PROPERTIES TIMEOUT ${workflow_timeout} RUN_SERIAL TRUE)
     add_simulation_pytest(integration test_integration.py --wall-time-factor=${workflow_wall_time_factor})
     set_tests_properties(simulation.integration PROPERTIES TIMEOUT 180)
+    # Each full simulator owns the loopback OPC UA listener for its lifetime.
+    # Preserve the flash workflow lock on tests which also exercise persistent storage.
+    set_property(
+        TEST simulation.packaging simulation.integration simulation.reports simulation.storage
+        APPEND
+        PROPERTY RESOURCE_LOCK simulator_opcua_port
+    )
 endif()

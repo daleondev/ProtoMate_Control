@@ -57,6 +57,39 @@ namespace
         }
         SDL_FreeSurface(surface);
     }
+    enum class PageContent
+    {
+        Any,
+        Robot,
+        JobRange,
+        EmptyJobRange
+    };
+
+    bool page_content_visible(PageContent content, unsigned active)
+    {
+        if (content == PageContent::Any) {
+            return true;
+        }
+        // The scene worker and the job history update independently of input and VSync.
+        // Wait for their visible result before taking the reference screenshot.
+        using namespace ui::gui;
+        constexpr hmi::layout::Bounds scene_center{ theme::VIEW_X + theme::VIEW_WIDTH / 3,
+                                                    theme::VIEW_Y + theme::VIEW_HEIGHT / 3,
+                                                    theme::VIEW_WIDTH / 3,
+                                                    theme::VIEW_HEIGHT / 3 };
+        const auto bounds =
+          content == PageContent::Robot ? scene_center : hmi::layout::maintenance::HISTORY_RANGE;
+        const auto pixels = hal::linux::display::framebuffer(active);
+        // Pixels with at least half green intensity distinguish mesh or text from card and grid.
+        constexpr std::uint16_t bright_green = 1U << 10;
+        for (int y = bounds.y; y < bounds.y + bounds.height; ++y) {
+            const auto row = pixels.subspan(y * 1024 + bounds.x, bounds.width);
+            if (std::ranges::any_of(row, [](auto pixel) { return (pixel & bright_green) != 0; })) {
+                return content != PageContent::EmptyJobRange;
+            }
+        }
+        return content == PageContent::EmptyJobRange;
+    }
     void observe(void*, const hal::display::State& s, std::uint32_t window)
     {
         auto n = s.vsyncs;
@@ -412,13 +445,14 @@ namespace
                 int state{};
                 const char* typed{};
                 const char* expected_editor{};
+                PageContent content{ PageContent::Any };
             };
             constexpr auto click_control = [](const ui::gui::hmi::layout::Bounds bounds, const char* name) {
                 return PageStep{ bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, name };
             };
             using namespace ui::gui::hmi::layout::settings;
             static constexpr PageStep pages[]{
-                { 50, 58, "home" },
+                { .x = 50, .y = 58, .name = "home", .content = PageContent::Robot },
                 { 50, 154, "axis-jog" },
                 { 720, 182, "axis-move" },
                 { 910, 182, "axis-settings" },
@@ -455,8 +489,12 @@ namespace
                 { 175, 552, "jobs" },
                 { 922, 122, "jobs-last" },
                 { 922, 122, "jobs-last" },
-                { 580, 122, "jobs-previews" },
-                { 620, 280, "jobs-previews-empty", 3 },
+                { .x = 580, .y = 122, .name = "jobs-previews", .content = PageContent::JobRange },
+                { .x = 620,
+                  .y = 280,
+                  .name = "jobs-previews-empty",
+                  .state = 3,
+                  .content = PageContent::EmptyJobRange },
                 { 50, 538, "settings-general" },
                 { 265, 476, "presets" },
                 { 50, 538, "settings-general" },
@@ -489,7 +527,7 @@ namespace
                 { 285, 486, "settings-network-symbols" },
                 { 166, 297, "settings-network-password", 0, nullptr, "********" },
                 { 922, 474, "settings-network-cancelled" },
-                { 50, 58, "home-return" }
+                { .x = 50, .y = 58, .name = "home-return", .content = PageContent::Robot }
             };
             // VSync advances on the native thread even while sanitizer work
             // delays the GUI. Hold each edge until the GUI has processed it;
@@ -527,7 +565,8 @@ namespace
                     ticksAt = ticks;
                     stage = 3;
                 }
-                else if (stage >= 2 && ticks - ticksAt >= 4 && n - frameAt >= 24) {
+                else if (stage >= 2 && ticks - ticksAt >= 4 && n - frameAt >= 24 &&
+                         page_content_visible(pages[page].content, s.active)) {
                     if (const auto* expected = pages[page].expected_editor;
                         expected && (!editorOpen || editorText != textHash(expected))) {
                         std::fprintf(stderr, "Editor contents differ on %s\n", pages[page].name);

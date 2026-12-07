@@ -41,6 +41,7 @@ OUTPUT_LOCK = Lock()
 SOURCE_ROOTS = (
     ROOT / "src",
     ROOT / "platform/hal",
+    ROOT / "platform/network",
     ROOT / "platform/runtime",
     ROOT / "platform/simulation",
     ROOT / "external/threadx_port/linux/gnu/src",
@@ -271,6 +272,9 @@ def prepare_database(build, output, extra_databases=(), arm_includes=()):
                 target.append("-nostdinc++" if arm else "-stdlib=libstdc++")
             includes = arm_includes if arm else [output / "system-include", output / "system-include/SDL2"]
             for include in includes:
+                # libstdc++ also ships C compatibility headers such as stdatomic.h.
+                if arm and not cxx and "c++" in include.parts:
+                    continue
                 target.extend(["-isystem", str(include)])
             commands.append(
                 {

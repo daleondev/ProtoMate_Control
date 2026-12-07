@@ -54,6 +54,9 @@ namespace ui::opcua
             Rotate
         };
         bool request(Request operation);
+        void publishProfile(const util::WifiProfile& profile);
+        void restoreProfile();
+        void applyRequest(Request operation, std::function_ref<void()> revoke);
         void stopAccessPoint(std::function_ref<void()> revoke);
         void startAccessPoint();
         mutable std::mutex m_mutex;

@@ -162,7 +162,6 @@ else()
       __network_sdram_start = .; *(.network_sdram .network_sdram.*)
       *libplatform_wifi_vendor.a:cy_netxduo.c.obj(.bss .bss.*)
       *libplatform_wifi_vendor.a:whd_resources.c.obj(.bss .bss.*)
-      *libplatform_network.a:Board.c.obj(.bss.nvram)
       . = ALIGN(32); __network_sdram_end = .;
     } >NETWORK
     .ui_data : ALIGN(32) {

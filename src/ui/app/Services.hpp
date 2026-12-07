@@ -86,6 +86,9 @@ namespace ui
         void updateMemory();
         unsigned previewJobs(unsigned offset, std::span<services::Job> output, unsigned* total = nullptr);
         void requestMemory(const services::Command& c, std::uint64_t operation);
+        void requestReportLevel(const services::Outcome& request,
+                                pnm::log::Level level,
+                                std::uint64_t source);
         std::uint64_t submitPreview(const services::Command& c,
                                     const services::Snapshot& state,
                                     std::uint64_t source);

@@ -46,6 +46,7 @@ namespace ui::gui::hmi
         void maintenancePage();
         void settingsPage();
         void networkPage();
+        void networkServerCard(const NetworkStatus& status);
         void networkDialog();
         void ioPage();
         void jobsPage();

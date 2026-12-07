@@ -4,9 +4,14 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+// NOLINTNEXTLINE(modernize-use-using) -- public C interface
 typedef struct
 {
-    size_t capacity, used, peak, failures, allocations;
+    size_t capacity;
+    size_t used;
+    size_t peak;
+    size_t failures;
+    size_t allocations;
 } NetworkMemoryStats;
 int network_memory_initialize(void);
 void* network_allocate(size_t size);

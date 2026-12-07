@@ -118,10 +118,13 @@ namespace ui::gui::hmi
             return false;
         }
         if (a == HotspotReveal) {
-            if (form.revealed[0])
+            if (form.revealed[0]) {
                 form.hide();
-            else if (m_model.backend->revealPassphrase(form.revealed))
-                form.hide_at = std::chrono::steady_clock::now() + std::chrono::seconds{ 15 };
+            }
+            else if (m_model.backend->revealPassphrase(form.revealed)) {
+                constexpr std::chrono::seconds reveal_duration{ 15 };
+                form.hide_at = std::chrono::steady_clock::now() + reveal_duration;
+            }
             m_pending.changed = true;
             return true;
         }
@@ -136,8 +139,9 @@ namespace ui::gui::hmi
                 const auto status{ m_model.backend->networkStatus() };
                 accepted = form.canSave(status) &&
                            m_model.backend->configureNetwork(form.selectedSsid(status), form.password.data());
-                if (accepted)
+                if (accepted) {
                     form.clear();
+                }
                 break;
             }
             case HotspotEnable:
@@ -148,8 +152,9 @@ namespace ui::gui::hmi
                 break;
             case HotspotRotate:
                 accepted = m_model.backend->networkAction(NetworkAction::Rotate);
-                if (accepted)
+                if (accepted) {
                     form.clear();
+                }
                 break;
             case RemoteAllow:
                 accepted = m_model.backend->networkAction(NetworkAction::AllowRemote);

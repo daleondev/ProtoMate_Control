@@ -337,10 +337,10 @@ namespace ui
             std::scoped_lock lock{ m_mutex };
         }
         try {
-            m_network.run(m_stopSource.get_token(), [this] { m_services.remotePermission(false); });
+            m_network.run(m_stopSource.get_token(), [this] { m_opcua.remotePermission(false); });
         } catch (...) {
             m_network.failed();
-            m_services.remotePermission(false);
+            m_opcua.remotePermission(false);
             m_services.message(
               "Network worker failed; remote admission revoked; local controls remain available",
               services::Severity::Error);

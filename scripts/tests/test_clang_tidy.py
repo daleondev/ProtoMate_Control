@@ -78,6 +78,7 @@ class PartialLintTests(unittest.TestCase):
         for filename in (
             "src/main.hpp",
             "platform/hal/drivers/impl/stm32/Spi.hpp",
+            "platform/network/giga/cybsp.h",
             "platform/runtime/libstdcxx/backend.hpp",
             "external/threadx_port/linux/gnu/src/tx_thread_stack_info.hpp",
         ):
@@ -158,8 +159,40 @@ class PartialLintTests(unittest.TestCase):
                 self.assertEqual(len(commands), 1)
                 self.assertEqual(commands[0]["arguments"], entry["arguments"])
 
+    def test_arm_c_uses_c_headers_for_atomics(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            driver = root / "platform/network/radio.c"
+            driver.parent.mkdir(parents=True)
+            driver.touch()
+            host, arm, output = (root / name for name in ("host", "arm", "lint"))
+            for directory in (host, arm, output):
+                directory.mkdir()
+            (host / "compile_commands.json").write_text("[]")
+            command = {
+                "directory": str(root),
+                "file": str(driver),
+                "arguments": ["arm-none-eabi-gcc", "-mcpu=cortex-m7", "-c", str(driver)],
+            }
+            (arm / "compile_commands.json").write_text(json.dumps([command]))
+            headers = root / "include"
+            cpp_headers = headers / "c++" / "16"
+            with (
+                patch.object(tidy, "ROOT", root),
+                patch.object(tidy, "SOURCE_ROOTS", (driver.parent,)),
+            ):
+                tidy.prepare_database(host, output, [("stm32-ui", arm)], [cpp_headers, headers])
+            (entry,) = json.loads((output / "analysis.json").read_text())
+            self.assertIn(str(headers), entry["arguments"])
+            self.assertNotIn(str(cpp_headers), entry["arguments"])
+
     def test_missing_platform_source_is_not_silently_omitted(self):
-        for directory in ("platform/hal", "platform/runtime", "external/threadx_port/linux/gnu/src"):
+        for directory in (
+            "platform/hal",
+            "platform/network",
+            "platform/runtime",
+            "external/threadx_port/linux/gnu/src",
+        ):
             with self.subTest(directory=directory), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 source = root / directory / "new_driver.cpp"

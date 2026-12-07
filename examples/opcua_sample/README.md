@@ -46,7 +46,7 @@ USB is not required for startup. Open the GIGA USB CDC console at 115200 or run:
 python3 examples/opcua_sample/provision.py
 ```
 
-Enter the name and passphrase for the sample hotspot over USB, then join it from the client. Set the client to a static address such as `192.168.4.20/24`. Use a different unused address for each device. The standalone sample keeps these credentials in RAM. The full application generates and saves its own per-device passphrase on first boot.
+Enter the name and passphrase for the sample hotspot over USB, then join it using automatic IPv4 (DHCP). For manual addressing, use a distinct unused address outside the lease pool for each device, such as `192.168.4.20/24`. The standalone sample keeps these credentials in RAM. The full application generates and saves its own per-device passphrase on first boot.
 
 `status` shows the radio state, server and memory counters. `disconnect` stops the hotspot, and `reconnect` restarts it using the last successful credentials. `stop`, `start` and `echo` change the sample service while the hotspot remains available.
 
@@ -197,7 +197,7 @@ that error and relies on the transport's subsequent closure callback.
 The endurance script records subscriptions and repeated USB reconnect/status
 reads. See `validation.json` for the actual completed checks and pending cases.
 
-`hardware_checks.py` exercises the sample server, its echo switch and a hotspot restart. Run it from a client configured with a static IPv4 address on the hotspot. For a cold-start check, power-cycle the GIGA, provision the sample's RAM-only credentials again, rejoin from the client and reconnect the subscription.
+`hardware_checks.py` exercises the sample server, its echo switch and a hotspot restart. Run it from a client connected to the hotspot. For a cold-start check, power-cycle the GIGA, provision the sample's RAM-only credentials again, rejoin from the client and reconnect the subscription.
 
 `verification/` retains the initial endurance data, the reproduced send-overflow
 failure and the final checks, with image identity in `validation.json`. Host

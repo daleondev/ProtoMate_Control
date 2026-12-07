@@ -52,19 +52,22 @@ namespace ui
     }
     namespace
     {
+        bool is_stop_command(hmi::Kind kind)
+        {
+            using enum hmi::Kind;
+            return kind == Stop || kind == Abort || kind == Disable || kind == Cancel || kind == AxisStop ||
+                   kind == MotorAbort;
+        }
         void validate_command(const hmi::Command& c, const hmi::Snapshot& state)
         {
             const bool local{ c.kind == hmi::Kind::MemoryUI || c.kind == hmi::Kind::MemoryUIStack ||
                               c.kind == hmi::Kind::CancelPreview || c.kind == hmi::Kind::Brightness ||
                               c.kind == hmi::Kind::AcknowledgeMessages ||
                               c.kind == hmi::Kind::SetReportLevel };
-            const bool stop{ c.kind == hmi::Kind::Stop || c.kind == hmi::Kind::Abort ||
-                             c.kind == hmi::Kind::Disable || c.kind == hmi::Kind::Cancel ||
-                             c.kind == hmi::Kind::AxisStop || c.kind == hmi::Kind::MotorAbort };
             if (!local && (!state.connected || state.failed)) {
                 throw std::runtime_error("IO disconnected; stop unconfirmed; restart required");
             }
-            if (!local && !stop && !state.fresh) {
+            if (!local && !is_stop_command(c.kind) && !state.fresh) {
                 throw std::runtime_error("IO telemetry stale; command not submitted");
             }
             if (c.axis >= 3 || c.buffer > LAST_BUFFER_MODE) {
@@ -723,14 +726,28 @@ namespace ui
                                        .crash_io_unavailable = state.m4_crash_armed == false,
                                        .crash_ui_unavailable = state.m7_crash_armed == false };
     }
+    void Services::requestReportLevel(const services::Outcome& request,
+                                      pnm::log::Level level,
+                                      std::uint64_t source)
+    {
+        const auto complete{ [this, operation = request.operation](int error) {
+            if (error == EACCES) {
+                outcome(operation, false, "Report cutoff save denied");
+            }
+            else {
+                outcome(operation, !error, error ? "Report cutoff save failed" : "Report cutoff saved");
+            }
+        } };
+        const auto authorized{ [this, source] { return !source || remoteAuthorized(source); } };
+        if (!m_reportArchive || !m_reportArchive->requestLevel(level, complete, authorized)) {
+            throw std::runtime_error("Report archive unavailable, invalid cutoff or save pending");
+        }
+    }
     hmi::Outcome Services::submit(const hmi::Command& c, std::uint64_t source)
     {
         hmi::Outcome reply{};
         hmi::Snapshot state{};
-        const bool urgent{ c.kind == hmi::Kind::Stop || c.kind == hmi::Kind::Abort ||
-                           c.kind == hmi::Kind::Disable || c.kind == hmi::Kind::Cancel ||
-                           c.kind == hmi::Kind::AxisStop || c.kind == hmi::Kind::MotorAbort };
-        reply.operation = reserveOperation(source, urgent);
+        reply.operation = reserveOperation(source, is_stop_command(c.kind));
         if (!reply.operation) {
             text(reply.message, "Frontend operation capacity exhausted; retry after completion");
             reply.phase = hmi::Outcome::Phase::Rejected;
@@ -744,21 +761,9 @@ namespace ui
             validate_command(c, state);
             using enum hmi::Kind;
             switch (c.kind) {
-                case SetReportLevel: {
-                    const auto complete{ [this, id = reply.operation](int error) {
-                        const char* reason{ !error            ? "Report cutoff saved"
-                                            : error == EACCES ? "Report cutoff save denied"
-                                                              : "Report cutoff save failed" };
-                        outcome(id, !error, reason);
-                    } };
-                    const auto authorized{ [this, source] { return !source || remoteAuthorized(source); } };
-                    if (!m_reportArchive ||
-                        !m_reportArchive->requestLevel(c.report_level, complete, authorized)) {
-                        throw std::runtime_error(
-                          "Report archive unavailable, invalid cutoff or save pending");
-                    }
+                case SetReportLevel:
+                    requestReportLevel(reply, c.report_level, source);
                     break;
-                }
                 case Brightness:
                     if (c.position[0] < 0 || c.position[0] > PERCENT ||
                         std::floor(c.position[0]) != c.position[0]) {

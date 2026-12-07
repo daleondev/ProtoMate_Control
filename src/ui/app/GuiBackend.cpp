@@ -271,11 +271,9 @@ namespace ui
                 m_server->enabled(false);
                 return true;
             case AllowRemote:
-                m_services.remotePermission(true);
-                return m_services.remotePermission();
+                return m_server->remotePermission(true);
             case RevokeRemote:
-                m_services.remotePermission(false);
-                return true;
+                return m_server->remotePermission(false);
         }
         return false;
     }

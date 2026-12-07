@@ -69,10 +69,8 @@ namespace ui::gui::hmi
         button(TextCancel, "Cancel", layout::network::CANCEL);
     }
 
-    void View::networkPage()
+    void View::networkServerCard(const NetworkStatus& status)
     {
-        const auto status{ m_model.backend ? m_model.backend->networkStatus() : NetworkStatus{} };
-        const auto& form{ m_model.network };
         Text<text_capacity::MESSAGE> text{};
         card(0, SERVER_CARD);
         format(text, "OPC UA {}", status.server ? "online" : "stopped");
@@ -112,33 +110,39 @@ namespace ui::gui::hmi
                status.remote ? "Revoke remote control" : "Allow remote control",
                LEFT,
                SERVER_ACTION_Y,
-               HALF_WIDTH);
+               HALF_WIDTH,
+               theme::TOUCH_TARGET,
+               status.remote || (status.server && status.connected && !status.busy));
         button(status.server ? ServerStop : ServerStart,
                status.server ? "Stop server" : "Start server",
                RIGHT_COLUMN,
                SERVER_ACTION_Y,
                HALF_WIDTH);
+    }
+
+    void View::networkPage()
+    {
+        const auto status{ m_model.backend ? m_model.backend->networkStatus() : NetworkStatus{} };
+        networkServerCard(status);
         if (!status.wifi) {
             return;
         }
 
+        const auto& form{ m_model.network };
+        Text<text_capacity::MESSAGE> text{};
+        const bool can_edit{ status.saved && !status.busy };
+        const bool hotspot_enabled{ status.connected || status.enabled };
         card(1, WIFI_CARD, theme::FIELD);
         const auto ssid{ form.selectedSsid(status) };
         format(text, "Name: {}", ssid.empty() ? "Unavailable" : ssid);
-        button(NetworkSSID,
-               text.data(),
-               LEFT,
-               CREDENTIAL_Y,
-               HALF_WIDTH,
-               theme::TOUCH_TARGET,
-               status.saved && !status.busy);
+        button(NetworkSSID, text.data(), LEFT, CREDENTIAL_Y, HALF_WIDTH, theme::TOUCH_TARGET, can_edit);
         button(NetworkPassword,
                form.password[0] ? "New passphrase entered" : "Change passphrase",
                RIGHT_COLUMN,
                CREDENTIAL_Y,
                HALF_WIDTH,
                theme::TOUCH_TARGET,
-               status.saved && !status.busy);
+               can_edit);
         button(HotspotSave,
                "Save changes",
                LEFT,
@@ -146,47 +150,49 @@ namespace ui::gui::hmi
                CELL_WIDTH,
                theme::TOUCH_TARGET,
                form.canSave(status));
-        button(status.connected || status.enabled ? HotspotDisable : HotspotEnable,
-               status.connected || status.enabled ? "Disable hotspot" : "Enable hotspot",
+        button(hotspot_enabled ? HotspotDisable : HotspotEnable,
+               hotspot_enabled ? "Disable hotspot" : "Enable hotspot",
                LEFT + CELL_STEP,
                CONNECTION_Y,
                CELL_WIDTH,
                theme::TOUCH_TARGET,
-               status.saved && !status.busy);
+               can_edit);
         button(HotspotRotate,
                "Generate new key",
-               LEFT + 2 * CELL_STEP,
+               LEFT + (2 * CELL_STEP),
                CONNECTION_Y,
                CELL_WIDTH,
                theme::TOUCH_TARGET,
                !status.busy);
         button(HotspotReveal,
                form.revealed[0] ? "Hide key" : "Show key",
-               LEFT + 3 * CELL_STEP,
+               LEFT + (3 * CELL_STEP),
                CONNECTION_Y,
                CELL_WIDTH,
                theme::TOUCH_TARGET,
-               status.saved && !status.busy);
+               can_edit);
         if (form.revealed[0]) {
             // Long custom passphrases span two lines.
             const std::string_view key{ form.revealed.data() };
-            format(text,
-                   "{}{}{}",
-                   key.substr(0, 32),
-                   key.size() > 32 ? "\n" : "",
-                   key.substr(std::min(key.size(), 32UZ)));
+            constexpr std::size_t line_width{ 32 };
+            const auto split{ std::min(key.size(), line_width) };
+            format(text, "{}{}{}", key.substr(0, split), split < key.size() ? "\n" : "", key.substr(split));
         }
-        else if (status.busy)
+        else if (status.busy) {
             format(text, "Updating hotspot…");
-        else if (status.error)
+        }
+        else if (status.error) {
             format(text, "Hotspot error ({})", status.error);
-        else if (status.connected && status.stations >= 0)
+        }
+        else if (status.connected && status.stations >= 0) {
             format(text,
                    "Hotspot ready  ·  {} Wi-Fi {}",
                    status.stations,
                    status.stations == 1 ? "device" : "devices");
-        else
+        }
+        else {
             format(text, "{}", status.connected ? "Hotspot ready" : "Hotspot disabled");
+        }
         label(text.data(),
               LEFT,
               RESULTS_Y,

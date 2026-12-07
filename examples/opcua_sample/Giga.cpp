@@ -4,6 +4,7 @@
 #include "hal/console.hpp"
 #include "runtime/thread.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -48,8 +49,9 @@ namespace
     void clearPassword()
     {
         volatile char* target{ password.data() };
-        for (std::size_t i{}; i < password.size(); ++i)
+        for (std::size_t i{}; i < password.size(); ++i) {
             target[i] = 0;
+        }
     }
 
     void network(std::stop_token token)
@@ -77,24 +79,20 @@ namespace
                 state.store(active ? 3 : 1);
                 request.store(Request::None);
             }
-            else if (pending == Request::Disconnect) {
+            else if (pending == Request::Disconnect || pending == Request::Reconnect) {
                 static_cast<void>(sample::stopServer());
                 sample_echo_stop();
-                lastError.store(wifi_stop_ap());
-                active = lastError.load() != 0;
-                state.store(1);
-                request.store(Request::None);
-            }
-            else if (pending == Request::Reconnect) {
-                static_cast<void>(sample::stopServer());
-                sample_echo_stop();
-                wasConnected = false;
                 state.store(2);
-                if (active)
-                    lastError.store(wifi_stop_ap());
-                if (!active || !lastError.load())
-                    lastError.store(wifi_start_ap(savedName.data(), savedKey.data()));
-                active = !lastError.load();
+                int error{ active ? wifi_stop_ap() : 0 };
+                if (!error) {
+                    active = false;
+                    wasConnected = false;
+                    if (pending == Request::Reconnect) {
+                        error = wifi_start_ap(savedName.data(), savedKey.data());
+                        active = !error;
+                    }
+                }
+                lastError.store(error);
                 state.store(active ? 3 : 1);
                 request.store(Request::None);
             }
@@ -107,10 +105,12 @@ namespace
             }
             const bool connected{ active };
             if (connected && !wasConnected) {
-                if (mode == Request::Start)
+                if (mode == Request::Start) {
                     lastError.store(static_cast<int>(sample::startServer()));
-                else if (mode == Request::Echo)
+                }
+                else if (mode == Request::Echo) {
                     lastError.store(static_cast<int>(sample_echo_start()));
+                }
                 state.store(3);
             }
             else if (!connected && wasConnected) {
@@ -119,12 +119,15 @@ namespace
                 state.store(1);
             }
             wasConnected = connected;
-            if (connected && mode == Request::Echo)
+            if (connected && mode == Request::Echo) {
                 sample_echo_poll();
-            if (sample::serverRunning())
+            }
+            if (sample::serverRunning()) {
                 sample::pollServer();
-            else
+            }
+            else {
                 std::this_thread::sleep_for(std::chrono::milliseconds{ 5 });
+            }
             if (std::chrono::steady_clock::now() >= publishAt) {
                 Snapshot next{};
                 next.ua = opcua_memory_stats();
@@ -133,20 +136,22 @@ namespace
                 if (auto* ip{ wifi_ip() }; ip && connected) {
                     ULONG mask{};
                     nx_ip_address_get(ip, &next.address, &mask);
-                    if (auto* pool{ wifi_packet_pool() })
+                    if (auto* pool{ wifi_packet_pool() }) {
                         nx_packet_pool_info_get(pool,
                                                 &next.packets,
                                                 &next.poolFree,
                                                 &next.poolEmpty,
                                                 nullptr,
                                                 &next.invalidRelease);
+                    }
                 }
                 auto* thread{ tx_thread_identify() };
                 if (thread) {
                     const auto top{ reinterpret_cast<std::uintptr_t>(thread->tx_thread_stack_end) + 1U };
                     const auto peak{ reinterpret_cast<std::uintptr_t>(thread->tx_thread_stack_highest_ptr) };
-                    if (peak && peak <= top)
+                    if (peak && peak <= top) {
                         next.stackPeak = top - peak;
+                    }
                 }
                 {
                     const std::lock_guard lock{ snapshotMutex };
@@ -178,9 +183,10 @@ namespace
             value = snapshot;
         }
         const auto ip{ value.address };
-        if (ip)
+        if (ip) {
             std::printf(
               "[opcua] address=%lu.%lu.%lu.%lu\r\n", ip >> 24, (ip >> 16) & 255, (ip >> 8) & 255, ip & 255);
+        }
         std::printf("[opcua] server=%d ua_used=%zu ua_peak=%zu ua_capacity=%zu ua_failures=%zu\r\n",
                     value.server,
                     value.ua.used,
@@ -228,91 +234,107 @@ int main()
             overflow = false;
             input = Input::Command;
             line.fill(0);
-            if (request.load() == Request::None)
+            if (request.load() == Request::None) {
                 clearPassword();
+            }
         }
         else if (next.state == hal::console::InputState::Character) {
             const auto c{ next.character };
             if (c == '\r' || c == '\n') {
-                if (!length && !overflow)
+                if (!length && !overflow) {
                     continue;
+                }
                 std::printf("\r\n");
                 if (overflow) {
                     std::printf("Input too long; discarded.\r\n");
                     input = Input::Command;
                 }
                 else if (input == Input::Ssid) {
-                    if (length > 32) {
+                    if (length >= ssid.size()) {
                         std::printf("SSID must be 1-32 bytes.\r\n");
                         input = Input::Command;
                     }
                     else {
-                        std::snprintf(ssid.data(), ssid.size(), "%s", line.data());
+                        std::copy_n(line.begin(), length + 1, ssid.begin());
                         input = Input::Password;
                         std::printf("Password (hidden): ");
                     }
                 }
                 else if (input == Input::Password) {
-                    if (length < 8 || length > 63)
+                    if (length < 8 || length >= password.size()) {
                         std::printf("Password must be 8-63 bytes.\r\n");
+                    }
                     else {
-                        std::snprintf(password.data(), password.size(), "%s", line.data());
+                        std::copy_n(line.begin(), length + 1, password.begin());
                         request.store(Request::Join);
                         std::printf("Hotspot requested. Use status for the result.\r\n");
                     }
                     input = Input::Command;
                 }
                 else if (std::strcmp(line.data(), "wifi") == 0) {
-                    if (state.load() != 1 || request.load() != Request::None)
+                    if (state.load() != 1 || request.load() != Request::None) {
                         std::printf("Not ready; use status.\r\n");
+                    }
                     else {
                         input = Input::Ssid;
                         std::printf("SSID: ");
                     }
                 }
-                else if (std::strcmp(line.data(), "status") == 0)
+                else if (std::strcmp(line.data(), "status") == 0) {
                     status();
+                }
                 else if (std::strcmp(line.data(), "reconnect") == 0) {
-                    if ((state.load() == 1 || state.load() == 3) && request.load() == Request::None)
+                    if ((state.load() == 1 || state.load() == 3) && request.load() == Request::None) {
                         request.store(Request::Reconnect);
-                    else
+                    }
+                    else {
                         std::printf("Not ready or request busy.\r\n");
+                    }
                 }
                 else if (std::strcmp(line.data(), "start") == 0 || std::strcmp(line.data(), "stop") == 0 ||
                          std::strcmp(line.data(), "echo") == 0) {
-                    if (state.load() != 3 || request.load() != Request::None)
+                    if (state.load() != 3 || request.load() != Request::None) {
                         std::printf("Not connected or request busy.\r\n");
-                    else
+                    }
+                    else {
                         request.store(line[0] == 'e' ? Request::Echo
                                                      : (line[2] == 'a' ? Request::Start : Request::Stop));
+                    }
                 }
                 else if (std::strcmp(line.data(), "disconnect") == 0) {
-                    if (state.load() == 3 && request.load() == Request::None)
+                    if (state.load() == 3 && request.load() == Request::None) {
                         request.store(Request::Disconnect);
+                    }
                 }
-                else
+                else {
                     std::printf("wifi | status | start | stop | echo | disconnect | "
                                 "reconnect | help\r\n");
+                }
                 line.fill(0);
                 length = 0;
                 overflow = false;
-                if (input == Input::Command)
+                if (input == Input::Command) {
                     std::printf("> ");
+                }
             }
             else if (c == '\b' || c == 127) {
                 if (length) {
                     line[--length] = 0;
-                    if (input != Input::Password)
+                    if (input != Input::Password) {
                         std::printf("\b \b");
+                    }
                 }
             }
             else if (static_cast<unsigned char>(c) >= 32) {
-                if (length + 1 < line.size())
+                if (length + 1 < line.size()) {
                     line[length++] = c;
-                else
+                }
+                else {
                     overflow = true;
-                if (input != Input::Password)
+                }
+                if (input != Input::Password) {
                     std::putchar(c);
+                }
             }
             std::fflush(stdout);
         }

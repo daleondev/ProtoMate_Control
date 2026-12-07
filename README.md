@@ -55,7 +55,7 @@ No network read requests fresh IO work.
   500 ms remote expiry independently of networking/rendering, using 100 ms
   heartbeats and explicit held-jog supervision. Disconnect never replays motion.
 - The GIGA creates a per-device WPA2 hotspot. Join using the name and passphrase
-  shown under Settings → Network. Set the client Wi-Fi IPv4 address to an unused
+  shown under Settings → Network. Use automatic IPv4 (DHCP) or an unused static
   address such as `192.168.4.20/24`, then open `opc.tcp://192.168.4.1:4840`.
   USB `network setup` changes the hotspot credentials. The simulator listens
   on loopback. [Operations and provisioning](docs/opcua/README.md#local-network-setup)
@@ -1079,7 +1079,7 @@ hardware; STM32 behavior requires separate hardware validation.
 
 Run the configured readability, naming, bug-prone, modernization, performance,
 static-analyzer and Core Guidelines checks on the application, HAL, runtime,
-simulator and project-owned Linux ThreadX stack adapter. The runner analyzes
+simulator, GIGA network adapter and project-owned Linux ThreadX stack adapter. The runner analyzes
 the production Linux and STM32 compilation commands.
 
 ```sh

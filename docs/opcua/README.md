@@ -66,10 +66,12 @@ The corresponding `release-linux` and `giga-debug` presets are supported. M4 doe
 The GIGA creates its own WPA2-Personal network on first boot.
 
 1. Open **Settings → Network → Show key** on the controller. Join the displayed Wi-Fi network using that key.
-2. Select **Manual** or **Static** in the client’s IPv4 settings. Use `192.168.4.20` with prefix `24` (subnet mask `255.255.255.0`). Give each additional device a different unused address, for example `192.168.4.21`. Leave gateway and DNS blank when the client allows it. If a phone requires a router address, use `192.168.4.1` and choose to stay connected when it reports no internet.
+2. Leave IPv4 on **Automatic (DHCP)**. The controller leases addresses from `192.168.4.2` through `192.168.4.11`. If a phone reports no internet, choose to stay connected.
 3. Open `opc.tcp://192.168.4.1:4840`. Monitoring is available immediately. Commands require local permission and a control lease.
 
-Use manual IPv4 for this firmware. In hardware testing the GIGA offered a lease, then rejected the client’s request. The static setup passed with two simultaneous OPC UA sessions. Addresses `192.168.4.2` through `192.168.4.11` are reserved for the DHCP pool.
+For manual IPv4, choose a distinct unused address outside the DHCP pool for each device, for example `192.168.4.20/24` or `192.168.4.21/24` (subnet mask `255.255.255.0`). Leave gateway and DNS blank when the client allows it. If it requires a router address, use `192.168.4.1`.
+
+The board reserves 32 DHCP option entries per client. In the GIGA test, NetworkManager requested 17 options and obtained a lease on two consecutive joins. NetX also uses entries for options carried directly in the DHCP message. With the ten-client table, 32 entries save 320 bytes of network SDRAM compared with 64.
 
 The hotspot name, passphrase and enabled state survive cold starts in two checked flash records. The flash stores the passphrase in cleartext and requires physical protection. The GUI hides the key again after 15 seconds or on leaving the page. Rotate the key to remove access for devices that know the previous one. The controller disconnects all sessions on a key or name change. Turning the hotspot back on restores monitoring availability.
 

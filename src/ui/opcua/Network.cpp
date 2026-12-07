@@ -1,8 +1,8 @@
 #include "Network.hpp"
+#include "ui/app/services/Text.hpp"
 #include <algorithm>
 #include <cerrno>
 #include <chrono>
-#include <cstdio>
 #include <fstream>
 #include <limits>
 #include <random>
@@ -26,54 +26,73 @@ namespace ui::opcua
             file.rdbuf()->pubsetbuf(nullptr, 0);
             errno = 0;
             file.open(path, std::ios::binary);
-            if (!file)
+            if (!file) {
                 return errno ? errno : EIO;
+            }
             WifiProfile::Record record{};
+            // The stream accesses the unsigned-byte record through its character representation.
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
             file.read(reinterpret_cast<char*>(record.data()), record.size());
             const bool exact{ file && file.peek() == std::char_traits<char>::eof() };
-            const int error{ file.bad() ? EIO : exact && WifiProfile::decode(record, profile) ? 0 : EINVAL };
+            const bool valid{ exact && WifiProfile::decode(record, profile) };
             erase_credentials(record.data(), record.size());
-            return error;
+            if (file.bad()) {
+                return EIO;
+            }
+            return valid ? 0 : EINVAL;
         }
 
         int load_profile(WifiProfile& latest)
         {
-            if constexpr (!PROTOMATE_NETWORK_STORAGE)
+            if constexpr (!PROTOMATE_NETWORK_STORAGE) {
                 return ENODEV;
-            int missing{};
+            }
+            std::size_t missing{};
             for (const auto* path : SLOTS) {
                 WifiProfile candidate{};
                 const auto error{ read_profile(path, candidate) };
-                if (!error && candidate.generation > latest.generation)
+                if (!error && candidate.generation > latest.generation) {
                     latest = candidate;
+                }
                 erase_credentials(&candidate, sizeof(candidate));
-                if (error == ENOENT)
+                if (error == ENOENT) {
                     ++missing;
-                else if (error && error != EINVAL)
+                }
+                else if (error && error != EINVAL) {
                     return error;
+                }
             }
-            return latest.generation ? 0 : missing == 2 ? ENOENT : EINVAL;
+            if (latest.generation) {
+                return 0;
+            }
+            return missing == SLOTS.size() ? ENOENT : EINVAL;
         }
 
         int save_profile(WifiProfile& profile)
         {
-            if constexpr (!PROTOMATE_NETWORK_STORAGE)
+            if constexpr (!PROTOMATE_NETWORK_STORAGE) {
                 return ENODEV;
-            if (profile.generation == std::numeric_limits<std::uint64_t>::max())
+            }
+            if (profile.generation == std::numeric_limits<std::uint64_t>::max()) {
                 return EOVERFLOW;
+            }
             ++profile.generation;
             const auto* path{ SLOTS[profile.generation % SLOTS.size()] };
             std::ofstream file{};
             file.rdbuf()->pubsetbuf(nullptr, 0);
             file.open(path, std::ios::binary | std::ios::trunc);
-            if (!file)
+            if (!file) {
                 return errno ? errno : EIO;
+            }
             auto record{ profile.encode() };
+            // The output stream writes the exact record bytes used by the CRC.
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
             file.write(reinterpret_cast<const char*>(record.data()), record.size());
             erase_credentials(record.data(), record.size());
             file.close();
-            if (!file)
+            if (!file) {
                 return errno ? errno : EIO;
+            }
             WifiProfile verified{};
             const auto error{ read_profile(path, verified) };
             const bool same{ !error && verified.generation == profile.generation &&
@@ -87,13 +106,15 @@ namespace ui::opcua
         int generate_password(util::WifiCredentials& credentials)
         {
             constexpr std::string_view alphabet{ "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" };
-            static_assert(alphabet.size() == 32);
+            constexpr unsigned bits_per_character{ 5 };
+            static_assert(alphabet.size() == (1U << bits_per_character));
             try {
-                std::random_device entropy;
+                std::random_device entropy{};
                 std::uniform_int_distribution<unsigned> index{ 0, alphabet.size() - 1 };
                 credentials.password.fill(0);
-                for (auto& ch : std::span{ credentials.password }.first<16>())
+                for (auto& ch : std::span{ credentials.password }.first<16>()) {
                     ch = alphabet[index(entropy)];
+                }
                 return 0;
             } catch (...) {
                 erase_credentials(credentials.password.data(), credentials.password.size());
@@ -104,12 +125,9 @@ namespace ui::opcua
         void default_name(util::WifiCredentials& credentials)
         {
 #if defined(CORE_CM7)
-            std::snprintf(credentials.ssid.data(),
-                          credentials.ssid.size(),
-                          "ProtoMate-%08lX",
-                          static_cast<unsigned long>(wifi_board_id()));
+            services::format(credentials.ssid, "ProtoMate-{:08X}", wifi_board_id());
 #else
-            std::ranges::copy(std::string_view{ "ProtoMate-Simulator" }, credentials.ssid.begin());
+            std::ranges::copy("ProtoMate-Simulator", credentials.ssid.begin());
 #endif
         }
     }
@@ -171,8 +189,9 @@ namespace ui::opcua
     bool Network::request(Request operation)
     {
         std::scoped_lock lock{ m_mutex };
-        if (!m_ready || m_status.busy || (!m_status.saved && operation != Request::Rotate))
+        if (!m_ready || m_status.busy || (!m_status.saved && operation != Request::Rotate)) {
             return false;
+        }
         m_request = operation;
         m_status.busy = true;
         m_changed.notify_all();
@@ -186,12 +205,15 @@ namespace ui::opcua
     bool Network::configure(std::string_view ssid, std::string_view password)
     {
         std::scoped_lock lock{ m_mutex };
-        if (!m_ready || m_status.busy || !m_status.saved)
+        if (!m_ready || m_status.busy || !m_status.saved) {
             return false;
-        if (password.empty())
+        }
+        if (password.empty()) {
             password = m_profile.credentials.password.data();
-        if (!util::WifiCredentials::valid(ssid, password))
+        }
+        if (!util::WifiCredentials::valid(ssid, password)) {
             return false;
+        }
         m_pending = {};
         std::ranges::copy(ssid, m_pending.ssid.begin());
         std::ranges::copy(password, m_pending.password.begin());
@@ -204,8 +226,9 @@ namespace ui::opcua
     bool Network::reveal(decltype(util::WifiCredentials::password)& password) const
     {
         std::scoped_lock lock{ m_mutex };
-        if (!m_status.saved || m_status.busy)
+        if (!m_status.saved || m_status.busy) {
             return false;
+        }
         password = m_profile.credentials.password;
         return true;
     }
@@ -213,8 +236,9 @@ namespace ui::opcua
     bool Network::acquireInterface()
     {
         std::scoped_lock lock{ m_mutex };
-        if (m_status.state != State::Connected)
+        if (m_status.state != State::Connected) {
             return false;
+        }
         m_attached = true;
         return true;
     }
@@ -222,8 +246,9 @@ namespace ui::opcua
     void Network::releaseInterface()
     {
         std::scoped_lock lock{ m_mutex };
-        m_attached = false;
-        m_changed.notify_all();
+        if (std::exchange(m_attached, false)) {
+            m_changed.notify_all();
+        }
     }
 
     void Network::failed()
@@ -282,36 +307,32 @@ namespace ui::opcua
         m_status.address = error ? 0 : address;
     }
 
-    void Network::run(const std::stop_token& stop, std::function_ref<void()> revoke)
+    void Network::publishProfile(const WifiProfile& profile)
     {
-#if defined(CORE_CM7)
-        if (const auto result{ wifi_initialize() }) {
-            failed();
-            std::scoped_lock lock{ m_mutex };
-            m_status.result = result;
-            return;
-        }
-#endif
+        std::scoped_lock lock{ m_mutex };
+        m_profile = profile;
+        m_status.saved = true;
+        m_status.ssid = profile.credentials.ssid;
+        m_status.enabled = profile.enabled;
+        m_status.result = 0;
+    }
+
+    void Network::restoreProfile()
+    {
         WifiProfile candidate{};
         int error{ load_profile(candidate) };
         if (error == ENOENT) {
             default_name(candidate.credentials);
             error = generate_password(candidate.credentials);
-            if (!error)
+            if (!error) {
                 error = save_profile(candidate);
+            }
         }
-        auto publish = [&] {
-            std::scoped_lock lock{ m_mutex };
-            m_profile = candidate;
-            m_status.saved = true;
-            m_status.ssid = candidate.credentials.ssid;
-            m_status.enabled = candidate.enabled;
-            m_status.result = 0;
-        };
         if (!error) {
-            publish();
-            if (candidate.enabled)
+            publishProfile(candidate);
+            if (candidate.enabled) {
                 startAccessPoint();
+            }
             else {
                 std::scoped_lock lock{ m_mutex };
                 m_status.state = State::Idle;
@@ -322,14 +343,73 @@ namespace ui::opcua
             std::scoped_lock lock{ m_mutex };
             m_status.result = -error;
         }
+        erase_credentials(&candidate, sizeof(candidate));
+    }
+
+    void Network::applyRequest(Request operation, std::function_ref<void()> revoke)
+    {
+        std::unique_lock lock{ m_mutex };
+        auto candidate{ m_profile };
+        if (operation == Request::Configure) {
+            candidate.credentials = m_pending;
+            erase_credentials(&m_pending, sizeof(m_pending));
+        }
+        const bool saved{ m_status.saved };
+        const bool failed_stop{ m_radioStarted && m_status.state == State::Failed };
+        lock.unlock();
+        int error{};
+        if (operation == Request::Rotate) {
+            if (!saved) {
+                candidate = {};
+                default_name(candidate.credentials);
+            }
+            error = generate_password(candidate.credentials);
+        }
+        if (operation == Request::Enable || operation == Request::Disable) {
+            candidate.enabled = operation == Request::Enable;
+        }
+        const bool changed{ !saved || candidate.enabled != m_profile.enabled ||
+                            candidate.credentials.ssid != m_profile.credentials.ssid ||
+                            candidate.credentials.password != m_profile.credentials.password };
+        if (!error && changed) {
+            error = save_profile(candidate);
+        }
+        if (!error) {
+            publishProfile(candidate);
+            if (changed || failed_stop || (m_radioStarted && !candidate.enabled)) {
+                stopAccessPoint(revoke);
+            }
+            if (candidate.enabled && !m_radioStarted) {
+                startAccessPoint();
+            }
+        }
+        erase_credentials(&candidate, sizeof(candidate));
+        lock.lock();
+        if (error) {
+            m_status.result = -error;
+        }
+        m_status.busy = false;
+    }
+
+    void Network::run(const std::stop_token& stop, std::function_ref<void()> revoke)
+    {
+#if defined(CORE_CM7)
+        if (const auto result{ wifi_initialize() }) {
+            failed();
+            std::scoped_lock lock{ m_mutex };
+            m_status.result = result;
+            return;
+        }
+#endif
+        restoreProfile();
         std::unique_lock lock{ m_mutex };
         m_ready = true;
         while (!stop.stop_requested()) {
-            erase_credentials(&candidate, sizeof(candidate));
             m_changed.wait_for(
               lock, stop, std::chrono::seconds{ 1 }, [this] { return m_request != Request::None; });
-            if (stop.stop_requested())
+            if (stop.stop_requested()) {
                 break;
+            }
             const auto operation{ std::exchange(m_request, Request::None) };
             if (operation == Request::None) {
 #if defined(CORE_CM7)
@@ -349,44 +429,12 @@ namespace ui::opcua
 #endif
                 continue;
             }
-            candidate = m_profile;
-            if (operation == Request::Configure) {
-                candidate.credentials = m_pending;
-                erase_credentials(&m_pending, sizeof(m_pending));
-            }
-            const bool saved{ m_status.saved };
-            const bool failed_stop{ m_radioStarted && m_status.state == State::Failed };
             lock.unlock();
-            error = 0;
-            if (operation == Request::Rotate) {
-                if (!saved) {
-                    candidate = {};
-                    default_name(candidate.credentials);
-                }
-                error = generate_password(candidate.credentials);
-            }
-            if (operation == Request::Enable || operation == Request::Disable)
-                candidate.enabled = operation == Request::Enable;
-            const bool changed{ !saved || candidate.enabled != m_profile.enabled ||
-                                candidate.credentials.ssid != m_profile.credentials.ssid ||
-                                candidate.credentials.password != m_profile.credentials.password };
-            if (!error && changed)
-                error = save_profile(candidate);
-            if (!error) {
-                publish();
-                if (changed || failed_stop || (m_radioStarted && !candidate.enabled))
-                    stopAccessPoint(revoke);
-                if (candidate.enabled && !m_radioStarted)
-                    startAccessPoint();
-            }
+            applyRequest(operation, revoke);
             lock.lock();
-            if (error)
-                m_status.result = -error;
-            m_status.busy = false;
         }
         m_ready = false;
         lock.unlock();
-        erase_credentials(&candidate, sizeof(candidate));
         stopAccessPoint(revoke);
     }
 }

@@ -137,7 +137,10 @@ namespace ui::cli::network
                 if (args.size() != 2 || (args.at(1) != "on" && args.at(1) != "off")) {
                     return callback_failure("Expected opcua remote on|off");
                 }
-                context.services.get().remotePermission(args.at(1) == "on");
+                if (!context.server.get().remotePermission(args.at(1) == "on")) {
+                    return callback_failure(
+                      "Remote permission requires an active listener and ready controller");
+                }
                 out << "Remote command permission "
                     << (context.services.get().remotePermission() ? "ON" : "OFF; remote work stopping")
                     << '\n';

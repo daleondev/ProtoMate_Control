@@ -33,6 +33,7 @@ namespace ui::opcua
         }
         void run(const std::stop_token& stop);
         Status status() const;
+        bool remotePermission(bool enabled);
         void enabled(bool value);
         void restart();
         void failed();
@@ -43,6 +44,6 @@ namespace ui::opcua
         mutable std::mutex m_mutex;
         Status m_status;
         bool m_enabled{ true };
-        std::uint64_t m_generation{};
+        std::uint64_t m_generation{}, m_servingGeneration{};
     };
 }

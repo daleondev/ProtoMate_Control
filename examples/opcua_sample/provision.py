@@ -27,8 +27,8 @@ def main():
     password = getpass.getpass("WPA2 password (not saved): ")
     if not 1 <= len(ssid.encode()) <= 32 or not 8 <= len(password.encode()) <= 63:
         parser.error("SSID must be 1–32 bytes; password 8–63 bytes")
-    if any(ord(c) < 32 or ord(c) == 127 for c in ssid + password):
-        parser.error("Control characters are not supported")
+    if any(ord(c) < 32 or ord(c) == 127 for c in ssid) or not (password.isascii() and password.isprintable()):
+        parser.error("The SSID must contain no control characters and the password must use printable ASCII")
     with serial.Serial(port, 115200, timeout=0.2) as console:
         # CDC DTR reconnect discards incomplete input on the device.
         time.sleep(0.3)
@@ -66,9 +66,7 @@ def main():
                 report = {"address": address, "endpoint": f"opc.tcp://{address}:4840"}
                 args.report.parent.mkdir(parents=True, exist_ok=True)
                 args.report.write_text(json.dumps(report, indent=2) + "\n")
-                print(
-                    f"Join the hotspot with a static client address such as 192.168.4.20/24, then open {report['endpoint']}."
-                )
+                print(f"Join the hotspot using automatic IPv4 (DHCP), then open {report['endpoint']}.")
                 return
             if re.search(rb"network=(?:1|-1)\b", response):
                 error = re.search(rb"result=(0x[0-9a-f]+)", response)
