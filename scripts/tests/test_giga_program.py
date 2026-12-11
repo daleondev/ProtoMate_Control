@@ -73,6 +73,24 @@ class ProvisionTests(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             self.run_provision([self.factory] * 2, [self.factory] * 2, broken_erase=True)
 
+    def test_backup_tolerates_ecc_fault_only_in_journal_sectors(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            temp = Path(temporary)
+            for index in range(program.INTERNAL_SIZE // program.SECTOR_SIZE):
+                address = program.INTERNAL_ORIGIN + index * program.SECTOR_SIZE
+                if address == 0x080E0000:
+                    continue
+                (temp / f'sector-{address:08x}.bin').write_bytes(bytes([index]) * self.size)
+            image, unreadable = program.assemble_internal_flash(temp)
+            self.assertEqual(len(image), program.INTERNAL_SIZE)
+            self.assertEqual(unreadable, ['0x080e0000'])
+            offset = 0x080E0000 - program.INTERNAL_ORIGIN
+            self.assertEqual(image[offset : offset + self.size], self.erased)
+            # An unreadable non-journal sector must still fail backup assembly.
+            (temp / 'sector-08000000.bin').unlink()
+            with self.assertRaises(ValueError):
+                program.assemble_internal_flash(temp)
+
 
 if __name__ == '__main__':
     unittest.main()

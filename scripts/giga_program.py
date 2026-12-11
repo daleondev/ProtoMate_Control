@@ -84,6 +84,61 @@ def helper_commands(helper, *, test_sdram=False, probe_qspi=False):
     return commands
 
 
+INTERNAL_ORIGIN = 0x08000000
+INTERNAL_SIZE = 2 << 20
+SECTOR_SIZE = 128 << 10
+# Bank 1 M4/M7 crash journals and Bank 2 FileX journal can legitimately hold
+# torn ECC flashwords after a power loss or crash-injection test.
+JOURNAL_SECTORS = frozenset({0x080C0000, 0x080E0000, 0x08180000, 0x081A0000, 0x081C0000, 0x081E0000})
+FLASH_CCR1 = 0x52002014
+FLASH_CCR2 = 0x52002114
+FLASH_CCR_CLEAR_ECC = 0x06000000
+
+
+def dump_internal_flash_commands(sector_dir):
+    """Dump and verify internal flash sector-by-sector; tolerate ECC faults only in journal sectors."""
+    commands = ['echo {Reading internal flash}']
+    for index in range(INTERNAL_SIZE // SECTOR_SIZE):
+        address = INTERNAL_ORIGIN + index * SECTOR_SIZE
+        sector_file = quote(sector_dir / f'sector-{address:08x}.bin')
+        if address in JOURNAL_SECTORS:
+            ccr = FLASH_CCR1 if address < 0x08100000 else FLASH_CCR2
+            commands.append(
+                f'if {{[catch {{dump_image {sector_file} {address:#x} {SECTOR_SIZE:#x}; '
+                f'verify_image {sector_file} {address:#x} bin}}]}} {{\n'
+                f'    mww {ccr:#x} {FLASH_CCR_CLEAR_ECC:#x}\n'
+                f'    file delete -force {sector_file}\n'
+                f'    echo {{Journal sector {address:#010x} unreadable (ECC fault); recording placeholder}}\n'
+                f'}}'
+            )
+        else:
+            commands += [
+                f'echo [dump_image {sector_file} {address:#x} {SECTOR_SIZE:#x}]',
+                f'echo [verify_image {sector_file} {address:#x} bin]',
+            ]
+    return commands
+
+
+def assemble_internal_flash(sector_dir):
+    """Reassemble internal.bin from dumped sectors and list any unreadable journal sectors."""
+    image = bytearray()
+    unreadable = []
+    for index in range(INTERNAL_SIZE // SECTOR_SIZE):
+        address = INTERNAL_ORIGIN + index * SECTOR_SIZE
+        sector_path = sector_dir / f'sector-{address:08x}.bin'
+        if sector_path.exists():
+            data = sector_path.read_bytes()
+            if len(data) != SECTOR_SIZE:
+                raise ValueError(f'Incomplete internal sector dump at {address:#010x}: {len(data)} bytes')
+            image.extend(data)
+        elif address in JOURNAL_SECTORS:
+            unreadable.append(f'{address:#010x}')
+            image.extend(b'\xff' * SECTOR_SIZE)
+        else:
+            raise ValueError(f'Missing required internal sector dump at {address:#010x}')
+    return bytes(image), unreadable
+
+
 def validated_backup(directory):
     metadata = json.loads((directory / 'backup.json').read_text())
     verified = {}
@@ -177,34 +232,33 @@ def main():
                 'Backup directory already exists; choose a new directory to avoid overwriting it'
             )
         args.backup.mkdir(parents=True)
-        commands += [
-            f'dump_image {quote(args.backup / "uid.bin")} 0x1FF1E800 12',
-            'echo {Reading internal flash}',
-            f'echo [dump_image {quote(args.backup / "internal.bin")} 0x08000000 0x200000]',
-            f'echo [verify_image {quote(args.backup / "internal.bin")} 0x08000000 bin]',
-        ]
-        # Preserve every readable current option register without writing options.
-        options = [0x1C, 0x28, 0x30, 0x38, 0x40, 0x48, 0x128, 0x130, 0x138]
-        for offset in options:
-            commands += [f'set option_{offset:x} [mrw {0x52002000 + offset:#x}]']
+        with tempfile.TemporaryDirectory(prefix='giga-internal-backup-') as sector_temp:
+            sector_dir = Path(sector_temp)
+            commands += [f'dump_image {quote(args.backup / "uid.bin")} 0x1FF1E800 12']
+            commands += dump_internal_flash_commands(sector_dir)
+            # Preserve every readable current option register without writing options.
+            options = [0x1C, 0x28, 0x30, 0x38, 0x40, 0x48, 0x128, 0x130, 0x138]
+            for offset in options:
+                commands += [f'set option_{offset:x} [mrw {0x52002000 + offset:#x}]']
+                commands += [
+                    f'dump_image {quote(args.backup / f"option-{offset:03x}.bin")} {0x52002000 + offset:#x} 4'
+                ]
+            commands += helper_commands(helper)
+            # Read through the initialized mapping, independent of OpenOCD's
+            # programming driver. Verify every byte with a second complete read.
             commands += [
-                f'dump_image {quote(args.backup / f"option-{offset:03x}.bin")} {0x52002000 + offset:#x} 4'
+                'echo {Reading external flash}',
+                f'echo [dump_image {quote(args.backup / "external.bin")} 0x90000000 0x1000000]',
+                'echo {Reading external flash a second time}',
+                f'echo [dump_image {quote(args.backup / "external-verify.bin")} 0x90000000 0x1000000]',
             ]
-        commands += helper_commands(helper)
-        # Read through the initialized mapping, independent of OpenOCD's
-        # programming driver. Verify every byte with a second complete read.
-        commands += [
-            'echo {Reading external flash}',
-            f'echo [dump_image {quote(args.backup / "external.bin")} 0x90000000 0x1000000]',
-            'echo {Reading external flash a second time}',
-            f'echo [dump_image {quote(args.backup / "external-verify.bin")} 0x90000000 0x1000000]',
-            f'echo [verify_image {quote(args.backup / "internal.bin")} 0x08000000 bin]',
-        ]
-        for offset in options:
-            commands += [
-                f'if {{[mrw {0x52002000 + offset:#x}] != $option_{offset:x}}} {{error "Option register changed"}}'
-            ]
-        run(commands, args.backup / 'openocd.log')
+            for offset in options:
+                commands += [
+                    f'if {{[mrw {0x52002000 + offset:#x}] != $option_{offset:x}}} {{error "Option register changed"}}'
+                ]
+            run(commands, args.backup / 'openocd.log')
+            internal, unreadable = assemble_internal_flash(sector_dir)
+            (args.backup / 'internal.bin').write_bytes(internal)
         if (args.backup / 'external.bin').read_bytes() != (args.backup / 'external-verify.bin').read_bytes():
             raise ValueError('External-flash repeated read mismatch')
         (args.backup / 'external-verify.bin').unlink()
@@ -214,6 +268,8 @@ def main():
                 for p in args.backup.glob('*.bin')
             }
         }
+        if unreadable:
+            metadata['unreadable_journal_sectors'] = unreadable
         (args.backup / 'backup.json').write_text(json.dumps(metadata, indent=2) + '\n')
         validated_backup(args.backup)
         print(f'Factory backup verified: {args.backup}. Flash contents and option bytes unchanged.')
