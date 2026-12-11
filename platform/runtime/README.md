@@ -7,7 +7,7 @@ share a source tree with hardware, toolchain, RTOS, or C library adaptation.
 On the GIGA's STM32H747, each core links its own kernel and runtime instance. The M4 uses
 the ThreadX Cortex-M4 port, and M7 uses the Cortex-M7 port. `stm32/` owns the
 runtime SysTick integration, per-image TLS/heap linker layout and bounded heap
-allocator. See the [GIGA setup](../../README.md#arduino-giga-hardware-boot-and-bring-up)
+allocator. See the [GIGA setup](../../docs/hardware/giga-bringup.md)
 for memory and peripheral ownership. `RUNTIME_FILESYSTEM=OFF` omits storage
 support; the threading runtime remains active on both cores.
 

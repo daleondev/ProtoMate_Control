@@ -2,7 +2,7 @@
 
 The development catalog uses `urn:protomate:control:v1` and model version `1.0`. The project owner decides when to change that version. Clients resolve that namespace URI when they connect. It serves anonymous clients using SecurityPolicy None over the controller hotspot or simulator loopback. Remote command permission starts OFF.
 
-The application has 116 read-only process variables and 73 methods. The Linux and STM32 servers use the same reflected catalog. The capacity test exercises two sessions, four subscriptions and 64 monitored items. [v1 measurements and qualification results](v1-verification.md)
+The application publishes 206 catalog entries (17 objects, 116 read-only process variables and 73 methods), with stable string NodeIds and bounded typed records. Default subscriptions publish at 100 ms (50 ms minimum), and no network read requests fresh IO work. The Linux and STM32 servers use the same reflected catalog. The capacity test exercises two sessions, four subscriptions and 64 monitored items; on the motor-disconnected GIGA, the v1 Qt client completed initialization, structured reads, monitoring, and 100 heartbeats at 100 ms intervals while rejecting renewal after expiry. Earlier endurance tests observed network delays exceeding the 500 ms control deadline, so long-duration remote-motion qualification remains open. [v1 measurements and qualification results](v1-verification.md)
 
 The GUI, CLI and OPC UA use one motion client, planner and execution-job history. The server neither implements a second motion engine nor executes CLI text. The standalone [sample](../../examples/opcua_sample/README.md) remains separate and buildable.
 
