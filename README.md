@@ -50,7 +50,7 @@ flowchart LR
 | [`platform/`](platform) | Bootloaders, HAL, ThreadX/FileX C++ runtime, Wi-Fi/NetX stack and profiling |
 | [`hardware/`](hardware) | KiCad projects for the [motor perfboard](hardware/perfboard/README.md) and [display adapter](hardware/display/README.md) |
 | [`scripts/`](scripts) | Programming, serial TUI, OPC UA client, profiling and hardware check tools |
-| [`docs/`](docs) | Architecture, hardware bring-up, HMI, OPC UA, commissioning and verification docs |
+| [`docs/`](docs/README.md) | Architecture, hardware bring-up, HMI, OPC UA, commissioning and development docs |
 
 ## Installation & Setup
 
@@ -83,7 +83,7 @@ source .venv/bin/activate
 python -m pip install -r scripts/requirements.txt
 ```
 
-See [Development Environment & Build Details](docs/development.md) for host/container switching notes and TouchGFX SDK details.
+See [Development Environment & Build Details](docs/development/setup-and-testing.md) for host/container switching notes and TouchGFX SDK details.
 
 ## Quick Start: Linux Simulator Demo
 
@@ -164,37 +164,39 @@ ctest --preset sanitize-linux
 cmake --build --preset debug-linux --target clang-tidy
 ```
 
-See [Development, Testing & Linting](docs/development.md) for focused test filters, sanitizer details, profiling and clang-tidy options.
+See [Development, Testing & Linting](docs/development/setup-and-testing.md) for focused test filters, sanitizer details, profiling and clang-tidy options.
 
 ## Project Status & Safety Notice
 
 > **Note:** ProtoMate Control is a hobby robotics project and makes **no safety certification or SIL/PL claims**. The software Stop button is not a physical emergency stop. Always keep motor power disconnected during initial flashing and electrical verification, and fit the specified external STEP pull-downs and enable pull-up before powered operation.
 
 - **Verified:** Dual-core QSPI/SDRAM boot, persistent internal-flash FileX storage, USB-C CDC CLI, ICC messaging, TouchGFX HMI rendering, OPC UA v1 schema/monitoring, full Linux simulation workflows (including ASan/UBSan), clang-tidy across all production contexts, and motor-disconnected GIGA STEP/analyzer captures.
-- **Pending / Future work:** Powered mechanical commissioning with calibrated `/flash/robot.toml`, physical display/touch panel bring-up, long-duration remote-motion qualification over Wi-Fi, executable straight-line/blended toolpaths, and the [LAN9255 SAM E53 FSoE supervisor](docs/ethercat/fsoe-supervisor.md).
+- **Pending / Future work:** Powered mechanical commissioning with calibrated `/flash/robot.toml`, physical display/touch panel bring-up, long-duration remote-motion qualification over Wi-Fi, executable straight-line/blended toolpaths, and the [LAN9255 SAM E53 FSoE supervisor](docs/hardware/fsoe-supervisor.md).
 
 ## Documentation
 
+Browse the full [documentation index](docs/README.md), or jump directly to a topic:
+
 ### Architecture & Subsystems
-- [System & Application Architecture](docs/architecture.md) — dual-core split, lifecycle, RGB LED state, diagnostics, logging, crash reports and thread budgets
-- [Motion Control, Planning & CLI Reference](docs/motion.md) — `motor`/`axis`/`robot`/`motion` commands, homing, limits, previews and serial TUI
-- [Inter-Core Communication (ICC)](docs/icc.md) — reflected catalogs, lanes, wire protocol, heartbeats and failure semantics
-- [HAL Architecture](docs/hal.md) — driver/device/board/core layers, compile-time core catalog and architecture checks
+- [System & Application Architecture](docs/architecture/overview.md) — dual-core split, lifecycle, RGB LED state, diagnostics, logging, crash reports and thread budgets
+- [Motion Control, Planning & CLI Reference](docs/architecture/motion.md) — `motor`/`axis`/`robot`/`motion` commands, homing, limits, previews and serial TUI
+- [Inter-Core Communication (ICC)](docs/architecture/icc.md) — reflected catalogs, lanes, wire protocol, heartbeats and failure semantics
+- [HAL Architecture](docs/architecture/hal.md) — driver/device/board/core layers, compile-time core catalog and architecture checks
 - [ThreadX C/C++ Runtime](platform/runtime/README.md) — ThreadX, Newlib/FileX POSIX layer and libstdc++ integration
 
 ### Interfaces & Simulation
-- [Robot HMI Guide](docs/gui/hmi/README.md) · [Layout](docs/gui/hmi/layout.md) · [Verification](docs/gui/hmi/verification.md) — touchscreen operation and qualification
+- [Robot HMI Guide](docs/gui/hmi/README.md) · [Layout](docs/gui/hmi/layout.md) — touchscreen operation and layout rules
 - [TouchGFX GUI & 3D Renderer Architecture](docs/gui/architecture.md) — SDK/assets, LTDC/DMA2D, ST1633i touch, SDL bridge and TGX `scene3d`
-- [OPC UA Frontend](docs/opcua/README.md) · [Architecture](docs/opcua/architecture.md) · [Node Reference](docs/opcua/nodes.md) · [v1 Verification](docs/opcua/v1-verification.md) — Wi-Fi hotspot, UCUM units and client contract
+- [OPC UA Frontend](docs/opcua/README.md) · [Architecture](docs/opcua/architecture.md) · [Node Reference](docs/opcua/nodes.md) — Wi-Fi hotspot, UCUM units and client contract
 - [Native Linux Simulator](src/simulation/README.md) — CLI flags, CAD physical profile, virtual TMC2209 and collision switches
 
 ### Hardware, Commissioning & Development
 - [Arduino GIGA Hardware, Boot & Bring-Up](docs/hardware/giga-bringup.md) — clocks, pinouts, memory maps, internal flash storage, SWD flashing, GDB and bench gates
 - [Robot Commissioning](docs/robot/commissioning.md) · [Geometry](docs/robot/geometry.md) — calibrating `/flash/robot.toml` and CAD geometry report
-- [Motion Executor](src/io/motion/EXECUTOR.md) · [Current Motion Review](docs/motion-current-state/review.md) — real-time execution design and verification evidence
-- [Development, Testing & Linting](docs/development.md) · [Firmware Profiling](docs/profiling/README.md) — build flags, sanitizers, `clang-tidy` and TraceX/DWT profiling
+- [Motion Executor](src/io/motion/EXECUTOR.md) — real-time execution architecture and ownership contract
+- [Development, Testing & Linting](docs/development/setup-and-testing.md) · [Firmware Profiling](docs/development/profiling.md) — build flags, sanitizers, `clang-tidy` and TraceX/DWT profiling
 - [Hardware PCBs: Motor Perfboard](hardware/perfboard/README.md) · [Display Adapter](hardware/display/README.md)
-- [Future Work: LAN9255 SAM E53 FSoE Supervisor](docs/ethercat/fsoe-supervisor.md)
+- [Future Work: LAN9255 SAM E53 FSoE Supervisor](docs/hardware/fsoe-supervisor.md)
 
 ## Third-Party Components
 

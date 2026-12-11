@@ -185,9 +185,9 @@ report Capacity. Interrupting an explicit client wait leaves the motion alive;
 stop notification is synchronized with the wait mutex to prevent a lost wakeup.
 Homing checks both stage deadlines and the overall program deadline.
 
-Current outcomes, hashes and limitations are recorded in
-[the motion review](../../../docs/motion-current-state/review.md) and its
-machine-readable evidence. Motor-disconnected fixtures use synthetic references
+Current outcomes and limitations are recorded in
+[motion control and verification](../../../docs/architecture/motion.md#verification-status-and-workflows).
+Motor-disconnected fixtures use synthetic references
 and inhibit physical motor enable. No adaptive staging is enabled.
 
 The reusable D2 profile pool has nine 2,816-byte slots: a nominal profile and two

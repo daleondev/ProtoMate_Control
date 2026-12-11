@@ -3,7 +3,7 @@
 This paired image is deliberately separate from the application. It runs the actual
 ThreadX runtime, ICC channel/transport/bridge, GUI and STEP backend, with motor
 enable held **HIGH (inactive)**. It does not expose experimental trajectories through
-the production motion service. See [measured gates and limitations](../../docs/motion-architecture/README.md).
+the production motion service. See [motion control and verification](../../docs/architecture/motion.md#verification-status-and-workflows).
 
 The current candidate is **3 × 6.25 kHz**, with **50 ms** acknowledgement and
 **100 ms** adjustment-onset targets. Qualification stopped at the capacity screen;
@@ -125,8 +125,7 @@ See [the executor API and ownership contract](../../src/io/motion/EXECUTOR.md).
 The first-pulse mismatch is fixed. The worker-based 12.5 kHz screen failed refill
 margin and CPU targets; the single 6.25 kHz fallback passed the waveform/refill check
 but measured 93.0% M4 utilization against the ≤90% target. Qualification is stopped.
-The [result ledger](../../docs/motion-architecture/executor-results.json) identifies
-captured images and incomplete gates. Commands below are reproduction instructions,
+Commands below are reproduction instructions,
 not authorization to resume endurance or evidence of full application acceptance.
 This fixture exercises the actual production evaluator, executor and HAL; it does
 not instantiate powered motor drivers or qualify the future ICC trajectory service.

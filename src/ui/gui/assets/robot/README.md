@@ -67,8 +67,8 @@ python3 scripts/report_robot_interactive.py \
 Normal incremental CMake builds consume the checked-in OBJ/MTL files; Blender
 is only required to regenerate them. `robotScene(RobotDetail::Interactive)` and
 `robotScene(RobotDetail::Full)` use the identical `robotSnapshot()` transforms.
-Runtime cadence and the remaining speed limitation are measured in
-[HMI verification](../../../../../docs/gui/hmi/verification.md).
+Runtime cadence and the remaining speed limitation are documented in
+[GUI and 3D renderer architecture](../../../../../docs/gui/architecture.md#shaded-3d-viewport-scene3d).
 
 ## Coordinates and appearance
 

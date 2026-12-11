@@ -2,7 +2,7 @@
 
 This document covers the STM32H747 hardware configuration, wiring, memory map, persistent internal-flash storage, programming/debugging workflow and bring-up acceptance gates for the Arduino GIGA R1 WiFi target.
 
-Local board/MCU and panel datasheets live in [`docs/arduino_giga_r1_wifi`](../arduino_giga_r1_wifi) and [`docs/display`](../display).
+Local board/MCU and panel datasheets live in [`docs/hardware/datasheets/arduino-giga`](datasheets/arduino-giga) and [`docs/hardware/datasheets/display`](datasheets/display).
 
 ## Bring-up status and bench measurements
 
@@ -34,7 +34,7 @@ All nine analyzer scenarios and an additional combined-load capture pass with ze
 **Scope limits:**
 - These measurements cover the isolated bench, not powered motors or external feedback/switch inputs. Stop-call duration is not external-input-to-stop latency.
 - Reset-state verification remains a separate acceptance step: with only the bare board and analyzer connected, all three STEP inputs read HIGH for approximately 172 ms during a debugger-held reset, while enable reads inactive throughout. Fit the specified external STEP pull-downs and enable pull-up before repeating the reset capture; firmware cannot maintain GPIO output drive while reset is asserted. The capture and transitions are recorded in `build/giga-step-results/reset-results.json`.
-- These bench results do not qualify the integrated motion API (see [current motion review](../motion-current-state/review.md)). EtherCAT robot integration remains future work. Use the GIGA KiCad wiring; Nucleo connector numbers do not apply.
+- These bench results do not qualify the integrated motion API (see [motion control and verification](../architecture/motion.md#verification-status-and-workflows)). EtherCAT robot integration remains future work. Use the GIGA KiCad wiring; Nucleo connector numbers do not apply.
 
 ## Clocks and peripheral ownership
 
@@ -79,7 +79,7 @@ Retain the established voltage-conversion circuits and shared TMC UART wiring. M
 
 Reference inputs use pull-ups and both edges; LOW is the healthy NC circuit, HIGH means switch activation or an open cable. ALM is pulled up; DIAG/INDEX are pulled down. GPIO callbacks and motion-blocking rules retain their existing polarity. Shared EXTI handlers process only their own core's enabled lines.
 
-SPI5 is initialized for mode 0, 8 bits, MSB first at 937.5 kHz. Board/core factories expose SPI, CS, reset, IRQ and SYNC0; the portable `Lan9253` adapter remains available. No EtherCAT stack starts automatically, and DMA2 remains reserved for future SPI transfers. Connect EVB `J3.1=SCK`, `.5=MISO`, `.4=MOSI`, `.3=CS`, `.2/.8=GND`; `TP1=IRQ`, `J15=SYNC0` and `J5.1=RSTn`. Use ordinary-SPI straps and the previously verified ESC configuration. See [future LAN9255 SAM E53 supervisor with FSoE](../ethercat/fsoe-supervisor.md) for the planned supervisor variant.
+SPI5 is initialized for mode 0, 8 bits, MSB first at 937.5 kHz. Board/core factories expose SPI, CS, reset, IRQ and SYNC0; the portable `Lan9253` adapter remains available. No EtherCAT stack starts automatically, and DMA2 remains reserved for future SPI transfers. Connect EVB `J3.1=SCK`, `.5=MISO`, `.4=MOSI`, `.3=CS`, `.2/.8=GND`; `TP1=IRQ`, `J15=SYNC0` and `J5.1=RSTn`. Use ordinary-SPI straps and the previously verified ESC configuration. See [future LAN9255 SAM E53 supervisor with FSoE](fsoe-supervisor.md) for the planned supervisor variant.
 
 ## Display and USB-C console
 

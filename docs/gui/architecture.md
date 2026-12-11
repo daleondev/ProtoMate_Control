@@ -6,7 +6,7 @@ The shared shell uses an 88-pixel, six-button navigation rail (including Alarms)
 
 Alarms/messages distinguish blue Info, yellow Warning and red Error, with an Info visibility toggle. Numeric editors open empty and validate each field before Apply. Linux supports keyboard entry, Enter/Escape and Backspace/Delete inside the editor; keyboard input never starts motion.
 
-See the [HMI operating and architecture guide](hmi/README.md) and [verification status](hmi/verification.md). M4 does not link TouchGFX.
+See the [HMI operating and architecture guide](hmi/README.md). M4 does not link TouchGFX.
 
 ## SDK and assets
 
@@ -65,7 +65,7 @@ Home uses **the same detail switching and adaptive pacing on Linux and GIGA**:
 - After 500 ms without changes, it renders the full **36,376-triangle** model once and returns to idle.
 - Both use a rest interval of at least one quarter of the preceding render wall time (minimum 1 ms); full detail has a 5 fps ceiling.
 
-These are caps, not promised hardware rates. The measured GIGA camera workload is approximately 3.7–4.0 fps with interactive detail (stepped animation); full-detail rendering remains substantially slower. See the image-specific measurements in [HMI verification](hmi/verification.md).
+These are caps, not promised hardware rates. The measured GIGA camera workload is approximately 3.7–4.0 fps with interactive detail (stepped animation); full-detail rendering remains substantially slower.
 
 Input/telemetry replaces the pending snapshot immediately; the worker samples the latest snapshot when it can render, without a separate 500 ms submission gate. An unchanged camera and joint pose submits no new render; newer telemetry timestamps alone do not redraw the model. Returning to Home requests one fresh image. Continuous rendering is reserved for animated diagnostic benchmarks. The displayed image remains immutable. Resolution stays 640×400 in both modes; full-detail geometry, link registration and motion/feedback data are unchanged.
 
@@ -158,6 +158,6 @@ The GUI tests use SDL's dummy video backend automatically. They cover pixel chec
 
 `GraphicsDMA::verify()` also runs on GIGA at startup, comparing fill/copy/conversion/blend results and guard pixels at odd offsets and widths. `graphics verified=1` in `display status` confirms it completed successfully. The hardware scripts require `pyserial` (and `Pillow` for exported PNGs), keep motors disabled, and write artifacts under `build/`. The inspection script reads both framebuffer slots, checks color-bar pixels above the persistent Stop strip and Home image content, then masks LTDC interrupts; it requires a bounded GUI fault, zero backlight duty and working CLI/ICC before resetting both cores. Live SWD readback is not an atomic screenshot; inspect the exported images too.
 
-Current HMI results and image-specific limits are recorded in [HMI verification](hmi/verification.md). The old showcase's frame-rate numbers do not qualify the robot HMI. Normal idle pages use dirty-region redraws; 3D presentations are counted separately from GUI ticks and LTDC scanout.
+The old showcase's frame-rate numbers do not qualify the robot HMI. Normal idle pages use dirty-region redraws; 3D presentations are counted separately from GUI ticks and LTDC scanout.
 
 **Physical panel validation remains pending:** supply/reset timing at the panel, visible RGB ordering/orientation, pixel-clock phase, tearing, backlight response, ST1633i communication/coordinates and independent supply sequencing. Rendering and LTDC presentation counts measured without a panel do not establish any of those properties. Physical display/touch and calibrated, powered robot acceptance remain separate.

@@ -170,11 +170,9 @@ health and throughput without treating the FPS ceiling as guaranteed delivery.
 the analyzer; its idle-output check is not a substitute for motion qualification. Physical
 ST1633i input is not established by this test.
 
-See [verification status](verification.md) for measured results and remaining
-qualification. Physical panel interaction and powered calibrated motion remain
-separate work. The [motion review](../../motion-current-state/review.md) records
-the resolved ICC allocation defect and overlap regression. No deadline was
-relaxed to accommodate the HMI.
+Physical panel interaction and powered calibrated motion remain
+separate work. See [motion control and verification](../../architecture/motion.md#verification-status-and-workflows)
+for current qualification limits. No deadline was relaxed to accommodate the HMI.
 
 The [layout/component guide](layout.md) records exact geometry, text alignment, snapshot ownership, input routing and asset regeneration.
 
@@ -232,5 +230,3 @@ remains a separate hardware task. This result is separate from the passing
 motion captures and is retained in the `reset-all` capture directory.
 
 The Cartesian-jog qualification used Release pair `d6c8f63c273bddd91c2a7b584d6a33a21954b359742824ca6ea8bb686bb33c13`.
-The current display firmware, its framebuffer readback, and its host and device measurements
-are recorded in the [HMI verification report](verification.md).

@@ -2,7 +2,7 @@
 
 The development catalog uses `urn:protomate:control:v1` and model version `1.0`. The project owner decides when to change that version. Clients resolve that namespace URI when they connect. It serves anonymous clients using SecurityPolicy None over the controller hotspot or simulator loopback. Remote command permission starts OFF.
 
-The application publishes 206 catalog entries (17 objects, 116 read-only process variables and 73 methods), with stable string NodeIds and bounded typed records. Default subscriptions publish at 100 ms (50 ms minimum), and no network read requests fresh IO work. The Linux and STM32 servers use the same reflected catalog. The capacity test exercises two sessions, four subscriptions and 64 monitored items; on the motor-disconnected GIGA, the v1 Qt client completed initialization, structured reads, monitoring, and 100 heartbeats at 100 ms intervals while rejecting renewal after expiry. Earlier endurance tests observed network delays exceeding the 500 ms control deadline, so long-duration remote-motion qualification remains open. [v1 measurements and qualification results](v1-verification.md)
+The application publishes 206 catalog entries (17 objects, 116 read-only process variables and 73 methods), with stable string NodeIds and bounded typed records. Default subscriptions publish at 100 ms (50 ms minimum), and no network read requests fresh IO work. The Linux and STM32 servers use the same reflected catalog. The capacity test exercises two sessions, four subscriptions and 64 monitored items; on the motor-disconnected GIGA, the v1 Qt client completed initialization, structured reads, monitoring, and 100 heartbeats at 100 ms intervals while rejecting renewal after expiry. Earlier endurance tests observed network delays exceeding the 500 ms control deadline, so long-duration remote-motion qualification remains open.
 
 The GUI, CLI and OPC UA use one motion client, planner and execution-job history. The server neither implements a second motion engine nor executes CLI text. The standalone [sample](../../examples/opcua_sample/README.md) remains separate and buildable.
 
@@ -10,8 +10,6 @@ The GUI, CLI and OPC UA use one motion client, planner and execution-job history
 - [Frozen machine-readable interface](interface.json)
 - [Generated NodeSet2](ProtoMate.NodeSet2.xml)
 - [Architecture, ownership and memory](architecture.md)
-- [Current qualification results](v1-verification.md)
-- [Earlier electrical motion and cold-start results](verification.md)
 - [Python client](../../scripts/opcua/client.py)
 
 ## Engineering units
@@ -132,7 +130,7 @@ Breaking identity/type changes require a model-version decision. Compile-time ch
 
 ## Reproducing verification
 
-The current model uses the default 1 MiB GIGA and 2 MiB Linux arenas. In the Linux capacity test with the GUI operations, two sessions and four subscriptions received all 64 initial monitored values. The test read the new tuning and report records under load. Arena usage peaked at 1,583,472 of 2,097,152 bytes. The paired M4/M7 Release firmware also cross-built. The published on-board memory measurements predate these GUI additions. [GIGA verification report](v1-verification.md)
+The current model uses the default 1 MiB GIGA and 2 MiB Linux arenas. In the Linux capacity test with the GUI operations, two sessions and four subscriptions received all 64 initial monitored values. The test read the new tuning and report records under load. Arena usage peaked at 1,583,472 of 2,097,152 bytes. The paired M4/M7 Release firmware also cross-built.
 
 ```sh
 ctest --test-dir build/debug-linux --output-on-failure

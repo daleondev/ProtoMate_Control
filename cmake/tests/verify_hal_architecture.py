@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the HAL layer, naming and CMake ownership rules documented in docs/hal.md."""
+"""Check the HAL layer, naming and CMake ownership rules documented in docs/architecture/hal.md."""
 
 import argparse
 import json

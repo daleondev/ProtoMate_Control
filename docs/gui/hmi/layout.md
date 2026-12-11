@@ -126,5 +126,4 @@ retained device thread name. Stack metrics returns to the same page. Refresh
 requests a new memory snapshot on the application workers. Graphics counters
 update from the local UI and have no refresh action.
 
-See [verification](verification.md) for exact images, test coverage and measured
-hardware limits. Physical touch/pinch behavior remains a separate panel check.
+Physical touch/pinch behavior remains a separate panel check.
