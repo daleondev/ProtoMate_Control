@@ -107,11 +107,11 @@ namespace
     };
 
     // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
-    TX_MUTEX registry_mutex{};
+    std::array<TX_MUTEX, HAS_LOCAL_STORAGE ? 1U : 0U> registry_mutex_storage{};
     std::array<FileDescriptor, HAS_LOCAL_STORAGE ? MAXIMUM_OPEN_FILES : 0U> descriptors{};
     std::array<runtime_filex_directory_stream, HAS_LOCAL_STORAGE ? MAXIMUM_OPEN_DIRECTORIES : 0U>
       directories{};
-    std::array<char, MAXIMUM_PATH> current_directory{};
+    std::array<char, HAS_LOCAL_STORAGE ? MAXIMUM_PATH : 1U> current_directory{};
     enum class InitializationState : std::uint8_t
     {
         NotAttempted,
@@ -127,14 +127,20 @@ namespace
       public:
         RegistryGuard() noexcept
         {
-            if (!HAS_LOCAL_STORAGE || filesystem_state != InitializationState::Ready) {
+            if constexpr (!HAS_LOCAL_STORAGE) {
                 m_error = ENODEV;
                 return;
             }
-            const UINT status{ tx_mutex_get(&registry_mutex, TX_WAIT_FOREVER) };
-            m_locked = status == TX_SUCCESS;
-            if (!m_locked) {
-                m_error = status == TX_WAIT_ABORTED ? EINTR : EIO;
+            else {
+                if (filesystem_state != InitializationState::Ready) {
+                    m_error = ENODEV;
+                    return;
+                }
+                const UINT status{ tx_mutex_get(&registry_mutex_storage[0], TX_WAIT_FOREVER) };
+                m_locked = status == TX_SUCCESS;
+                if (!m_locked) {
+                    m_error = status == TX_WAIT_ABORTED ? EINTR : EIO;
+                }
             }
         }
 
@@ -145,8 +151,10 @@ namespace
 
         ~RegistryGuard()
         {
-            if (m_locked && tx_mutex_put(&registry_mutex) != TX_SUCCESS) {
-                Error_Handler();
+            if constexpr (HAS_LOCAL_STORAGE) {
+                if (m_locked && tx_mutex_put(&registry_mutex_storage[0]) != TX_SUCCESS) {
+                    Error_Handler();
+                }
             }
         }
 
@@ -650,8 +658,12 @@ namespace
                 output[digit_offset + digit] = hexadecimal[(sequence >> shift) & HEX_DIGIT_MASK];
             }
 
+            ResolvedPath resolved{};
             EntryInformation information{};
-            const int error{ information_unlocked(output.data(), information) };
+            int error{ resolve_normalized_path(output.data(), resolved) };
+            if (error == 0) {
+                error = information_unlocked(resolved, information);
+            }
             if (error == ENOENT) {
                 return 0;
             }
@@ -738,6 +750,25 @@ namespace
         return &descriptors[index];
     }
 
+    [[nodiscard]] auto directory_for(DIR* stream) noexcept -> runtime_filex_directory_stream*
+    {
+        if (stream == nullptr || directories.empty()) {
+            return nullptr;
+        }
+        // Validate adapter-owned handle bounds before dereferencing.
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+        const auto address{ reinterpret_cast<std::uintptr_t>(stream) };
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+        const auto base{ reinterpret_cast<std::uintptr_t>(directories.data()) };
+        const std::size_t bytes{ directories.size() * sizeof(runtime_filex_directory_stream) };
+        if (address < base || address >= base + bytes ||
+            ((address - base) % sizeof(runtime_filex_directory_stream)) != 0U) {
+            return nullptr;
+        }
+        auto& candidate{ directories[(address - base) / sizeof(runtime_filex_directory_stream)] };
+        return candidate.allocated ? &candidate : nullptr;
+    }
+
     auto fill_stat(const char* path, const EntryInformation& information, struct stat* value) noexcept -> void
     {
         std::memset(value, 0, sizeof(*value));
@@ -770,26 +801,30 @@ namespace
 
     [[maybe_unused]] void initialize_filex_clock() noexcept
     {
-        const auto rtc{ hal::rtc::create() };
-        if (!rtc) {
+        try {
+            const auto rtc{ hal::rtc::create() };
+            if (!rtc) {
+                return;
+            }
+            const auto timestamp{ rtc->getTime() };
+            if (!timestamp || timestamp->seconds_since_epoch < 0) {
+                return;
+            }
+            using namespace std::chrono;
+            const sys_seconds point{ seconds{ timestamp->seconds_since_epoch } };
+            const sys_days date{ floor<days>(point) };
+            const year_month_day calendar{ date };
+            const hh_mm_ss time{ point - date };
+            const int year_value{ std::clamp(static_cast<int>(calendar.year()), 1980, 2107) };
+            static_cast<void>(fx_system_date_set(static_cast<UINT>(year_value),
+                                                 static_cast<UINT>(static_cast<unsigned>(calendar.month())),
+                                                 static_cast<UINT>(static_cast<unsigned>(calendar.day()))));
+            static_cast<void>(fx_system_time_set(static_cast<UINT>(time.hours().count()),
+                                                 static_cast<UINT>(time.minutes().count()),
+                                                 static_cast<UINT>(time.seconds().count() & ~1LL)));
+        } catch (...) {
             return;
         }
-        const auto timestamp{ rtc->getTime() };
-        if (!timestamp || timestamp->seconds_since_epoch < 0) {
-            return;
-        }
-        using namespace std::chrono;
-        const sys_seconds point{ seconds{ timestamp->seconds_since_epoch } };
-        const sys_days date{ floor<days>(point) };
-        const year_month_day calendar{ date };
-        const hh_mm_ss time{ point - date };
-        const int year_value{ std::clamp(static_cast<int>(calendar.year()), 1980, 2107) };
-        static_cast<void>(fx_system_date_set(static_cast<UINT>(year_value),
-                                             static_cast<UINT>(static_cast<unsigned>(calendar.month())),
-                                             static_cast<UINT>(static_cast<unsigned>(calendar.day()))));
-        static_cast<void>(fx_system_time_set(static_cast<UINT>(time.hours().count()),
-                                             static_cast<UINT>(time.minutes().count()),
-                                             static_cast<UINT>(time.seconds().count() & ~1LL)));
     }
     auto read_console(char* buffer, int length) -> int
     {
@@ -970,33 +1005,27 @@ namespace
             migrate_path(current_directory, old_name.data(), new_name.data(), true);
         }
 
-        int commit()
+        [[gnu::noinline]] int commitWithBackup()
         {
             std::array<char, MAXIMUM_PATH> backup{};
-            const bool need_backup{ destination_exists && !same_destination };
-            if (need_backup) {
-                int error{ find_rename_backup_unlocked(old_resolved.volume, backup) };
-                if (error != 0) {
-                    return error;
-                }
-                error = rename_entry_unlocked(destination_directory, new_name.data(), backup.data());
-                if (error != 0) {
-                    return error;
-                }
+            int error{ find_rename_backup_unlocked(old_resolved.volume, backup) };
+            if (error != 0) {
+                return error;
+            }
+            error = rename_entry_unlocked(destination_directory, new_name.data(), backup.data());
+            if (error != 0) {
+                return error;
             }
             if (spelling_changed) {
-                const int error{ rename_entry_unlocked(directory, old_name.data(), new_name.data()) };
+                error = rename_entry_unlocked(directory, old_name.data(), new_name.data());
                 if (error != 0) {
                     // Preserve the original destination if the source move fails.
-                    const int restore_error{ need_backup ? rename_entry_unlocked(destination_directory,
-                                                                                 backup.data(),
-                                                                                 new_name.data())
-                                                         : 0 };
+                    const int restore_error{ rename_entry_unlocked(
+                      destination_directory, backup.data(), new_name.data()) };
                     return restore_error != 0 ? restore_error : error;
                 }
             }
-            const int cleanup_error{ need_backup ? delete_entry_unlocked(destination_directory, backup.data())
-                                                 : 0 };
+            const int cleanup_error{ delete_entry_unlocked(destination_directory, backup.data()) };
             if (spelling_changed) {
                 migrateHandles();
             }
@@ -1004,6 +1033,22 @@ namespace
                 return cleanup_error;
             }
             return spelling_changed ? flush_media_unlocked(old_resolved.media) : 0;
+        }
+
+        int commit()
+        {
+            if (destination_exists && !same_destination) {
+                return commitWithBackup();
+            }
+            if (spelling_changed) {
+                const int error{ rename_entry_unlocked(directory, old_name.data(), new_name.data()) };
+                if (error != 0) {
+                    return error;
+                }
+                migrateHandles();
+                return flush_media_unlocked(old_resolved.media);
+            }
+            return 0;
         }
 
         int execute(const char* old_path, const char* new_path, ExistingDestination existing)
@@ -1173,7 +1218,7 @@ extern "C" void runtime_filex_initialize()
     if constexpr (HAS_LOCAL_STORAGE) {
         fx_system_initialize();
         initialize_filex_clock();
-        if (tx_mutex_create(&registry_mutex, registry_name.data(), TX_INHERIT) != TX_SUCCESS) {
+        if (tx_mutex_create(&registry_mutex_storage[0], registry_name.data(), TX_INHERIT) != TX_SUCCESS) {
             Error_Handler();
         }
         if (runtime::storage::initialize()) {
@@ -2188,14 +2233,7 @@ extern "C" DIR* filex_opendir(const char* path)
 
 extern "C" dirent* filex_readdir(DIR* stream)
 {
-    // Restore the adapter-owned handle returned by filex_opendir.
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    auto* directory{ reinterpret_cast<runtime_filex_directory_stream*>(stream) };
     if (!usable()) {
-        return nullptr;
-    }
-    if (directory == nullptr) {
-        errno = EBADF;
         return nullptr;
     }
     const RegistryGuard guard{};
@@ -2203,7 +2241,8 @@ extern "C" dirent* filex_readdir(DIR* stream)
         errno = guard.error();
         return nullptr;
     }
-    if (!directory->allocated) {
+    auto* const directory{ directory_for(stream) };
+    if (directory == nullptr) {
         errno = EBADF;
         return nullptr;
     }
@@ -2221,14 +2260,7 @@ extern "C" dirent* filex_readdir(DIR* stream)
 
 extern "C" int filex_closedir(DIR* stream)
 {
-    // Restore the adapter-owned handle returned by filex_opendir.
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    auto* directory{ reinterpret_cast<runtime_filex_directory_stream*>(stream) };
     if (!usable()) {
-        return -1;
-    }
-    if (directory == nullptr) {
-        errno = EBADF;
         return -1;
     }
     const RegistryGuard guard{};
@@ -2236,7 +2268,8 @@ extern "C" int filex_closedir(DIR* stream)
         errno = guard.error();
         return -1;
     }
-    if (!directory->allocated) {
+    auto* const directory{ directory_for(stream) };
+    if (directory == nullptr) {
         errno = EBADF;
         return -1;
     }
@@ -2249,13 +2282,9 @@ extern "C" DIR* opendir(const char* path) { return filex_opendir(path); }
 extern "C" dirent* readdir(DIR* directory) { return filex_readdir(directory); }
 extern "C" int closedir(DIR* directory) { return filex_closedir(directory); }
 
-extern "C" void rewinddir(DIR* directory)
+extern "C" void rewinddir(DIR* stream)
 {
     if (!usable()) {
-        return;
-    }
-    if (directory == nullptr) {
-        errno = EBADF;
         return;
     }
     const RegistryGuard guard{};
@@ -2263,19 +2292,16 @@ extern "C" void rewinddir(DIR* directory)
         errno = guard.error();
         return;
     }
-    if (!directory->allocated) {
+    auto* const directory{ directory_for(stream) };
+    if (directory == nullptr) {
         errno = EBADF;
         return;
     }
     directory->snapshot.seek(0);
 }
-extern "C" long telldir(DIR* directory)
+extern "C" long telldir(DIR* stream)
 {
     if (!usable()) {
-        return -1;
-    }
-    if (directory == nullptr) {
-        errno = EBADF;
         return -1;
     }
     const RegistryGuard guard{};
@@ -2283,19 +2309,16 @@ extern "C" long telldir(DIR* directory)
         errno = guard.error();
         return -1;
     }
-    if (!directory->allocated) {
+    auto* const directory{ directory_for(stream) };
+    if (directory == nullptr) {
         errno = EBADF;
         return -1;
     }
     return directory->snapshot.position();
 }
-extern "C" void seekdir(DIR* directory, long position)
+extern "C" void seekdir(DIR* stream, long position)
 {
     if (!usable()) {
-        return;
-    }
-    if (directory == nullptr) {
-        errno = EBADF;
         return;
     }
     if (position < 0) {
@@ -2307,7 +2330,8 @@ extern "C" void seekdir(DIR* directory, long position)
         errno = guard.error();
         return;
     }
-    if (!directory->allocated) {
+    auto* const directory{ directory_for(stream) };
+    if (directory == nullptr) {
         errno = EBADF;
         return;
     }

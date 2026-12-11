@@ -36,10 +36,12 @@ namespace runtime
         const auto status{ tx_semaphore_ceiling_put(&m_event, 1U) };
 #if defined(HAL_PLATFORM_STM32)
         _tx_thread_preempt_disable = _tx_thread_preempt_disable - 1U;
-        if (_tx_thread_preempt_disable == 0U && _tx_thread_current_ptr != _tx_thread_execute_ptr) {
+        if (_tx_thread_preempt_disable == 0U && _tx_thread_current_ptr != TX_NULL &&
+            _tx_thread_current_ptr != _tx_thread_execute_ptr) {
             // CMSIS register access requests deferred PendSV scheduling.
             // NOLINTNEXTLINE(clang-analyzer-core.FixedAddressDereference,cppcoreguidelines-pro-type-cstyle-cast,performance-no-int-to-ptr)
             SCB->ICSR = SCB_ICSR_PENDSVSET_Msk;
+            __DSB();
         }
         static_cast<void>(tx_interrupt_control(posture));
 #endif

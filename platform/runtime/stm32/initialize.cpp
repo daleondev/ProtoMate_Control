@@ -30,6 +30,8 @@ extern "C" void _tx_initialize_low_level()
     __disable_irq();
     _tx_thread_system_stack_ptr = reinterpret_cast<void*>(g_pfnVectors[0]);
     SCB->VTOR = reinterpret_cast<std::uintptr_t>(g_pfnVectors);
+    __DSB();
+    __ISB();
     NVIC_SetPriority(SVCall_IRQn, KERNEL_SERVICE_PRIORITY);
     NVIC_SetPriority(PendSV_IRQn, KERNEL_SERVICE_PRIORITY);
     SysTick->CTRL = 0;
@@ -37,6 +39,7 @@ extern "C" void _tx_initialize_low_level()
     SysTick->VAL = 0;
     NVIC_SetPriority(SysTick_IRQn, 4);
     kernel_tick_ready = true;
+    __DSB();
     SysTick->CTRL = SysTick_CTRL_CLKSOURCE_Msk | SysTick_CTRL_TICKINT_Msk | SysTick_CTRL_ENABLE_Msk;
 }
 

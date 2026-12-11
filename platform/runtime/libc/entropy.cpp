@@ -4,6 +4,7 @@
 #include <climits>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 #include <tx_api.h>
 
 // Required Newlib/BSP ABI spelling.
@@ -26,7 +27,16 @@ extern "C" int _getentropy(void* buffer, std::size_t length)
         errno = EPERM;
         return -1;
     }
-    const auto rng{ hal::core::create_rng() };
+    std::shared_ptr<hal::IRng> rng{};
+    try {
+        rng = hal::core::create_rng();
+    } catch (const std::bad_alloc&) {
+        errno = ENOMEM;
+        return -1;
+    } catch (...) {
+        errno = EIO;
+        return -1;
+    }
     if (!rng) {
         errno = ENODEV;
         return -1;

@@ -1125,13 +1125,13 @@ namespace runtime
             if (condition == nullptr) {
                 return EINVAL;
             }
-            auto* implementation{ load_implementation<ConditionImplementation>(condition) };
-            if (implementation == nullptr) {
+            if (load_implementation<ConditionImplementation>(condition) == nullptr) {
                 return 0;
             }
             raw_mutex_get(&initialization_mutex);
-            const bool busy{ implementation->first != nullptr };
-            if (!busy) {
+            auto* implementation{ load_implementation<ConditionImplementation>(condition) };
+            const bool busy{ implementation != nullptr && implementation->first != nullptr };
+            if (implementation != nullptr && !busy) {
                 store_implementation(condition, nullptr);
             }
             raw_mutex_put(&initialization_mutex);
@@ -1152,10 +1152,13 @@ namespace runtime
                 if (context_status != 0) {
                     return context_status;
                 }
-                auto* condition_implementation{ ensure_condition(condition) };
-                if (condition_implementation == nullptr || mutex == nullptr ||
+                if (condition == nullptr || mutex == nullptr ||
                     load_implementation<MutexImplementation>(mutex) == nullptr) {
                     return EINVAL;
+                }
+                auto* condition_implementation{ ensure_condition(condition) };
+                if (condition_implementation == nullptr) {
+                    return ENOMEM;
                 }
 
                 Waiter waiter{};
@@ -1244,15 +1247,12 @@ namespace runtime
             if (context_status != 0) {
                 return context_status;
             }
-            if (condition == nullptr) {
-                return 0;
-            }
-            auto* implementation{ load_implementation<ConditionImplementation>(condition) };
-            if (implementation == nullptr) {
+            if (condition == nullptr || load_implementation<ConditionImplementation>(condition) == nullptr) {
                 return 0;
             }
             raw_mutex_get(&initialization_mutex);
-            Waiter* const waiter{ implementation->first };
+            auto* implementation{ load_implementation<ConditionImplementation>(condition) };
+            Waiter* const waiter{ implementation != nullptr ? implementation->first : nullptr };
             if (waiter != nullptr) {
                 remove_waiter(implementation, waiter);
                 if (tx_semaphore_put(&waiter->semaphore) != TX_SUCCESS) {
@@ -1269,15 +1269,12 @@ namespace runtime
             if (context_status != 0) {
                 return context_status;
             }
-            if (condition == nullptr) {
-                return 0;
-            }
-            auto* implementation{ load_implementation<ConditionImplementation>(condition) };
-            if (implementation == nullptr) {
+            if (condition == nullptr || load_implementation<ConditionImplementation>(condition) == nullptr) {
                 return 0;
             }
             raw_mutex_get(&initialization_mutex);
-            while (implementation->first != nullptr) {
+            auto* implementation{ load_implementation<ConditionImplementation>(condition) };
+            while (implementation != nullptr && implementation->first != nullptr) {
                 Waiter* const waiter{ implementation->first };
                 remove_waiter(implementation, waiter);
                 if (tx_semaphore_put(&waiter->semaphore) != TX_SUCCESS) {
@@ -1445,15 +1442,19 @@ namespace runtime
         detail::initialize_steady_clock();
         detail::system_clock_epoch_ticks = detail::steady_ticks();
 
-        const auto realtime_clock{ hal::core::create_rtc() };
         hal::IRtc::Timestamp timestamp{};
         bool realtime_clock_available{};
-        if (realtime_clock) {
-            const auto result{ realtime_clock->getTime() };
-            if (result) {
-                timestamp = *result;
-                realtime_clock_available = true;
+        try {
+            const auto realtime_clock{ hal::core::create_rtc() };
+            if (realtime_clock) {
+                const auto result{ realtime_clock->getTime() };
+                if (result) {
+                    timestamp = *result;
+                    realtime_clock_available = true;
+                }
             }
+        } catch (...) {
+            realtime_clock_available = false;
         }
         constexpr auto maximum_nanoseconds{ static_cast<std::uint64_t>(
           std::numeric_limits<std::int64_t>::max()) };
@@ -1470,7 +1471,11 @@ namespace runtime
               timestamp.nanoseconds;
         }
 
-        detail::high_resolution_timer = hal::core::create_runtime_timer();
+        try {
+            detail::high_resolution_timer = hal::core::create_runtime_timer();
+        } catch (...) {
+            detail::high_resolution_timer.reset();
+        }
         detail::high_resolution_counter_available =
           detail::high_resolution_timer && detail::high_resolution_timer->start() &&
           detail::read_high_resolution_counter(detail::high_resolution_counter_epoch);

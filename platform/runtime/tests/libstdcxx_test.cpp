@@ -1219,3 +1219,19 @@ TEST(RuntimeLibstdcxx, ClocksAndSleep)
     EXPECT_GT(system_after, system_before);
     static_assert(std::is_same_v<std::chrono::high_resolution_clock, std::chrono::system_clock>);
 }
+
+TEST(RuntimeLibstdcxx, ConditionWaitRejectsInvalidArgumentsWithoutAllocating)
+{
+    runtime::detail::ConditionHandle condition{};
+    runtime::detail::MutexHandle mutex{};
+    runtime::detail::condition_init(&condition);
+    runtime::detail::mutex_init(&mutex);
+
+    EXPECT_EQ(runtime::detail::condition_wait(&condition, nullptr), EINVAL);
+    EXPECT_EQ(runtime::detail::condition_wait(&condition, &mutex), EINVAL);
+    EXPECT_EQ(condition.implementation, nullptr);
+    EXPECT_EQ(runtime::detail::condition_wait(nullptr, &mutex), EINVAL);
+    EXPECT_EQ(runtime::detail::condition_signal(&condition), 0);
+    EXPECT_EQ(runtime::detail::condition_broadcast(&condition), 0);
+    EXPECT_EQ(runtime::detail::condition_destroy(&condition), 0);
+}

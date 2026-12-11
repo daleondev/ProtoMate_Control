@@ -32,10 +32,10 @@ namespace runtime::storage
             // synchronous data BusFaults during these loads. RM0399 4.7.7;
             // Cortex-M7 BFHFNMIGN + FAULTMASK. No ISR or scheduler runs here.
             const auto previous_mask{ __get_FAULTMASK() };
+            __disable_fault_irq();
             // CMSIS peripheral access uses the MCU fixed-address register map.
             // NOLINTNEXTLINE(clang-analyzer-core.FixedAddressDereference)
             const auto previous_ccr{ SCB->CCR };
-            __disable_fault_irq();
             SCB->CCR = previous_ccr | SCB_CCR_BFHFNMIGN_Msk;
             // CMSIS peripheral access uses the MCU fixed-address register map.
             // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast,performance-no-int-to-ptr)

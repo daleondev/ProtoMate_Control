@@ -12,6 +12,7 @@
 #include <cerrno>
 #include <chrono>
 #include <cstring>
+#include <dirent.h>
 #include <fcntl.h>
 #include <limits>
 #include <string>
@@ -35,6 +36,8 @@ extern "C" int _rmdir(const char* path);
 extern "C" int _ftruncate(int file, off_t length);
 extern "C" int _fsync(int file);
 extern "C" int _utime(const char* path, const struct utimbuf* times);
+extern "C" dirent* filex_readdir(DIR* stream);
+extern "C" int filex_closedir(DIR* stream);
 
 namespace
 {
@@ -892,4 +895,27 @@ TEST_F(FileXTest, SerializesSharedAndDistinctThreadAccess)
     EXPECT_EQ(_fstat(shared, &metadata), 0);
     EXPECT_EQ(metadata.st_size, static_cast<off_t>(payload.size() * threads.size()));
     EXPECT_EQ(_close(shared), 0);
+}
+
+TEST_F(FileXTest, RejectsForeignDirectoryHandlesAndNegativeSnapshotSeek)
+{
+    runtime::filex::detail::DirectorySnapshot snapshot{};
+    ASSERT_EQ(snapshot.append("alpha", false), 0);
+    ASSERT_EQ(snapshot.append("beta", true), 0);
+    ASSERT_TRUE(snapshot.next().has_value());
+    EXPECT_EQ(snapshot.position(), 1);
+    snapshot.seek(-5);
+    EXPECT_EQ(snapshot.position(), 0);
+    const auto first{ snapshot.next() };
+    ASSERT_TRUE(first.has_value());
+    EXPECT_EQ(first->name, "alpha");
+
+    int stack_sentinel{};
+    auto* const foreign{ reinterpret_cast<DIR*>(&stack_sentinel) };
+    errno = 0;
+    EXPECT_EQ(filex_readdir(foreign), nullptr);
+    EXPECT_EQ(errno, EBADF);
+    errno = 0;
+    EXPECT_EQ(filex_closedir(foreign), -1);
+    EXPECT_EQ(errno, EBADF);
 }

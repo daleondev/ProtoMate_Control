@@ -84,7 +84,13 @@ namespace runtime::storage
         bool readRecord(const Entry& entry, std::span<std::byte, SECTOR_BYTES> data) noexcept;
         // An empty payload commits a deletion. Data writes always contain one sector.
         bool store(std::size_t sector, std::span<const std::byte> data) noexcept;
-        bool append(std::size_t sector, std::span<const std::byte> data, std::size_t slot) noexcept;
+        bool commitWithReclaim(std::size_t sector,
+                               std::span<const std::byte> data,
+                               std::uint32_t checksum) noexcept;
+        bool append(std::size_t sector,
+                    std::span<const std::byte> data,
+                    std::uint32_t checksum,
+                    std::size_t slot) noexcept;
         bool reclaim(std::span<std::byte, SECTOR_BYTES> scratch) noexcept;
         std::size_t freeSlot(std::size_t excluded_block) const noexcept;
         FlashDevice& m_device;

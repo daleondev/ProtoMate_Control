@@ -70,6 +70,7 @@ namespace
     File nor_file{};
     bool nor_open{};
     bool initialization_attempted{};
+    bool use_sim_media{};
     bool flash_mounted{};
     bool sd_mounted{};
     // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
@@ -109,7 +110,7 @@ namespace
     [[nodiscard]] auto open_image(const ImageConfiguration& configuration, File& file, bool& created) noexcept
       -> bool
     {
-        if (std::getenv("PROTOMATE_SIM_FD")) {
+        if (use_sim_media) {
             return protomate_sim_media_info(configuration.kind[0] == 's', &created);
         }
         constexpr std::size_t image_path_capacity{ 128U };
@@ -152,7 +153,7 @@ namespace
 
     [[nodiscard]] auto qspi_read(std::size_t offset, void* destination, std::size_t bytes) noexcept -> bool
     {
-        if (std::getenv("PROTOMATE_SIM_FD")) {
+        if (use_sim_media) {
             return protomate_sim_media_read(0, offset, destination, bytes);
         }
         return offset <= FLASH_BYTES && bytes <= FLASH_BYTES - offset &&
@@ -164,7 +165,7 @@ namespace
         if (offset > FLASH_BYTES || bytes > FLASH_BYTES - offset) {
             return false;
         }
-        if (std::getenv("PROTOMATE_SIM_FD")) {
+        if (use_sim_media) {
             return protomate_sim_media_write(0, offset, source, bytes);
         }
         std::array<UCHAR, FLASH_PAGE_BYTES> current{};
@@ -191,7 +192,7 @@ namespace
 
     [[nodiscard]] auto qspi_erase(std::size_t offset) noexcept -> bool
     {
-        if (std::getenv("PROTOMATE_SIM_FD")) {
+        if (use_sim_media) {
             return offset < FLASH_BYTES && offset % ERASE_BLOCK_BYTES == 0 &&
                    protomate_sim_media_erase(offset, ERASE_BLOCK_BYTES);
         }
@@ -203,7 +204,7 @@ namespace
 
     [[nodiscard]] auto sd_read(ULONG sector, void* destination, UINT sectors) noexcept -> bool
     {
-        if (std::getenv("PROTOMATE_SIM_FD")) {
+        if (use_sim_media) {
             return protomate_sim_media_read(1,
                                             static_cast<std::size_t>(sector) * SECTOR_SIZE,
                                             destination,
@@ -218,7 +219,7 @@ namespace
 
     [[nodiscard]] auto sd_write(ULONG sector, const void* source, UINT sectors) noexcept -> bool
     {
-        if (std::getenv("PROTOMATE_SIM_FD")) {
+        if (use_sim_media) {
             return protomate_sim_media_write(1,
                                              static_cast<std::size_t>(sector) * SECTOR_SIZE,
                                              source,
@@ -239,8 +240,7 @@ namespace
             case FX_DRIVER_UNINIT:
             case FX_DRIVER_FLUSH:
                 media_ptr->fx_media_driver_status =
-                  (!std::getenv("PROTOMATE_SIM_FD") || protomate_sim_media_flush(1)) ? FX_SUCCESS
-                                                                                     : FX_IO_ERROR;
+                  (!use_sim_media || protomate_sim_media_flush(1)) ? FX_SUCCESS : FX_IO_ERROR;
                 return;
             case FX_DRIVER_ABORT:
                 media_ptr->fx_media_driver_status = FX_SUCCESS;
@@ -449,8 +449,7 @@ namespace
                 return;
             case FX_DRIVER_FLUSH:
                 media_ptr->fx_media_driver_status =
-                  (!std::getenv("PROTOMATE_SIM_FD") || protomate_sim_media_flush(0)) ? FX_SUCCESS
-                                                                                     : FX_IO_ERROR;
+                  (!use_sim_media || protomate_sim_media_flush(0)) ? FX_SUCCESS : FX_IO_ERROR;
                 return;
             case FX_DRIVER_ABORT:
                 media_ptr->fx_media_driver_status = FX_SUCCESS;
@@ -577,6 +576,7 @@ namespace runtime::storage
             return flash_mounted || sd_mounted;
         }
         runtime_storage_diagnostics = {};
+        use_sim_media = std::getenv("PROTOMATE_SIM_FD") != nullptr;
         const bool flash_ok{ initialize_flash_media() };
         const bool sd_ok{ initialize_sd_media() };
         initialization_attempted = true;
@@ -585,7 +585,10 @@ namespace runtime::storage
 
     auto media(Volume volume) noexcept -> FX_MEDIA*
     {
-        return volume == Volume::Flash ? &flash_media : &sd_media;
+        if (volume == Volume::Flash) {
+            return flash_mounted ? &flash_media : nullptr;
+        }
+        return sd_mounted ? &sd_media : nullptr;
     }
 
     auto mounted(Volume volume) noexcept -> bool

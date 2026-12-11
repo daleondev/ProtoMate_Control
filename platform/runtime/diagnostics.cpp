@@ -56,7 +56,7 @@ namespace runtime::diagnostics
         // Inspect linker/ThreadX stack addresses; numerical bounds are checked before use.
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         const auto limit{ reinterpret_cast<std::uintptr_t>(&__HeapLimit) };
-        result.capacity = limit - base;
+        result.capacity = limit >= base ? limit - base : 0U;
         result.reserved = info.arena;
         result.used = info.uordblks;
         result.available =

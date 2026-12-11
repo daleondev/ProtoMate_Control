@@ -55,6 +55,9 @@ namespace runtime::filex::detail
 
         void seek(long index) noexcept
         {
+            if (index < 0) {
+                index = 0;
+            }
             if (index < m_position) {
                 m_position = 0;
                 m_offset = 0;

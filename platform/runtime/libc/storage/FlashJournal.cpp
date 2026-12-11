@@ -9,25 +9,42 @@ namespace runtime::storage
     {
         constexpr std::uint32_t MAGIC{ 0x314A4D50 }; // PMJ1, little endian.
         constexpr std::uint32_t VERSION{ 1 }, CRC_INITIAL{ 0xFFFFFFFFU }, CRC_POLYNOMIAL{ 0xEDB88320U };
-        constexpr unsigned BYTE_BITS{ 8 }, WORD_BITS{ 32 };
+        constexpr unsigned BYTE_BITS{ 8 }, NIBBLE_BITS{ 4 }, WORD_BITS{ 32 };
+        constexpr std::uint32_t NIBBLE_MASK{ 0xFU };
         constexpr std::byte ERASED_BYTE{ 0xFF };
         constexpr std::size_t HEADER_BYTES{ 32 }, FLASH_WORD_BYTES{ 32 }, VERSION_OFFSET{ 4 },
           SEQUENCE_LOW_OFFSET{ 8 }, SEQUENCE_HIGH_OFFSET{ 12 }, SECTOR_OFFSET{ 16 }, DELETED_OFFSET{ 20 },
           PAYLOAD_CRC_OFFSET{ 24 }, HEADER_CRC_OFFSET{ 28 };
+        // 16-entry nibble table stays in flash .rodata (64 B) and speeds CRC32 by ~4x.
+        constexpr std::array<std::uint32_t, 16U> CRC_NIBBLE_TABLE{ [] {
+            std::array<std::uint32_t, 16U> table{};
+            for (std::uint32_t index{}; index < table.size(); ++index) {
+                std::uint32_t value{ index };
+                for (unsigned bit{}; bit < NIBBLE_BITS; ++bit) {
+                    value = (value >> 1) ^ (CRC_POLYNOMIAL & (0U - (value & 1U)));
+                }
+                table[index] = value;
+            }
+            return table;
+        }() };
         constexpr std::uint32_t crc(std::span<const std::byte> data) noexcept
         {
             std::uint32_t value{ CRC_INITIAL };
             for (const auto byte : data) {
-                value ^= std::to_integer<std::uint32_t>(byte);
-                for (unsigned bit{}; bit < BYTE_BITS; ++bit) {
-                    value = (value >> 1) ^ (CRC_POLYNOMIAL & (0U - (value & 1U)));
-                }
+                const auto octet{ std::to_integer<std::uint32_t>(byte) };
+                value = (value >> NIBBLE_BITS) ^ CRC_NIBBLE_TABLE[(value ^ octet) & NIBBLE_MASK];
+                value =
+                  (value >> NIBBLE_BITS) ^ CRC_NIBBLE_TABLE[(value ^ (octet >> NIBBLE_BITS)) & NIBBLE_MASK];
             }
             return ~value;
         }
         constexpr std::uint32_t ERASED_SECTOR_CRC{ [] {
             std::array<std::byte, FlashJournal::SECTOR_BYTES> data{};
             data.fill(ERASED_BYTE);
+            return crc(data);
+        }() };
+        constexpr std::uint32_t ZERO_SECTOR_CRC{ [] {
+            std::array<std::byte, FlashJournal::SECTOR_BYTES> data{};
             return crc(data);
         }() };
         std::uint32_t get(std::span<const std::byte> data, std::size_t at) noexcept
@@ -171,7 +188,10 @@ namespace runtime::storage
         return RECORDS;
     }
 
-    bool FlashJournal::append(std::size_t sector, std::span<const std::byte> data, std::size_t slot) noexcept
+    bool FlashJournal::append(std::size_t sector,
+                              std::span<const std::byte> data,
+                              std::uint32_t checksum,
+                              std::size_t slot) noexcept
     {
         if (m_sequence == std::numeric_limits<std::uint64_t>::max() || slot >= RECORDS ||
             !m_free[slot / RECORDS_PER_BLOCK][slot % RECORDS_PER_BLOCK]) {
@@ -187,7 +207,6 @@ namespace runtime::storage
         put(header, SEQUENCE_HIGH_OFFSET, static_cast<std::uint32_t>(sequence >> WORD_BITS));
         put(header, SECTOR_OFFSET, static_cast<std::uint32_t>(sector));
         put(header, DELETED_OFFSET, data.empty() ? 1U : 0U);
-        const auto checksum{ data.empty() ? ERASED_SECTOR_CRC : crc(data) };
         put(header, PAYLOAD_CRC_OFFSET, checksum);
         put(header, HEADER_CRC_OFFSET, crc(std::span{ header }.first<HEADER_CRC_OFFSET>()));
         for (std::size_t at{}; at < data.size(); at += FLASH_WORD_BYTES) {
@@ -244,11 +263,12 @@ namespace runtime::storage
             if (entry.slot == NONE || entry.slot / RECORDS_PER_BLOCK != victim) {
                 continue;
             }
-            if (!readRecord(entry, scratch)) {
+            if (!entry.deleted && !readRecord(entry, scratch)) {
                 return false;
             }
             const std::span<const std::byte> data{ entry.deleted ? scratch.first(0) : scratch };
-            if (!append(sector, data, freeSlot(victim))) {
+            const auto checksum{ entry.deleted ? ERASED_SECTOR_CRC : entry.crc };
+            if (!append(sector, data, checksum, freeSlot(victim))) {
                 return false;
             }
         }
@@ -269,22 +289,10 @@ namespace runtime::storage
 
     bool FlashJournal::release(std::size_t sector) noexcept { return store(sector, {}); }
 
-    bool FlashJournal::store(std::size_t sector, std::span<const std::byte> data) noexcept
+    bool FlashJournal::commitWithReclaim(std::size_t sector,
+                                         std::span<const std::byte> data,
+                                         std::uint32_t checksum) noexcept
     {
-        if (!m_ready || sector >= SECTORS) {
-            return false;
-        }
-        if (data.empty() && (m_map[sector].slot == NONE || m_map[sector].deleted)) {
-            return true;
-        }
-        std::array<std::byte, SECTOR_BYTES> scratch{};
-        if (!read(sector, scratch)) {
-            return false;
-        }
-        if (data.empty() ? std::ranges::all_of(scratch, [](std::byte b) { return b == std::byte{}; })
-                         : std::ranges::equal(scratch, data)) {
-            return true;
-        }
         for (std::size_t attempt{}; attempt <= BLOCKS; ++attempt) {
             std::size_t spare{ BLOCKS };
             for (std::size_t i{}; i < BLOCKS; ++i) {
@@ -296,15 +304,57 @@ namespace runtime::storage
             if (spare != BLOCKS) {
                 const auto slot{ freeSlot(spare) };
                 if (slot != RECORDS) {
-                    return append(sector, data, slot);
+                    return append(sector, data, checksum, slot);
                 }
             }
             // Removing an interrupted copy may only restore the spare block;
             // a second collection then creates room for the new record.
+            std::array<std::byte, SECTOR_BYTES> scratch{};
             if (!reclaim(scratch)) {
                 return false;
             }
         }
         return false;
+    }
+
+    bool FlashJournal::store(std::size_t sector, std::span<const std::byte> data) noexcept
+    {
+        if (!m_ready || sector >= SECTORS) {
+            return false;
+        }
+        const auto& current{ m_map[sector] };
+        const bool currently_zero{ current.slot == NONE || current.deleted };
+        if (data.empty()) {
+            if (currently_zero) {
+                return true;
+            }
+            if (current.crc == ZERO_SECTOR_CRC) {
+                std::array<std::byte, SECTOR_BYTES> scratch{};
+                if (!readRecord(current, scratch)) {
+                    return false;
+                }
+                if (std::ranges::all_of(scratch, [](std::byte b) { return b == std::byte{}; })) {
+                    return true;
+                }
+            }
+            return commitWithReclaim(sector, {}, ERASED_SECTOR_CRC);
+        }
+        const auto checksum{ crc(data) };
+        if (currently_zero) {
+            if (checksum == ZERO_SECTOR_CRC &&
+                std::ranges::all_of(data, [](std::byte b) { return b == std::byte{}; })) {
+                return true;
+            }
+        }
+        else if (current.crc == checksum) {
+            std::array<std::byte, SECTOR_BYTES> scratch{};
+            if (!readRecord(current, scratch)) {
+                return false;
+            }
+            if (std::ranges::equal(scratch, data)) {
+                return true;
+            }
+        }
+        return commitWithReclaim(sector, data, checksum);
     }
 }

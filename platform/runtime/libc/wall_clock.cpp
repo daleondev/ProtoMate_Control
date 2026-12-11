@@ -33,6 +33,8 @@ namespace
             return 0;
         } catch (const std::bad_alloc&) {
             return ENOMEM;
+        } catch (...) {
+            return EIO;
         }
     }
 }

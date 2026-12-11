@@ -410,10 +410,12 @@ namespace __cxxabiv1
       -> int
     {
         static_cast<void>(dso_handle);
+        if (destructor == nullptr) {
+            return -1;
+        }
         auto* const element{ new (std::nothrow) ThreadLocalDestructor{
           .function = destructor, .object = object, .next = nullptr } };
-        if (element == nullptr || destructor == nullptr) {
-            delete element;
+        if (element == nullptr) {
             return -1;
         }
 

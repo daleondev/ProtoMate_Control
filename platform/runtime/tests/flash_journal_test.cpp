@@ -24,6 +24,7 @@ namespace
         std::set<std::size_t> eccErrors;
         int failAfter{ -1 };
         int operations{};
+        int reads{};
         std::array<unsigned, FlashJournal::BLOCKS> erases{};
         bool boundsViolation{};
         bool doubleProgram{};
@@ -40,6 +41,7 @@ namespace
                 }
             }
             std::copy_n(bytes.begin() + at, out.size(), out.begin());
+            ++reads;
             return true;
         }
         bool program(std::size_t at, std::span<const std::byte, 32> data) noexcept override
@@ -305,4 +307,37 @@ TEST(FlashJournal, RejectsUnknownDataAndCommittedCorruptionWithoutFormatting)
     flash.bytes[programmed] ^= std::byte{ 1 };
     EXPECT_EQ(journal.mount(), FlashJournal::Mount::Corrupt);
     EXPECT_FALSE(journal.write(1, pattern(2)));
+}
+
+TEST(FlashJournal, CrcFastPathSkipsRedundantReadsOnChangedAndZeroWrites)
+{
+    FlashModel flash{};
+    FlashJournal journal{ flash };
+    ASSERT_EQ(journal.mount(), FlashJournal::Mount::Blank);
+
+    const Data zero{};
+    const auto reads_before_zero{ flash.reads };
+    const auto ops_before_zero{ flash.operations };
+    ASSERT_TRUE(journal.write(0, zero));
+    EXPECT_EQ(flash.reads, reads_before_zero);
+    EXPECT_EQ(flash.operations, ops_before_zero);
+
+    const auto first{ pattern(11) };
+    const auto reads_before_first{ flash.reads };
+    ASSERT_TRUE(journal.write(0, first));
+    EXPECT_EQ(flash.reads, reads_before_first);
+
+    const auto second{ pattern(22) };
+    const auto reads_before_second{ flash.reads };
+    ASSERT_TRUE(journal.write(0, second));
+    EXPECT_EQ(flash.reads, reads_before_second);
+
+    // Identical rewrite still verifies the stored bytes and skips programming.
+    const auto ops_before_same{ flash.operations };
+    ASSERT_TRUE(journal.write(0, second));
+    EXPECT_EQ(flash.operations, ops_before_same);
+
+    Data actual{};
+    ASSERT_TRUE(journal.read(0, actual));
+    EXPECT_EQ(actual, second);
 }
